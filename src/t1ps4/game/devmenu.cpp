@@ -37,8 +37,9 @@ I32 audioChoice(int off) { return audioField(0x40)&1?audioField(off):0; }
 bool updateInt(I32 msg,I32& value,bool save,bool signExtend=false)
 {
     if (msg==6) {
-        if (!sub_0be7470(g_172e3b8)) return false;
-        value=I32(sub_0be7bb0(g_172e3b8));
+        Unk_ParserNode* node=g_172e3b8;
+        if (!sub_0be7470(node)) return false;
+        value=I32(sub_0be7bb0(node));
     } else if (msg==7) {
         if (save) sub_0a28a30(&g_172e1b0,signExtend?I64(value):I64(U32(value)));
     } else if (msg!=0 && msg!=4) return false;
@@ -46,7 +47,9 @@ bool updateInt(I32 msg,I32& value,bool save,bool signExtend=false)
 }
 I32 menuInt(void* entry,I32 msg,I32 value,I32& setting)
 {
-    if (msg==0 || msg==7) value=setting;
+    I32 current=setting;
+    value=msg==0?current:value;
+    value=msg==7?current:value;
     if (updateInt(msg,value,true,true)) {
         setting=value;
         changed(entry);
@@ -134,7 +137,9 @@ bool sub_006b730(void* e,I32 msg) { return choice(e,msg,0xa0,sub_070b2d0); }
 I32 sub_006b820(void* entry,I32 msg,I32 value)
 {
     bool active=sub_07077d0(&g_1622210);
-    if (!msg || msg==7) value=audioField(0x1c20);
+    I32 current=audioField(0x1c20);
+    value=!msg?current:value;
+    value=msg==7?current:value;
     if (updateInt(msg,value,true)) {
         if (active) audioField(0x1c20)=value;
         changed(entry);
@@ -202,7 +207,8 @@ float sub_006bbf0(void* entry,I32 msg,float value,float fallback)
         value=active?sub_070d4b0(arm,category):fallback;
         if (msg==7) sub_0a28840(&g_172e1b0,value);
     } else {
-        if (msg==6 && sub_0be7a40(g_172e3b8)) value=float(sub_0be7d00(g_172e3b8));
+        Unk_ParserNode* node=g_172e3b8;
+        if (msg==6 && sub_0be7a40(node)) value=float(sub_0be7d00(node));
         else if (msg!=4) return value;
         if (active) {
             sub_070d480(arm,category,value);
@@ -260,11 +266,24 @@ void sub_006bdb0(Unk_DMenu* parent)
 I32 sub_006c140(void* entry,I32 msg,I32 mode)
 {
     bool active=sub_0014f90();
-    if (!msg || msg==7) mode=g_1622008[2]?2:g_1622008[1]?1:0;
+    // Mode from the two flags: 0 while +1 is clear, else 2 when +2 is set, else 1.
+    if (!msg || msg==7) {
+        bool on=g_1622008[1];
+        I32 current=g_1622008[2]?2:1;
+        mode=on?current:0;
+    }
     if (updateInt(msg,mode,true,true)) {
         if (active) {
-            g_1622008[1]=mode==1 || mode==2;
-            g_1622008[2]=mode==2;
+            g_1622008[1]=false;
+            g_1622008[2]=false;
+            switch (mode) {
+            case 2:
+                g_1622008[2]=true;
+                // fall through
+            case 1:
+                g_1622008[1]=true;
+                break;
+            }
         }
         changed(entry);
     }
@@ -352,7 +371,12 @@ namespace {
 template<class Action> bool selection74(I32 msg,bool objects,Action action)
 {
     if (msg==4) {
-        Unk_ProcessHandleOut handles[512]={};
+        Unk_ProcessHandleOut handles[512];
+        // Q14: Initialise the two handle fields in order, leaving padding alone.
+        for (auto& h : handles) {
+            h.m_pRec=nullptr;
+            h.m_id=0;
+        }
         auto sel=sub_0a73e90();
         U32 count=objects?sub_0a75b90(sel,handles,512):sub_0a75ae0(sel,handles,512);
         for (U32 i=0;i<count;++i)
@@ -437,9 +461,12 @@ bool sub_006ced0(void* entry,I32 msg)
     bool& on=*field74<bool*>(entry,0x50);
     if (msg==4) {
         on=!on;
-        g_1526120[0xa7]=g_1646234[0x10]|g_1646234[0xf];
+        g_1526120[0xa7]=g_1646234[0xf]|g_1646234[0x10];
     } else if (msg==7) sub_0a28a30(&g_172e1b0,on);
-    else if (msg==6 && sub_0be7470(g_172e3b8)) on=sub_0be7bb0(g_172e3b8)!=0;
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;
+        if (sub_0be7470(node)) on=sub_0be7bb0(node)!=0;
+    }
     return on;
 }
 
@@ -474,7 +501,8 @@ float sub_006dde0(void* entry,I32 msg,float value)
     float& rate=*field74<float*>(entry,0x50);
     if (msg==7) sub_0a28840(&g_172e1b0,rate);
     else {
-        if (msg==6 && sub_0be7a40(g_172e3b8)) value=float(sub_0be7d00(g_172e3b8));
+        Unk_ParserNode* node=g_172e3b8;
+        if (msg==6 && sub_0be7a40(node)) value=float(sub_0be7d00(node));
         else if (msg!=4 || !(value>0)) return rate;
         rate=value;
         field74<float>(g_156a480,0x14)=300.0f/value;
@@ -514,8 +542,16 @@ bool sub_006eb20(void* entry,I32 msg)
 // @func 0x0006ebf0
 float sub_006ebf0(void*,I32 msg,float value)
 {
-    if (msg==4) field74<float>(g_156a480,0x24)=g_15204f8=value;
-    return msg==0 || msg==3 || msg==4?field74<float>(g_156a480,0x24):value;
+    switch (msg) {
+    case 4:
+        field74<float>(g_156a480,0x24)=value;
+        g_15204f8=value;
+        break;
+    case 0:
+    case 3:
+        return field74<float>(g_156a480,0x24);
+    }
+    return value;
 }
 // Each of these four entries is a single ret.
 
@@ -584,12 +620,6 @@ U32 sub_0be8930(U32);
 void* LookupPointerOrDefault(U32,void*);
 Process* sub_0a75a60(StringIdSelection*);
 namespace {
-void send74(Process* p,U32 id)
-{
-    Unk_BoxedValue result,args[4]={};
-    sub_0a71ca0(&result,nullptr,0,id,p?p->m_pHandle:nullptr,p?p->field_8c:0,
-                args,args+1,args+2,args+3);
-}
 void appendName(char* text,const char* name)
 {
     size_t len=strlen(text);
@@ -617,14 +647,51 @@ Unk_AnimOverlays* overlays(NdGameObject* obj)
 }
 }
 
+// Q14: these callbacks send a fixed event to every selected process.
+// Initialize just the record and ID in each handle, leaving padding alone.
+template<U32 Message>
+static bool sendSelection74(I32 msg)
+{
+    if (msg == 4) {
+        Unk_ProcessHandleOut handles[512];
+        for (auto& h : handles) {
+            h.m_pRec = nullptr;
+            h.m_id = 0;
+        }
+        auto* selection = sub_0a73e90();
+        const U32 count = sub_0a75ae0(selection, handles, 512);
+        for (U32 i = 0; i < count; ++i) {
+            auto* p = Unk_ProcessFromHandle(handles[i].m_pRec, handles[i].m_id);
+            if (!p)
+                continue;
+            // Q14: use four distinct argument slots followed by the reply.
+            // Invalid arguments initialize just the type and payload.
+            auto* receiver = p->m_pHandle;
+            const U32 receiverId = p->field_8c;
+            Unk_BoxedValue param0, param1, param2, param3, result;
+            param0.m_type = 0;
+            param0.m_value = 0;
+            param1.m_type = 0;
+            param1.m_value = 0;
+            param2.m_type = 0;
+            param2.m_value = 0;
+            param3.m_type = 0;
+            param3.m_value = 0;
+            sub_0a71ca0(&result, nullptr, 0, Message, receiver, receiverId,
+                        &param0, &param1, &param2, &param3);
+        }
+    }
+    return true;
+}
+
 // @func 0x0006cf50
-bool sub_006cf50(void*,I32 msg) { return selection74(msg,false,[](Process* p) { send74(p,0xad4bb9d5); }); }
+bool sub_006cf50(void*,I32 msg) { return sendSelection74<0xad4bb9d5>(msg); }
 
 // @func 0x0006d130
-bool sub_006d130(void*,I32 msg) { return selection74(msg,false,[](Process* p) { send74(p,0xa51f87ea); }); }
+bool sub_006d130(void*,I32 msg) { return sendSelection74<0xa51f87ea>(msg); }
 
 // @func 0x0006d310
-bool sub_006d310(void*,I32 msg) { return selection74(msg,false,[](Process* p) { send74(p,0xc77d26ae); }); }
+bool sub_006d310(void*,I32 msg) { return sendSelection74<0xc77d26ae>(msg); }
 
 // @func 0x0006d4f0
 bool sub_006d4f0(void*,I32 msg)
@@ -632,7 +699,24 @@ bool sub_006d4f0(void*,I32 msg)
     if (msg==4) {
         NdGameObject* objects[1024];
         I32 count=sub_07d8740(objects,1024);
-        for (I32 i=0;i<count;++i) send74(objects[i],0xad4bb9d5);
+        for (I32 i = 0; i < count; ++i) {
+            Process* p = objects[i];
+            // Q14: use four distinct argument slots followed by the reply.
+            // Invalid arguments initialize just the type and payload.
+            auto* receiver = p ? p->m_pHandle : nullptr;
+            const U32 receiverId = p ? p->field_8c : 0;
+            Unk_BoxedValue param0, param1, param2, param3, result;
+            param0.m_type = 0;
+            param0.m_value = 0;
+            param1.m_type = 0;
+            param1.m_value = 0;
+            param2.m_type = 0;
+            param2.m_value = 0;
+            param3.m_type = 0;
+            param3.m_value = 0;
+            sub_0a71ca0(&result, nullptr, 0, 0xad4bb9d5, receiver, receiverId,
+                        &param0, &param1, &param2, &param3);
+        }
     }
     return true;
 }

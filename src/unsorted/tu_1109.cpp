@@ -58,14 +58,14 @@ static_assert(sizeof(T1109_VolumeDef) == 0x30, "volume");
 
 Unk_MeshAoRecord g_1725830[512];
 int32_t          g_172a830;
-Unk_MeshAoTableListener g_172a838;
+static Unk_MeshAoTableListener g_172a838;
 
 static inline T1109_Record* Record(int64_t i) { return (T1109_Record*)&g_1725830[i]; }
 
 // Last record with this mesh id.
 static inline T1109_Record* FindByMeshId(uint32_t meshId)
 {
-    for (int64_t i = g_172a830 - 1; i >= 0; i--) {
+    for (int32_t i = g_172a830 - 1; i >= 0; i--) {
         if (Record(i)->m_meshId == meshId)
             return Record(i);
     }
@@ -75,7 +75,7 @@ static inline T1109_Record* FindByMeshId(uint32_t meshId)
 // Last record of this info.
 static inline T1109_Record* FindByInfo(const Unk_MeshAoInfo* pInfo)
 {
-    for (int64_t i = g_172a830 - 1; i >= 0; i--) {
+    for (int32_t i = g_172a830 - 1; i >= 0; i--) {
         if (Record(i)->m_pInfo == pInfo)
             return Record(i);
     }
@@ -150,7 +150,7 @@ void sub_09f4330(Unk_MeshAoInfo* pInfo)
 int32_t sub_09f4390(uint32_t packageId)
 {
     int32_t total = 0;
-    for (int64_t i = g_172a830 - 1; i >= 0; i--) {
+    for (int32_t i = g_172a830 - 1; i >= 0; i--) {
         if (Record(i)->m_packageId == packageId)
             total += Record(i)->m_refCount;
     }

@@ -731,11 +731,13 @@ int32_t Unk_NdSessionManager::vf_90(Unk_NetSession* pSession)
 // Sends the current room name.
 int32_t Unk_NdSessionManager::vf_98(Unk_NetSession* pSession)
 {
+    // The session id is read before the flag is stored (0x99ed2c).
+    const uint64_t id = pSession->field_18;
     pSession->field_e8 = true;
-    if (pSession->field_18) {
+    if (id) {
         Unk_MmSetRoomName msg;
         msg.m_type = 0x143;
-        msg.field_08 = pSession->field_18;
+        msg.field_08 = id;
         strcpy(msg.field_10, pSession->field_20);
         msg.m_type = sub_0c84060(msg.m_type);
         field_24840.sub_09a8640(&msg, sizeof(msg), true);

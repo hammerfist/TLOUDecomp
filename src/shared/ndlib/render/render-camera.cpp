@@ -60,9 +60,18 @@ static inline __m128 RC_Vector(__m128 v)
 }
 
 // a x b as yzx(a * yzx(b) - yzx(a) * b), without clearing w (unlike UnkR_Cross) [V 0xaab2f2].
+// Q14: UnkR_Normalize with the swapped-pair sum order (UnkV_Dot3P) that these callers show
+// [V 0xaaaf59, 0xaab287, 0xaab444].
+static inline __m128 RC_NormalizeP(__m128 v)
+{
+    return _mm_mul_ps(v, UnkV_RsqrtNR(UnkV_Dot3P(v, v)));
+}
+
 static inline __m128 RC_Cross(__m128 a, __m128 b)
 {
-    __m128 t = _mm_sub_ps(_mm_mul_ps(a, _mm_permute_ps(b, 9)), _mm_mul_ps(_mm_permute_ps(a, 9), b));
+    __m128 as = _mm_permute_ps(a, 9);
+    __m128 bs = _mm_permute_ps(b, 9);
+    __m128 t = _mm_sub_ps(_mm_mul_ps(a, bs), _mm_mul_ps(as, b));
     return _mm_permute_ps(t, 9);
 }
 
@@ -373,7 +382,8 @@ bool sub_0aa97e0(const Unk_RenderCamera* pCam, Unk_Vec4f* pPlane, float dist)
         return false;
     __m128 dir = UnkR_Load(pCam->m_220);
     __m128 back = _mm_sub_ps(_mm_setzero_ps(), dir);
-    __m128 w = _mm_add_ps(_mm_set1_ps(dist), UnkV_Dot3(pos, dir));
+    // Q14: swapped-pair sum order
+    __m128 w = _mm_add_ps(_mm_set1_ps(dist), UnkV_Dot3P(pos, dir));
     RC_ApplyPlaneOffset(pCam, pPlane, _mm_blend_ps(back, w, 8));
     return true;
 }
@@ -389,7 +399,8 @@ bool sub_0aa9870(const Unk_RenderCamera* pCam, Unk_Vec4f* pPlane, const Unk_Vec4
         return false;
     __m128 dir = UnkR_Load(pCam->m_220);
     __m128 back = _mm_sub_ps(_mm_setzero_ps(), dir);
-    __m128 w = _mm_add_ps(_mm_set1_ps(dist), UnkV_Dot3(pos, dir));
+    // Q14: swapped-pair sum order
+    __m128 w = _mm_add_ps(_mm_set1_ps(dist), UnkV_Dot3P(pos, dir));
     RC_ApplyPlaneOffset(pCam, pPlane, _mm_blend_ps(back, w, 8));
     return true;
 }
@@ -398,11 +409,13 @@ bool sub_0aa9870(const Unk_RenderCamera* pCam, Unk_Vec4f* pPlane, const Unk_Vec4
 // Near plane at dist (the camera's near distance when 0).
 void sub_0aa9900(const Unk_RenderCamera* pCam, Unk_Vec4f* pPlane, float dist)
 {
-    __m128 dir = UnkR_Load(pCam->m_220);
+    // Q14: Load position before direction to preserve the operand order of the dot product.
     __m128 pos = UnkR_Load(pCam->m_230);
+    __m128 dir = UnkR_Load(pCam->m_220);
     if (dist == 0.0f)
         dist = pCam->m_248;
-    __m128 w = _mm_sub_ps(_mm_set1_ps(-dist), UnkV_Dot3(pos, dir));
+    // Q14: swapped-pair sum order
+    __m128 w = _mm_sub_ps(_mm_set1_ps(-dist), UnkV_Dot3P(pos, dir));
     RC_ApplyPlaneOffset(pCam, pPlane, _mm_blend_ps(dir, w, 8));
 }
 
@@ -414,7 +427,8 @@ void sub_0aa9980(const Unk_RenderCamera* pCam, Unk_Vec4f* pPlane, const Unk_Vec4
     __m128 dir = UnkR_Load(pCam->m_220);
     if (dist == 0.0f)
         dist = pCam->m_248;
-    __m128 w = _mm_sub_ps(_mm_set1_ps(-dist), UnkV_Dot3(pos, dir));
+    // Q14: swapped-pair sum order
+    __m128 w = _mm_sub_ps(_mm_set1_ps(-dist), UnkV_Dot3P(pos, dir));
     RC_ApplyPlaneOffset(pCam, pPlane, _mm_blend_ps(dir, w, 8));
 }
 
@@ -657,7 +671,7 @@ void sub_0aaa6a0(const Unk_RenderCamera* pCam, Unk_Vec4f* pCorners, float nearDi
 // Sphere (centre xyz, radius w) at least partly inside.  28 callers.
 bool sub_0aaa8a0(const Unk_RenderCamera* pCam, const Unk_Vec4f* pSphere)
 {
-    Unk_Vec4f planes[5];
+    Unk_Vec4f planes[6];   // INFERRED: six slots (frame size); only five are filled and tested
     RC_ViewPlanes(pCam, planes);
     __m128 s = UnkR_Load(*pSphere);
     __m128 p = RC_Point(s);
@@ -673,7 +687,7 @@ bool sub_0aaa8a0(const Unk_RenderCamera* pCam, const Unk_Vec4f* pSphere)
 // Smallest signed distance of a point to the five planes (positive inside).
 float sub_0aaaa40(const Unk_RenderCamera* pCam, const Unk_Vec4f* pPoint)
 {
-    Unk_Vec4f planes[5];
+    Unk_Vec4f planes[6];   // INFERRED: six slots (frame size); only five are filled and tested
     RC_ViewPlanes(pCam, planes);
     __m128 p = RC_Point(UnkR_Load(*pPoint));
     float d = 3.40282347e+38f;
@@ -688,7 +702,7 @@ float sub_0aaaa40(const Unk_RenderCamera* pCam, const Unk_Vec4f* pPoint)
 // Segment a-b not entirely behind any of the five planes.
 bool sub_0aaab90(const Unk_RenderCamera* pCam, const Unk_Vec4f* pA, const Unk_Vec4f* pB)
 {
-    Unk_Vec4f planes[5];
+    Unk_Vec4f planes[6];   // INFERRED: six slots (frame size); only five are filled and tested
     RC_ViewPlanes(pCam, planes);
     __m128 a = RC_Point(UnkR_Load(*pA));
     __m128 b = RC_Point(UnkR_Load(*pB));
@@ -704,7 +718,7 @@ bool sub_0aaab90(const Unk_RenderCamera* pCam, const Unk_Vec4f* pA, const Unk_Ve
 // Point inside the five planes.
 bool sub_0aaae10(const Unk_RenderCamera* pCam, const Unk_Vec4f* pPoint)
 {
-    Unk_Vec4f planes[5];
+    Unk_Vec4f planes[6];   // INFERRED: six slots (frame size); only five are filled and tested
     RC_ViewPlanes(pCam, planes);
     __m128 p = RC_Point(UnkR_Load(*pPoint));
     bool inside = true;
@@ -719,8 +733,8 @@ bool sub_0aaae10(const Unk_RenderCamera* pCam, const Unk_Vec4f* pPoint)
 // Angle in degrees between the view direction and the direction to *pPoint, splatted.
 Unk_Vec4 sub_0aaaf30(const Unk_RenderCamera* pCam, const Unk_Vec4f* pPoint)
 {
-    __m128 d = UnkR_Normalize(_mm_sub_ps(UnkR_Load(*pPoint), UnkR_Load(pCam->m_230)));
-    float c = _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(d, UnkR_Load(pCam->m_220))));
+    __m128 d = RC_NormalizeP(_mm_sub_ps(UnkR_Load(*pPoint), UnkR_Load(pCam->m_230)));
+    float c = _mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(d, UnkR_Load(pCam->m_220))));
     return Unk_Vec4(_mm_set1_ps(acosf(c) * 57.2957795f));
 }
 
@@ -775,16 +789,18 @@ void SetupCamera(Unk_RenderCamera* pCam, const Unk_Vec4f* pPos, const Unk_Vec4f*
     pCam->m_244 = 1.0f / tanf(fov * 0.5f);
     pCam->m_240 = aspect;
     UnkR_Store(pCam->m_230, UnkR_Load(*pPos));
-    __m128 dir = UnkR_Normalize(UnkR_Load(*pDir));
+    __m128 dir = RC_NormalizeP(UnkR_Load(*pDir));
     UnkR_Store(pCam->m_220, dir);
     __m128 up;
-    if (fabsf(_mm_cvtss_f32(_mm_movehdup_ps(dir))) > 0.99f)
+    // |dir.y| with the sign mask built in a register (mov eax,0x7fffffff; vmovd) [V 0xaab242].
+    const __m128 absMask = _mm_castsi128_ps(_mm_cvtsi32_si128(0x7fffffff));
+    if (_mm_cvtss_f32(_mm_and_ps(_mm_movehdup_ps(dir), absMask)) > 0.99f)
         up = _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f);
     else
         up = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
     __m128 right = RC_Cross(up, dir);
-    UnkR_Store(pCam->m_210, UnkR_Normalize(RC_Cross(dir, right)));
-    UnkR_Store(pCam->m_200, UnkR_Normalize(right));
+    UnkR_Store(pCam->m_210, RC_NormalizeP(RC_Cross(dir, right)));
+    UnkR_Store(pCam->m_200, RC_NormalizeP(right));
     pCam->m_270 = ortho;
 }
 
@@ -799,11 +815,11 @@ void sub_0aab3f0(Unk_RenderCamera* pCam, const Unk_Vec4f* pPos, const Unk_Vec4f*
     pCam->m_244 = a;
     pCam->m_240 = b;
     UnkR_Store(pCam->m_230, UnkR_Load(*pPos));
-    __m128 dir = UnkR_Normalize(UnkR_Load(*pDir));
+    __m128 dir = RC_NormalizeP(UnkR_Load(*pDir));
     UnkR_Store(pCam->m_220, dir);
     __m128 right = RC_Cross(UnkR_Load(*pUp), dir);
-    UnkR_Store(pCam->m_210, UnkR_Normalize(RC_Cross(dir, right)));
-    UnkR_Store(pCam->m_200, UnkR_Normalize(right));
+    UnkR_Store(pCam->m_210, RC_NormalizeP(RC_Cross(dir, right)));
+    UnkR_Store(pCam->m_200, RC_NormalizeP(right));
     pCam->m_270 = flag;
 }
 
@@ -1310,18 +1326,22 @@ void sub_0aadd90(const Unk_RenderCamera* pCam, const float* pIn, float* pOut)
 // Display pixel to view-plane slopes x / P00 and -y / P11.  No caller found.
 void sub_0aade40(const Unk_RenderCamera* pCam, float* pX, float* pY, float sx, float sy)
 {
+    // Q14: Fetch the projection before either output is written.
+    const auto projection = pCam->m_080;
     *pX = ((sx + sx) / (float)g_179f820.field_08 + -1.0f)
-        * _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(pCam->m_080.row[0].m[0])));
+        * _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(projection.row[0].m[0])));
     *pY = -(((sy + sy) / (float)g_179f820.field_0c + -1.0f)
-            * _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(pCam->m_080.row[1].m[1]))));
+            * _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(projection.row[1].m[1]))));
 }
 
 // @func 0x00aadee0
 // sub_0aade40 for the 1280 x 720 virtual screen.  No caller found.
 void sub_0aadee0(const Unk_RenderCamera* pCam, float* pX, float* pY, float sx, float sy)
 {
-    *pX = ((sx + sx) / 1280.0f + -1.0f) * _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(pCam->m_080.row[0].m[0])));
-    *pY = -(((sy + sy) / 720.0f + -1.0f) * _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(pCam->m_080.row[1].m[1]))));
+    // Q14: Fetch the projection before either output is written.
+    const auto projection = pCam->m_080;
+    *pX = ((sx + sx) / 1280.0f + -1.0f) * _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(projection.row[0].m[0])));
+    *pY = -(((sy + sy) / 720.0f + -1.0f) * _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(projection.row[1].m[1]))));
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -22,6 +22,10 @@
 #include "unk/bound-frame.h"
 #include "unk/game-object.h"
 
+// 0x9f5120 (tu_1111), as declared in unk/anim-layer.h.
+class AnimLayer;
+void sub_09f5120(AnimLayer* pLayer, float target, float time, uint8_t mode);
+
 void* operator new(size_t size);
 inline void* operator new(size_t, void* p) noexcept { return p; }
 
@@ -32,7 +36,6 @@ I32   sub_09c78a0(void* pSkel, StringId32 id);          // joint index, -1 when 
 I32   sub_09d7600(U32 a);
 void  sub_09f8ad0(U64 a1, I32 a2);
 void* sub_09f9460(U64 a1, StringId32 layer, I32 a3, I32 a4);
-void  sub_09f5120(void* pLayer, I32 a2, float a3, float a4);
 void* sub_09f9d20(void* pAnimControl, StringId32 layer);
 void  sub_09e1050(void* pLayer, StringId32 anim, const void* pParams);
 
@@ -99,9 +102,9 @@ I32 NdBgAnimObject::vf_60(Unk_ProcessSpawnInfo* pInfo)
     for (I32 i = 0; i < kMaxNumMappings; i++) {
         field_418[i] = NULL;
         field_1b88[i] = NULL;
-        field_32f8[i] = -1;
-        field_13b8[i] = 0;
         field_2b28[i] = -1;
+        field_13b8[i] = 0;
+        field_32f8[i] = -1;
     }
     ChangeParentProcess(g_1769bb0.field_b8);
     return rc;
@@ -113,7 +116,7 @@ U32 NdBgAnimObject::vf_5d8(U64 a1)
     void* ac = sub_07dcc00(this);
     sub_09d7600(*(const U32*)(*(U8**)(*(U8**)((U8*)ac + 0x18) + 0x18) + 0x50));   // result unused
     sub_09f8ad0(a1, 1);
-    sub_09f5120(sub_09f9460(a1, 0x7339d08c, 1, 0), 1, 1.0f, 0.0f);
+    sub_09f5120((AnimLayer*)(sub_09f9460(a1, 0x7339d08c, 1, 0)), 1.0f, 0.0f, 1);
     return 0;
 }
 

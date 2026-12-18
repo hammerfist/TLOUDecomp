@@ -12,6 +12,7 @@
 
 #include "unk/assert.h"
 #include "unk/game-skill.h"   // Unk_Skill (skill.cpp, TU 282)
+#include "unk/anim-layer.h"   // sub_09f5120
 
 #define NET_SKILL_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/net-skill.cpp"
 
@@ -29,7 +30,6 @@ void  sub_0869210(Unk_Npc* pNpc, const char* a, int b, const char* c);
 bool  sub_0870fc0(Unk_Npc* pNpc);
 void* sub_07dcc00(Unk_Npc* pNpc);                                   // anim control [I]
 void* sub_09fa650(void* pAnimControl, uint32_t layerName);          // layer by name [I]
-void  sub_09f5120(void* pLayer, int32_t a2, float a3, float a4);    // fade [I]
 
 class Unk_NetSkillTarget;   // returned by sub_0391f40
 Unk_NetSkillTarget* sub_0391f40(void* pObj, float* pA, float* pB);
@@ -62,14 +62,14 @@ void NetSkill::OnEnter(Unk_Npc* pNpc)
     sub_0869fc0(pNpc, -1.0f);
     sub_08691d0(pNpc, "", 0, "");
     void* pLayer = sub_09fa650(sub_07dcc00(pNpc), 0x7efa5a21);
-    sub_09f5120(pLayer, 1, 1.0f, 0.1f);
+    sub_09f5120((AnimLayer*)pLayer, 1.0f, 0.1f, 1);
 }
 
 // @func 0x0026ee90
 void NetSkill::OnExit(Unk_Npc* pNpc)
 {
     void* pLayer = sub_09fa650(sub_07dcc00(pNpc), 0x7efa5a21);
-    sub_09f5120(pLayer, 1, 0.0f, 0.2f);
+    sub_09f5120((AnimLayer*)pLayer, 0.0f, 0.2f, 1);
     sub_0869130(pNpc);
     sub_0869210(pNpc, "", 0, "");
 }

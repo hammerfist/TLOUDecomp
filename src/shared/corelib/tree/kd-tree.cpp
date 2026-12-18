@@ -97,8 +97,9 @@ extern const __m128 g_1aa4930;   // [I] zero
 extern uint64_t g_153d958;       // TSC frequency (startup.h)
 
 __m128 g_1b768b0;        // split epsilon (1e-4)
-bool g_1b768c0;
-bool g_1b768c1;
+// INFERRED: one object of two flags (+0 false, +1 true): the initialiser writes both with a
+// single 16-bit store [V 0xc872f5].  No other reference in the source.
+bool g_1b768c0[2];
 Unk_KdStats g_1b768c4;   // running totals
 
 class Unk_KdTree
@@ -239,8 +240,8 @@ static struct Unk_Init1532
     Unk_Init1532()
     {
         g_1b768b0 = _mm_set1_ps(1e-4f);
-        g_1b768c0 = false;
-        g_1b768c1 = true;
+        g_1b768c0[0] = false;
+        g_1b768c0[1] = true;
         g_1b768c4.m_timeMs = 0.0f;
         g_1b768c4.m_nodes = 0;
         g_1b768c4.m_tests = 0;

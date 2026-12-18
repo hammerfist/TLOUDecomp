@@ -164,8 +164,18 @@ void IdleSkill::OnExit(Unk_Npc* n)
 void IdleSkill::vf_48(Unk_Npc* n)
 {
     if (auto b=child(n)) {
-        Unk_BoxedValue args[4]={};
-        sub_010e2b0(b,(Unk_BehaviorRunner*)n,0x693a259d,args,args+1,args+2,args+3);
+        // Q14: each argument occupies a separate slot with only type and payload cleared.
+        Unk_BoxedValue param0, param1, param2, param3;
+        param0.m_type = 0;
+        param0.m_value = 0;
+        param1.m_type = 0;
+        param1.m_value = 0;
+        param2.m_type = 0;
+        param2.m_value = 0;
+        param3.m_type = 0;
+        param3.m_value = 0;
+        sub_010e2b0(b, (Unk_BehaviorRunner*)n, 0x693a259d,
+                    &param0, &param1, &param2, &param3);
     }
     stopped=true;
 }

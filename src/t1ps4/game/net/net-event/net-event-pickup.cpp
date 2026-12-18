@@ -66,8 +66,10 @@ void NetEventApprovedInteract::vf_20(Unk_NetEventConnection*)
 void sub_041c890(U32 member, U32 who, U32 object)
 {
     Push();
-    Unk_AllocContext allocationContext = {0x14};
-    auto* event = new (&allocationContext, alignof(NetEventApprovedInteract)) NetEventApprovedInteract(member,who,object);
+    // Q14: the allocation context is this function's own local, below the inlined
+    // Push/Release contexts in the frame [V].
+    Unk_AllocContext context = {0x14};
+    auto* event = new (&context, alignof(NetEventApprovedInteract)) NetEventApprovedInteract(member,who,object);
     auto* t = sub_03f1850(g_15d5d40,member);
     if (g_151f734[0x1e])
         Mark();
@@ -781,10 +783,11 @@ void NetEventSetInteractableAmmo::vf_20(Unk_NetEventConnection*)
     auto* e = sub_0411b70(&g_15deb40,m_14);
     if (!e)
         return;
-    auto* obj = sub_06be870(Unk_ProcessFromHandle(e->m_pRec,e->m_objId));
+    // Q14: Guard both process ID loads with the record test.
+    auto* obj = sub_06be870((e->m_pRec ? Unk_ProcessFromHandle(e->m_pRec,e->m_objId) : nullptr));
     if (obj) {
         Unk_NetVSlot<void(*)(ProcessWeaponBase*,I32,float)>(obj,0x6a8)(obj,m_18,1.0f);
-    } else if (auto* other = sub_06755c0(Unk_ProcessFromHandle(e->m_pRec,e->m_objId))) {
+    } else if (auto* other = sub_06755c0((e->m_pRec ? Unk_ProcessFromHandle(e->m_pRec,e->m_objId) : nullptr))) {
         *(I32*)((U8*)other+0x518) = m_18;
     }
 }
@@ -793,8 +796,10 @@ void NetEventSetInteractableAmmo::vf_20(Unk_NetEventConnection*)
 void sub_041f280(U32 id, I32 ammo)
 {
     Push();
-    Unk_AllocContext allocationContext = {0x14};
-    auto* event = new (&allocationContext, alignof(NetEventSetInteractableAmmo)) NetEventSetInteractableAmmo(id,ammo);
+    // Q14: the allocation context is this function's own local, below the inlined
+    // Push/Release contexts in the frame [V].
+    Unk_AllocContext context = {0x14};
+    auto* event = new (&context, alignof(NetEventSetInteractableAmmo)) NetEventSetInteractableAmmo(id,ammo);
     sub_03f6e70(g_15d5d40,event);
     Release(event);
     PopAllocator();

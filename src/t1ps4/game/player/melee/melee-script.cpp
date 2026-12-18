@@ -34,9 +34,11 @@ void visitLinks(const Unk_05f0b40* links, Visit visit)
     Unk_011c3f0 it;
     it.depth = 0;
     it.field_c8 = nullptr;
+    // Q14: Test the ID count before filling the initial traversal frame.
+    const auto count = links->ids->count;
     auto& root = it.frames[0];
     root = {links, links->ids->data, links->children->data};
-    if (!links->ids->count && links->children->count)
+    if (!count && links->children->count)
         sub_011c3f0(&it, false);
     while (root.id != root.node->ids->data + root.node->ids->count ||
            root.child != root.node->children->data + root.node->children->count) {
@@ -420,8 +422,9 @@ bool sub_05f0c30(void*, U32 command)
 {
     if (command != 4)
         return false;
-    // Q14: Match the stack alignment of this argument.
-    alignas(8) U8 writer;
+    // The object passed as `self` occupies an 8-byte slot at rbp-8 [V 0x5f0c44]; its contents
+    // are never written here.  UNRESOLVED: its type.
+    struct { U64 unk; } writer;
     sub_05f0c60(&writer, &g_15f8ba0.table);
     return true;
 }
@@ -451,8 +454,8 @@ void sub_05f0c60(void* self, Unk_05ee770* table)
 // @func 0x005f0df0
 void sub_05f0df0()
 {
-    // Q14: Match the stack alignment of this argument.
-    alignas(8) U8 report;
+    // 8-byte slot at rbp-8 [V 0x5f0dff], never written here.  UNRESOLVED: its type.
+    struct { U64 unk; } report;
     sub_05f0e20(&report, &g_15f8ba0.table);
 }
 
@@ -984,7 +987,7 @@ void sub_05f0e20(void* self, Unk_05ee770* table)
 
 
 #include <string.h>
-bool sub_005c800(void*, const void*);
+bool sub_005c800(U32 id, const void* list);
 
 static Unk_9f99e0_Entry* find593(const char* name)
 {
@@ -1057,7 +1060,7 @@ bool sub_05ef980(void*, U32 command)
         if (events) {
             for (U32 j = 0; j < read593<U32>(events, 4); ++j) {
                 auto record = read593<const U8*>(events, 8) + 24*j;
-                if (sub_005c800(nullptr, record)) found[1] = true;
+                if (sub_005c800(0, record)) found[1] = true;
                 else {
                     U32 type = sub_0a0c2a0(record);
                     found[type == 0x9f893922 || type == 0x64e30aa2 ? 2 : 0] = true;

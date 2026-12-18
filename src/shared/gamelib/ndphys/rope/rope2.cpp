@@ -272,10 +272,17 @@ Unk_Vec4 GetStraightPos(Unk_Rope2* r, float d)
 }
 
 float sub_08e41b0();
-Unk_Vec4 sub_08e41d0();
+void sub_08e41d0(Unk_Vec4*);
+static inline Unk_Vec4 Gravity967()
+{
+    Unk_Vec4 g;
+    sub_08e41d0(&g);
+    return g;
+}
 
 namespace {
-inline float Distance(__m128 v) { return UnkV_SafeSqrt(UnkV_Dot3(v,v))[0]; }
+// Q14: the original adds the swapped pair first (UnkV_Dot3P).
+inline float Distance(__m128 v) { return UnkV_SafeSqrt(UnkV_Dot3P(v,v))[0]; }
 inline float EdgeLength(Unk_Rope2* r, __m128 pos, __m128 end, float a, float b)
 {
     uint32_t i = 0;
@@ -341,7 +348,7 @@ Unk_Vec4 sub_094e480(Unk_Rope2* r)
     __m128 max = _mm_setzero_ps();
     for (uint32_t i = 0; i < r->count; ++i)
         max = _mm_max_ps(max,UnkV_Abs(r->velocities[i]));
-    return UnkV_Splat0(UnkV_HSum3(max));
+    return UnkV_Splat0(UnkV_HSum3P(max)); // Q14: swapped-pair add order
 }
 
 // @func 0x0094e4f0
@@ -375,8 +382,9 @@ void sub_094e700(Unk_Rope2* r, const __m128* a, const __m128* b)
     r->bounds.m_max = _mm_max_ps(r->bounds.m_max,*a);
     r->bounds.m_min = _mm_min_ps(r->bounds.m_min,*b);
     __m128 margin = _mm_set1_ps(r->radius+0.001f);
-    r->bounds.m_max = _mm_max_ps(r->bounds.m_max,*b)+margin;
+    __m128 hi = _mm_max_ps(r->bounds.m_max,*b);
     r->bounds.m_min -= margin;
+    r->bounds.m_max = hi+margin;
 }
 
 // @func 0x0094e780
@@ -385,16 +393,17 @@ Unk_Vec4 sub_094e780(Unk_Rope2* r)
     __m128 sum = _mm_setzero_ps();
     for (uint32_t i = 0; i < r->count; ++i)
         sum += r->velocities[i]*r->velocities[i];
-    return UnkV_Splat0(UnkV_HSum3(sum));
+    return UnkV_Splat0(UnkV_HSum3P(sum)); // Q14: swapped-pair add order
 }
 
 // @func 0x0094e7e0
 Unk_Vec4 sub_094e7e0(Unk_Rope2* r)
 {
-    __m128 g = _mm_blend_ps(sub_08e41d0().m,_mm_setzero_ps(),8);
+    __m128 g = Gravity967().m;
     __m128 sum = _mm_setzero_ps();
     for (uint32_t i = 0; i < r->count; ++i)
-        sum -= g*_mm_blend_ps(r->positions[i],_mm_set1_ps(1),8);
+        sum -= _mm_castsi128_ps(_mm_and_si128(_mm_castps_si128(g),_mm_set_epi32(0,-1,-1,-1)))*
+               _mm_blend_ps(r->positions[i],_mm_set1_ps(1),8);
     return UnkV_Splat1(sum);
 }
 
@@ -457,8 +466,10 @@ void sub_094efb0(Unk_Rope2* r)
 // @func 0x0094f000
 void sub_094f000(Unk_Rope2* r, uint32_t first, uint32_t last, const __m128* step)
 {
+    // Q14: Use the rope flag table captured at the start of this pass.
+    const auto* flags = r->flags;
     for (uint32_t i = first; i <= last; ++i)
-        if (!(r->flags[i] & 3)) r->positions[i] += r->velocities[i] * *step;
+        if (!(flags[i] & 3)) r->positions[i] += r->velocities[i] * *step;
 }
 
 // @func 0x0094f1e0
@@ -524,7 +535,7 @@ void sub_094eab0(Unk_Rope2* r, uint32_t first, uint32_t last, const __m128* step
     __m128 damping = _mm_set1_ps(r->field_1c);
     __m128 drag = _mm_set1_ps(r->field_20);
     __m128 dt = *step;
-    __m128 gravity = (_mm_set1_ps(r->field_30)*sub_08e41d0().m) * *step;
+    __m128 gravity = (_mm_set1_ps(r->field_30)*Gravity967().m) * *step;
     const auto d = r->distances;
     const auto p = r->positions;
     auto v = r->velocities;
@@ -603,8 +614,10 @@ void sub_094da90(Unk_Rope2* r)
 // @func 0x0094db70
 void sub_094db70(Unk_Rope2* r)
 {
+    // Q14: Capture the inclusive end and integration step before updating the rope.
+    const uint32_t last = r->count - 1;
     __m128 step = r->step;
-    sub_094f000(r,0,r->count-1,&step);
+    sub_094f000(r, 0, last, &step);
 }
 
 // @func 0x0094dbd0

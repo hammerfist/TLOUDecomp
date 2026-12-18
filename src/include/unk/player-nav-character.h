@@ -3,6 +3,7 @@
 // INFERRED: virtual signatures reflect the slots used here. Unobserved arguments
 // and zero-return widths in default callbacks remain UNRESOLVED.
 #pragma once
+#include "unk/attach-index.h"   // g_115ae20
 #include "unk/player-nav-actions.h"
 #include "unk/game-ai.h"
 #include "unk/behavior.h"
@@ -108,7 +109,7 @@ inline void* lookAt(Unk_NavCharacter* p, U32 priority)
     U8* entry = field<U8*>(p, 0x620) + (priority < 2 ? priority * 0x70 : 0);
     field<void*>(entry, 0x28) = nullptr;
     field<U32>(entry, 0x30) = 0;
-    entry[0x38] = g_115ae20;
+    entry[0x38] = g_115ae20.m_value;
     field<U32>(entry, 0x3c) = ~0u;
     return entry;
 }

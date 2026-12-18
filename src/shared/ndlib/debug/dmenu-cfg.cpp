@@ -142,7 +142,8 @@ int sub_0a27930(Unk_DMenuRoot* pRoot, const char* path)
     sub_0a32a70(&it, pRoot);
     for (Unk_DMenuNode* pItem = sub_0a32bd0(&it); pItem; pItem = sub_0a32bd0(&it))
     {
-        if ((pItem->m_cfgFlags & 0xc) == 4)
+        // Q14: Compare the masked configuration bits as one byte.
+        if (static_cast<uint8_t>(pItem->m_cfgFlags & 0xc) == 4)
         {
             g_172e1b0.m_text[0] = '\0';
             g_172e1b0.m_pItem = pItem;

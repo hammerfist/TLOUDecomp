@@ -125,8 +125,11 @@ const void* sub_09f2960(const Anim* anim, uint32_t id)
 {
     if (!anim) return nullptr;
     auto table = *(const Table* const*)((const char*)anim + 0x30);
+    // Q14: Fetch the channel array alongside the IDs before searching.
+    auto ids = table->ids;
+    auto channels = table->channels;
     for (unsigned i=0; i<table->count; ++i)
-        if (table->ids[i] == id) return table->channels[i];
+        if (ids[i] == id) return channels[i];
     return nullptr;
 }
 

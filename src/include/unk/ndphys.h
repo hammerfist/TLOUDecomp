@@ -2794,8 +2794,6 @@ struct Unk_Aabb { Unk_Vec4 min, max; };
 void sub_0c6d7c0(const Unk_Aabb&, Unk_Vec4* start, Unk_Vec4* end);
 const char* sub_08dbac0(uint32_t layer, bool shortName);
 struct Unk_958Client;
-extern uint32_t g_15209e8;
-extern Unk_958Client* g_15209f0;
 // TU 919, havok-base.cpp. Game setup and dispatch. Library interfaces only.
 void sub_08e1c60();
 void sub_08eb010();
@@ -2964,7 +2962,6 @@ void sub_097c1e0(const void*, Unk_1003Collector*);
 extern RigidBody* g_1759500[0x2000];
 extern uint64_t g_16ccb00[3][128], g_16cd700[128], g_16cdb28[128];
 extern Unk_SpinLock g_16cdb00;
-extern uint32_t g_16cca68;
 void sub_0a6c590(RigidBody*, uint32_t);
 uint32_t sub_0907d80(const RigidBody*);
 void sub_0907de0(const RigidBody*, int32_t*);
@@ -3015,8 +3012,8 @@ extern ActivatedEntityList g_16bc980;
 extern MotionChangeList g_16c4980;
 extern Unk_CastNode g_16cca10[];
 extern Unk_CastBlock g_16cc980[];
-extern uint64_t g_16cca70;
-extern uint32_t g_16cca78;
+// g_16cca70 / g_16cca78 (s_rigidBodyQuadTreeNodesUsed, s_quadTreeLLNodesUsed) are file-static in
+// rigid-body.cpp: the original reads them rip-direct [V 0x90fd24, 0x90f9f2].
 float sub_0f77200(Unk_HkWorld*);
 void sub_0930f40(Unk_PhysFx*, const RigidBody*, Unk_PhysFx*);
 extern uint32_t g_16cca6c;

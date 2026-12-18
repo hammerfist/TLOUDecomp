@@ -85,6 +85,13 @@ static inline float Unk_Dist(__m128 a, __m128 b)
     return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
 }
 
+// Q14: the same distance with the swapped-pair sum (vaddps operand order) [V 0x228672].
+static inline float Unk_DistP(__m128 a, __m128 b)
+{
+    __m128 d = _mm_sub_ps(a, b);
+    return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(d, d)));
+}
+
 // Tension values 0, 1, 2 and 4 (not 3, nothing above 4). [V 0x2286de, 0x228e7e]  Meaning UNRESOLVED.
 static inline bool Unk_TensionNot3(I32 t)
 {
@@ -208,7 +215,7 @@ bool sub_0228610(const Unk_AiVisionStimulus* p, const Unk_AiEntity* pEntity)
         return false;
     if (kind == 1) {
         Unk_Vec4 pos = sub_020cc60(pEntity);
-        if (Unk_Dist(p->field_10.m, pos.m) > 5.0f && p->field_4e)
+        if (Unk_DistP(p->field_10.m, pos.m) > 5.0f && p->field_4e)
             return false;
         kind = pEntity->field_48;
     }

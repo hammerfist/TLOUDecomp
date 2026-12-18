@@ -19,7 +19,7 @@ public:
     };
     void vf_58() override;
     I32 vf_60(Unk_ProcessSpawnInfo*) override;
-    U32 vf_338() override;
+    bool vf_338() override;
     U32 vf_508() override;
     // The original reuses eight bytes of base tail padding (+0x698).
     U8 storage[0x320];
@@ -70,7 +70,7 @@ I32 SimpleVoxActorAttachable::vf_60(Unk_ProcessSpawnInfo* info)
 }
 
 // @func 0x00043f40
-U32 SimpleVoxActorAttachable::vf_338() { return 0; }
+bool SimpleVoxActorAttachable::vf_338() { return 0; }
 
 // @func 0x00043f50
 bool NdAttachableObject::vf_488(U64) { return true; }

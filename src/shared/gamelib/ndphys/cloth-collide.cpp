@@ -140,8 +140,9 @@ void Unk_ClothCollider::sub_08e4f10(const U64* pEnabledBits)
     U32 numEdges = 0;
     Unk_ClothColliderEdge* pEdges = field_48;
     U32 numProtoEdges = m_pProto->field_1c;
-    for (U64 i = 0; i < numProtoEdges; i++) {
-        if ((pEnabledBits[i >> 6] >> (i & 63)) & 1) {
+    for (U32 i = 0; i < numProtoEdges; i++) {
+        // Q14: the bit index is widened to 64 bits (the loop compare stays 32-bit).
+        if ((pEnabledBits[(U64)i >> 6] >> ((U64)i & 63)) & 1) {
             InitEdge(m_pProto, i, numEdges, 0);
             const Unk_ClothColliderEdge& e = pEdges[numEdges++];
             field_90[e.field_08] = Max(field_90[e.field_08], e.field_00);
@@ -293,10 +294,9 @@ void Unk_ClothCollider::sub_08e6400(const U64* pEnabledBits)
     m_edgeEnabledBits[0] = pEnabledBits[0];
     sub_08e4f10(pEnabledBits);
     memset(field_90, 0, field_60 * sizeof(float));
-    U32 numEdges = field_64;
     const Unk_ClothColliderEdge* pEdges = field_48;
     float* pRadius = field_90;
-    for (U64 i = 0; i < numEdges; i++) {
+    for (U64 i = 0; i < field_64; i++) {
         pRadius[pEdges[i].field_08] = Max(pRadius[pEdges[i].field_08], pEdges[i].field_00);
         pRadius[pEdges[i].field_0c] = Max(pRadius[pEdges[i].field_0c], pEdges[i].field_04);
     }

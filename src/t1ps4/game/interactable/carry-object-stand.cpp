@@ -86,7 +86,7 @@ public:
     virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);             // +0x060 0x2eecd0 Init
     virtual U64  vf_1e8();                                       // +0x1e8 0x2ef410 interact control
     virtual bool vf_480(U64 a1);                                 // +0x480 0x2ef420 true
-    virtual U32  vf_498();                                       // +0x498 0x2ef430 true
+    virtual bool  vf_498();                                       // +0x498 0x2ef430 true
 
     // field_40c: m_carryType, spawn key 0x1d50437f (0)
     I32  m_netPlayer;      // +0x410 spawn key 0xd50bc34b (-1)
@@ -118,17 +118,19 @@ static inline CarryObjectStand* Unk_ToCarryObjectStand(const void* p)
 // @func 0x002eec50
 CarryObjectStand* sub_02eec50(Process* p)
 {
-    // Q14: Spell out the type check to match the return sequence.
-    if (!p || !Unk_TypeRecordIsA(p->field_38, &g_158be18)) return nullptr;
-    return (CarryObjectStand*)p;
+    CarryObjectStand* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, &g_158be18))
+        pResult = (CarryObjectStand*)p;
+    return pResult;
 }
 
 // @func 0x002eec90
 const CarryObjectStand* sub_02eec90(const Process* p)
 {
-    // Q14: Spell out the type check to match the return sequence.
-    if (!p || !Unk_TypeRecordIsA(p->field_38, &g_158be18)) return nullptr;
-    return (const CarryObjectStand*)p;
+    const CarryObjectStand* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, &g_158be18))
+        pResult = (const CarryObjectStand*)p;
+    return pResult;
 }
 
 // @func 0x002eecd0
@@ -293,7 +295,7 @@ bool CarryObjectStand::vf_480(U64 a1)
 }
 
 // @func 0x002ef430
-U32 CarryObjectStand::vf_498()
+bool CarryObjectStand::vf_498()
 {
     return true;
 }

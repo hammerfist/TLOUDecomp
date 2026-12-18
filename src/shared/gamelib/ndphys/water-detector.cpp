@@ -183,6 +183,8 @@ void Unk_WaterProbeMgr::sub_0948290()
     if (m_numProbes == 0)
         return;
     Unk_JobDesc desc;
+    // Q14: Set the entry point before clearing the remaining job descriptor fields.
+    desc.field_00 = JobEntry;
     desc.field_08 = 0;
     desc.field_10[0] = 0;
     desc.field_10[1] = 0;
@@ -190,7 +192,6 @@ void Unk_WaterProbeMgr::sub_0948290()
     desc.field_10[3] = 0;
     desc.field_10[4] = 0;
     desc.field_38 = 0;
-    desc.field_00 = JobEntry;
     sub_0c6ad30(&desc, 1, &m_pJobCounter, "", 0, "", 6, 0x3f);
 }
 
@@ -291,12 +292,13 @@ void Unk_WaterProbeUser::sub_09486a0(const Unk_Vec4& pos, float height)
 // INFERRED: initialiser (callers are type factories and constructors).
 void Unk_WaterDetector::sub_0948730()
 {
-    sub_0947f00();
+    // Q14: own fields written before the inlined base init (the original stores +0x60/+0x68 first).
     m_60 = 0.01f;
     m_pResult = NULL;
     m_pProbe = NULL;
-    m_probeHandle.m_index = -1;
-    m_probeHandle.m_frame = 0;
+    sub_0947f00();
+    const Unk_WaterProbeHandle none = { -1, 0 };
+    m_probeHandle = none;   // one 8-byte store
     m_80 = false;
 }
 
@@ -304,8 +306,8 @@ void Unk_WaterDetector::sub_0948730()
 void Unk_WaterDetector::sub_0948780()
 {
     sub_0947f30();
-    m_probeHandle.m_index = -1;
-    m_probeHandle.m_frame = 0;
+    const Unk_WaterProbeHandle none = { -1, 0 };
+    m_probeHandle = none;   // one 8-byte store [V 0x9487af]
     m_80 = false;
 }
 
@@ -323,9 +325,9 @@ void Unk_WaterDetector::Update(const Unk_Vec4& pos, float height)
     RECON_ASSERT(_mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(pos.m, pos.m))) < 1.0e16f, "LengthSqr(pos) < 1.0e16f",
                  kFile, "Update", 0x115);
     if (WaterBool(0x34e0) && WaterEnabledA() &&
-        !(g_16e2788 || *((const bool*)g_1524a70.field_00 + 0x2ea2))) {
-        m_probeHandle.m_index = -1;
-        m_probeHandle.m_frame = 0;
+        !(*((const bool*)g_1524a70.field_00 + 0x2ea2) | g_16e2788)) {
+        const Unk_WaterProbeHandle none = { -1, 0 };
+        m_probeHandle = none;   // one 8-byte store
         sub_0947f60(pos);
         m_80 = true;
         return;

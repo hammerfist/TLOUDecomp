@@ -95,9 +95,10 @@ I32 sub_09a9c10(void* self,const char* host,uint16_t port)
 }
 
 // @func 0x009a9d10
-void sub_09a9d10(void* self)
+int sub_09a9d10(void* self)
 {
     sub_0c83e40((Unk_SocketData*)self);
+    return 0;
 }
 
 // @func 0x009a9d20

@@ -183,8 +183,11 @@ void ConvertJointWeights(uint32_t settingsId, uint32_t skelId, uint32_t* pOut00,
         newWeight.m_08 = settings->m_pWeights[i].m_04;
         newWeight.m_0c = settings->m_pWeights[i].m_08;
     }
-    *pOut00 = settings->m_00;
-    *pCount = settings->m_count;
+    // Q14: Snapshot both header words before writing either output.
+    uint64_t header;
+    memcpy(&header, settings, sizeof(header));
+    *pOut00 = uint32_t(header);
+    *pCount = uint32_t(header >> 32);
 }
 
 // @func 0x009ed470

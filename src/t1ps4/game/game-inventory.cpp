@@ -97,8 +97,10 @@ int32_t sub_0088ea0(const Unk_InvStore* self, uint32_t id)
 const Unk_InvItem* sub_0088ed0(const Unk_InvStore* self, uint32_t id)
 {
     const Unk_InvItemTable* pTable = Inv_Table(self);
+    // Q14: Resolve the item from the matching index in the inventory table.
+    const auto* items = pTable->m_pItems;
     for (int64_t i = 0; i < pTable->m_count; ++i) {
-        if (pTable->m_pItems[i].m_id == id)
+        if (items[i].m_id == id)
             return &pTable->m_pItems[i];
     }
     return NULL;
@@ -270,6 +272,8 @@ int32_t sub_0089660(const Unk_InvStore* self, uint32_t id)
 // @func 0x00897a0
 bool sub_00897a0(const Unk_InvStore* self, uint32_t kind)
 {
+    // Q14: Stop on the first insufficient count and return the accumulated availability result.
+    bool result = true;
     for (int64_t i = 0; i < 0x38; ++i) {
         uint32_t id = self->m_ids[i];
         if (id == 0)
@@ -277,10 +281,12 @@ bool sub_00897a0(const Unk_InvStore* self, uint32_t kind)
         const Unk_InvItem* pItem = sub_0088ed0(self, id);
         if (pItem == NULL || pItem->m_kind != kind)
             continue;
-        if (self->m_counts[i] < (uint32_t)sub_00890a0(self, (uint32_t)i, pItem))
-            return false;
+        if (self->m_counts[i] < (uint32_t)sub_00890a0(self, (uint32_t)i, pItem)) {
+            result = false;
+            break;
+        }
     }
-    return true;
+    return result;
 }
 
 // @func 0x0089850
@@ -380,8 +386,10 @@ const Unk_InvItem* sub_0089b70(const Unk_InvStore* self, uint32_t id)
 const Unk_InvItem* sub_0089bd0(const Unk_InvStore* self, uint32_t id)
 {
     const Unk_InvItemTable* pTable = Inv_Table(self);
+    // Q14: Resolve the item from the matching index in the inventory table.
+    const auto* items = pTable->m_pItems;
     for (int64_t i = 0; i < pTable->m_count; ++i) {
-        if (pTable->m_pItems[i].m_id == id)
+        if (items[i].m_id == id)
             return &pTable->m_pItems[i];
     }
     return NULL;
@@ -453,6 +461,8 @@ struct Unk_InvTotalCtx
     int32_t*    m_pTotal;   // +0x00
     const U32*  m_pId;      // +0x08
     const void* m_pOwner;   // +0x10 object with a virtual at +0x428
+    const void* m_18;       // +0x18 UNRESOLVED: never written here; the context takes 0x20 bytes
+                            // of the frame [V 0x89f9c]
 };
 // File-local views: the weapon-list entry (pointer to a definition with the item id at +0x70) and
 // the record returned by the owner's virtual +0x428 [V 0x89fd4, 0x89ff2, 0x89ff8].
@@ -476,10 +486,11 @@ static bool sub_0089fc0(U32 id, void* pEntry, void* pCtx)
     const Unk_InvTotalWeaponDef* pDef = *(const Unk_InvTotalWeaponDef* const*)pEntry;
     Unk_InvTotalCtx* ctx = (Unk_InvTotalCtx*)pCtx;
     if (pDef && pDef->m_itemId == *ctx->m_pId) {
+        int32_t* pTotal = ctx->m_pTotal;
         const Unk_InvTotalWeaponRec* pRec =
             Unk_NetVSlot<Unk_InvTotalWeaponFn>(ctx->m_pOwner, 0x428)(ctx->m_pOwner, id);
         if (pRec && pRec->m_28)
-            *ctx->m_pTotal += pRec->m_amount;
+            *pTotal += pRec->m_amount;
     }
     return true;
 }
@@ -489,11 +500,14 @@ static bool sub_0089fc0(U32 id, void* pEntry, void* pCtx)
 // @func 0x0089f40
 U32 sub_0089f40(const void* pInv, StringId32 itemId, const void* pOwnerInv)
 {
-    int32_t total = sub_0089540((const Unk_InvStore*)pInv, itemId);
+    // UNRESOLVED: the type of the second word; the id is copied to an 8-byte slot [V 0x89f4d].
+    struct { StringId32 value; U32 unk; } id;
+    id.value = itemId;
+    int32_t total = sub_0089540((const Unk_InvStore*)pInv, id.value);
     if (pOwnerInv) {
         Unk_InvTotalCtx ctx;
         ctx.m_pTotal = &total;
-        ctx.m_pId = &itemId;
+        ctx.m_pId = &id.value;
         ctx.m_pOwner = pOwnerInv;
         sub_06bf030(sub_0089fc0, &ctx);
     }

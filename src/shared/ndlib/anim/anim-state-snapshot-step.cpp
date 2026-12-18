@@ -72,7 +72,7 @@ ND_TU_STATIC_HELPERS(sub_09cedc0, sub_09cee80)
 // bit 4 is set, otherwise 4.
 uint8_t sub_09cefa0(uint8_t flags)
 {
-    return (flags & 8) | ((flags & 0x10) ? 1 : 4);
+    return (!(flags & 0x10) ? 4 : 1) | (flags & 8);
 }
 
 // @func 0x009cefc0
@@ -426,8 +426,7 @@ uint32_t Unk_AnimStateSnapshot::Evaluate(const Unk_AnimEvalKey* pKey, const uint
         ctx.m_id = pIds[i];
         Unk_AnimSnapshotNode* pRootNode = GetNodeByIndex(m_rootIndex);
         RECON_ASSERT(pRootNode, "pRootNode", ANIM_STATE_SNAPSHOT_STEP_FILE, "Evaluate", 0x219);
-        result |= pRootNode->vf_b8(this, pResults, &ctx, b, pArg) ? (1u << i) : 0;
-        pResults++;
+        result |= pRootNode->vf_b8(this, &pResults[i], &ctx, b, pArg) ? (1u << i) : 0;
     }
     return result;
 }
@@ -451,8 +450,7 @@ uint32_t Unk_AnimStateSnapshot::EvaluateDelta(const Unk_AnimEvalKey* pKey, const
         ctx.m_id = pIds[i];
         Unk_AnimSnapshotNode* pRootNode = GetNodeByIndex(m_rootIndex);
         RECON_ASSERT(pRootNode, "pRootNode", ANIM_STATE_SNAPSHOT_STEP_FILE, "EvaluateDelta", 0x23d);
-        result |= pRootNode->vf_c0(this, pResults, &ctx, b) ? (1u << i) : 0;
-        pResults++;
+        result |= pRootNode->vf_c0(this, &pResults[i], &ctx, b) ? (1u << i) : 0;
     }
     return result;
 }

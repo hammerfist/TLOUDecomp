@@ -268,9 +268,10 @@ void Unk_Package::sub_0a5b610(int32_t numPages, Unk_PackageField30 *p30)
 // Reset the record, keeping (and clearing) the page table and field_030.
 void Unk_Package::sub_0a5b660()
 {
+    // Q14: the count is read first in the source; the image still loads it last (register choice only).
+    int32_t numPages = m_loadingHeapNumPages;
     Unk_PakPageHdr **pages = field_008;
     Unk_PackageField30 *p30 = field_030;
-    int32_t numPages = m_loadingHeapNumPages;
     memset(this, 0, sizeof(*this));
     m_loadingHeapNumPages = numPages;
     field_008 = pages;
@@ -467,7 +468,8 @@ Unk_ResItem *Unk_Package::sub_0a5c430(uint32_t typeId, const Unk_ResItem *pPrev)
         }
         return NULL;
     }
-    bool foundPrev = false;
+    // Q14: Carry the previous-item comparison as a full-width flag across iterations.
+    int foundPrev = 0;
     for (int64_t i = 0; i < numItems; i++) {
         uint8_t *pPage = (uint8_t *)field_008[pTable->field_28[i].m_page];
         if (pPage == NULL)
@@ -523,8 +525,9 @@ Unk_ResItem *Unk_Package::sub_0a5c560(uint32_t typeId) const
 // the package manager's TEMP counters.
 void Unk_Package::sub_0a5c5d0()
 {
+    uint32_t i = 0; // Q14: declared before freed, matching the zeroing order
     bool freed = false;
-    for (uint32_t i = 0; i < m_currentPage; i++) {
+    for (; i < m_currentPage; i++) {
         Unk_PakPageHdr *pageHdr = field_008[i];
         if (pageHdr == NULL || pageHdr->field_10 != 4)
             continue;

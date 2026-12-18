@@ -470,7 +470,7 @@ Unk_LoadedTexture* sub_0b00810(void* pTexMgr, Unk_GfxDevice* pDevice, const char
     Unk_LoadedTexture desc;
     sub_0b04330(&desc);
     memset(&desc, 0, sizeof(desc));
-    const Unk_AllocContext ctx = { 8 };
+    Unk_AllocContext ctx = { 8 };
     desc.m_fileName = sub_0b3aa30(name, &ctx);
     desc.m_refCount = 1;
     desc.m_28 = 0;
@@ -497,7 +497,7 @@ Unk_LoadedTexture* sub_0b00920(void* pTexMgr, Unk_GfxDevice* pDevice, const uint
     Unk_LoadedTexture* result = NULL;
     if (CreateDdsTextureFromMemory(pDevice, &desc.m_view, &memType, file.m_00, (int64_t)file.m_08, 0, NULL, NULL,
                                    NULL, &desc.m_texture, NULL, srgb)) {
-        const Unk_AllocContext ctx = { 8 };
+        Unk_AllocContext ctx = { 8 };
         desc.m_uid = 0;
         *(uint32_t*)((uint8_t*)&desc + 0x40) = 1;   // m_refCount = 1, m_inTable = 0 [V 0xb00a2c]
         desc.m_fileName = sub_0b3aa30(name, &ctx);
@@ -885,19 +885,32 @@ bool CreateDdsTextureFromMemory(Unk_GfxDevice* pDevice, void** ppView, const uin
     return result;
 }
 
+// File-local: the copied memory type passed by address sits in an 8-byte stack slot
+// (rbp-0x48 in sub_0b01ff0), so it is an 8-byte object whose first dword is the type.
+// UNRESOLVED: the type of that object and its second dword (never touched here).
+struct Tmb_MemTypeSlot
+{
+    uint32_t m_type;
+    uint32_t m_unk04;
+};
+
 // @func 0x00b01ff0
 // Load a DDS file into a view (allocation context 0x2e).
 bool sub_0b01ff0(Unk_GfxDevice* pDevice, void** ppView, const uint32_t* pMemType, const char* path,
                  uint32_t* pOutFormat, uint32_t* pOutWidth, uint32_t* pOutHeight, void** ppTexture,
                  void** ppVolume)
 {
-    Unk_AllocContext ctx = { 0x2e };
-    PushAllocator(&ctx, "", 0, "");
+    {
+        // The context's slot is reused for the file data below (rbp-0x40): its lifetime ends here.
+        Unk_AllocContext ctx = { 0x2e };
+        PushAllocator(&ctx, "", 0, "");
+    }
     bool result = false;
     Unk_FileData file = {};
     if (sub_0c1ed20(&file, path)) {
-        const uint32_t memType = *pMemType;
-        result = CreateDdsTextureFromMemory(pDevice, ppView, &memType, file.m_00, (int64_t)file.m_08, 0, pOutFormat,
+        Tmb_MemTypeSlot memType;
+        memType.m_type = *pMemType;
+        result = CreateDdsTextureFromMemory(pDevice, ppView, &memType.m_type, file.m_00, (int64_t)file.m_08, 0, pOutFormat,
                                             pOutWidth, pOutHeight, ppTexture, ppVolume, false);
         if (result)
             sub_0b2ddd0(ppView, path);
@@ -920,7 +933,7 @@ Unk_LoadedTexture* sub_0b020e0(void* pTexMgr, Unk_GfxDevice* pDevice, const uint
     if (!CreateDdsTextureFromMemory(pDevice, &desc.m_view, &memType, pData, size, 0, NULL, NULL, NULL,
                                     &desc.m_texture, NULL, srgb))
         return NULL;
-    const Unk_AllocContext ctx = { 8 };
+    Unk_AllocContext ctx = { 8 };
     desc.m_uid = 0;
     *(uint32_t*)((uint8_t*)&desc + 0x40) = 1;   // m_refCount = 1, m_inTable = 0 [V 0xb021af]
     desc.m_fileName = sub_0b3aa30(name, &ctx);
@@ -1038,11 +1051,11 @@ Unk_LoadedTexture* sub_0b02b30(void* pTexMgr, Unk_GfxDevice* pDevice, const void
             fmt = format == 0x4d ? 0x4e : format;
     }
     CreateSubResDescription(subRes, numSlices, numMips, width, height, fmt, pData, dataSize);
-    const Unk_AllocContext nameCtx = { 8 };
+    Unk_AllocContext nameCtx = { 8 };
     char* name = sub_0b3aa30("<memory>", &nameCtx);
     Unk_LoadedTexture desc;
     sub_0b04330(&desc);
-    const Unk_AllocContext ctx = { 0xe };
+    Unk_AllocContext ctx = { 0xe };
     memset(&desc, 0, sizeof(desc));
     *(uint32_t*)((uint8_t*)&desc + 0x40) = 1;   // m_refCount = 1 [V 0xb02c8b]
     desc.m_fileName = name;

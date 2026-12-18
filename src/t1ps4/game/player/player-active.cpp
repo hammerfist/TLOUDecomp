@@ -126,7 +126,7 @@ void sub_054b880(Character* p)
 {
     float range=float(slot<int>(at<void*>(p,0x3e8),0xb8))-1;
     float wave=sinf(at<I32>(sub_0a74fc0(),0x10)/300.f)*.5f+.5f;
-    slot<void>(at<void*>(p,0x3e8),0x50,int(range*wave)+1);
+    slot<void>(at<void*>(p,0x3e8),0x50,U32(range*wave)+1);
 }
 
 // @func 0x0054b900
@@ -570,7 +570,7 @@ static void clearTarget(void* target,Unk_NavCharacter* owner)
 {
         at<void*>(target,0x28)=nullptr;
         at<U32>(target,0x30)=0;
-        at<U8>(target,0x38)=g_115ae20;
+        at<U8>(target,0x38)=g_115ae20.m_value;
         at<I32>(target,0x3c)=-1;
         at<bool>(target,0x20)=false;
         at<Vec>(target,0x48)=_mm_setzero_ps();
@@ -593,7 +593,7 @@ void sub_054de30(void* target,Unk_NavCharacter* owner)
         if(!obj || !sub_07dcc00(obj)) return clear();
         auto* data=at<U8*>(sub_07dcc00(obj),0x18);
         pos=*sub_09f6a80((Unk_AnimDataSub28*)(data+0x28),U32(joint));
-    } else if(index==g_115ae20) {
+    } else if(index==g_115ae20.m_value) {
         if(at<bool>(target,0x20)) slot<void>(target,0,owner,&at<Vec>(target,0x10));
         return;
     } else {

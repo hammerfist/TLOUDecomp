@@ -47,8 +47,15 @@ bool sub_01a30c0(void* p,Character* n)
 {
     sub_01a3030(p);
     at<U32>(p,0x840)=0;
-    at<Unk_ProcessHandleRec*>(p,0x808)=n?at<Unk_ProcessHandleRec*>(n,0x78):nullptr;
-    at<U32>(p,0x810)=n?at<U32>(n,0x8c):0;
+    // Q14: both handle words are chosen first and stored once [V 0x1a314a: xor eax; mov ecx, 0].
+    U32 handleId=0;
+    Unk_ProcessHandleRec* rec=nullptr;
+    if(n){
+        rec=at<Unk_ProcessHandleRec*>(n,0x78);
+        handleId=at<U32>(n,0x8c);
+    }
+    at<Unk_ProcessHandleRec*>(p,0x808)=rec;
+    at<U32>(p,0x810)=handleId;
     at<void*>(p,0x838)=nullptr;
     RECON_ASSERT(at<void*>(n,0xec8),"m_pSpawnInfo",".\\game/ai/agent/npc.h","GetSpawnInfo",0x300);
     U32 id=at<U32>(at<void*>(n,0xec8),0x20);
@@ -117,9 +124,8 @@ bool sub_01a75b0(void* p,U32 id)
 {
     at<U32>(p,0x860)=id;
     sub_01a3250(p);
-    // Q14: Match the branch order at the return.
-    auto current = at<void*>(p,0x848);
-    return id ? current != nullptr : current == nullptr;
+    // Selected on the id rather than compared [V 0x1a75da].
+    return id ? at<void*>(p,0x848)!=nullptr : at<void*>(p,0x848)==nullptr;
 }
 
 // @func 0x001a75f0
@@ -138,14 +144,16 @@ bool sub_01a75f0(Character* n)
 // @func 0x001a7690
 bool sub_01a7690(Character* n)
 {
-    return sub_0bebb00((Unk_TypeRecord*)n->field_38,0xf7eda26f)&&slot<bool>(n,0x750)&&slot<bool>(n,0x740);
+    if(sub_0bebb00((Unk_TypeRecord*)n->field_38,0xf7eda26f)&&slot<bool>(n,0x750)&&slot<bool>(n,0x740))return true;
+    return false;
 }
 
 // @func 0x001a76e0
 Samples* sub_01a76e0(Samples* dst,const Samples* src)
 {
     for(int i=0;i<32;++i)dst->ids[i]=src->ids[i];
-    for(int i=0;i<32;++i)dst->weights[i]=src->weights[i];
+    // Q14: copy the weights as a block between the two element-wise copies.
+    __builtin_memmove(dst->weights, src->weights, sizeof(dst->weights));
     for(int i=0;i<32;++i)dst->points[i]=src->points[i];
     dst->count=src->count;
     return dst;

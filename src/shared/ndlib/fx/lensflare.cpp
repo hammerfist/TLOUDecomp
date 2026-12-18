@@ -1069,7 +1069,8 @@ void Unk_LensFlareMgr::vf_28(Unk_GfxContext *pCtx, Unk_RenderViewCtx *pView, voi
         return;
     if (*(const uint64_t *)(sub_09b1f00() + 0x138) == 0)
         return;
-    *(uint64_t *)((uint8_t *)m_1e0 + 0x1d0) = *(const uint64_t *)&g_17a1290[0x11e8];
+    uint8_t *pDst = (uint8_t *)m_1e0;   // Q14: loaded first, matching the load order
+    *(uint64_t *)(pDst + 0x1d0) = *(const uint64_t *)&g_17a1290[0x11e8];
     for (uint32_t i = 0; i < m_numDraws; i++) {
         if (m_pDraws[i].m_pass == (uint16_t)pass)
             sub_0a40a50(pView, pCtx, (Unk_NgenCbView *)pState, &m_pDraws[i]);
@@ -1591,7 +1592,8 @@ Unk_DMenu *sub_0a421e0()
 bool sub_0a42560(Unk_DMenuItem *pItem, I32 msg)
 {
     if (msg == 4) {
-        Level *pLevel = sub_079f680(g_1524a70.field_48, (StringId32)pItem->m_data);
+        StringId32 levelId = (StringId32)pItem->m_data;   // read before the manager [V 0xa42570]
+        Level *pLevel = sub_079f680(g_1524a70.field_48, levelId);
         if (pLevel)
             sub_0798fb0(pLevel);
     }

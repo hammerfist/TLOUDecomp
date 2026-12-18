@@ -104,7 +104,7 @@ void sub_0277ff0(Gesture313* p,void* control) {
 void sub_02780f0(Gesture313* p,void* control) {
     for (int i=0;i<2;++i) {
         auto layer=sub_09f9f40(control,p->layerId(i));
-        sub_09f5120(layer,1,0,0);
+        sub_09f5120(layer, 0, 0, 1);
         if (!(at<U8>(control,0x288)&1)) {
             at<void*>(layer,0x520)=g_1512c00;
             at<void*>(layer,0x528)=g_1512c10;
@@ -151,18 +151,21 @@ I32 sub_0278490(Gesture313* p) {return p->id?p->args.priority:-1;}
 
 // @func 0x002784a0
 float sub_02784a0(Gesture313* p,U32 id) {
+    // Q14: source test order picked so the emitted order (0xe14bb062 first) matches [V 0x2784a0].
+    if (id==0x5b3c7c02) {
+        float t=p->first.value;
+        return t*(t*(3-2*t));
+    }
     if (id==0xe14bb062) return p->second.value;
-    if (id!=0x5b3c7c02) return 0;
-    float t=p->first.value;
-    return t*(t*(3-2*t));
+    return 0;
 }
 
 // @func 0x00278900
 void sub_0278900(Gesture313*) {}
 
 // @func 0x00278910
-// Q14: Match the branch order at the return.
-U32 sub_0278910(Gesture313* p) {return *(p->id ? &p->id : &p->last);}
+// The field is chosen by address and loaded once [V 0x278916: add rdi, 0x18; mov eax, [rdi]].
+U32 sub_0278910(Gesture313* p) {return *(p->id?&p->id:&p->last);}
 
 // @func 0x00278fe0
 bool sub_0278fe0(Gesture313* p,void* control,bool instant,Params313* args) {
@@ -178,8 +181,8 @@ bool sub_0278fe0(Gesture313* p,void* control,bool instant,Params313* args) {
     p->track.m_track=track.m_track;
     p->track.m_20=track.m_20;
     p->id=0;
-    sub_09f5120((AnimLayer*)a,2,0,fade);
-    sub_09f5120((AnimLayer*)b,2,0,fade);
+    sub_09f5120((AnimLayer*)a, 0, fade, 2);
+    sub_09f5120((AnimLayer*)b, 0, fade, 2);
     p->first.target=0;
     p->first.remaining=1.5f;
     p->second.target=0;
@@ -260,10 +263,10 @@ U8 sub_0278930(Gesture313* p,U32 id,Params313* params,void* control) {
     at<bool>(holder,0x84)=args.mirror;
     auto start=[&](Unk_AnimStateLayer* layer,U32 clip,const char* suffix) {
         if (clip==0x298449e7) {
-            sub_09f5120((AnimLayer*)layer,2,0,.5f);
+            sub_09f5120((AnimLayer*)layer, 0, .5f, 2);
             return;
         }
-        sub_09f5120((AnimLayer*)layer,2,1,args.fadeIn);
+        sub_09f5120((AnimLayer*)layer, 1, args.fadeIn, 2);
         const char* shape=def->m_kind==3?"1x3":def->m_kind==5?"1x5":"3x3";
         auto key=sub_0be8610(0xc08f194d,shape,true);
         key=sub_0be8750(sub_0be8610(key,suffix,true),p->index,true);

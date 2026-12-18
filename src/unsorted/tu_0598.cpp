@@ -457,8 +457,7 @@ void sub_0601180(void* p, Process* process)
     h.m_id = 0;
     auto* other = (Process*)sub_07be670(process);
     if (other && g_1645f10.sub_07ce550(at<uint8_t>(owner(p), 0x178), at<uint8_t>(other, 0x178))) {
-        h.m_pRec = other->m_pHandle;
-        h.m_id = other->field_8c;
+        storeHandle(h, Handle{other->m_pHandle, other->field_8c});   // both words read first [V 0x6011d5]
     }
 }
 
@@ -503,6 +502,13 @@ static inline float distance(void* a, void* b)
     Vec origin = pos(a);
     __m128 d = pos(b).m - origin.m;
     return UnkV_SafeSqrt(UnkV_Dot3(d, d))[0];
+}
+// Q14: the original adds the swapped pair as `vaddps x, swapped, t` here.
+static inline __m128 distanceV(void* a, void* b)
+{
+    Vec origin = pos(a);
+    __m128 d = pos(b).m - origin.m;
+    return UnkV_SafeSqrt(UnkV_Dot3P(d, d));
 }
 static inline __m128 normalize(__m128 v, __m128 fallback)
 {
@@ -630,7 +636,10 @@ bool sub_05ff9a0(void* p)
     case 0x812ac4c3: case 0xe1939f43: case 0xf60bc7de:
         return true;
     case 0xbc9990a7:
-        if (auto* a = action(p)) return !(sub_05d4110(a)[0x18] & 4);
+        // Q14: Use the same success path when the action is absent or its flag is clear.
+        if (auto* a = action(p)) {
+            if (sub_05d4110(a)[0x18] & 4) return false;
+        }
         return true;
     default: return false;
     }
@@ -642,12 +651,15 @@ Process* sub_0602f60(void* p)
     Unk_NpcManagerAccess access;
     uint32_t n = access.m_pMgr->m_numNpc;
     Process* best = nullptr;
-    float nearest = FLT_MAX;
+    __m128 nearest = _mm_set1_ps(FLT_MAX);
     for (uint32_t i = 0; i < n; ++i) {
         auto* npc = sub_00c9250(access.m_pMgr, i);
-        if (!npc || call<Character*>(npc, 0xb90) != owner(p)) continue;
-        float d = distance(owner(p), npc);
-        if (d <= nearest) {
+        // INFERRED: slot 0xb90 returns a Process* (compared after an upcast of the owner;
+        // the original keeps the loaded owner, not the call result, for the position).
+        if (!npc || call<Process*>(npc, 0xb90) != owner(p)) continue;
+        __m128 d = distanceV(owner(p), npc);
+        // The distance stays a splatted vector: the compare is the sign of nearest - d.
+        if (!_mm_movemask_ps(_mm_sub_ps(nearest, d))) {
             best = npc;
             nearest = d;
         }

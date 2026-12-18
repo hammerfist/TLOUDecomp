@@ -269,6 +269,14 @@ static inline float RopeDist(__m128 a, __m128 b)
     return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
 }
 
+// Q14: RopeDist with the swapped-pair add order, for the call sites whose
+// disassembly shows it.
+static inline float RopeDistP(__m128 a, __m128 b)
+{
+    __m128 d = _mm_sub_ps(a, b);
+    return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(d, d)));
+}
+
 // Rotate v by the unit quaternion q (v + 2 (w (q x v) + q x (q x v))), in the operation
 // order of the inlined original sequence (0x7cadb4.., 0x7ccc82..).
 static inline __m128 RopeQuatRotate(__m128 q, __m128 v)
@@ -715,11 +723,11 @@ bool sub_07ccf90(const ProcessPhysRope* self, float* pLen, Unk_Vec4* pFirst, Unk
     _mm_storeu_ps((float*)pFirst, prev);
     _mm_storeu_ps((float*)pLast, prev);
     float len = 0.0f;
-    for (i++; i < n; i++) {
-        if (fl[i] & 1)
+    for (I32 j = i + 1; j < n; j++) {
+        if (fl[j] & 1)
             break;
-        __m128 c = q[i].m;
-        len += RopeDist(c, prev);
+        __m128 c = q[j].m;
+        len += RopeDistP(c, prev);
         *pLen = len;
         _mm_storeu_ps((float*)pLast, c);
         prev = c;
@@ -745,15 +753,15 @@ float sub_07cd0e0(const ProcessPhysRope* self)
     __m128 start = q[i].m;
     __m128 prev = start;
     float len = 0.0f;
-    for (i++; i < n; i++) {
-        if (fl[i] & 1)
+    for (I32 j = i + 1; j < n; j++) {
+        if (fl[j] & 1)
             break;
-        __m128 c = q[i].m;
-        len += RopeDist(c, prev);
+        __m128 c = q[j].m;
+        len += RopeDistP(c, prev);
         prev = c;
     }
     Unk_Vec4 p = sub_094ae40((void*)self->m_rope, 0.0f);
-    return RopeDist(start, p.m) + len;
+    return RopeDistP(start, p.m) + len;
 }
 
 // @func 0x007cd2f0

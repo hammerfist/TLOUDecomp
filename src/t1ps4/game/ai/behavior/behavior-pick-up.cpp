@@ -146,14 +146,22 @@ void BehaviorPickUp::vf_60(Unk_Npc* pNpc)
 struct Unk_Float4 { float x, y, z, w; };
 Process* sub_0105cb0(void* p, const Unk_Float4* pScale, const U32* pId, int n);
 
+// File-local: the id sits in an 8-byte slot (rbp-8) of the original frame.
+// The placement of a class object: INFERRED a 4-byte wrapper; UNRESOLVED: the original type.
+struct Unk_PickUpIdSlot
+{
+    U32 m_id;
+};
+
 // @func 0x001188d0
 // Calls sub_0105cb0 with (1.5, 1.5, 1.5, 1.5) and id 0x31826fe5.  Callers sub_0113b30,
 // sub_0113b70, sub_01143c0.
 Process* sub_01188d0(void* p)
 {
-    U32 id = 0x31826fe5;
+    Unk_PickUpIdSlot id;
+    id.m_id = 0x31826fe5;
     Unk_Float4 scale = { 1.5f, 1.5f, 1.5f, 1.5f };
-    return sub_0105cb0(p, &scale, &id, 1);
+    return sub_0105cb0(p, &scale, &id.m_id, 1);
 }
 
 // @func 0x00118910 sym=_ZN14BehaviorPickUpD2Ev

@@ -55,6 +55,7 @@
 #ifndef UNK_GAME_OBJECT_H
 #define UNK_GAME_OBJECT_H
 
+#include "unk/attach-index.h"   // g_115ae20
 #include <stddef.h>
 #include <stdint.h>
 #include "unk/simd-vec.h"  // Unk_Vec4
@@ -285,7 +286,7 @@ public:
     virtual U64 vf_320();                                        // +0x320 0x00385c0
     virtual U64 vf_328();                                        // +0x328 0x00385f0
     virtual U32 vf_330(U64 a1);                                  // +0x330 0x0038620
-    virtual U32 vf_338();                                        // +0x338 0x0043f40
+    virtual bool vf_338();                                        // +0x338 0x0043f40
     virtual void vf_340();                                          // +0x340 0x07e2ac0
     virtual void vf_348();                                          // +0x348 0x07e2ad0
     virtual void vf_350();                                          // +0x350 0x07e2b10
@@ -329,7 +330,7 @@ public:
     virtual bool vf_480(U64 a1);                                 // +0x480 0x07e6340 (bool: every override returns in al [BOOLVF])
     virtual bool vf_488(U64 a1);                                 // +0x488 0x07e63a0
     virtual bool vf_490(U64 a1);                                 // +0x490 0x07e63d0
-    virtual U32 vf_498();                                        // +0x498 0x0038710
+    virtual bool vf_498();                                        // +0x498 0x0038710
     virtual U32 vf_4a0();                                        // +0x4a0 0x0038720
     virtual void vf_4a8();                                       // +0x4a8 0x0038730
     virtual U32 vf_4b0();                                        // +0x4b0 0x07e6400
@@ -352,14 +353,14 @@ public:
     virtual void vf_538();                                       // +0x538 0x0038820
     virtual U32 vf_540();                                        // +0x540 0x0038830
     virtual U32 vf_548();                                        // +0x548 0x0038840
-    virtual U32 vf_550();                                        // +0x550 0x0038850
+    virtual bool vf_550();                                        // +0x550 0x0038850
     virtual bool vf_558();                                       // +0x558 0x0038860 (bool [V]: PushObject 0x2d6b60 sets al; o55-gint-1)
     virtual bool vf_560(U64 a1);                                 // +0x560 0x0038870 (bool [V]: PushObject 0x2d6bd0; o55-gint-1)
     virtual bool vf_568();                                       // +0x568 0x0038880 (bool [V]: PushObject 0x2d6e40; o55-gint-1)
     virtual U32 vf_570(U64 a1, U64 a2, U64 a3);                  // +0x570 0x0038890
     virtual U64 vf_578();                                        // +0x578 0x00388a0
     virtual void vf_580(U64 a1, float f1, float f2);             // +0x580 0x07ea3c0
-    virtual U32 vf_588();                                        // +0x588 0x07eb320
+    virtual bool vf_588();                                        // +0x588 0x07eb320
     virtual void vf_590();                                       // +0x590 0x07e8060
     virtual void vf_598();                                       // +0x598 0x07e9870
     virtual void vf_5a0();                                       // +0x5a0 0x07e7e50
@@ -378,7 +379,7 @@ public:
     virtual void vf_608(U64 a1);                                 // +0x608 0x07e7130
     virtual void vf_610(U64 a1);                                 // +0x610 0x07ea270 AddAmbientOccludersToDrawControl
     virtual Locator vf_618();                                    // +0x618 0x07ea3a0 sret Locator (also 0x2ddc00) [V]
-    virtual U32 vf_620();                                        // +0x620 0x00388e0
+    virtual bool vf_620();                                        // +0x620 0x00388e0
     virtual U64 vf_628();                                        // +0x628 0x00388f0
     virtual bool vf_630();                                       // +0x630 0x0038900
     virtual U32 vf_638();                                        // +0x638 0x0038910
@@ -690,7 +691,7 @@ public:
     virtual I32 vf_60(Unk_ProcessSpawnInfo* pInfo);              // +0x060 0x07b9480
     virtual I32 vf_68(Unk_ProcessSpawnInfo* pInfo);              // +0x068 0x07ba7c0
     virtual U32 vf_260();                                        // +0x260 0x07bad50
-    virtual U32 vf_338();                                        // +0x338 0x07baa90
+    virtual bool vf_338();                                        // +0x338 0x07baa90
     virtual void vf_350();                                          // +0x350 0x07bac00
     virtual void vf_378(U64 a1);                                 // +0x378 0x07ba8f0
     virtual U32 vf_4c8();                                        // +0x4c8 0x0038750
@@ -888,7 +889,7 @@ public:
     virtual U32 vf_4d0();                                        // +0x4d0 0x00494a0
     virtual void vf_4d8(U64 a1);                                 // +0x4d8 0x00494b0
     virtual void vf_590();                                       // +0x590 0x00494c0
-    virtual U32 vf_620();                                        // +0x620 0x00494d0
+    virtual bool vf_620();                                        // +0x620 0x00494d0
     // --- slots introduced by Character (signatures: abi lower bounds over all overrides [I]) ---
     // Character is abstract: +0x660 is __cxa_pure_virtual (data import NID zr094EQ39Ww), so the
     // vtable has 293 slots (0x000..0x920), not 204 as a scan that stops at the first
@@ -1947,7 +1948,6 @@ void* sub_08879e0(void* pMgr, NdGameObject* pObj, U32 a, U32 b);
 // .rodata byte 0xff at 0x115ae20: "no attach slot" (NdGameObject +0x544) [V]; read, not folded, so it
 // is an extern const of another TU.  Declared here for tu_0377.cpp (o55-ghud-2); identical to the
 // local declarations in nd-attachable-object.cpp / nd-particle-tracker.cpp.
-extern const U8 g_115ae20;
 
 // nd-game-object.cpp (TU 818) 0x7e2eb0: same prototype as the definition.  Appended by o55-gunk-2
 // for tu_0577.cpp (0x5b3820 passes its +0x108 object).

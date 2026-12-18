@@ -7,12 +7,11 @@
 #ifndef UNK_GAME_WEAPON_H
 #define UNK_GAME_WEAPON_H
 
+#include "unk/attach-index.h"   // g_115ae20
 #include <stdint.h>
 
 #include "unk/process.h"   // Process, U8..U64
 #include "unk/render.h"    // Unk_Vec4f
-
-extern const U8 g_115ae20;   // .rodata 0xff "no attach slot" (also declared in game-object.h)
 
 // Spawn data handed to sub_06be8f0, which stores its address as the spawn info's user data
 // (+0x28 of the Unk_ProcessSpawnInfo it builds) and reads +0x50 and +0x78 itself [V 0x6be913,
@@ -80,7 +79,7 @@ struct Unk_WeaponSpawnData
         m_62 = 0;
         m_63 = 0;
         m_64 = 0;
-        m_65 = g_115ae20;
+        m_65 = g_115ae20.m_value;
         m_68 = 0;
         m_70 = 0;
         m_74 = 0;
@@ -1319,7 +1318,6 @@ uint8_t* sub_0699380(Process* pWeapon);                       // 0x699380 checke
 // tu_0683.cpp ----
 // Construction and destruction of Unk_BulletAttack as inlined in 0x68a8d0 and 0x69de60.
 extern void* const g_1476240[];   // its vtable (unk/game-net.h)
-void sub_0a7b8e0(BoundFrame* pFrame);   // 0xa7b8e0 bound-frame.cpp: second constructor
 static inline void Unk_BulletAttack_Open(Unk_BulletAttack* a, I32 kind)
 {
     sub_003c350(a->Get(), kind);
@@ -1684,7 +1682,7 @@ public:
     virtual void vf_348();                                       // +0x348 0x67f9b0 move the magazine joint with the hand
     virtual void vf_350();                                       // +0x350 0x67fa90
     virtual void vf_378(U64 a1);                                 // +0x378 0x67d450 grip attach point
-    virtual U32  vf_498();                                       // +0x498 0x67cad0 in state 0xff44a856 (al: bool [I])
+    virtual bool  vf_498();                                       // +0x498 0x67cad0 in state 0xff44a856 (al: bool [I])
     virtual void vf_670();                                       // +0x670 0x6850b0 go to "Dropped"
     virtual void vf_6a0(Unk_WeaponItemInfo* pOut);               // +0x6a0 0x67d1f0
     virtual U32  vf_6b0();                                       // +0x6b0 0x682630 GetAmmoName [N]

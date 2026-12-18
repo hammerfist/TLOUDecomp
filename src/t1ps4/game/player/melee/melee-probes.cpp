@@ -180,7 +180,8 @@ void Unk_14c43f0::AddProbe(NdGameObject* pSelf, NdGameObject* pTarget, const Unk
                  0x404);
 
     Probe& back = m_probes[m_numProbes];
-    Unk_Vec4 targetPos = pTarget->m_boundFrame.GetLocatorWs().m_pos;
+    const Locator targetLoc = pTarget->m_boundFrame.GetLocatorWs();
+    Unk_Vec4 targetPos = targetLoc.m_pos;
     back.Init(pTarget, pSelf, &targetPos, pTargets, numTargets);
     sub_09370e0((Unk_CastJob*)back.m_job.m_job, "", 0, "", 0);
     m_numProbes++;
@@ -257,7 +258,8 @@ void Unk_14c43f0::Probe::sub_05aa910(NdGameObject* pSource, NdGameObject* pTarge
 void Unk_14c43f0::Probe::sub_05aab50(NdGameObject* pSource, NdGameObject* pTarget, Unk_Vec4 dir)
 {
     __m128 flat = _mm_blend_ps(dir.m, _mm_setzero_ps(), 0xa);
-    __m128 n = UnkV_NormalizeOr(flat, UnkV_Dot3(flat, flat), dir.m);
+    // Q14: swapped-pair add order of the dot product.
+    __m128 n = UnkV_NormalizeOr(flat, UnkV_Dot3P(flat, flat), dir.m);
 
     Unk_Vec4 start = _mm_add_ps(pTarget->m_boundFrame.GetLocatorWs().m_pos.m, _mm_setr_ps(0.0f, 1.0f, 0.0f, 1.0f));
     Unk_Vec4 end = _mm_add_ps(start.m, _mm_mul_ps(_mm_set1_ps(g_15202f8), n));

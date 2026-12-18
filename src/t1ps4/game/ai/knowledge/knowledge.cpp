@@ -254,15 +254,21 @@ void sub_021c1d0(void* pKnowledge)
         k->field_0d8 = false;
 }
 
+// World position of a game object.  The Locator temporary sits above the caller's locals in
+// 0x21c6b0 (an inlined helper's slot) [V rbp-0x30].
+static inline Unk_Vec4 Unk_ObjectPosWs(NdGameObject* pObj)
+{
+    return pObj->m_boundFrame.GetLocatorWs().m_pos;
+}
+
 // @func 0x0021c6b0
 // A smoke cloud touches the segment from pPos to the owner's position.
 bool sub_021c6b0(void* pKnowledge, const Unk_Vec4* pPos)
 {
     Unk_AiKnowledge* k = Unk_Knowledge(pKnowledge);
-    Process* pOwner = Unk_ProcessFromHandle(k->m_hOwner.m_pRec, k->m_hOwner.m_id);
+    Process* pOwner = Unk_ProcessFromHandle(k->m_hOwner);
     Unk_Vec4 from = *pPos;
-    Locator loc = static_cast<NdGameObject*>(pOwner)->m_boundFrame.GetLocatorWs();
-    Unk_Vec4 to = loc.m_pos;
+    Unk_Vec4 to = Unk_ObjectPosWs(static_cast<NdGameObject*>(pOwner));
     return sub_07c4000()->sub_07c4330(from, to);
 }
 

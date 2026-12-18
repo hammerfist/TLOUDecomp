@@ -344,8 +344,10 @@ void Unk_DebugAnimChannels::vf_18(Unk_AnimArtGroup* pGroup)
 {
     int64_t numEntries = pGroup->m_numEntries;
     Unk_AnimArtGroupEntry* pEntries = pGroup->m_pEntries;
-    for (int64_t i = 0; i != numEntries; i++) {   // count-down loop: runs until the counter is 0
-        Unk_9f99e0_Entry** ppItem = pEntries[i].m_ppItem;
+    // Q14: Walk the art group up to its one-past-the-end entry.
+    const auto* end = pEntries + numEntries;
+    for (auto* entry = pEntries; entry != end; ++entry) {
+        Unk_9f99e0_Entry** ppItem = entry->m_ppItem;
         if (!ppItem)
             continue;
         Unk_9f99e0_Entry* pItem = *ppItem;
@@ -400,9 +402,9 @@ Unk_DebugAnimChannel* Unk_DebugAnimChannels::Build(const Unk_9f99e0_Entry* pAnim
         const Unk_DebugAnimChannelFrame& frame = pFrames[i];
 
         __m128 dt = _mm_sub_ps(LoadXyz(frame.m_trans), testParams.m_trans.m);
-        float transError = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(dt, dt)));
+        float transError = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(dt, dt) /* Q14: swapped-pair add order */));
         __m128 ds = _mm_sub_ps(LoadXyz(frame.m_scale), testParams.m_scale.m);
-        float scaleError = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(ds, ds)));
+        float scaleError = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(ds, ds) /* Q14: swapped-pair add order */));
         float quatDot = _mm_cvtss_f32(UnkV_Dot4(testParams.m_rot.m, _mm_loadu_ps(frame.m_quat)));
 
         RECON_ASSERT(transError < 0.001f, "transError < 0.001f", DEBUG_ANIM_CHANNELS_FILE, "Build", 0xe6);

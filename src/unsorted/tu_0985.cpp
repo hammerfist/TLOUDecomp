@@ -317,10 +317,14 @@ void sub_0962eb0(Unk_14e9008* self, Character* object, Unk_14e36d0* state, bool)
 void sub_09647e0(Unk_14e9008* self)
 {
     float left = self->height[0], right = self->height[1];
-    if (right >= 0 && (!(left >= 0) || right < left))
+    if (left >= 0) {
+        if (!(right >= 0) || right >= left)
+            self->selected = 0;
+        else
+            self->selected = 1;
+    } else if (right >= 0) {
         self->selected = 1;
-    else if (left >= 0)
-        self->selected = 0;
+    }
 }
 
 // @func 0x00964820
@@ -382,8 +386,10 @@ void sub_0964a50(Unk_14e9008* self, void* state)
 void MoveLegIkNewUpdateFeetPlantedJob(uint64_t arg)
 {
     auto* a = reinterpret_cast<UpdateFeetArgs*>(arg);
+    void* state = a->state;
+    Unk_14e9008* self = a->self;
     Locator left = a->ankle[0], right = a->ankle[1];
-    sub_09631f0(a->self, a->state, false, left, right);
+    sub_09631f0(self, state, false, left, right);
 }
 
 // @func 0x00964be0
@@ -411,12 +417,19 @@ void sub_0964ca0(Unk_14e9008* self)
     sub_0c81050(self);
 }
 
+// INFERRED: an inline helper returning the frame's world position by value; the frame
+// order of 0x964ce0 (locator above the position copy) shows a by-value step [V 0x964d2f].
+static inline Unk_Vec4 FramePosWs(BoundFrame& frame)
+{
+    return frame.GetLocatorWs().m_pos;
+}
+
 // @func 0x00964ce0
 Unk_IkGroundHit sub_0964ce0(Unk_14e9008* self)
 {
     I32 i = self->selected;
     if (i >= 0)
-        return sub_0967620(&self->ground[i], self->frame[i].GetLocatorWs().m_pos);
+        return sub_0967620(&self->ground[i], FramePosWs(self->frame[i]));
     Unk_IkGroundHit result;
     result.m_hit = false;
     return result;
@@ -427,7 +440,7 @@ void sub_0964d50(Unk_14e9008* self, Unk_IkGroundHit* hits)
 {
     for (int i = 0; i < 2; ++i) {
         if (self->height[i] >= 0)
-            hits[i] = sub_0967620(&self->ground[i], self->frame[i].GetLocatorWs().m_pos);
+            hits[i] = sub_0967620(&self->ground[i], FramePosWs(self->frame[i]));
         else
             hits[i].m_hit = false;
     }
@@ -436,10 +449,11 @@ void sub_0964d50(Unk_14e9008* self, Unk_IkGroundHit* hits)
 // @func 0x00964e20
 void sub_0964e20()
 {
-    g_16e3288[0] = 0xd4d0e3f2;
-    g_16e3288[1] = 0xe1216d15;
+    // Q14: written 3280 first; the scheduler emits the 3288 pair first [V 0x964e47].
     g_16e3280[0] = 0x14643f16;
     g_16e3280[1] = 0x2195b1f1;
+    g_16e3288[0] = 0xd4d0e3f2;
+    g_16e3288[1] = 0xe1216d15;
     g_16e3290[0] = 0xce1363b3;
     g_16e3290[1] = 0xfbe2ed54;
     sub_0002570(&g_16e3298, "MoveLegIkNewFindGroundJob", MoveLegIkNewFindGroundJob);

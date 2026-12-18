@@ -36,7 +36,13 @@ Unk_Npc* sub_013a870(Process* p)
 }
 
 // @func 0x0013a8b0
-const Unk_Npc* sub_013a8b0(const Process* p) {return sub_013a870((Process*)p);}
+const Unk_Npc* sub_013a8b0(const Process* p)
+{
+    const Unk_Npc* result=nullptr;
+    if (p && Unk_TypeRecordIsA(p->field_38,&g_1579d50))
+        result=(const Unk_Npc*)p;
+    return result;
+}
 
 // @func 0x0013a8f0
 void sub_013a8f0(Unk_Npc* n)
@@ -63,8 +69,11 @@ I32 sub_013a970(Unk_Npc* n,Unk_ProcessSpawnInfo* info)
     if (result>0) return result;
     name(n,"ellie",0x14fef648);
     sub_07c1f20((Character*)n,2);
-    g_1579d40.m_pRec=((Process*)n)->m_pHandle;   // the pointer and id only, not the padding [V 0x13a9f9]
-    g_1579d40.m_id=((Process*)n)->field_8c;
+    // the pointer and id only, not the padding; both are read before either store [V 0x13a9e8]
+    auto rec=((Process*)n)->m_pHandle;
+    auto id=((Process*)n)->field_8c;
+    g_1579d40.m_pRec=rec;
+    g_1579d40.m_id=id;
     if (g_1579d38) sub_00c2d80(n);
     if (auto cover=at<void*>(n,0xc30)) {
         at<U32>(cover,0x1a10)=0x3e860a92;
@@ -163,7 +172,7 @@ void sub_013ae80(Unk_Npc* n)
     auto& h=at<Unk_ProcessHandle>(n,0x4558);
     if (valid171(h)) return;
     alignas(16) U8 attach[0x80]={};
-    at<U8>(attach,0x65)=g_115ae20;
+    at<U8>(attach,0x65)=g_115ae20.m_value;
     at<Unk_Vec4>(attach,0x10).m=_mm_setr_ps(0,0,0,1);
     auto rot=sub_0cd1360(-1.796011f,.08496549f,3.1259577f,0);
     at<Unk_Vec4>(attach,0x20).m=_mm_setr_ps(.0552121f,-.136554f,.158901f,-.136554f);
@@ -256,8 +265,9 @@ void sub_013b340(NdInteractControl*,Process* obj,Process* who)
     BoxNone171 a1,a2,a3;
     Unk_BoxedValue result;
     sub_0a71ca0(&result,rec,id,0x4825a9f1,whoRec,whoId,&param,&a1,&a2,&a3);
-    rec=obj?obj->m_pHandle:nullptr;
-    id=obj?obj->field_8c:0;
+    id=0;
+    rec=nullptr;
+    if (obj) { rec=obj->m_pHandle; id=obj->field_8c; }
     BoxNone171 b0,b1,b2,b3;
     sub_0a71ca0(&result,rec,id,0xf83daea8,rec,id,&b0,&b1,&b2,&b3);
 }
@@ -537,7 +547,11 @@ void sub_013cb40(Unk_ProcessStateObj* s)
     auto n=(Character*)s->m_pOwner;
     sub_07e9990();
     sub_08691d0(n,"",0,"");
-    if (at<U8>(n,0x4574)) slot<void>(n,0xc8,at<Process*>(&g_1769bb0,0xf8));
+    if (at<U8>(n,0x4574)) {
+        // Q14: the slot is loaded before its argument [V 0x13cb77]
+        auto fn=at<void(*)(Character*,Process*)>(*(void**)n,0xc8);
+        fn(n,at<Process*>(&g_1769bb0,0xf8));
+    }
     at<I32>(s,0x18)=10;
 }
 
@@ -558,7 +572,9 @@ void sub_013cba0(Unk_ProcessStateObj* s)
     if (!(at<U8>(n,0x40)&4)) {
         sub_07bff10(n);
         sub_0869210(n,"",0,"");
-        slot<void>(n,0xc8,at<Process*>(&g_1769bb0,0xc8));
+        // Q14: the slot is loaded before its argument [V 0x13cc6a]
+        auto fn=at<void(*)(Character*,Process*)>(*(void**)n,0xc8);
+        fn(n,at<Process*>(&g_1769bb0,0xc8));
     }
 }
 

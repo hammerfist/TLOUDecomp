@@ -43,8 +43,8 @@ void sub_0a04620(Unk_HandFixIkArg* p,intptr_t delta,uintptr_t lo,uintptr_t hi)
 void sub_0a04680(Unk_AnimCmdList* list,uint32_t,int32_t left,int32_t right)
 {
     uint32_t next=(left>=right ? left : right)+1;
-    auto* words=list->m_pWords;
     auto i=list->m_numWords;
+    auto* words=list->m_pWords;
     AnimCmdHeader(words,i,15,3);
     words[i+1]=left;
     words[i+2]=next;

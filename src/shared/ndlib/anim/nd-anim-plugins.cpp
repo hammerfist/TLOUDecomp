@@ -186,7 +186,7 @@ static inline bool TestJointBit(const uint64_t* pBits, uint32_t joint)
 static inline float DistFromOrigin(__m128 p)
 {
     __m128 d = _mm_sub_ps(_mm_setzero_ps(), p);
-    return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+    return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(d, d) /* Q14: swapped-pair add order */));
 }
 
 // ---------------------------------------------------------------------------
@@ -243,7 +243,7 @@ void AddRetargetPlugin(void* pUnused, Unk_AnimPluginRoot* pRoot,
     if (pSrcDefault)
         srcLen = DistFromOrigin(pSrcDefault->m_trans);
     if (srcLen > 1e-6)
-        scale = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(dstOfs, dstOfs))) / srcLen;
+        scale = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(dstOfs, dstOfs) /* Q14: swapped-pair add order */)) / srcLen;
 
     uint16_t numDstSegs = pDst->m_pRsxSkel->field_16;
     uint32_t numDstBits = sub_09bb110(pDstSkel);

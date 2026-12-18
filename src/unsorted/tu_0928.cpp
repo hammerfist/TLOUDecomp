@@ -109,8 +109,10 @@ void sub_08eb340()
 int32_t sub_08eb3d0(uint32_t id)
 {
     uint64_t pos = g_16b9658.LowerBound(id);
-    if (pos < g_16b9658.count && g_16b9658.entries[pos].key == id && pos != g_16b9658.count)
-        return g_16b9658.entries[pos].index;
+    // INFERRED: a find step yielding the count when absent, then tested against the count.
+    uint64_t found = (pos < g_16b9658.count && g_16b9658.entries[pos].key == id) ? pos : g_16b9658.count;
+    if (found != g_16b9658.count)
+        return g_16b9658.entries[found].index;
     return -1;
 }
 

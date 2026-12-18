@@ -625,7 +625,10 @@ Unk_SsScriptIter sub_0775b80(Unk_SsManager* pMgr)
 Unk_SsScriptIter sub_0775bc0(Unk_SsManager* pMgr)
 {
     (void)pMgr;
-    return g_163b5f0.End();
+    // Q14: End() written out with pointer-plus-index (bucket array loaded before the count).
+    Unk_SsScriptTable::Node** pEnd = g_163b5f0.m_buckets + (int32_t)g_163b5f0.m_numBuckets;
+    Unk_SsScriptIter it = { pEnd, *pEnd };
+    return it;
 }
 
 // @func 0x00775be0
@@ -1141,7 +1144,7 @@ void sub_0776dd0(Unk_SsManager* pMgr, const char* fmt, va_list args)
     if (sub_0761d60()) {
         SsInstance* pInst = sub_07624b0(sub_0761c10(), -1);
         if (pInst) {
-            Process* p = Unk_ProcessFromHandle(pInst->m_pOwnerRec, pInst->m_ownerPid);
+            Process* p = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&pInst->m_pOwnerRec);
             if (p) {
                 vsnprintf(buf, 0x200, fmt, args);
                 sub_0776b20(pMgr, 1, true, "%s: %s", p->vf_30(), buf);
@@ -1256,9 +1259,10 @@ void sub_0777230(Unk_SsManager* pMgr, SsInstance* pInst)
         pMgr->m_senderPid = 0;
         return;
     }
-    Unk_ProcessHandleRec* rec = NULL;
+    // Q14: declaration order follows the original's register order.
     U32 pid = 0;
-    Process* p = Unk_ProcessFromHandle(pInst->m_pOwnerRec, pInst->m_ownerPid);
+    Unk_ProcessHandleRec* rec = NULL;
+    Process* p = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&pInst->m_pOwnerRec);
     if (p) {
         rec = p->m_pHandle;
         pid = p->field_8c;
@@ -1317,7 +1321,7 @@ void sub_0777420(Unk_SsManager* pMgr, Unk_Event* pEvent)
     ScopedTempAllocator tmp("", 0, "");
     Unk_SsHandle* list = NULL;
     for (U32 n = CollectSsInstances(&list), i = 0; n != 0; --n, ++i) {
-        Process* p = Unk_ProcessFromHandle(list[i].m_pRec, list[i].m_id);
+        Process* p = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&list[i]);
         if (p)
             sub_0a72050(pEvent, p, false);
     }
@@ -1404,7 +1408,7 @@ void sub_0777840(Unk_SsManager* pMgr, StringId32 scriptId)
     ScopedTempAllocator tmp("", 0, "");
     Unk_SsHandle* list = NULL;
     for (U32 n = CollectSsInstances(&list), i = 0; n != 0; --n, ++i) {
-        Process* p = Unk_ProcessFromHandle(list[i].m_pRec, list[i].m_id);
+        Process* p = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&list[i]);
         if (p == NULL)
             continue;
         SsInstance* pInst = sub_0764c10(p);
@@ -1427,7 +1431,7 @@ void sub_0777980(Unk_SsManager* pMgr, void (*fn)(SsInstance*, void*), void* pDat
     ScopedTempAllocator tmp("", 0, "");
     Unk_SsHandle* list = NULL;
     for (U32 n = CollectSsInstances(&list), i = 0; n != 0; --n, ++i) {
-        Process* p = Unk_ProcessFromHandle(list[i].m_pRec, list[i].m_id);
+        Process* p = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&list[i]);
         SsInstance* pInst = sub_0764c10(p);   // also called with NULL (as compiled)
         if (pInst)
             fn(pInst, pData);
@@ -1473,7 +1477,7 @@ void sub_0777b20(Unk_SsManager* pMgr, U32 userId)
 // The snapshot type test result is not checked for NULL (as compiled).
 void sub_0777b90(Unk_SsManager* pMgr, SsInstance* pInst, bool select)
 {
-    Process* p = Unk_ProcessFromHandle(pInst->m_pOwnerRec, pInst->m_ownerPid);
+    Process* p = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&pInst->m_pOwnerRec);
     if (p == NULL)
         return;
     Unk_ProcessHandleRec* rec = p->m_pHandle;
@@ -1517,7 +1521,7 @@ bool sub_0777d60(Unk_SsManager* pMgr, Unk_Vec4* pOut)
     const U32 n = sub_0a75ae0(&pMgr->m_selection, handles, 0x40);
     bool found = false;
     for (U32 i = 0; i < n; ++i) {
-        Process* p = Unk_ProcessFromHandle(handles[i].m_pRec, handles[i].m_id);
+        Process* p = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&handles[i]);
         if (p == NULL)
             continue;
         SsInstance* pInst = sub_0764c10(p);
@@ -1580,7 +1584,7 @@ void OnSpawnStateScript(Unk_SsManager* pMgr, SsInstance* pInst)
     ProcessListNode* pNode;
     {
         Unk_ScopedProcessWriteLock lock("", 0, "");
-        pNode = ProcessListNode::Alloc(Unk_ProcessFromHandle(pInst->m_pOwnerRec, pInst->m_ownerPid));
+        pNode = ProcessListNode::Alloc(Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&pInst->m_pOwnerRec));
     }
     if (pNode == NULL)
         return;
@@ -1600,7 +1604,7 @@ void OnSpawnStateScript(Unk_SsManager* pMgr, SsInstance* pInst)
 void sub_0778670(Unk_SsManager* pMgr, SsInstance* pInst)
 {
     pMgr->field_47 = 0;
-    Process* p = Unk_ProcessFromHandle(pInst->m_pOwnerRec, pInst->m_ownerPid);
+    Process* p = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&pInst->m_pOwnerRec);
     if (p == NULL)
         return;
     Unk_SpinLockAcquire(&g_1642720);
@@ -1907,11 +1911,15 @@ bool sub_0779320(Process* p, void* pData)
 bool sub_0779370(Process* p, void* pData)
 {
     const Unk_SsReloadArgs* args = (const Unk_SsReloadArgs*)pData;
-    if (p == NULL || args->m_pScript == NULL || p->field_30 != 0xb80f53f8u)
+    if (p == NULL)
+        return true;
+    // Q14: Reuse the script captured before the two group lookups.
+    auto script = args->m_pScript;
+    if (script == NULL || p->field_30 != 0xb80f53f8u)
         return true;
     Unk_SsGroupInstance* g = &((SsTrackGroupProcess*)p)->m_group;
-    if (sub_07740d0(g) == sub_076f610(args->m_pScript))
-        sub_0773f30(g, args->m_pScript, args->m_moduleId);
+    if (sub_07740d0(g) == sub_076f610(script))
+        sub_0773f30(g, script, args->m_moduleId);
     return true;
 }
 
@@ -2126,9 +2134,9 @@ void sub_0779db0(Unk_SsIgcEntry** arr, int n, Unk_SsIgcCompare cmp, int* istack,
 // @func 0x0077a190
 void Unk_SsTextPool::vf_00(Unk_SsTextNode* pNode)
 {
-    pNode->m_pPrev = m_free.m_pPrev;
+    pNode->m_pPrev = FreeSentinel()->m_pPrev;
     pNode->m_pNext = FreeSentinel();
-    m_free.m_pPrev = pNode;
+    FreeSentinel()->m_pPrev = pNode;
     pNode->m_pPrev->m_pNext = pNode;
 }
 

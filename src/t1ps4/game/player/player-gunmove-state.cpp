@@ -260,7 +260,7 @@ void Unk_GunMoveCarry::Enter()
         Unk_AnimSimplePlayParams params;
         params.m_00 = 4;
         params.m_08 = .2f;
-        sub_09f5120(layer, 4, 1, .2f);
+        sub_09f5120(layer, 1, .2f, 4);
         sub_09e1050(layer, 0x746c9515, &params);
     }
     Unk_GunMove::Enter();
@@ -309,7 +309,7 @@ static void resetTarget474(Character* p)
 {
     at<U64>(p, 0x1268) = 0;
     at<U32>(p, 0x1270) = 0;
-    at<U8>(p, 0x1278) = g_115ae20;
+    at<U8>(p, 0x1278) = g_115ae20.m_value;
     at<I32>(p, 0x127c) = -1;
     at<U8>(p, 0x1260) = 0;
     _mm_storeu_ps((float*)((U8*)p + 0x1288), _mm_setzero_ps());
@@ -326,7 +326,9 @@ void Unk_GunMoveCarry::vf_a8() { slot<void>(player(), 0xad8); }
 void Unk_GunMoveGrappleNpc::OnEvent(Unk_Event* ev)
 {
     if (ev->m_message == 0xcf850945) return;
-    if (ev->m_message == 0x53ab0a47) return slot<void>(at<void*>(player(), 0x1178), 0xa8, ev);
+    // The event is not passed on: the slot load is folded into the tail jump, which clang 3.8 does
+    // only when the tail call forwards no argument besides the object.
+    if (ev->m_message == 0x53ab0a47) return slot<void>(at<void*>(player(), 0x1178), 0xa8);
     Unk_GunMove::OnEvent(ev);
 }
 
@@ -357,9 +359,11 @@ void Unk_GunMoveGrappleNpc::vf_a0()
     auto* p = player();
     alignas(16) U8 info[0x70];
     sub_02a5cb0(info, 12, &p->m_boundFrame, slot<void*>(p, 0x718));
+    // Q14: Read the camera index before setting up the config and blend outputs.
+    const U32 cameraIndex = at<U32>(p, 0x27d4);
     void* config = g_158a9b0;
     U64 blend = 0;
-    sub_028c780(at<U32>(p, 0x27d4), &config, 0, &blend, info);
+    sub_028c780(cameraIndex, &config, 0, &blend, info);
 }
 
 // @func 0x00489540
@@ -778,7 +782,7 @@ static void target474(Unk_GunMove* state, Character* p, ProcessWeaponBase* item,
     if (state->field_3c) {
         at<U64>(p, 0x1268) = 0;
         at<U32>(p, 0x1270) = 0;
-        at<U8>(p, 0x1278) = g_115ae20;
+        at<U8>(p, 0x1278) = g_115ae20.m_value;
         at<I32>(p, 0x127c) = -1;
         _mm_storeu_ps((float*)((U8*)p + 0x1288), _mm_setzero_ps());
         _mm_storeu_ps((float*)((U8*)p + 0x1250), point.m);

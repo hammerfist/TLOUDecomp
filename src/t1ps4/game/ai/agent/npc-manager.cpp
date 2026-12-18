@@ -12,8 +12,9 @@ int ComparePlayer(const void* a,const void* b)
         "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/agent/npc-manager.cpp",
         "ComparePlayer",0x6fd);
     auto index=g_1575550+1;
-    auto x=_mm_loadu_ps((const float*)a+index*4);
-    auto y=_mm_loadu_ps((const float*)b+index*4);
+    // Q14: Compute the vector stride at pointer width.
+    auto x=_mm_loadu_ps((const float*)a+static_cast<ptrdiff_t>(index) * 4);
+    auto y=_mm_loadu_ps((const float*)b+static_cast<ptrdiff_t>(index) * 4);
     if (_mm_movemask_ps(_mm_cmplt_ps(x,y))==15) return -1;
     return _mm_movemask_ps(_mm_cmplt_ps(y,x))==15;
 }
@@ -58,14 +59,26 @@ template<class R,class... Args> static R mgrCall(void* p,int offset,Args... args
     using F = R(*)(void*,Args...);
     return (*(F**)p)[offset/8](p,args...);
 }
-static U8* limbo(Unk_NpcManager* m,I32 i)
+// Q14: Preserve the full search index when calculating the limbo record address.
+static U8* limbo(Unk_NpcManager* m,I64 i)
 {
-    return (U8*)m+0x550+I64(i)*0x270;
+    return (U8*)m+0x550+i*0x270;
 }
 static I32 numLimbo(Unk_NpcManager* m)
 {
     return mgrAt<I32>(m,0x5350);
 }
+// Q14: Walk the record IDs and compute the indexed address only on a hit.
+static U8* findLimboByIndex(Unk_NpcManager* m,U32 id)
+{
+    U8* record = limbo(m,0);
+    for (I64 i=0; i<numLimbo(m); ++i, record += 0x270) {
+        if (mgrAt<U32>(record,4) == id)
+            return limbo(m,i);
+    }
+    return nullptr;
+}
+
 static U8* findLimbo(Unk_NpcManager* m,U32 id)
 {
     for (I32 i=0; i<numLimbo(m); ++i) {
@@ -503,9 +516,15 @@ bool sub_00c9e40(Unk_NpcManager* m)
 // @func 0x000c9ef0
 void sub_00c9ef0(Unk_NpcManager* m,bool enabled,float seconds)
 {
-    bool valid = seconds>=0 && seconds != 3.40282347e+38f;
-    mgrAt<I32>(m,0x350) = valid ? I32(seconds*300) : 3000;
-    mgrAt<bool>(m,0x354) = valid && enabled;
+    // Q14: Initialize both timeout defaults before testing the requested duration.
+    I32 ticks = 3000;
+    bool active = false;
+    if (seconds>=0 && seconds != 3.40282347e+38f) {
+        ticks = I32(seconds*300);
+        active = enabled;
+    }
+    mgrAt<I32>(m,0x350) = ticks;
+    mgrAt<bool>(m,0x354) = active;
 }
 
 // @func 0x000c9f30
@@ -563,7 +582,8 @@ void sub_00cae90(Unk_NpcManager* m)
     for (U32 i=0; i<m->m_numNpc; ++i) {
         auto n = sub_00c9250(m,i);
         if (n && !mgrCall<bool>(n,0x6c0))
-            sub_00b6100((Character*)n,mgrAt<I64>(g_156a480,0x30) % m->m_numNpc == i);
+            // Q14: Widen the NPC index before comparing it to the signed remainder.
+            sub_00b6100((Character*)n,I64(i) == mgrAt<I64>(g_156a480,0x30) % m->m_numNpc);
     }
 }
 
@@ -602,7 +622,8 @@ void sub_00cbdc0(Unk_NpcManager* m,void* out)
         auto planner = mgrAt<Unk_SearchPathPlanner*>(mgrAt<void*>(p,0xf40),0x120);
         if (sub_0220ad0(planner)) {
             auto path = GetBestTranslatedSearchGraphPath(planner);
-            mgrAt<void*>(out,8+8*count++) = path;
+            // Q14: Sign-extend the path index before scaling it into the 16-entry table.
+            mgrAt<void*[16]>(out,8)[count++] = path;
             RECON_ASSERT((U32)count<=16,"m_npcCount >= 0 && m_npcCount <= kMaxNpcCount",
                          ".\\game/ai/knowledge/search-path-planner.h","AddSingleNpcPath",0x13f);
         }
@@ -667,9 +688,10 @@ void sub_00ce3b0(Unk_NpcManager* m)
     for (U32 i=0; i<m->m_numNpc; ++i) {
         auto p = sub_00c9250(m,i);
         if (p && Unk_TypeRecordIsA(p->field_38,&g_15790d0) && !mgrCall<bool>(p,0x6c0)) {
-            ++eligible;
+            // Q14: Update the enabled count before advancing the total eligible count.
             if (mgrAt<U32>(p,0x44c8)==1)
                 ++enabled;
+            ++eligible;
         }
     }
     mgrAt<U32>(m,0x5380) = eligible>2 ? eligible/2 : 0;
@@ -712,8 +734,9 @@ I32 sub_00cfcd0(const void* a,const void* b)
 // @func 0x000cfe80
 void sub_00cfe80(Unk_NpcManager* m,U32 id,bool flag)
 {
-    if (auto p = findLimbo(m,id))
-        p[0x44] = (p[0x44]&~16) | (flag<<4);
+    // Q14: Shift the flag before merging it with the current bits.
+    if (auto p = findLimboByIndex(m,id))
+        p[0x44] = (flag<<4) | (p[0x44]&~16);
 }
 
 // @func 0x000cfee0
@@ -884,7 +907,18 @@ bool sub_00d10e0(Unk_NpcManager* m,Character* n,U32 id,Process* target,const Unk
 // @func 0x000d1380
 Unk_ProcessHandle sub_00d1380(Unk_NpcManager* m,U32 index)
 {
-    return npcHandle109(m,index);
+    // Q14: Keep the record and ID in separate locals so the empty handle clears the ID first.
+    RECON_ASSERT(index<8,"index < kMaxNpcCount",MANAGER_FILE,"GetNpcHandle",0xd9f);
+    RECON_ASSERT(index<m->m_numNpc,"index < GetNumNpc()",MANAGER_FILE,"GetNpcHandle",0xda0);
+    Unk_ProcessHandleRec* rec = nullptr;
+    U32 id = 0;
+    if (index < m->m_numNpc) {
+        const auto& h =
+            reinterpret_cast<const Unk_ProcessHandle*>(reinterpret_cast<const U8*>(m)+0xc8)[index];
+        rec = h.m_pRec;
+        id = h.m_id;
+    }
+    return {rec, id};
 }
 
 // @func 0x000d15f0
@@ -1015,17 +1049,25 @@ void sub_00d28f0(Unk_NpcManager* m)
 I32 sub_00d3080(const void* a,const void* b)
 {
     float d = mgrAt<float>(a,0x10)-mgrAt<float>(b,0x10);
-    return d>0 ? 1 : d==0 ? 0 : -1;
+    return d==0 ? 0 : d>0 ? 1 : -1;
 }
+
+// File-local: the setting value and duration sit in 8-aligned slots (rbp-8, rbp-0x10 [V 0xd30bf]),
+// the stack placement of a class object, as in camera-strafe.cpp.  INFERRED: a 4-byte wrapper;
+// UNRESOLVED: the original types.
+struct Unk_NpcMgrSettingWord { U32 m_value; };
 
 // @func 0x000d30b0
 void sub_00d30b0(Unk_NpcManager* m,U32 id)
 {
+    Unk_NpcMgrSettingWord idWord;
+    idWord.m_value = id;
     auto& value = mgrAt<U32>(m,0x536c);
     value = id;
     mgrAt<U32>(m,0x5378) = mgrAt<U32>(g_156a480,0x38)-1;
-    I32 duration = 0;
-    sub_0bca830(0x088721b3,&value,&id,100,&duration,1.f);
+    Unk_NpcMgrSettingWord duration;
+    duration.m_value = 0;
+    sub_0bca830(0x088721b3,&value,&idWord.m_value,100,(const I32*)&duration.m_value,1.f);
 }
 
 // @func 0x000d3110
@@ -1047,8 +1089,7 @@ bool sub_00d3140()
     if (!p)
         return false;
     Unk_AiProcessHandle out = {};
-    auto loc = mgrAt<BoundFrame>(p,0xd0).GetLocatorWs();
-    Unk_AiVec4 sphere(_mm_blend_ps(loc.m_pos.m,_mm_set1_ps(20.f),8));
+    Unk_AiVec4 sphere(_mm_blend_ps(mgrAt<BoundFrame>(p,0xd0).GetLocatorWs().m_pos.m,_mm_set1_ps(20.f),8));
     RECON_ASSERT(g_161f5c0,"s_pAiPotentialTargets","../../shared/src\\ailib/util/potential-targets.h","Get",0x17);
     return g_161f5c0->sub_06e1810(sphere,&out,1,faction109(p))!=0;
 }
@@ -1136,18 +1177,23 @@ void sub_00d3a60(Unk_NpcManager* m,Character* n)
 {
     if (!n)
         return;
-    auto& count = mgrAt<U32>(m,0x537c);
+    U32 count = mgrAt<U32>(m,0x537c);
     auto limit = mgrAt<U32>(m,0x5380);
     auto& enabled = mgrAt<U32>(n,0x44c8);
+    // Q14: Share the count update across the two limit checks.
+    U32 next = count;
     if (enabled == 1) {
-        if (count > limit) {
-            enabled = 0;
-            --count;
-        }
-    } else if (count < limit) {
-        enabled = 1;
+        if (count <= limit)
+            return;
+        enabled = 0;
+        --count;
+    } else {
+        if (count >= limit)
+            return;
         ++count;
+        enabled = 1;
     }
+    mgrAt<U32>(m,0x537c) = count;
 }
 
 // @func 0x000d3ab0
@@ -1157,10 +1203,19 @@ I32 sub_00d3ab0(const void* a,const void* b)
         return mgrAt<U32>(b,0x18) ? -1 : 0;
     if (!mgrAt<U32>(b,0x18))
         return 1;
-    if (!!mgrAt<U8>(a,0) != !!mgrAt<U8>(b,0))
-        return mgrAt<U8>(a,0) ? 1 : -1;
-    auto x = mgrAt<I32>(a,4), y = mgrAt<I32>(b,4);
-    return x<y ? -1 : x>y;
+    // The head of each element is read as one 8-byte word: the flag is its low byte (+0), the
+    // value its high dword (+4) [V 0xd3ac2, shr 0x20].
+    // UNRESOLVED: the original type of the 8-byte head.
+    U64 x = mgrAt<U64>(a,0), y = mgrAt<U64>(b,0);
+    if ((U8)x) {
+        if (!(U8)y)
+            return 1;
+    } else if ((U8)y) {
+        return -1;
+    }
+    if ((I32)(x>>32) < (I32)(y>>32))
+        return -1;
+    return (I32)(x>>32) > (I32)(y>>32);
 }
 
 // @func 0x000d3d00
@@ -1307,10 +1362,15 @@ Unk_NpcManager* sub_00d5900()
 // @func 0x000d5910
 I32 sub_00d5910(const void* a,const void* b)
 {
-    if (!!mgrAt<U8>(a,0x50) != !!mgrAt<U8>(b,0x50))
-        return mgrAt<U8>(a,0x50) ? -1 : 1;
-    auto x = mgrAt<U32>(a,0), y = mgrAt<U32>(b,0);
-    return x<y ? -1 : x>y;
+    if (mgrAt<U8>(a,0x50)) {
+        if (!mgrAt<U8>(b,0x50))
+            return -1;
+    } else if (mgrAt<U8>(b,0x50)) {
+        return 1;
+    }
+    if (mgrAt<U32>(a,0) < mgrAt<U32>(b,0))
+        return -1;
+    return mgrAt<U32>(b,0) < mgrAt<U32>(a,0);
 }
 
 // @func 0x000d5950
@@ -1531,8 +1591,7 @@ void GatherPostAnalyzers(Unk_NpcManager* m)
     auto& count = mgrAt<U32>(m,0x508);
     for (U32 i=0; i<count; ++i) {
         auto result = mgrAt<void*>(m,0x488+i*8);
-        auto& h = mgrAt<Unk_ProcessHandle>(result,8);
-        auto n = sub_0095ba0(Unk_ProcessFromHandle(h.m_pRec,h.m_id));
+        auto n = sub_0095ba0(Unk_ProcessFromHandle(mgrAt<Unk_ProcessHandle>(result,8)));
         if (n && !mgrCall<bool>(n,0x6c0))
             sub_00c2820(n,mgrAt<void*>(mgrAt<void*>(result,0),0x18),mgrAt<U32>(result,0x18));
     }
@@ -1637,19 +1696,21 @@ void ProcessVisionChecksResults(Unk_NpcManager* m)
 void sub_00cd410(Unk_NpcManager* m)
 {
     sub_084f2d0(&g_1678cb0);
+    // Q14: Compare the widened NPC index to the frame remainder.
     for (U32 i=0; i<m->m_numNpc; ++i) {
         auto p = sub_00c9250(m,i);
         if (p && !mgrCall<bool>(p,0x6c0))
-            sub_00b6100((Character*)p,mgrAt<I64>(g_156a480,0x30)%m->m_numNpc==i);
+            sub_00b6100((Character*)p,I64(i) == mgrAt<I64>(g_156a480,0x30) % m->m_numNpc);
     }
     sub_00cb080(m);
     sub_00cd550(m);
+    // Q14: Compare the widened NPC index to the frame remainder.
     for (U32 i=0; i<m->m_numNpc; ++i) {
         auto p = sub_00c9250(m,i);
         if (!p)
             continue;
         auto& flags = mgrAt<U16>(p,0x5f0);
-        flags = (flags&~1) | (mgrAt<I64>(g_156a480,0x30)%m->m_numNpc==i);
+        flags = (I64(i) == mgrAt<I64>(g_156a480,0x30) % m->m_numNpc) | (flags&~1);
         if (mgrAt<U16>(p,0x40)&0x8000) {
             sub_0a7e220(p,"",0,"");
             sub_086d590((Unk_NavCharacter*)p);

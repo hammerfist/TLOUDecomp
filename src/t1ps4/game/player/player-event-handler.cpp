@@ -948,7 +948,7 @@ U8* resetTarget(Character* p,U32 index)
     auto dest = (U8*)p+0x1240+index*0x80ull;
     evAt<Unk_ProcessHandleRec*>(dest,0x28) = nullptr;
     evAt<U32>(dest,0x30) = 0;
-    dest[0x38] = g_115ae20;
+    dest[0x38] = g_115ae20.m_value;
     evAt<I32>(dest,0x3c) = -1;
     __builtin_memset(dest+0x48,0,16);
     dest[0x20] = 0;
@@ -1168,7 +1168,7 @@ void createLight(Character* p)
     releaseEventObject(g_15f3600[2].m_hFlashlight,false);
     alignas(16) U8 data[0x80] = {};
     evAt<__m128>(data,0x10) = _mm_setr_ps(0,0,0,1);
-    data[0x65] = g_115ae20;
+    data[0x65] = g_115ae20.m_value;
     float s = sub_1085fb0(.785398185f,0,0);
     float c = sub_1085fb0(.785398185f,1,0);
     __m128 q = _mm_setr_ps(s,0,0,c);

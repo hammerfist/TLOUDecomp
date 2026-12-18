@@ -55,11 +55,10 @@ struct ThreadDesc {
 struct Unk_FlowThread { U64 data[2]; };
 Unk_FlowThread CreateThread(Unk_Flow::ThreadDesc*,void*(*)(void*),void*);
 
-extern U8 g_15c23ec,g_15c3822,g_15c2449,g_151dc18,g_15c2b39,g_15d1a18,g_15c2460;
+extern U8 g_15c3822,g_15c2449,g_151dc18,g_15c2b39,g_15d1a18,g_15c2460;
 extern U8 g_164a780[],g_1a926a8[],g_15c31a0[];
 extern char g_15c3218[];
 extern U32 g_15c319c,g_15c245c,g_15c2458;
-extern float g_15c2480;
 void sub_03bbcc0(void*,I32);
 void sub_006ee60(void*,I32);
 void sub_03be920();
@@ -380,7 +379,7 @@ void sub_03c9a40(void*);
 void sub_037ad90(void*);
 void sub_0c7cfe0(const char*,U32,const char*);
 void sub_0c7e290(const Unk_AllocContext*);
-void sub_09a9d10(void*);
+int  sub_09a9d10(void*);   // returns 0 [V 0x9a9d19]
 void sub_0c0c320(void*);
 void sub_0310640(void*);
 void sub_0022c70(void*,I32);

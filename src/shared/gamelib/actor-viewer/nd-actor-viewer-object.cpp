@@ -33,10 +33,18 @@ void sub_06f4d20(Actor716*);
 // @func 0x006ed570
 void sub_06ed570(Unk_ActorViewerSettings* settings)
 {
-    field716<U32>(settings,0)=field716<U32>(settings,4)=1;
+    field716<U32>(settings,0)=1;
+    field716<U32>(settings,4)=1;
     field716<float>(settings,8)=1;
-    field716<U32>(settings,12)=0x01010101;
-    field716<U32>(settings,16)=0x01000000;
+    // INFERRED: byte flags at +0xc..+0x13 (the original's two dword stores are merged byte stores).
+    field716<U8>(settings,12)=1;
+    field716<U8>(settings,13)=1;
+    field716<U8>(settings,14)=1;
+    field716<U8>(settings,15)=1;
+    field716<U8>(settings,16)=0;
+    field716<U8>(settings,17)=0;
+    field716<U8>(settings,18)=0;
+    field716<U8>(settings,19)=1;
 }
 // Registration names NdSimpleObject. Constructor and destructor actually
 // chain to NdDrawableObject (0x7a7210 and 0x7a75b0).
@@ -61,7 +69,7 @@ public:
     void vf_378(U64) override;
     U32 vf_5c8(U64) override;
     U32 vf_5d8(U64) override;
-    U32 vf_620() override;
+    bool vf_620() override;
     void* vf_650(U64,U64) override;
     virtual Item716* vf_658();
     U8 beforeParams[0x410-sizeof(NdDrawableObject)];
@@ -172,7 +180,7 @@ void NdActorViewerObject::Active::Update()
 void NdActorViewerObject::Active::OnEvent(Unk_Event* event){m_pOwner->vf_78(event);}
 
 // @func 0x006f4ee0
-U32 NdActorViewerObject::vf_620(){return 1;}
+bool NdActorViewerObject::vf_620(){return 1;}
 
 // @func 0x006f4d00
 void NdActorViewerObject::vf_350(){NdGameObject::vf_350();sub_06f4d20(this);}
@@ -237,7 +245,8 @@ void sub_06ef3c0(Actor716* p)
 // @func 0x006ef3f0
 void sub_06ef3f0(Actor716* p)
 {
-    field716<U32>(p,0x51c)=field716<U32>(p,0x518)=0;
+    field716<U32>(p,0x51c)=0;
+    field716<U32>(p,0x518)=0;
     g_1620598=0;
     field716<U32>(p,0x524)=0;
 }
@@ -426,19 +435,24 @@ void sub_06eef60(Actor716* p,U32 id)
     sub_09e1050(layer,anim,&play);
     auto* data=sub_09d8120(field716<const Unk_AnimTable*>(layer,16),anim);
     field716<U32>(layer,0x24)=data&&(field716<U8>(data,0x24)&2)?2:1;
-    sub_09f5120((AnimLayer*)layer,1,1,0);
+    sub_09f5120((AnimLayer*)layer, 1, 0, 1);
     if(current>highest)highest=current;
 }
-static U32 menuId716(Item716* item){return StringToStringId(field716<const char*>(item,0x28),true);}
+// The item's name is read before the actor lookup in every caller.
+static const char* name716(Item716* item){return field716<const char*>(item,0x28);}
+static U32 menuId716(const char* name){return StringToStringId(name,true);}
 
 // @func 0x006f0420
-bool sub_06f0420(Item716* item,I32 msg)
+static bool sub_06f0420(Item716* item,I32 msg)
 {
-    if(msg==4)if(auto* p=actor716(item)){
-        sub_06ef3f0(p);
-        sub_06ef3b0(p);
-        sub_06eef40(p,true);
-        sub_06eef60(p,menuId716(item));
+    if(msg==4){
+        const char* name=name716(item);
+        if(auto* p=actor716(item)){
+            sub_06ef3f0(p);
+            sub_06ef3b0(p);
+            sub_06eef40(p,true);
+            sub_06eef60(p,menuId716(name));
+        }
     }
     return false;
 }
@@ -447,21 +461,23 @@ bool sub_06f0420(Item716* item,I32 msg)
 bool sub_06f11b0(Item716* item,I32 msg)
 {
     if(msg!=4)return false;
+    const char* name=name716(item);
     if(auto* p=actor716(item)){
         sub_06ef3f0(p);
         sub_06ef4a0(p);
-        sub_06ef390(p,menuId716(item));
+        sub_06ef390(p,menuId716(name));
     }
     return true;
 }
 static bool slot716(Item716* item,I32 msg,U32 offset)
 {
     if(msg!=4)return false;
+    const char* name=name716(item);
     auto* p=actor716(item);
     if(!p)return false;
     sub_06ef3b0(p);
     sub_06ef4a0(p);
-    field716<U32>(p,offset)=menuId716(item);
+    field716<U32>(p,offset)=menuId716(name);
     if(offset!=0x520&&field716<U32>(p,0x518)&&field716<U32>(p,0x51c))sub_06ef3c0(p);
     return true;
 }
@@ -489,11 +505,12 @@ bool sub_06f1820(Item716* item,I32 msg)
 bool sub_06f1ba0(Item716* item,I32 msg)
 {
     if(msg!=4)return false;
+    const char* name=name716(item);
     auto* p=actor716(item);
     if(!p)return false;
     sub_06ef3b0(p);
     sub_06ef3f0(p);
-    field716<U32>(p,0x528)=menuId716(item);
+    field716<U32>(p,0x528)=menuId716(name);
     sub_06ef480(p);
     return true;
 }
@@ -586,8 +603,8 @@ void sub_06eeab0(Actor716* p)
     for(I32 i=1;i<=3;i++){
         LayerText716 text(i);
         auto* layer=(AnimLayer*)sub_09f9d20(sub_07dcc00(p),StringToStringId(text.name,true));
-        if(field716<I32>(&g_1620584,4)<i)sub_09f5120(layer,1,0,0);
-        else if(field716<I32>(&g_1620584,0)==i)sub_09f5120(layer,1,field716<float>(&g_1620584,8),0);
+        if(field716<I32>(&g_1620584,4)<i)sub_09f5120(layer, 0, 0, 1);
+        else if(field716<I32>(&g_1620584,0)==i)sub_09f5120(layer, field716<float>(&g_1620584,8), 0, 1);
     }
 }
 
@@ -600,7 +617,7 @@ U32 NdActorViewerObject::vf_5d8(U64 arg)
     auto* layer=sub_09f9d20(control,0xe2ddd867);
     Unk_AnimSimplePlayParams play;
     sub_09e1050(layer,0x41c84248,&play);
-    sub_09f5120((AnimLayer*)layer,1,1,0);
+    sub_09f5120((AnimLayer*)layer, 1, 0, 1);
     sub_06eeab0(this);
     field716<U32>(field716<void*>(control,24),8)=0;
     return 0;
@@ -796,7 +813,8 @@ Item716* sub_06ef920(Actor716* p)
 // @func 0x006ef960
 Item716* sub_06ef960(Actor716* p)
 {
-    return sub_06f0f20("Select Retargeted Animation...",sub_07dcc00(p),sub_06f0420,p->field_8c);
+    U32 id=p->field_8c;   // read before the sub_07dcc00 call [V 0x6ef966]
+    return sub_06f0f20("Select Retargeted Animation...",sub_07dcc00(p),sub_06f0420,id);
 }
 
 // @func 0x006ef9a0
@@ -996,7 +1014,7 @@ static void swap716(Clip716*& a,Clip716*& b){auto* t=a;a=b;b=t;}
 // scans down to index 0, not to l, as in the original.
 void sub_06f5380(Clip716** arr,I32 n,I32(*cmp)(const Clip716*,const Clip716*),I32* istack,U32 bufferSize)
 {
-    I32 ir=n-1,l=0,jstack=0;
+    I32 ir=n-1,jstack=0,l=0; // Q14: jstack before l, matching the zeroing order
     for(;;){
         if(ir-l<7){
             for(I32 j=l+1;j<=ir;++j){

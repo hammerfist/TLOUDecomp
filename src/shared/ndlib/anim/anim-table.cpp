@@ -47,7 +47,7 @@ ND_TU_STATIC_HELPERS(sub_09d6eb0, sub_09d6f70)
 Unk_AnimTableEntry    g_1721d00[512];
 uint32_t              g_1724d00;
 uint32_t              g_1724d04;
-Unk_AnimTableListener g_1724d08;
+static Unk_AnimTableListener g_1724d08;   // file-static: direct rip-relative access [V 0x9d86fb, 0x9d785c]
 
 // Frame counter [I] at g_1524a70.field_18 +0x28 (inside that block's padding in unk/process.h).
 static inline uint64_t AnimTable_FrameCounter()
@@ -237,9 +237,10 @@ uint32_t sub_09d7640(uint32_t skelId, int32_t index)
         if (g_1721d00[i].m_skelId != skelId)
             continue;
         const Unk_AnimArtGroup* pGroup = g_1721d00[i].m_pGroup;
-        int64_t numEntries = pGroup->m_numEntries;
-        for (int64_t j = 0; j != numEntries; j++) {   // count-down loop: runs until the counter is 0
-            Unk_9f99e0_Entry** ppItem = pGroup->m_pEntries[j].m_ppItem;
+        const Unk_AnimArtGroupEntry* pEntry = pGroup->m_pEntries;
+        const Unk_AnimArtGroupEntry* pEnd = pEntry + pGroup->m_numEntries;
+        for (; pEntry != pEnd; pEntry++) {   // byte count-down loop: runs until the counter is 0
+            Unk_9f99e0_Entry** ppItem = pEntry->m_ppItem;
             if (!ppItem)
                 continue;
             Unk_9f99e0_Entry* pItem = *ppItem;
@@ -316,9 +317,10 @@ void ValidateAnimTable()
 {
     for (int i = g_1724d00 - 1; i >= 0; i--) {
         const Unk_AnimArtGroup* pGroup = g_1721d00[i].m_pGroup;
-        int64_t numEntries = pGroup->m_numEntries;
-        for (int64_t j = 0; j != numEntries; j++) {   // count-down loop: runs until the counter is 0
-            Unk_9f99e0_Entry** ppItem = pGroup->m_pEntries[j].m_ppItem;
+        const Unk_AnimArtGroupEntry* pEntry = pGroup->m_pEntries;
+        const Unk_AnimArtGroupEntry* pEnd = pEntry + pGroup->m_numEntries;
+        for (; pEntry != pEnd; pEntry++) {   // byte count-down loop: runs until the counter is 0
+            Unk_9f99e0_Entry** ppItem = pEntry->m_ppItem;
             if (!ppItem)
                 continue;
             Unk_9f99e0_Entry* pArtItemAnim = *ppItem;

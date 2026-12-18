@@ -2354,17 +2354,19 @@ void sub_0646a10(const uint8_t* pRefs, int32_t a, int32_t b, const Unk_HudVec2* 
 void sub_0646b70(void* p, int32_t a)
 {
     int32_t* pIds = (int32_t*)((uint8_t*)p + 0x5c);
-    int64_t i;
-    for (i = 0; i < 8; ++i) {   // eight unrolled copies in the image
-        if (pIds[i] == a)
+    // Q14: Share the store for a vacant ID across the eight slots.
+    int32_t* slot = pIds;
+    int i;
+    for (i = 0; i < 8; ++i, ++slot) {
+        if (*slot == a)
+            goto found;
+        if (*slot == 0)
             break;
-        if (pIds[i] == 0) {
-            pIds[i] = a;
-            break;
-        }
     }
     if (i == 8)
         return;
+    *slot = a;
+found:
     ((int32_t*)((uint8_t*)p + 0x3c))[i] = g_156a480->field_250;
 }
 
@@ -2373,17 +2375,19 @@ void sub_0646b70(void* p, int32_t a)
 void sub_0646c70(void* p, int32_t a)
 {
     int32_t* pIds = (int32_t*)((uint8_t*)p + 0x9c);
-    int64_t i;
-    for (i = 0; i < 8; ++i) {   // eight unrolled copies in the image
-        if (pIds[i] == a)
+    // Q14: Share the store for a vacant ID across the eight slots.
+    int32_t* slot = pIds;
+    int i;
+    for (i = 0; i < 8; ++i, ++slot) {
+        if (*slot == a)
+            goto found;
+        if (*slot == 0)
             break;
-        if (pIds[i] == 0) {
-            pIds[i] = a;
-            break;
-        }
     }
     if (i == 8)
         return;
+    *slot = a;
+found:
     ((int32_t*)((uint8_t*)p + 0x7c))[i] = g_156a480->field_250;
 }
 

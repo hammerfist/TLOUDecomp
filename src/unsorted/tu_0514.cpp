@@ -6,6 +6,7 @@
 #include "unk/player-nav-packs.h"
 #include "unk/player-nav-records.h"
 #include "unk/player-nav-character.h"
+#include "unk/behavior-params.h"
 #include <string.h>
 using namespace NavPackDetail;
 extern float g_1520270,g_1520274,g_1520278;
@@ -34,14 +35,18 @@ Unk_Vec4 sub_04f0660(const Unk_Vec4& sphere, Unk_ActionPack* pack)
     pack->vf_d8();
     auto point = sub_0878610(pack,Unk_Vec4(_mm_set1_ps(g_1520274)));
     if (restore) pack->vf_d0();
-    float distance = length(_mm_sub_ps(point.m,sphere.m));
+    // The distances stay splatted vectors and the nearer one is taken with vminps [V 0x4f07e0].
+    // Q14: swapped-pair dot forms (vaddps operand order, 0x4f06f5/0x4f0794).
+    auto d = _mm_sub_ps(point.m,sphere.m);
+    __m128 distance = UnkV_SafeSqrt(UnkV_Dot3P(d,d));
     if (at<U32>(pack,0xc4)<=3) {
-        auto shifted = _mm_add_ps(point.m,mul(sub_0898e60(pack).m,g_1520278));
-        float other = length(_mm_sub_ps(shifted,sphere.m));
-        if (!(distance<other)) distance = other;
+        __m128 scale = _mm_set1_ps(g_1520278);   // broadcast before the call [V 0x4f0755]
+        auto dir = sub_0898e60(pack);
+        auto e = _mm_sub_ps(_mm_add_ps(_mm_mul_ps(scale,dir.m),point.m),sphere.m);
+        distance = _mm_min_ps(distance,UnkV_SafeSqrt(UnkV_Dot3P(e,e)));
     }
     auto radius = _mm_max_ps(UnkV_Splat3(sphere.m),_mm_set1_ps(g_1520270));
-    return Unk_Vec4(_mm_sub_ps(radius,_mm_set1_ps(distance)));
+    return Unk_Vec4(_mm_sub_ps(radius,distance));
 }
 
 // @func 0x0004f0820
@@ -111,9 +116,10 @@ void Unk_14bbd98::vf_18()
 {
     auto* s = static_cast<PlayerPacks*>(this);
 
-    for (auto& h : s->packs) {
-        if (auto* pack = static_cast<Unk_ActionPack*>(sub_0898540(&h))) pack->vf_d8();
-        sub_0898520(&h,nullptr);
+    for (int i = 0; i < 10; ++i) {
+        if (auto* pack = static_cast<Unk_ActionPack*>(sub_0898540(&s->packs[i]))) pack->vf_d8();
+        // Q14: copy the empty handle from the temporary after releasing each pack.
+        s->packs[i] = Unk_ApHandle(nullptr).m_value;
     }
 }
 
@@ -210,12 +216,16 @@ void Unk_14bbd98::vf_20(PlayerBase* player)
 // @func 0x0004f1650
 void sub_04f1650(Unk_14bbd98* self, PlayerBase* player, Unk_ActionPack* pack)
 {
-    if (pack) pack->vf_d8();
-    sub_0898520(&static_cast<PlayerPacks*>(self)->selected,pack);
+    // Q14: a null pack skips both the virtual call and the handle update (je to the epilogue).
+    if (!pack)
+        return;
+    pack->vf_d8();
+    static_cast<PlayerPacks*>(self)->selected = Unk_ApHandle(pack).m_value;
 }
 
 // @func 0x0004f1690
 void sub_04f1690(Unk_14bbd98* self)
 {
-    sub_0898520(&static_cast<PlayerPacks*>(self)->selected,nullptr);
+    // Q14: construct a temporary handle before copying its word into the selected slot.
+    static_cast<PlayerPacks*>(self)->selected = Unk_ApHandle(nullptr).m_value;
 }

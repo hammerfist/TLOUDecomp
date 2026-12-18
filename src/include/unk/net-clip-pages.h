@@ -72,7 +72,7 @@ struct Unk_Notification {
 };
 static_assert(sizeof(Unk_Notification)==0x90,"notification stride");
 extern Unk_Notification g_159b6d0[8];
-extern I32 g_159b6c0,g_159b6c4,g_151dc10;
+extern I32 g_159b6c4,g_151dc10;
 namespace Unk_Clip {
 inline I32 frame() { return at<I32>(g_156a480,0x130); }
 inline float saturate(float t) { return t<=1.0f ? (t<0 ? 0 : t) : 1.0f; }

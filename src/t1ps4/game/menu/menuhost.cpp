@@ -765,9 +765,12 @@ bool sub_030f880(void* host, Unk_TaskNode* task)
 {
     if (!task)
         return false;
+    // 8-byte slot at rbp-0x78 below the inlined context [V 0x30f91b].  UNRESOLVED: the type of
+    // the second word.  Q14: declared before the inlined call so the slots stay apart.
+    struct { int value; uint32_t unk; } frames;
     sub_030ff20(host);
-    int frames = 0.1f > at<float>(g_1a85e50, 0xc50) ? 0 : 300;
-    sub_0836bb0(task, 0, &frames);
+    frames.value = 0.1f > at<float>(g_1a85e50, 0xc50) ? 0 : 300;
+    sub_0836bb0(task, 0, &frames.value);
     return true;
 }
 
@@ -1328,22 +1331,33 @@ Unk_MenuRect* sub_03145d0(Unk_MenuRect* out)
     return out;
 }
 
+// INFERRED: the pair at host +0x08 / +0x0c; 0x3145e0 and 0x314600 read it as one 8-byte value
+// (mov rax, [rdi+8]; test eax; shr rax, 32).  File-local: no other TU reads it this way.
+struct Unk_MenuHostPair
+{
+    int m_08;   // +0x00 (host +0x08)
+    int m_0c;   // +0x04 (host +0x0c)
+};
+
+// Q14: the pair returned by value (in rax) gives the original's single 8-byte read; the callers
+// test +0x0c before +0x08 (setcc order).
+static inline Unk_MenuHostPair GetHostPair(const void* host)
+{
+    return at<Unk_MenuHostPair>(host, 8);
+}
+
 // @func 0x003145e0
 bool sub_03145e0(const void* host)
 {
-    // Q14: Read both fields together for a single load.
-    uint64_t state;
-    __builtin_memcpy(&state, (const char*)host + 8, sizeof(state));
-    return ((state >> 32) == 1) & (uint32_t(state) != 0);
+    const Unk_MenuHostPair pair = GetHostPair(host);
+    return pair.m_0c == 1 && pair.m_08 != 0;
 }
 
 // @func 0x00314600
 bool sub_0314600(const void* host)
 {
-    // Q14: Read both fields together for a single load.
-    uint64_t state;
-    __builtin_memcpy(&state, (const char*)host + 8, sizeof(state));
-    return ((state >> 32) == 0) & (uint32_t(state) != 0);
+    const Unk_MenuHostPair pair = GetHostPair(host);
+    return pair.m_0c == 0 && pair.m_08 != 0;
 }
 
 // @func 0x00314620
@@ -2049,7 +2063,8 @@ void sub_0317e40()
 // @func 0x00317e50
 void sub_0317e50(void* host, bool first)
 {
-    at<uint32_t>(host, 0xd70) = at<uint32_t>(host, first ? 0xd68 : 0xd6c);
+    uint32_t* pSrc = first ? &at<uint32_t>(host, 0xd68) : &at<uint32_t>(host, 0xd6c);
+    at<uint32_t>(host, 0xd70) = *pSrc;
 }
 
 // @func 0x00317e70

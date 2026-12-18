@@ -125,12 +125,18 @@ void Unk_14d29d0::vf_28(Process* obj, Process* who, bool, bool)
     auto id = obj ? obj->field_8c : 0;
     auto other = who ? who->m_pHandle : nullptr;
     auto pid = who ? who->field_8c : 0;
-    Unk_BoxedValue result, pos, a, b, c;
+    // Q14: pack the locator and each invalid argument in its own stack slot before the reply.
+    Unk_BoxedValue pos, param1, param2, param3, result;
     pos.m_type = 12;
     sub_0becb40((void**)&pos.m_value, &loc);
-    a.m_type = b.m_type = c.m_type = 0;
-    a.m_value = b.m_value = c.m_value = 0;
-    sub_0a71ca0(&result, rec, id, 0x4825a9f1, other, pid, &pos, &a, &b, &c);
+    param1.m_type = 0;
+    param1.m_value = 0;
+    param2.m_type = 0;
+    param2.m_value = 0;
+    param3.m_type = 0;
+    param3.m_value = 0;
+    sub_0a71ca0(&result, rec, id, 0x4825a9f1, other, pid,
+                &pos, &param1, &param2, &param3);
 }
 
 // @func 0x006ab850
@@ -219,8 +225,10 @@ I32 ProcessBackPack::vf_60(Unk_ProcessSpawnInfo* info)
 // @func 0x006abf50
 void ProcessBackPack::vf_78(Unk_Event* event)
 {
-    if (event->m_message == 0xc67dabf7)
+    if (event->m_message == 0xc67dabf7) {
         field_6cc = 0.f;
+        return;
+    }
     NdMultiAttachable::vf_78(event);
 }
 

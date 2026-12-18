@@ -140,25 +140,32 @@ bool Unk_SkPosHistory::Find(const Unk_Vec4* pPos, float seconds, float radius, f
     return false;
 }
 
+// Q14: Both entry points read the frame after shifting the history. Pass it by
+// reference to preserve that order without a second copy in the search wrapper.
+static inline void Sk_PushValue(Unk_SkValueHistory& history, const Unk_AiFrame& frame, I32 value)
+{
+    I32 n = history.m_count + 1;
+    // Q14: Use a strict comparison so a count equal to the limit selects the limit.
+    n = n < Unk_SkValueHistory::kMaxCount ? n : Unk_SkValueHistory::kMaxCount;
+    history.m_count = n;
+    for (I32 i = n - 2; i >= 0; i--) {
+        history.m_values[i + 1] = history.m_values[i];
+        history.m_frames[i + 1] = history.m_frames[i];
+    }
+    history.m_values[0] = value;
+    history.m_frames[0] = frame;
+}
+
 // @func 0x00229e70
 void sub_0229e70(Unk_SearchKnowledge* pSk, I32 a1, Unk_AiFrame frame)
 {
-    Sk_ValueHistory(pSk).Push(frame, a1);
+    Sk_PushValue(Sk_ValueHistory(pSk), frame, a1);
 }
 
 // @func 0x00229f10
 void Unk_SkValueHistory::Push(Unk_AiFrame frame, I32 value)
 {
-    I32 n = m_count + 1;
-    if (n > kMaxCount)
-        n = kMaxCount;
-    m_count = n;
-    for (I32 i = n - 2; i >= 0; i--) {
-        m_values[i + 1] = m_values[i];
-        m_frames[i + 1] = m_frames[i];
-    }
-    m_values[0] = value;
-    m_frames[0] = frame;
+    Sk_PushValue(*this, frame, value);
 }
 
 // @func 0x00229fa0
@@ -592,8 +599,7 @@ bool sub_022aa40(Unk_SearchKnowledge* sk,Character*,Unk_ActionPack* pack,float s
 bool sub_022ab60(void* record,Character* npc)
 {
     for(U32 i=0;i<SK_AT(U32,record,0);++i) {
-        auto& h=SK_AT(Unk_ProcessHandle,record,0xd0+16*i);
-        if(Unk_ProcessFromHandle(h.m_pRec,h.m_id)==npc) return !SK_AT(U8,record,4+i);
+        if(Unk_ProcessFromHandle(SK_AT(Unk_ProcessHandle,record,0xd0+16*i))==npc) return !SK_AT(U8,record,4+i);
     }
     return false;
 }

@@ -202,10 +202,12 @@ void sub_0b8ba60(Unk_GfxContext* pCtx)
 {
     Unk_RenderTargetMgr* rt = Tu1337_Rt();
     Tu1337_BindSet85(pCtx);
+    Tu1337_Srt44* pSrt;   // Q14: declared first, its slot is above ctx [V 0xb8bae5]
     Unk_AllocContext ctx = { 0x45 };
-    Tu1337_Srt44* pSrt = (Tu1337_Srt44*)sub_0c81190(0x44, &ctx);
-    void* view = rt->m_colors[28].m_view;
-    pSrt->m_00 = sub_0b43be0((const uint64_t*)&view);
+    pSrt = (Tu1337_Srt44*)sub_0c81190(0x44, &ctx);
+    // Q14: the handle copy is a temporary made inside the call: its slot lies below the result's
+    // [V 0xb8bae9].
+    pSrt->m_00 = sub_0b43be0(&(const uint64_t&)(uint64_t)rt->m_colors[28].m_view);
     pSrt->m_20 = sub_0b43be0((const uint64_t*)&rt->m_7a30[sub_0b3a620()]);
     sub_0b43ed0(&pSrt->m_20, 0x6d);
     pSrt->m_40 = *(const uint32_t*)(g_181a770 + 0x7f0);

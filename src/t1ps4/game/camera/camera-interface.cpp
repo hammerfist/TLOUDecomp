@@ -34,6 +34,8 @@
 #include "unk/script.h"        // LookupPointerOrDefault, Unk_DcMap, sub_0bc4820
 #include "unk/render.h"        // sub_0aa82a0, sub_0aad640
 #include "unk/ndphys.h"        // Unk_WaterDetector (g_158a5d0 +0x10)
+// File-local: the original addresses it directly (mov [rip+g]), not through the GOT.
+static Unk_CameraScreenState g_158a370[2];
 
 void* operator new(size_t size);
 inline void* operator new(size_t, void* p) noexcept { return p; }
@@ -511,7 +513,6 @@ Unk_CameraFollowStartInfo g_158a540;   // start info of "kCameraCheat" (.bss 0x1
 Unk_CameraConfig          g_158a5a0("kCameraCheat", kCameraControlStickName, &g_158a540, 0x60,
                                     Unk_CameraKind(5, 0xffffffd), Unk_CameraPriority(2));
 
-Unk_CameraScreenState g_158a370[2];
 
 // Inlined into the static initialiser: vtable, then the water detector at +0x10 (tail call
 // 0x948730 at 0x28d8d8).

@@ -24,7 +24,10 @@ void sub_00fccd0(void* p)
     b[0x33]=b[0x3f]=1;
     b[0x40]=0;
 }
-static void spline117(Unk_CatmullRom* spline,bool add)
+// Q14: `add` is a template argument so that each caller gets its own copy of the body, as the
+// originals do (0xfcea0 and 0xfd000 each hold the full body).
+template<bool add>
+static void spline117(Unk_CatmullRom* spline)
 {
     auto info=spline?at<void*>(spline,0x10):nullptr;
     if(!info || !(at<U8>(info,0x17)&0x40) || !at<U32>(info,0))return;
@@ -47,10 +50,10 @@ static void spline117(Unk_CatmullRom* spline,bool add)
 }
 
 // @func 0x000fcea0
-void sub_00fcea0(Unk_CatmullRom* spline,void*) {spline117(spline,true);}
+void sub_00fcea0(Unk_CatmullRom* spline,void*) {spline117<true>(spline);}
 
 // @func 0x000fd000
-void sub_00fd000(Unk_CatmullRom* spline,void*) {spline117(spline,false);}
+void sub_00fd000(Unk_CatmullRom* spline,void*) {spline117<false>(spline);}
 
 // @func 0x000fcd60
 void sub_00fcd60(void*)
@@ -104,7 +107,12 @@ void sub_00fd1a0(void*,Character* n,U32 index) {sub_06df7b0(g_16155a0,n,index);}
 I32 sub_00fd1b0(void*)
 {
     I32 count=0;
-    for(U32 i=0;i<512;++i)if(npc(i))++count;
+    // Q14: Check the fixed slot limit after counting the current NPC.
+    U32 i = 0;
+    do {
+        if (npc(i))
+            ++count;
+    } while (++i < 512);
     return count;
 }
 

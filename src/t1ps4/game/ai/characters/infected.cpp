@@ -462,9 +462,11 @@ U32 Infected::sub_0133730()
 I32 Infected::SetupAnimOverlays(void* pAnimControl)
 {
     const char* prefix = UNK_VCALL(const char*, this, 0xa80)(this);
-    char name[0x80];
-    sub_01316e0(name, "*%s-anim-overlay-priorities*", prefix);
-    AllocateOverlays(pAnimControl, StringToStringId(name, true), true);
+    // The 128-byte buffer sits 8-aligned at rbp-0xa8 [V 0x133806]: a plain char array would be
+    // 16-aligned, so it is the member of a small object.  UNRESOLVED: that object's type.
+    struct { char m_text[0x80]; } name;
+    sub_01316e0(name.m_text, "*%s-anim-overlay-priorities*", prefix);
+    AllocateOverlays(pAnimControl, StringToStringId(name.m_text, true), true);
     Unk_AnimOverlays* pOverlays = UNK_AT(Unk_AnimOverlays*, pAnimControl, 0x48);
     if (pOverlays == NULL) {
         RECON_ASSERT_FAIL("pOverlays", INFECTED_FILE, "SetupAnimOverlays", "", 0x108);
@@ -518,7 +520,7 @@ void Infected::sub_0133af0(void* pAnimControl)
     }
     AnimLayer* pLayer = sub_09fa9e0(pAnimControl, 0x388a0699);
     if (pLayer != NULL)
-        sub_09f5120(pLayer, 1, 0.0f, 0.0f);
+        sub_09f5120(pLayer, 0.0f, 0.0f, 1);
     sub_09f9c90(pAnimControl, 0x8a0d59ee);
 }
 
@@ -672,8 +674,9 @@ void Infected::sub_0134000()
         field_44f4[4] = field_b0->m_frame;
     } else {
         Unk_AiFrame frame = UNK_VCALL(Unk_AiFrame, pAction, 0x118)(pAction);
-        if (frame.m_value == field_b0->m_frame)
-            field_44f4[4] = field_b0->m_frame;
+        I32 now = field_b0->m_frame;
+        if (frame.m_value == now)
+            field_44f4[4] = now;
     }
 
     bool b = true;
@@ -704,7 +707,8 @@ void Infected::UpdateStunned()
     if (UNK_VCALL(bool, pAction, 0x60)(pAction))
         return;
     Unk_AiFrame frame = UNK_VCALL(Unk_AiFrame, pAction, 0x118)(pAction);
-    if (frame.m_value == field_b0->m_frame)
+    const Clock* pClock = field_b0;
+    if (frame.m_value == pClock->m_frame)
         return;
 
     void* pKnowledge = UNK_AT(void*, this, 0xf40);
@@ -730,7 +734,8 @@ void Infected::UpdateStunned()
 void Infected::UpdateSmokeBomb()
 {
     SmokeBombList* pList = sub_07c4000();
-    Unk_Vec4 pos = m_boundFrame.GetLocatorWs().m_pos;
+    Locator loc = m_boundFrame.GetLocatorWs();
+    Unk_Vec4 pos = loc.m_pos;
     if (!pList->sub_07c4260(pos))
         return;
     if (field_b0->m_frame - field_44f4[3] < (I32)g_15790a0.m_value)
@@ -812,18 +817,20 @@ static void* Infected_Factory(void* a, void* b)
 // copy is the const overload.
 Character* sub_0139a00(Process* pProcess)
 {
-    if (pProcess == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(pProcess->field_38, &g_15790d0) ? (Character*)pProcess : NULL;
+    Character* pResult = NULL;
+    if (pProcess != NULL && Unk_TypeRecordIsA(pProcess->field_38, &g_15790d0))
+        pResult = (Character*)pProcess;
+    return pResult;
 }
 
 // @func 0x00139a40
 // Second copy of the downcast (caller 0x1b6c70).
 const Character* sub_0139a40(const Process* pProcess)
 {
-    if (pProcess == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(pProcess->field_38, &g_15790d0) ? (const Character*)pProcess : NULL;
+    const Character* pResult = NULL;
+    if (pProcess != NULL && Unk_TypeRecordIsA(pProcess->field_38, &g_15790d0))
+        pResult = (const Character*)pProcess;
+    return pResult;
 }
 
 // @func 0x00139a80
@@ -993,7 +1000,11 @@ bool sub_0135370(Character* n)
 
 
 // @func 0x00135600
-bool sub_0135600(Unk_Npc* n){return at<I32>(n,0x44b4)>tick(n);}
+bool sub_0135600(Unk_Npc* n)
+{
+    const Clock* clock=at<Clock*>(n,0xb0);
+    return at<I32>(n,0x44b4)>clock->m_frame;
+}
 
 
 // @func 0x00135620
@@ -1050,7 +1061,8 @@ void sub_0135c20(Unk_Npc* n,const char* mode)
 
 
 // @func 0x00135c80
-bool sub_0135c80(Unk_Npc* n){return slot<void*>(n,0x7f8)||g_15790c8;}
+// Q14: the slot result is taken first and tested after the flag (the original tests the flag first).
+bool sub_0135c80(Unk_Npc* n){void* p=slot<void*>(n,0x7f8);return g_15790c8||p;}
 
 
 // @func 0x00135cb0
@@ -1208,13 +1220,13 @@ bool sub_01356c0(Character* n,Process* target)
     if(!target||(at<U8>(target,0x144)&2))return false;
     auto p=(Process*)n;
     if(slot<bool>(n,0x6c0)||slot<bool>(n,0x9c0)||sub_0870fc0(p)||sub_00a0ca0(n)||slot<bool>(n,0xa58))return false;
-    auto ctrl=at<void*>(n,0x610);
-    if(slot<bool>(at<void*>(at<void*>(ctrl,8),0x18),0x60))return false;
-    auto state=slot<void*>(ctrl,0x68);
+    if(slot<bool>(at<void*>(at<void*>(at<void*>(n,0x610),8),0x18),0x60))return false;
+    auto state=slot<void*>(at<void*>(n,0x610),0x68);
     if(slot<bool>(state,0x60))return false;
     U64 stamp;
     ((void(*)(U64*,void*))at<void**>(state,0)[0x118/8])(&stamp,state);
-    if(I32(stamp)==tick(n))return false;
+    const Clock* clock=at<Clock*>(n,0xb0);
+    if(I32(stamp)==clock->m_frame)return false;
     auto entity=sub_00bab90(n,{target->m_pHandle,target->field_8c});
     if(!entity)return false;
     auto pos=at<BoundFrame>(target,0xd0).GetLocatorWs().m_pos;
@@ -1262,7 +1274,7 @@ float sub_0135d10(Character* n,U32 kind)
 
 
 // @func 0x00136230
-bool sub_0136230(Character* n){return at<U8>(params(n),0x9d);}
+bool sub_0136230(Character* n){return at<bool>(params(n),0x9d);}
 
 
 // @func 0x00137230
@@ -1382,7 +1394,8 @@ void sub_0136010(Character* n,Process* other)
 {
     if(!other||!g_1645f10.sub_07ce550(at<U8>(n,0x178),at<U8>(other,0x178)))return;
     if(sub_0649970()!=3&&sub_0095be0(other)&&(at<U8>(other,0x494)&2))return;
-    V position=at<BoundFrame>(other,0xd0).GetLocatorWs().m_pos;
+    Locator loc=at<BoundFrame>(other,0xd0).GetLocatorWs();
+    V position=loc.m_pos;
     sub_01d0bb0(0x760e442c,&position,other,I32(slot<U8>(other,0x6a8)),1);
     at<I32>(n,0x4500)=tick(n);
 }
@@ -1424,6 +1437,13 @@ bool sub_01362d0(Unk_Npc* n,void* source)
 }
 
 
+// Age of the entity's +0x28 stamp.  The stamp copy sits above the caller's locals in 0x136d60
+// (an inlined helper's slot) [V rbp-0x30].
+static inline Unk_AiFrame Unk_EntityStampAge(Unk_AiEntity* entity)
+{
+    return sub_020c9f0(entity,at<Unk_AiFrame>(entity,0x28));
+}
+
 // @func 0x00136d60
 Unk_AiEntity* sub_0136d60(Unk_Npc* n)
 {
@@ -1431,21 +1451,26 @@ Unk_AiEntity* sub_0136d60(Unk_Npc* n)
     group.sub_01ffa00();
     Unk_AiEntity* best=nullptr;
     I32 minAge=3000000;
-    auto scan=[&](){
-        for(I32 i=0;i<group.sub_01ffbd0();i++){
-            if(auto entity=group.GetThreat(i)){
-                auto age=sub_020c9f0(entity,at<Unk_AiFrame>(entity,0x28)).m_value;
-                if(age<minAge){
-                    best=entity;
-                    minAge=age;
-                }
+    sub_021e600(at<void*>(n,0xf40),&group);
+    for(U32 i=0;i<group.sub_01ffbd0();i++){
+        if(auto entity=group.GetThreat(i)){
+            Unk_AiFrame age=Unk_EntityStampAge(entity);
+            if(age.m_value<minAge){
+                best=entity;
+                minAge=age.m_value;
             }
         }
-    };
-    sub_021e600(at<void*>(n,0xf40),&group);
-    scan();
+    }
     sub_021eef0(at<void*>(n,0xf40),&group);
-    scan();
+    for(U32 i=0;i<group.sub_01ffbd0();i++){
+        if(auto entity=group.GetThreat(i)){
+            Unk_AiFrame age=Unk_EntityStampAge(entity);
+            if(age.m_value<minAge){
+                best=entity;
+                minAge=age.m_value;
+            }
+        }
+    }
     return best;
 }
 

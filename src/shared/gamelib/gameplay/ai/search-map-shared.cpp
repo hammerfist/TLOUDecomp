@@ -122,7 +122,7 @@ Unk_SearchMapExposureParams::Unk_SearchMapExposureParams()
 // The exposure job runs only for a valid level index and an intact checksum.
 bool sub_0860d30(const Unk_SearchMapExposureParams* pParams)
 {
-    if ((unsigned)pParams->m_iLevel < kMaxNumSearchMapLevels) // Q14: The valid range falls through to the checksum test.
+    if (pParams->m_iLevel >= 0 && pParams->m_iLevel < kMaxNumSearchMapLevels)
         return pParams->m_checkSum == 0x12345678;
     return false;
 }
@@ -232,8 +232,8 @@ void InternalLevelNormalizeGrid(uint32_t levelIndex, uint32_t numSearchGrids, Un
                  "InternalLevelNormalizeGrid", 0x2ad);
     RECON_ASSERT(levelIndex < kMaxNumSearchMapLevels, "levelIndex < kMaxNumSearchMapLevels",
                  SEARCH_MAP_SHARED_FILE, "InternalLevelNormalizeGrid", 0x2ae);
-    const float fOldSum = a - b;
-    if (fNewSum < 0.005f || fOldSum < 0.005f) {
+    // Q14: Compute the old sum after the new sum passes its threshold test.
+    if (fNewSum < 0.005f || (a - b) < 0.005f) {
         for (uint32_t i = 0; i < numSearchGrids; i++) {
             Unk_SearchMapGrid* pGrid = ppGrids[i];
             const int32_t levelId = pGrid->m_levelId;
@@ -245,7 +245,7 @@ void InternalLevelNormalizeGrid(uint32_t levelIndex, uint32_t numSearchGrids, Un
         }
         return;
     }
-    const float fNormFactor = fNewSum / fOldSum;
+    const float fNormFactor = fNewSum / (a - b);
     if (fNormFactor < 0.99f || fNormFactor > 1.0001f) {
         for (uint32_t i = 0; i < numSearchGrids; i++) {
             Unk_SearchMapGrid* pGrid = ppGrids[i];

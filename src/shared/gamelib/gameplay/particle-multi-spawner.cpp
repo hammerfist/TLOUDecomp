@@ -113,19 +113,19 @@ static void* ParticleMultiSpawner_Factory(void* a, void* b)
 // INFERRED: checked downcast to ParticleMultiSpawner.
 ParticleMultiSpawner* sub_07da830(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    if (Unk_TypeRecordIsA(p->field_38, &g_16460d8)) return (ParticleMultiSpawner*)p; // Q14: Return the downcast directly on success.
-    return NULL;
+    ParticleMultiSpawner* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_16460d8))
+        r = (ParticleMultiSpawner*)p;
+    return r;
 }
 
 // @func 0x007da870
 const ParticleMultiSpawner* sub_07da870(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    if (Unk_TypeRecordIsA(p->field_38, &g_16460d8)) return (const ParticleMultiSpawner*)p; // Q14: Return the downcast directly on success.
-    return NULL;
+    const ParticleMultiSpawner* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_16460d8))
+        r = (const ParticleMultiSpawner*)p;
+    return r;
 }
 
 // @func 0x007da8b0

@@ -20,7 +20,7 @@ template<class T> static inline T& CB(void* p,unsigned offset)
 U32 g_16b9680;  // [V] Store at 0x8eb897. Keep visible outside this TU.
 static Unk_AllocatorPool_14f47b0 g_16b9690("Cloth Compute Mem");
 static void* g_16b9760;
-static int g_16b9770[4];
+int g_16b9770[4];  // [V] Accessed through its address (lea), so not static.
 static Unk_SpinLock g_16b9780;
 struct ClothSync {
     int64_t frame;
@@ -28,10 +28,9 @@ struct ClothSync {
     U32 flags;
 };
 static_assert(sizeof(ClothSync)==48,"sync stride");
-// The relocated pointer at +0x1512fc0 addresses the same 0x3000 bytes
-// initialized by the TU startup loop at 0x8f37c0.
-static ClothSync g_16b97a0[4][64];
-ClothSync (*g_1512fc0)[64] = g_16b97a0;
+// [V] Indexed through the unrelaxed GOT word at 0x1512fc0 (add reg,[rip+GOT]), so not static;
+// the TU startup loop at 0x8f37c0 initialises the same 0x3000 bytes.
+ClothSync g_16b97a0[4][64];
 
 // @func 0x008eb890
 void sub_08eb890() { g_16b9680=0; }
@@ -59,7 +58,7 @@ void AddSyncData(int frame,U64 a,U64 b,U64 c,U64 d,U32 flags)
     int n=g_16b9770[slot];
     RECON_ASSERT(n<64,"numLabels < kMaxSyncLabels",CB_FILE,"AddSyncData",0x5d);
     g_16b9770[slot]=n+1;
-    ClothSync& record = g_1512fc0[slot][n];
+    ClothSync& record = g_16b97a0[slot][n];
     record.frame = frame;
     record.a = a;
     record.b = b;
@@ -75,8 +74,10 @@ int sub_08eba80(int frame) { return g_16b9770[frame&3]; }
 // @func 0x008eba90
 void* sub_08eba90(int frame,int index)
 {
-    ClothSync* entry=&g_1512fc0[frame&3][index];
-    return entry->frame==frame ? entry : nullptr;
+    const int64_t f=frame;
+    // Q14: pointer-plus-index form keeps the original's base/index registers.
+    ClothSync* entry=g_16b97a0[f&3]+index;
+    return entry->frame==f ? entry : nullptr;
 }
 
 // @func 0x008ebac0
@@ -211,13 +212,14 @@ void sub_08f20d0(void* p)
 }
 
 // @func 0x008f36e0
-void sub_08f36e0(Unk_ClothBody* p,U32 i,const __m128* v) { CB<__m128*>(p,0xf0)[i]=*v; }
+void sub_08f36e0(Unk_ClothBody* p,U32 i,const __m128* v) { __m128* a=CB<__m128*>(p,0xf0); a[i]=*v; }
 
 // @func 0x008f3700
 void sub_08f3700(Unk_ClothBody* p,__m128* lo,__m128* hi,const __m128* vel,const __m128* dt,const __m128* pad)
 {
-    __m128 a=*dt,b=*pad;
-    sub_09027c0(lo,hi,CB<__m128*>(p,0xf0),vel,CBVertices(p),&a,&b);
+    // The copies are made while the arguments are evaluated: the original loads the counts first.
+    __m128 a,b;
+    sub_09027c0(lo,hi,CB<__m128*>(p,0xf0),vel,CBVertices(p),&(a=*dt),&(b=*pad));
 }
 
 static Unk_JobNameRecord g_16bc7a0;
@@ -300,7 +302,19 @@ void sub_08ee570(Unk_ClothBody* p,int slot,Unk_RwBuffer* buf,Unk_GpuFormat f,U32
 
 // @func 0x008ee6b0
 void sub_08ee6b0(Unk_ClothBody* p,int slot,Unk_RwBuffer* buf,U64 addr,U32 bytes,U32 param)
-{ CBMakeBuffer(p,slot,buf,0,0,bytes,1,param,true,addr,0x1d1); }
+{
+    // Q14: Create the external buffer directly so the format temporary belongs to this call.
+    void* device=sub_0b3a610();
+    buf->CreateRawBuffer(device,Unk_GpuFormat(0),bytes,9,0x84,0,addr);
+    sub_0b2db90(buf,"cloth-compute-const-buffer");
+    sub_0b2ddd0(&buf->m_view,"cloth-compute-const-texture");
+    sub_0b2ddd0(&buf->m_rwView,"cloth-compute-const-rw-buffer");
+    void* view=(void*)buf->m_rwView.m_00;
+    sub_0dde5d0((CB<U32>(view,0)&3)==1 ? CB<void*>(view,8):nullptr,param);
+    if (slot<0) return;
+    RECON_ASSERT((size_t)slot<3,"apiSlot < ARRAY_COUNT(m_csConstBuf)",CB_FILE,"InitClothComputeConstantBuffer",0x1d1);
+    CB<void*[3]>(p,0x8e0)[slot]=buf->m_pMemory;
+}
 
 // @func 0x008ee7c0
 void sub_08ee7c0(Unk_ClothBody* p,int slot,Unk_RwBuffer* buf,U64 addr,U32 stride,U32 n,U32 param)
@@ -359,12 +373,11 @@ bool sub_08ee9e0(Unk_ClothBody* p,const __m128* origin,const __m128* dir,U16* fa
 // @func 0x008eecb0
 __m128* PositionFromBarycentric(__m128* out,Unk_ClothBody* p,U32 face,float u,float v)
 {
-    void* lod=CB<void*>(CB<void*>(p,0x150),0x48);
-    RECON_ASSERT(face<CB<U16>(lod,0x22),"face < m_pProto->m_pLods[0].m_numFaces",CB_FILE,"PositionFromBarycentric",0x339);
-    U16* f=CB<U16*>(lod,8)+8*(U16)face;
+    RECON_ASSERT(face<CB<U16>(CB<void*>(CB<void*>(p,0x150),0x48),0x22),"face < m_pProto->m_pLods[0].m_numFaces",CB_FILE,"PositionFromBarycentric",0x339);
+    const Unk_934Face* f=&CB<Unk_934Face*>(CB<void*>(CB<void*>(p,0x150),0x48),8)[(U16)face];
     __m128* positions=CB<__m128*>(p,0xf0);
-    __m128 a=positions[f[0]];
-    *out=CBWorld(p,a+_mm_set1_ps(u)*(positions[f[1]]-a)+_mm_set1_ps(v)*(positions[f[2]]-a));
+    __m128 a=positions[f->a];
+    *out=CBWorld(p,a+_mm_set1_ps(u)*(positions[f->b]-a)+_mm_set1_ps(v)*(positions[f->c]-a));
     return out;
 }
 
@@ -406,8 +419,8 @@ Locator sub_08eedd0(Unk_ClothBody* p)
 // @func 0x008ebae0
 void sub_08ebae0(Unk_ClothBody* p)
 {
-    CB<U64>(p,0x518) = 0;
-    CB<U64>(p,0x528) = 0;
+    CB<U64>(p,0x518)=0;
+    CB<U64>(p,0x528)=0;
     sub_0b2bc30(&CB<U64>(p,0x530),"Cloth Compute Context");
     for (U32 i=0x540;i<0x8e0;i+=32) memset((U8*)p+i,0,24);
     memset((U8*)p+0x8e0,0,0x110);
@@ -421,8 +434,15 @@ void sub_08ebae0(Unk_ClothBody* p)
 void sub_08edff0(Unk_ClothBody* p,intptr_t delta,uintptr_t lo,uintptr_t hi)
 {
     auto* col=CB<Unk_ClothCollider*>(p,0x158);
-    if (col) col->sub_08e64e0(delta,(char*)lo,(char*)hi);
-    const U32 offsets[]={0x158,0x4e0,0xf0,0xf8,0x100,0x108,0x130,0x138,0x140,0x110,0x118,0x120,0x128};
+    // Q14: Reload the collider after its relocation and check the reloaded byte address.
+    char* q=(char*)col;
+    if (col) {
+        col->sub_08e64e0(delta,(char*)lo,(char*)hi);
+        q = (char*)CB<Unk_ClothCollider*>(p,0x158);
+    }
+    if (q >= (char*)lo && q && q < (char*)hi)
+        CB<Unk_ClothCollider*>(p,0x158) = (Unk_ClothCollider*)(q + delta);
+    const U32 offsets[]={0x4e0,0xf0,0xf8,0x100,0x108,0x130,0x138,0x140,0x110,0x118,0x120,0x128};
     for (U32 off:offsets) {
         auto& addr=CB<uintptr_t>(p,off);
         if (addr && addr>=lo && addr<hi) addr+=delta;

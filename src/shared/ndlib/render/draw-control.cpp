@@ -171,7 +171,7 @@ static inline __m128 SetXyz(__m128 old, __m128 v)
 // ---------------------------------------------------------------------------
 // Small inline helpers of this file.
 // ---------------------------------------------------------------------------
-static inline uint8_t ViewBit(int32_t view) { return view == -1 ? 0xff : (uint8_t)(1 << view); }
+static inline uint32_t ViewBit(int32_t view) { return view == -1 ? 0xff : 1u << view; }
 
 static inline Unk_GoAmbientOccluders* NewAmbientOccluders()
 {
@@ -725,10 +725,9 @@ void sub_0acf7d0(IDrawControl* pDc, Unk_DrawControlMesh* pMesh)
 void sub_0acf840(void* pDrawControl, int32_t view)
 {
     IDrawControl* pDc = (IDrawControl*)pDrawControl;
-    uint8_t mask = ~ViewBit(view);
     for (uint32_t i = 0; i < pDc->m_numMeshes; i++) {
         Unk_DrawControlMesh& mesh = pDc->m_pMeshes[i];
-        mesh.m_visMask &= mask;
+        mesh.m_visMask &= ~ViewBit(view);
         sub_0acf7d0(pDc, &mesh);
     }
 }
@@ -738,7 +737,10 @@ void sub_0acf840(void* pDrawControl, int32_t view)
 void sub_0acf930(IDrawControl* pDc)
 {
     pDc->m_flags |= 1;
-    for (uint64_t i = 0; i < pDc->m_numMeshes; i++)
+    // Q14: count read once; the original keeps it in a register across the instance
+    // stores (they cannot alias it there; here they go through a byte overlay).
+    uint32_t n = pDc->m_numMeshes;
+    for (uint64_t i = 0; i < n; i++)
         sub_0acf6f0(pDc, &pDc->m_pMeshes[i]);
 }
 
@@ -747,12 +749,11 @@ void sub_0acf930(IDrawControl* pDc)
 void sub_0acf9a0(void* pDrawControl, uint32_t meshId, int32_t view)
 {
     IDrawControl* pDc = (IDrawControl*)pDrawControl;
-    uint8_t mask = ~ViewBit(view);
     for (uint32_t i = 0; i < pDc->m_numMeshes; i++) {
         Unk_DrawControlMesh& mesh = pDc->m_pMeshes[i];
         if (mesh.m_lods[0].m_meshId != meshId)
             continue;
-        mesh.m_visMask &= mask;
+        mesh.m_visMask &= ~ViewBit(view);
         sub_0acf7d0(pDc, &mesh);
     }
 }
@@ -761,7 +762,10 @@ void sub_0acf9a0(void* pDrawControl, uint32_t meshId, int32_t view)
 // Disables the meshes with the given id in the main view.
 void sub_0acfaa0(IDrawControl* pDc, uint32_t meshId)
 {
-    for (uint64_t i = 0; i < pDc->m_numMeshes; i++) {
+    // Q14: count read once; the original keeps it in a register across the instance
+    // stores (they cannot alias it there; here they go through a byte overlay).
+    uint32_t n = pDc->m_numMeshes;
+    for (uint64_t i = 0; i < n; i++) {
         if (pDc->m_pMeshes[i].m_lods[0].m_meshId == meshId)
             sub_0acf6f0(pDc, &pDc->m_pMeshes[i]);
     }
@@ -771,9 +775,8 @@ void sub_0acfaa0(IDrawControl* pDc, uint32_t meshId)
 void HideMesh(IDrawControl* pDc, uint32_t meshIndex, int32_t view)
 {
     RECON_ASSERT(meshIndex < pDc->m_numMeshes, "meshIndex < GetNumMeshes()", DRAW_CONTROL_FILE, "HideMesh", 0x3c9);
-    Unk_DrawControlMesh& mesh = pDc->m_pMeshes[meshIndex];
-    mesh.m_visMask &= ~ViewBit(view);
-    sub_0acf7d0(pDc, &mesh);
+    pDc->m_pMeshes[meshIndex].m_visMask &= ~ViewBit(view);
+    sub_0acf7d0(pDc, &pDc->m_pMeshes[meshIndex]);
 }
 
 // @func 0x00acfc00
@@ -789,10 +792,9 @@ void DisableMeshFromMainView(IDrawControl* pDc, uint32_t meshIndex)
 void sub_0acfc90(void* pDrawControl, int32_t view)
 {
     IDrawControl* pDc = (IDrawControl*)pDrawControl;
-    uint8_t mask = ViewBit(view);
     for (uint32_t i = 0; i < pDc->m_numMeshes; i++) {
         Unk_DrawControlMesh& mesh = pDc->m_pMeshes[i];
-        mesh.m_visMask |= mask;
+        mesh.m_visMask |= ViewBit(view);
         sub_0acf7d0(pDc, &mesh);
     }
 }
@@ -806,7 +808,10 @@ void sub_0acfd80(IDrawControl* pDc)
     pDc->m_flags = flags & ~1u;
     if (flags & 2)
         return;
-    for (uint64_t i = 0; i < pDc->m_numMeshes; i++)
+    // Q14: count read once; the original keeps it in a register across the instance
+    // stores (they cannot alias it there; here they go through a byte overlay).
+    uint32_t n = pDc->m_numMeshes;
+    for (uint64_t i = 0; i < n; i++)
         sub_0acf730(pDc, &pDc->m_pMeshes[i]);
 }
 
@@ -815,12 +820,11 @@ void sub_0acfd80(IDrawControl* pDc)
 void sub_0acfe00(void* pDrawControl, uint32_t meshId, int32_t view)
 {
     IDrawControl* pDc = (IDrawControl*)pDrawControl;
-    uint8_t mask = ViewBit(view);
     for (uint32_t i = 0; i < pDc->m_numMeshes; i++) {
         Unk_DrawControlMesh& mesh = pDc->m_pMeshes[i];
         if (mesh.m_lods[0].m_meshId != meshId)
             continue;
-        mesh.m_visMask |= mask;
+        mesh.m_visMask |= ViewBit(view);
         sub_0acf7d0(pDc, &mesh);
     }
 }
@@ -829,7 +833,10 @@ void sub_0acfe00(void* pDrawControl, uint32_t meshId, int32_t view)
 // Enables the meshes with the given id in the main view.
 void sub_0acff00(IDrawControl* pDc, uint32_t meshId)
 {
-    for (uint64_t i = 0; i < pDc->m_numMeshes; i++) {
+    // Q14: count read once; the original keeps it in a register across the instance
+    // stores (they cannot alias it there; here they go through a byte overlay).
+    uint32_t n = pDc->m_numMeshes;
+    for (uint64_t i = 0; i < n; i++) {
         if (pDc->m_pMeshes[i].m_lods[0].m_meshId == meshId)
             sub_0acf730(pDc, &pDc->m_pMeshes[i]);
     }
@@ -856,18 +863,24 @@ void EnableMeshInMainView(IDrawControl* pDc, uint32_t meshIndex)
 // True when a mesh with the given id exists and is hidden in `view`.
 bool sub_0ad00f0(IDrawControl* pDc, uint32_t meshId, int32_t view)
 {
-    for (uint64_t i = 0; i < pDc->m_numMeshes; i++) {
-        if (pDc->m_pMeshes[i].m_lods[0].m_meshId == meshId)
-            return (pDc->m_pMeshes[i].m_visMask & ViewBit(view)) == 0;
+    uint8_t mask = (uint8_t)ViewBit(view);
+    bool found = false;
+    bool hidden; // only read when found (the original combines both with a plain and)
+    for (uint32_t i = 0; i < pDc->m_numMeshes; i++) {
+        if (pDc->m_pMeshes[i].m_lods[0].m_meshId == meshId) {
+            hidden = (pDc->m_pMeshes[i].m_visMask & mask) == 0;
+            found = true;
+            break;
+        }
     }
-    return false;
+    return found && hidden;
 }
 
 // @func 0x00ad0150
 // True when mesh 0 is hidden in `view` (no mesh-count test).
 bool sub_0ad0150(IDrawControl* pDc, int32_t view)
 {
-    return (pDc->m_pMeshes[0].m_visMask & ViewBit(view)) == 0;
+    return (pDc->m_pMeshes[0].m_visMask & (uint8_t)ViewBit(view)) == 0;
 }
 
 // @func 0x00ad0180
@@ -911,7 +924,7 @@ bool sub_0ad0340(const IDrawControl* pDc)
 void sub_0ad0350(void* pDrawControl, int32_t view)
 {
     IDrawControl* pDc = (IDrawControl*)pDrawControl;
-    pDc->m_visMask &= ~(uint32_t)ViewBit(view);
+    pDc->m_visMask &= ~ViewBit(view);
     for (uint32_t i = 0; i < pDc->m_numMeshes; i++)
         sub_0acf7d0(pDc, &pDc->m_pMeshes[i]);
     sub_07ead60(pDc->m_pAmbientOccluders);
@@ -937,7 +950,7 @@ void sub_0ad0450(void* pDrawControl, int32_t view)
 // True when the control is hidden in `view`.
 bool sub_0ad0560(const IDrawControl* pDc, int32_t view)
 {
-    return (pDc->m_visMask & ViewBit(view)) == 0;
+    return (pDc->m_visMask & (uint8_t)ViewBit(view)) == 0;
 }
 
 // @func 0x00ad0590
@@ -974,7 +987,10 @@ void sub_0ad0830(IDrawControl* pDc, const IDrawControl* pOther)
 void sub_0ad0930(void* pDrawControl, uint32_t flags)
 {
     IDrawControl* pDc = (IDrawControl*)pDrawControl;
-    for (uint64_t i = 0; i < pDc->m_numMeshes; i++) {
+    // Q14: count read once; the original keeps it in a register across the instance
+    // stores (they cannot alias it there; here they go through a byte overlay).
+    uint32_t n = pDc->m_numMeshes;
+    for (uint64_t i = 0; i < n; i++) {
         for (uint64_t j = 0; j < pDc->m_pMeshes[i].m_availableLods; j++) {
             Unk_FgInstance* pInst = pDc->m_pMeshes[i].m_lods[j].m_pInstance;
             if (pInst)
@@ -988,7 +1004,10 @@ void sub_0ad0930(void* pDrawControl, uint32_t flags)
 void sub_0ad09c0(void* pDrawControl, uint32_t flags)
 {
     IDrawControl* pDc = (IDrawControl*)pDrawControl;
-    for (uint64_t i = 0; i < pDc->m_numMeshes; i++) {
+    // Q14: count read once; the original keeps it in a register across the instance
+    // stores (they cannot alias it there; here they go through a byte overlay).
+    uint32_t n = pDc->m_numMeshes;
+    for (uint64_t i = 0; i < n; i++) {
         for (uint64_t j = 0; j < pDc->m_pMeshes[i].m_availableLods; j++) {
             Unk_FgInstance* pInst = pDc->m_pMeshes[i].m_lods[j].m_pInstance;
             if (pInst)
@@ -1354,7 +1373,7 @@ void sub_0ad1a40(IDrawControl* pDc, Process* pObj, const Unk_CapsuleOccluderSet*
         uint8_t index = 0xff;
         sub_0a053b0(pAttach, &index, def.m_id);
         int32_t joint;
-        if (index == g_115ae20)
+        if (index == g_115ae20.m_value)
             joint = sub_07e00e0(pObj, def.m_id);
         else
             joint = sub_0a05500(pAttach, index);

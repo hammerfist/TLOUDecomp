@@ -272,8 +272,9 @@ void sub_0a156e0(Unk_JointLimits* self, Unk_JointChain* pChain, const Unk_JointL
     for (int64_t i = 0; i < pMap->m_count; i++) {
         int64_t limit = pMap->m_limits[i];
         if (limit >= 0) {
+            int joint = pMap->m_joints[i];
             int unused;   // UNRESOLVED: never read by ApplyJointLimit; the original leaves rdx undefined
-            ApplyJointLimit(pChain, &self->m_pEntries[limit].m_data, unused, pMap->m_joints[i], NULL);
+            ApplyJointLimit(pChain, &self->m_pEntries[limit].m_data, unused, joint, NULL);
         }
     }
 }

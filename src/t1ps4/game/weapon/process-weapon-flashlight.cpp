@@ -156,7 +156,8 @@ void ProcessWeaponFlashlight::vf_58() { sub_0a802a0(this,&g_160f6f0); }
 // @func 0x00699510
 void ProcessWeaponFlashlight::vf_768(bool* on,float* intensity,float* fraction)
 {
-    *on=at<U8>(this,0x758);
+    // Q14: Copy the stored on/off flag directly as a bool.
+    *on=at<bool>(this,0x758);
     *intensity=field_7e4;
     *fraction=field_7e8>0 ? sub_0696290(this)/field_7e8 : 0;
 }

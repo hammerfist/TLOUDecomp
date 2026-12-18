@@ -185,7 +185,8 @@ bool Unk_CoverEdgeSpline::sub_04914b0(const Unk_CoverRef& ref) const
 {
     if (m_edges.m_size == 0)
         return false;
-    for (const Unk_CoverEdge* p = m_edges.m_pData; p != m_edges.m_pData + m_edges.m_size; p++) {
+    // Q14: end written size-first; the original reloads the size before the data pointer.
+    for (const Unk_CoverEdge* p = m_edges.m_pData; p != m_edges.m_size + m_edges.m_pData; p++) {
         if (p->m_ref.m_pCover == ref.m_pCover && p->m_ref.m_handle.ToBody() == ref.m_handle.ToBody())
             return true;
     }
@@ -202,7 +203,8 @@ float Unk_CoverEdgeSpline::sub_0491530() const
             Unk_Vec4 a = p->sub_050f470();
             Unk_Vec4 b = p->sub_050f5f0();
             __m128 d = _mm_sub_ps(b.m, a.m);
-            sum = _mm_add_ps(sum, UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+            // Q14: swapped-pair add order of the dot product.
+            sum = _mm_add_ps(sum, UnkV_SafeSqrt(UnkV_Dot3P(d, d)));
         }
     }
     return _mm_cvtss_f32(sum);
@@ -345,8 +347,10 @@ void Unk_CoverEdgeSpline::sub_0492100(const Unk_SplineLocator& loc, const Unk_Co
     *ppEdge0 = NULL;
     int32_t i = loc.m_segmentIndex;
     if (i >= 0 && (uint32_t)i <= m_coverWrapperList.m_size) {
-        *ppEdge0 = m_coverWrapperList.m_pData[i].m_pEdge0;
-        *ppEdge1 = m_coverWrapperList.m_pData[i].m_pEdge1;
+        // Q14: Fetch the wrapper once for both output edges.
+        const auto& entry = m_coverWrapperList.m_pData[(uint32_t)i];
+        *ppEdge0 = entry.m_pEdge0;
+        *ppEdge1 = entry.m_pEdge1;
     }
 }
 

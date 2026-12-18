@@ -220,7 +220,9 @@ bool sub_0240f20(Unk_Skill* s)
     if (!id) return false;
     if (!rec->m_pProcess || rec->m_pProcess->field_8c!=id) return false;
     if (!Unk_ProcessFromHandle(rec,id)) return false;
-    return distanceSq(n,sub_020cc60(e))<25.f;
+    // Q14: swapped-pair dot form (vaddps operand order, 0x24100b).
+    auto d=at<Unk_Vec4>(n,0x110).m-sub_020cc60(e).m;
+    return UnkV_Dot3P(d,d)[0]<25.f;
 }
 
 // @func 0x00241040
@@ -305,8 +307,9 @@ void Unk_1496a80::OnExit()
 void Unk_SkillState::LatchStartTime()
 {
     const char* path="../../shared/src\\ndlib/util/finite-state-machine.h";
-    RECON_ASSERT(m_pOwner,"pSelf",path,"LatchStartTime",0x61);
-    auto clock=at<void*>(GetNpc(),0xb0);
+    Unk_Skill* self=m_pOwner;   // read once [V 0x2414da]
+    RECON_ASSERT(self,"pSelf",path,"LatchStartTime",0x61);
+    auto clock=at<void*>(self->m_pOwner,0xb0);
     RECON_ASSERT(clock,"pClock",path,"LatchStartTime",0x63);
     field_18=at<I32>(clock,0x10);
 }

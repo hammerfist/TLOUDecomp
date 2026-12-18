@@ -23,6 +23,11 @@ template<class T> T option(Unk_ProcessSpawnInfo* info,int slot,U32 id,T def)
     using Get=T(*)(Unk_ProcessSpawnInfo*,U32,const T*);
     return ((Get)(*(void***)info)[slot/8])(info,id,&def);
 }
+template<class T> T optionRef(Unk_ProcessSpawnInfo* info,int slot,U32 id,const T* def)
+{
+    using Get=T(*)(Unk_ProcessSpawnInfo*,U32,const T*);
+    return ((Get)(*(void***)info)[slot/8])(info,id,def);
+}
 }
 struct Unk_4b980 {
     virtual ~Unk_4b980();
@@ -183,8 +188,13 @@ I32 SimpleAttachable::vf_68(Unk_ProcessSpawnInfo* info)
 void SimpleAttachable::vf_378(U64 arg)
 {
     auto info=(Unk_ProcessSpawnInfo*)arg;
-    option<U32>(info,0x20,0xffa721c5,0);
-    auto name=option<const char*>(info,0x28,0xe9af7b4d,nullptr);
+    // The defaults are function-scope locals: each keeps its own stack slot in the image.
+    // File-local: the default sits in an 8-byte slot of which only the low word is written.
+    struct { U32 value; U32 unk; /* UNRESOLVED: never written */ } defaultValue;
+    defaultValue.value=0;
+    optionRef<U32>(info,0x20,0xffa721c5,&defaultValue.value);
+    const char* defaultName=nullptr;
+    auto name=optionRef<const char*>(info,0x28,0xe9af7b4d,&defaultName);
     if(!name || !sub_07dcc00(this)) return;
     auto n=sub_09fb8b0(sub_07dcc00(this));
     if(!n) return;

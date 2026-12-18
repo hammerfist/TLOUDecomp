@@ -345,7 +345,7 @@ void Unk_14e36d0::sub_07f0d50()
 float Unk_14e36d0::sub_07f0dd0(const Unk_Vec4& a, const Unk_Vec4& b) const
 {
     __m128 d = _mm_sub_ps(b.m, a.m);
-    __m128 dist = UnkV_SafeSqrt(UnkV_Splat0(UnkV_HSum3(_mm_mul_ps(d, d))));
+    __m128 dist = UnkV_SafeSqrt(UnkV_Splat0(UnkV_HSum3P(_mm_mul_ps(d, d)))); // Q14: swapped-pair add order
     float t = Limit01((_mm_cvtss_f32(dist) - 0.15f) / 0.05f);
     return Limit01(Lerp(1.0f, 0.0f, t));
 }
@@ -582,7 +582,9 @@ static inline void changeSet(Unk_14e36d0* self, ILegIk* next) {
     float blend = scale(self);
     slot<void>(self->m_pCurrent,0x38,self->m_pCharacter);
     self->m_pCurrent = next;
-    slot<void>(next,0x20,self->m_pCharacter);
+    // Q14: vtable taken into a local first (0x7f0120 loads it before m_pCharacter).
+    void** vt = *(void***)next;
+    ((void(*)(void*,void*))vt[4])(next,self->m_pCharacter);
     self->m_pCurrent->sub_095ffc0(blend);
 }
 

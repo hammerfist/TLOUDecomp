@@ -220,11 +220,12 @@ Unk_TypeRange *sub_0bebc80(Unk_TypeRecord *rec, uint32_t value)
 // factory if needed).  8 callers.
 void sub_0bebcd0(Unk_TypeAlias *a, uint32_t id, uint32_t field14, uint64_t field18)
 {
-    a->link.next = NULL;
-    a->link.prev = NULL;
+    // Q14: the link is cleared after the fields are stored (0xbebce5).
     a->id = id;
     a->field_14 = field14;
     a->field_18 = field18;
+    a->link.next = NULL;
+    a->link.prev = NULL;
     if (!g_1a89ce8.m_init)
         FactoryInit(&g_1a89ce8);
     ListPushBack(&g_1a89ce8.aliases, &a->link);
@@ -303,11 +304,14 @@ Unk_TypeAlias *sub_0bebfe0(TypeFactory *f, uint32_t id)
 {
     if (!f->m_init)
         return NULL;
-    for (Unk_DLink *n = f->aliases.next; n != &f->aliases; n = n->next) {
-        if (((Unk_TypeAlias *)n)->id == id)
-            return (Unk_TypeAlias *)n;
-    }
-    return NULL;
+    // Q14: walk typed as the alias (the head is cast too); a do/while with the end test first.
+    Unk_TypeAlias *a = (Unk_TypeAlias *)&f->aliases;
+    do {
+        a = (Unk_TypeAlias *)a->link.next;
+        if (a == (Unk_TypeAlias *)&f->aliases)
+            return NULL;
+    } while (a->id != id);
+    return a;
 }
 
 // @func 0x00bec020

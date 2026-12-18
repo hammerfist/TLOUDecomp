@@ -158,7 +158,8 @@ static inline void ScreenShotCam_Aim(CameraControlScreenShot* self)
     self->m_228 = _mm_cvtss_f32(_mm_shuffle_ps(target, target, 0xaa));
     const __m128 sq = _mm_mul_ps(d, d);
     const __m128 pairs = _mm_add_ps(sq, _mm_permute_ps(sq, 0x39));
-    const __m128 lenSq = UnkV_Splat0(_mm_add_ps(_mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(sq), 1)), pairs));
+    // Q14: swapped-pair sum order (as UnkV_HSum3P) [V 0xba20f9].
+    const __m128 lenSq = UnkV_Splat0(_mm_add_ps(_mm_permute_ps(sq, 0x4e), pairs));
     const __m128 r = UnkV_RsqrtNR(lenSq);
     self->m_1e4 = _mm_cvtss_f32(_mm_and_ps(_mm_mul_ps(lenSq, r), _mm_cmple_ps(_mm_set1_ps(1.17549435e-38f), lenSq)));
     const __m128 n = _mm_mul_ps(d, r);
@@ -280,7 +281,9 @@ ScreenShotAct::ScreenShotAct()
 // @func 0x00ba24e0
 const char* sub_0ba24e0()
 {
-    return GameIfaceString(SettingB(0xe7) ? 0x118 : 0x918);
+    if (SettingB(0xe7))
+        return GameIfaceString(0x118);
+    return GameIfaceString(0x918);
 }
 
 // @func 0x00ba2510
@@ -463,7 +466,11 @@ void ScreenShotAct::sub_0ba2c40(bool first)
 {
     if (sub_0aebc70((const Unk_RenderOptions*)g_181a770))
         return;
-    strcpy(m_40, first ? m_48 : m_50);
+    // Q14: Keep a separate copy for each source string.
+    if (first)
+        strcpy(m_40, m_48);
+    else
+        strcpy(m_40, m_50);
 }
 
 // @func 0x00ba2c80
@@ -640,9 +647,7 @@ void ScreenShotAct::sub_0ba3070()
     }
     else if (m_11)
     {
-        uint32_t renderTarget = 0x6e;
-        if (!SettingB(0x1fd) && !m_10)
-            renderTarget = 0x6f;
+        const uint32_t renderTarget = (SettingB(0x1fd) || m_10) ? 0x6e : 0x6f;
         if (sub_0ba2d00(&buffer, renderTarget))
         {
             Unk_ScreenShotSize size = { 0x200, 0x200 };
@@ -843,7 +848,7 @@ void ScreenShotAct::DumpFrameRaw(const char* dir, const char* name, const Unk_Sc
         pRow = PixelAddress(srcBuffer, srcX, srcY);
         step = (int32_t)srcBuffer.m_stride;
     }
-    for (uint32_t rows = outputSize.m_h; rows != 0; --rows)
+    for (uint32_t y = 0; y < outputSize.m_h; ++y)
     {
         g_1524a70.field_28->sub_0a48d30(fh, pRow, (uint32_t)(PixelByteSizeOf(srcBuffer.m_format) * outputSize.m_w), 0);
         pRow += step;
@@ -1033,7 +1038,11 @@ void ScreenShotAct::sub_0ba40c0(int32_t index)
 void ScreenShotAct::sub_0ba4160(bool left)
 {
     sprintf(m_pSnapshotPathName, "%s/tmp/%s", m_58, m_60);
-    strcpy(m_20, left ? "left" : "right");
+    // Q14: Copy each side name in its own branch.
+    if (left)
+        strcpy(m_20, "left");
+    else
+        strcpy(m_20, "right");
     m_13 = true;
 }
 
@@ -1108,9 +1117,9 @@ CameraControl* sub_0ba4490()
 // @func 0x00ba44e0
 const char* sub_0ba44e0(int32_t type)
 {
-    if ((uint32_t)type > 6)
-        return "???";
-    return g_14f21f0[type];
+    if ((uint32_t)type <= 6)
+        return g_14f21f0[type];
+    return "???";
 }
 
 // ===========================================================================

@@ -69,6 +69,13 @@ static inline void Unk_NetEventRelease(Unk_NetEventPlBase* ev)
     }
 }
 
+// Push the net allocator context, as an inlined helper (0x436630, 0x436e50).
+static inline void Unk_NetEventPush()
+{
+    Unk_AllocContext ctx = { kAllocNet };
+    PushAllocator(&ctx, "", 0, "");
+}
+
 // Tracker members not declared in Unk_NetPlayerTracker (unk/game-net.h); offsets [V] at the
 // use sites, roles UNRESOLVED.
 template <class T> static inline T& Unk_TrkF(Unk_NetPlayerTracker* t, U32 off)
@@ -811,14 +818,18 @@ void Unk_NetEventPl39::vf_20(Unk_NetEventConnection*)
 // at +0x08 and a value at +0xa0.  Without a local run.
 void sub_0436630(Process* pPlayer, void* p)
 {
-    Unk_AllocContext ctxPush = { kAllocNet };
-    PushAllocator(&ctxPush, "", 0, "");
+    // The push context shares its slot with the inlined release context [V 0x43664e, 0x4367cc
+    // rbp-0x30]: the push is an inlined helper.  Q14: the two allocation contexts are declared at
+    // function scope, as each has its own slot [V 0x436728 rbp-0x38, 0x43675b rbp-0x40].
+    Unk_NetEventPush();
+    Unk_AllocContext ctxNew;
+    Unk_AllocContext ctxNewNone;
     Unk_NetPlayerTracker* t = sub_03f42e0(g_15d5d40, pPlayer);
     Unk_NetEventPl39* ev;
     if (p) {
         Unk_NetPlayerTracker* pOther = NULL;
         const Unk_ProcessHandle* h = (const Unk_ProcessHandle*)((U8*)p + 8);
-        Process* q = Unk_ProcessFromHandle(h->m_pRec, h->m_id);
+        Process* q = Unk_ProcessFromHandle(*h);
         if (q) {
             pOther = t;
             U32 type = *(U32*)((U8*)q + 0x30);
@@ -828,11 +839,11 @@ void sub_0436630(Process* pPlayer, void* p)
                     pOther = sub_03f1850(g_15d5d40, *(U32*)((U8*)q + 0x1024));
             }
         }
-        Unk_AllocContext ctxNew = { kAllocNet };
+        ctxNew = Unk_AllocContext{ kAllocNet };
         ev = new (&ctxNew, 8) Unk_NetEventPl39((PlayerBase*)pPlayer, t, *(U32*)((U8*)p + 0xa0), pOther);
     } else {
-        Unk_AllocContext ctxNew = { kAllocNet };
-        ev = new (&ctxNew, 8) Unk_NetEventPl39((PlayerBase*)pPlayer, t, 0, NULL);
+        ctxNewNone = Unk_AllocContext{ kAllocNet };
+        ev = new (&ctxNewNone, 8) Unk_NetEventPl39((PlayerBase*)pPlayer, t, 0, NULL);
     }
     sub_03f6e70(g_15d5d40, ev);
     if (t)
@@ -1001,8 +1012,8 @@ void sub_0436e50(U32 memberId)
     I32 a, b;
     sub_03f8bd0(g_15d5d40, &a, &b);
     Unk_NetMsgMark(1);
-    Unk_AllocContext ctxPush = { kAllocNet };
-    PushAllocator(&ctxPush, "", 0, "");
+    // The push context shares its slot with the inlined release contexts [V 0x436ea1 rbp-0x30].
+    Unk_NetEventPush();
     Unk_AllocContext ctxNew = { kAllocNet };
     Unk_NetEventPl41* ev = new (&ctxNew, 8) Unk_NetEventPl41(a, b);
     sub_03f72e0(g_15d5d40, ev, memberId);
@@ -1520,7 +1531,11 @@ void SendNetEventSetPlayerExposed(Unk_NetPlayerTracker* t, bool exposed, const U
         return;
     Unk_AllocContext ctxNew = { kAllocNet };
     Unk_NetEventPl68* ev = new (&ctxNew, 8) Unk_NetEventPl68;
-    ev->sub_0438770(t->vf_00(), exposed, pTime);
+    // Q14: the time is copied after the member id call and before the inlined stores [V 0x43885b],
+    // as a by-value argument would be.  UNRESOLVED: whether 0x438770 takes it by value.
+    U32 member = t->vf_00();
+    Unk_ProcessFrames time(*pTime);
+    ev->sub_0438770(member, exposed, &time);
     sub_03f6e70(g_15d5d40, ev);
     ev->vf_20(NULL);
     Unk_NetEventRelease(ev);

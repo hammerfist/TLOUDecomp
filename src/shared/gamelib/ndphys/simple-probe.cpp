@@ -43,9 +43,10 @@ struct Unk_SphereJobLocal
 };
 
 // x + y + z of a * b (lane 0).
+// Q14: the original adds the swapped pair first (UnkV_HSum3P).
 static inline float Unk_Dot3f(__m128 a, __m128 b)
 {
-    return _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(a, b)));
+    return _mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(a, b)));
 }
 
 // @func 0x00923d00
@@ -222,7 +223,7 @@ float sub_0924610(Unk_CastJob* pJob, Unk_Vec4 dir, Unk_ProbeResult* pResult)
     if (!sub_0935fa0(pJob))
         return -1.0f;
     sub_0927f80(pJob);
-    if (_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(dir.m, dir.m))) > 0.0f) {
+    if (_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(dir.m, dir.m)) /* Q14: swapped-pair add order */) > 0.0f) {
         U32 numHits = sub_09367e0(pJob, 0);
         for (U32 j = 0; j < numHits; j++) {
             Unk_Vec4 normal = sub_0936ab0(pJob, 0, j);

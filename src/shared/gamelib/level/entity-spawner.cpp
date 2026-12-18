@@ -523,16 +523,15 @@ BoundFrame sub_0796fb0(const EntitySpawner* p)
 void sub_0797000(EntitySpawner* p)
 {
     const Unk_EntityDbTable* pProps = p->m_pProps;
-    // Q14: Match the stack alignment of this argument.
-    alignas(8) StringId32 def1 = 0;
+    // Q14: each default sits in its own 8-aligned slot: a one-member object, not a scalar.
+    struct { StringId32 m_value; } def1 = {0};
     const Unk_EntityDbValue* v = sub_079ea80(pProps, 0xe1a8c886);
-    StringId32 a = v ? sub_079eba0(v, &def1) : 0;
-    // Q14: Match the stack alignment of this argument.
-    alignas(8) StringId32 def2 = 0;
+    StringId32 a = v ? sub_079eba0(v, &def1.m_value) : 0;
+    struct { StringId32 m_value; } def2 = {0};
     v = sub_079ea80(pProps, 0x27d44dac);
     if (v == NULL)
         return;
-    StringId32 b = sub_079eba0(v, &def2);
+    StringId32 b = sub_079eba0(v, &def2.m_value);
     if (a == 0 || b == 0)
         return;
     p->m_pTaskNode = sub_0834db0(g_164a780, a, b);
@@ -669,8 +668,11 @@ void sub_07972d0(const EntitySpawner* p, Unk_DebugPrinter* pOut)
 // Clears noAutoBirth and sets 0x4000 (cleared again by the next kill or spawn).
 void sub_0797720(EntitySpawner* p)
 {
-    U32 f = (p->m_flags & 0xffbffd) + 0x4000;
-    p->m_flags = (p->m_flags & 0xff000000) | (f & 0xffffff);
+    // Q14: Update just the three flag bytes to leave the adjacent byte untouched.
+    U32 f = 0;
+    __builtin_memcpy(&f, &p->m_flags, 3);
+    f = (f & 0xffbffd) + 0x4000;
+    __builtin_memcpy(&p->m_flags, &f, 3);
 }
 
 // @func 0x00797750

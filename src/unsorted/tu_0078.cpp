@@ -86,9 +86,17 @@ void sub_0072820() {} // ret
 // @func 0x00072830
 const U8* Unk_15198f8::sub_0072830()
 {
-    static const U32 ids[]={0x68b35c58,0x017e4c07,0x37bea42b,0x35d5ce9e,0xfeb28300,0x783ba44a};
-    U32 level=sub_00727f0();
-    return (const U8*)LookupPointer(ids[level<6?level:2]);
+    // A switch over the level, lowered to a table with the level-2 id as default [V 0x72860].
+    U32 id;
+    switch (sub_00727f0()) {
+    case 0: id=0x68b35c58; break;
+    case 1: id=0x017e4c07; break;
+    case 3: id=0x35d5ce9e; break;
+    case 4: id=0xfeb28300; break;
+    case 5: id=0x783ba44a; break;
+    default: id=0x37bea42b; break;
+    }
+    return (const U8*)LookupPointer(id);
 }
 
 // @func 0x00072880
@@ -112,8 +120,8 @@ void sub_0072890(Difficulty* d)
     }
     if(crossed(8)) {
         d->active=true;
-        float t=read<float>(cfg,0x70);
-        d->frames[2]=t>0?now()+I32(t*sub_0c6f700()*300):never;
+        // +0x70 is read again after now() [V 0x729dc].
+        d->frames[2]=read<float>(cfg,0x70)>0?now()+I32(read<float>(cfg,0x70)*sub_0c6f700()*300):never;
         bump(0x187d8572);
         if(d->sub_00727f0()<=1) d->frames[3]=now()+900;
     }
@@ -134,8 +142,8 @@ void sub_0072ad0(Difficulty* d)
 static void resetFrame(Difficulty* d,int index)
 {
     if(auto cfg=d->sub_0072830()) {
-        float t=read<float>(cfg,0x68+4*index);
-        d->frames[index]=t>0?now()+I32(t*300):never;
+        // The time is read again after now() [V 0x72b61].
+        d->frames[index]=read<float>(cfg,0x68+4*index)>0?now()+I32(read<float>(cfg,0x68+4*index)*300):never;
     }
 }
 
@@ -215,9 +223,10 @@ struct Visit {U32* count; const U32* task; const Groups* groups; U32* last;};
 bool sub_0073130(void*,U32 id,void* context)
 {
     auto& c=*(Gate*)context;
-    if(id==*c.task) *c.allowed=false;
-    else if(id==*c.gate) *c.allowed=true;
-    else return true;
+    bool* allowed=c.allowed;   // read once, before either test [V 0x73133]
+    if(id==*c.task) {*allowed=false; return false;}
+    if(id!=*c.gate) return true;
+    *allowed=true;
     return false;
 }
 
@@ -225,11 +234,12 @@ bool sub_0073130(void*,U32 id,void* context)
 bool sub_0073150(void*,U32 id,void* context)
 {
     auto& c=*(Visit*)context;
+    U32 task=*c.task;
     if(id==c.groups->data[*c.count].task) {
         *c.last=id;
         if(++*c.count>=U32(c.groups->n)) return false;
     }
-    return id!=*c.task;
+    return id!=task;
 }
 
 // @func 0x00072f20

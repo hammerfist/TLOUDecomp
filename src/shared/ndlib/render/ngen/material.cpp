@@ -886,11 +886,15 @@ void sub_0b68d80(const Unk_NgenTechnique* t, void** out)
 {
     int32_t n = 0;
     for (uint64_t i = 0; i < t->m_00->m_18; ++i)
-        if (t->m_00->m_70[i].m_type == 1)
-            out[n++] = t->m_00->m_70[i].m_08;
+        if (t->m_00->m_70[i].m_type == 1) {
+            out[n] = t->m_00->m_70[i].m_08;
+            n++;
+        }
     for (uint64_t i = 0; i < t->m_08->m_18; ++i)
-        if (t->m_08->m_70[i].m_type == 1)
-            out[n++] = t->m_08->m_70[i].m_08;
+        if (t->m_08->m_70[i].m_type == 1) {
+            out[n] = t->m_08->m_70[i].m_08;
+            n++;
+        }
 }
 
 // @func 0x00b68e20 sym=_ZN15Unk_NgenMatInstC2Ev

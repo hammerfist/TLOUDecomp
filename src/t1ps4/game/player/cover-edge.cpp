@@ -81,7 +81,8 @@ Unk_CoverEdge::Unk_CoverEdge(const Unk_CoverRef& ref)
     m_ref.m_pCover = ref.m_pCover;
     field_00 = 0;
     __m128 n = Unk_ClearY(sub_00e2590(&ref).m);
-    m_normal = UnkV_NormalizeOr(n, UnkV_Dot3(n, n), _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
+    // Q14: swapped-pair add order of the dot product.
+    m_normal = UnkV_NormalizeOr(n, UnkV_Dot3P(n, n), _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
 }
 
 // @func 0x0050f0b0
@@ -154,9 +155,12 @@ Unk_Vec4 Unk_CoverEdge::sub_050f7a0() const
 {
     __m128 n = sub_00e2590(&m_ref).m;
     __m128 up = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
-    __m128 t = _mm_sub_ps(_mm_mul_ps(n, _mm_permute_ps(up, 9)), _mm_mul_ps(_mm_permute_ps(n, 9), up));
+    // Q14: the second product is computed first, as the original orders it.
+    __m128 b = _mm_mul_ps(_mm_permute_ps(n, 9), up);
+    __m128 t = _mm_sub_ps(_mm_mul_ps(n, _mm_permute_ps(up, 9)), b);
     __m128 c = _mm_permute_ps(t, 9);
-    return _mm_mul_ps(c, UnkV_RsqrtNR(UnkV_Dot3(c, c)));
+    // Q14: swapped-pair add order of the dot product.
+    return _mm_mul_ps(c, UnkV_RsqrtNR(UnkV_Dot3P(c, c)));
 }
 
 // @func 0x0050f850

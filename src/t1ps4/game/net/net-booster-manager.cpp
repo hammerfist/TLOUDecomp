@@ -123,15 +123,22 @@ U32 sub_0403780(void* p,I32 i)
 // @func 0x004037a0
 void* sub_04037a0(void* p,I32 i)
 {
+    if (i<0)
+        return nullptr;
     auto map=manager(p).map;
-    return i>=0 && map && i<map->m_count ? (void*)map->m_values[i] : nullptr;
+    if (!map)
+        return nullptr;
+    if (i>=map->m_count)
+        return nullptr;
+    return (void*)map->m_values[i];
 }
 
 // @func 0x00403800
 const Unk_NetBoosterLevel* sub_0403800(void*,const void* b,I32 level)
 {
     if (!b || (U32)level>=at<U32>(b,8)) return nullptr;
-    return (const Unk_NetBoosterLevel*)(at<U8*>(b,16)+40LL*level);
+    // Q14: Use the same unsigned index for the bounds check and the byte offset.
+    return (const Unk_NetBoosterLevel*)(at<U8*>(b,16)+40LL * static_cast<U32>(level));
 }
 
 // @func 0x00403820
@@ -346,7 +353,9 @@ I32 sub_0404040(void* p,U32 screen,U32 icon)
 // @func 0x00404200
 I32 sub_0404200(I32 icon)
 {
-    return icon<=0 ? icon+6 : icon<=2 ? icon+3 : -1;
+    if (icon<=0)
+        return icon+6;
+    return icon>=1 && icon<=2 ? icon+3 : -1;
 }
 
 // @func 0x004049e0
@@ -384,7 +393,7 @@ void SetUpgradeState(void* p,U32 screen,U8* in)
 }
 
 // @func 0x00404a60
-void ResetInGameStoreBooster(void* p,U32 screen,U32 icon)
+void ResetInGameStoreBooster(void* p,U32 screen,I32 icon)
 {
     if (!Unk_NetIsNetGame()) return;
     state(p,screen).level[icon]=-1;
@@ -414,7 +423,8 @@ void SetInGameStoreCurrencyAvailable(void* p,U32 screen,I32 amount)
 bool GiveInGameStoreCurrency(void* p,U32 screen,I32 amount)
 {
     CHECK_SCREEN("GiveInGameStoreCurrency",0x3ae);
-    if (amount<=0 || !Unk_NetIsNetGame()) return false;
+    // Q14: Place the network game test before the amount check.
+    if (!Unk_NetIsNetGame() || amount<=0) return false;
     auto& u=state(p,screen);
     u.currency+=(U32)amount;
     auto t=sub_03ecb60(g_15d5d40,screen);
@@ -541,7 +551,8 @@ I32 GetBoosterInventory(void*,U32 index)
 {
     if (g_151f734[0xe9]) return 10;
     RECON_ASSERT(index<64,"boosterIndex >= 0 && boosterIndex < 64",BOOSTER_FILE,"GetBoosterInventory",0x4bd);
-    return at<I32>(sub_03a6f50(g_15c1f80),0x1cf4+4LL*index);
+    // Element index+0x73b of an I32 array at +8, the sum formed in 32 bits [V 0x4054dc, 0x4054ea].
+    return ((I32*)((U8*)sub_03a6f50(g_15c1f80)+8))[index+0x73b];
 }
 
 // @func 0x00405500

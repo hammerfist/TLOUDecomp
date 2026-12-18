@@ -66,12 +66,12 @@ void sub_07835b0(Curve769* p,const Data769* data) {InitCommon(p,data,nullptr);}
 void sub_07841a0(Curve769* p)
 {
     auto* data=p->m_pData;
-    bool inactive=!data;
+    bool inactive=true;
     if (data) {
         auto* e=sub_07a3700(0xf57d425d,data->m_numTags,data->m_tags);
         inactive=e&&at769<U32>(e,8)==1;
     }
-    p->m_flags=(p->m_flags&~4)|(inactive?4:0);
+    p->m_flags=(inactive<<2)|(p->m_flags&~4);
 }
 
 // @func 0x007841f0
@@ -170,7 +170,7 @@ Vec769 sub_07865b0(const Curve769* p,I32 index,float t)
     Segment769 seg;
     sub_0785ab0(p,index,&seg);
     auto a=seg.m_p[1].m;
-    return a+(seg.m_p[2].m-a)*_mm_set1_ps(t);
+    return a+_mm_set1_ps(t)*(seg.m_p[2].m-a);
 }
 
 // @func 0x0078aff0
@@ -225,7 +225,7 @@ I32 sub_078b880(const Channels769* table,U32 key,U32 mask)
 {
     for (U32 j=0;j<table->count;j++) {
         auto& ch=table->channels[j];
-        if (ch.key==key) return mask&(1u<<(ch.type&31))?I32(j):-1;
+        if (ch.key==key) return mask&(1u<<ch.type)?I32(j):-1;
     }
     return -1;
 }
@@ -234,9 +234,13 @@ template<class T> static T read769(const Channels769* table,U32 key,U32 i,T fall
     if (i>=table->points) return fallback;
     int j=sub_078b880(table,key,mask);
     if (j<0) return fallback;
-    return ((const T*)table->channels[j].values)[i];
+    return *(const T*)((const char*)table->channels[j].values + i*4);   // 32-bit byte offset (shl edx,2)
 }
-static U32 wrap769(const Data769* d,U32 i){return d->field_28==i&&d->pad_14>>31?0:i;}
+// Q14: Test the loop flag in the high byte of the flags word.
+static U32 wrap769(const Data769* d,U32 i)
+{
+    return d->field_28 == i && (((const U8*)&d->pad_14)[3] & 0x80) ? 0 : i;
+}
 
 // @func 0x0078b620
 U32 sub_078b620(const Channels769* tab,U32 key,U32 i,U32 def)
@@ -247,8 +251,10 @@ U32 sub_078b620(const Channels769* tab,U32 key,U32 i,U32 def)
 // @func 0x0078b590
 U32 sub_078b590(const Data769* d,U32 key,U32 i,U32 def)
 {
+    // Q14: Wrap the point index before testing the channel table.
+    const U32 point = wrap769(d,i);
     auto* tab=at769<Channels769*>(d,0x50);
-    return tab?sub_078b620(tab,key,wrap769(d,i),def):0;
+    return tab?sub_078b620(tab,key,point,def):0;
 }
 
 // @func 0x0078b720
@@ -260,8 +266,10 @@ I32 sub_078b720(const Channels769* tab,U32 key,U32 i,I32 def)
 // @func 0x0078b690
 I32 sub_078b690(const Data769* d,U32 key,U32 i,I32 def)
 {
+    // Q14: Wrap the point index before testing the channel table.
+    const U32 point = wrap769(d,i);
     auto* tab=at769<Channels769*>(d,0x50);
-    return tab?sub_078b720(tab,key,wrap769(d,i),def):0;
+    return tab?sub_078b720(tab,key,point,def):0;
 }
 
 // @func 0x0078b820
@@ -273,8 +281,9 @@ float sub_078b820(const Channels769* tab,U32 key,U32 i,float def)
 // @func 0x0078b780
 float sub_078b780(const Data769* d,U32 key,U32 i,float def)
 {
+    U32 j=wrap769(d,i);
     auto* tab=at769<Channels769*>(d,0x50);
-    return tab?sub_078b820(tab,key,wrap769(d,i),def):0;
+    return tab?sub_078b820(tab,key,j,def):0;
 }
 struct Array769 {U32 count;Vec769* points;};
 

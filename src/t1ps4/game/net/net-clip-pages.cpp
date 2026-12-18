@@ -2,6 +2,8 @@
 // Reconstructed by net8. Path and names from assertions including
 // GetCustomLoadoutChoiceAsWeapon and GetCustomLoadoutSlotLevel.
 #include "unk/net-clip-pages.h"
+// File-local: the original addresses it directly (mov [rip+g]), not through the GOT.
+static I32 g_159b6c0;
 
 using namespace Unk_Clip;
 
@@ -228,8 +230,17 @@ const Unk_NetWeaponDef* sub_039d630(U32 slot,I32 index,I32 level,U32* id)
 // @func 0x0039d740
 I32 sub_039d740(U32 slot,U32 id)
 {
-    I32 kind;
-    auto* list = sub_039d350(slot,&kind) ? sub_04036a0(g_15dd368,kind) : nullptr;
+    // Q14: Select a valid slot before the shared list lookup.
+    auto* list = [slot]() -> const Unk_04036a0* {
+        I32 kind;
+        if (slot-2<4)
+            kind=slot-2;
+        else if (slot==6)
+            kind=6;
+        else
+            return nullptr;
+        return sub_04036a0(g_15dd368,kind);
+    }();
     if (list)
         for (I32 i=0; i<list->count; ++i)
             if (list->ids[i]==id)

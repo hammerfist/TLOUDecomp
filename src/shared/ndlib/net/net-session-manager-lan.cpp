@@ -453,7 +453,8 @@ int32_t Unk_LanSessionManager::vf_40(Unk_NetSession* pSession, uint64_t id)
     pSession->field_18 = id;
     pSession->field_bc = 0;
     pSession->field_b8 = false;
-    while (pSession->field_18 && !pSession->field_b8) {
+    // Q14: Check for the state update before testing the session ID.
+    while (!pSession->field_b8 && pSession->field_18) {
         sub_0c823f0(100);
         Update();
     }

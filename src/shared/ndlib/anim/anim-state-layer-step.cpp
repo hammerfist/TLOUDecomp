@@ -39,8 +39,10 @@ static inline Unk_AnimStateInstance* StateLayer_CurrentInstance(Unk_AnimStateLay
 // Instance with this id, searching the newest track first.
 static inline Unk_AnimStateInstance* StateLayer_FindInstance(const Unk_AnimStateLayer* pLayer, uint32_t id)
 {
-    for (uint32_t i = 0; i < pLayer->m_numTracks; i++) {
-        Unk_AnimStateInstance* pInst = pLayer->m_ppTracks[pLayer->m_numTracks - 1 - i]->sub_09b7430(id);
+    // Q14: Keep the track table stable while rechecking the live count on each lookup.
+    auto* tracks = pLayer->m_ppTracks;
+    for (uint32_t i = 0; i < pLayer->m_numTracks; ++i) {
+        Unk_AnimStateInstance* pInst = tracks[pLayer->m_numTracks - i - 1]->sub_09b7430(id);
         if (pInst)
             return pInst;
     }
@@ -63,8 +65,9 @@ static inline void StateLayer_ReleaseInstance(Unk_AnimStateLayer* pLayer, Unk_An
 // @func 0x009fbc70
 uint32_t sub_09fbc70(const Unk_AnimStateLayer* pLayer)
 {
+    uint32_t i = 0; // Q14: declared before total, matching the zeroing order
     uint32_t total = 0;
-    for (uint32_t i = 0; pLayer->m_numTracks > i; i++)
+    for (; pLayer->m_numTracks > i; i++)
         total += pLayer->m_ppTracks[pLayer->m_numTracks - 1 - i]->m_numInstances;
     return total;
 }
@@ -171,7 +174,17 @@ void sub_09fc040(Unk_AnimStateLayer* pLayer, Unk_AnimStateInstanceTrack* pTrack)
 // @func 0x009fc150
 void sub_09fc150(Unk_AnimStateLayer* pLayer, Unk_AnimStateInstance* pInst)
 {
-    StateLayer_ReleaseInstance(pLayer, pInst);
+    // StateLayer_ReleaseInstance with the instance subscripted by the 64-bit index: the original
+    // walks (pInst - m_pInstances) down by 0x190 [V 0x9fc167-0x9fc18e], while the copy inlined in
+    // sub_09fdab0 keeps the 32-bit subscript.
+    // Q14: written out here instead of calling the shared helper.
+    uint64_t index = 0;
+    for (; (uint32_t)index < pLayer->m_numInstances; index++) {
+        if (&pLayer->m_pInstances[index] == pInst)
+            break;
+    }
+    pInst->sub_09e2d70();
+    pLayer->m_used[index >> 6] &= ~(1ull << (index & 63));
 }
 
 // @func 0x009fc1c0
@@ -202,8 +215,10 @@ void sub_09fc250(Unk_AnimStateLayer* pLayer)
 // @func 0x009fc280
 void sub_09fc280(Unk_AnimStateLayer* pLayer)
 {
-    if (pLayer->m_numTracks != 0 && pLayer->m_ppTracks[0])
-        pLayer->m_18->sub_09eee10(pLayer->m_ppTracks[0]->m_pOverlay);
+    if (pLayer->m_numTracks != 0 && pLayer->m_ppTracks[0]) {
+        auto* pOverlay = pLayer->m_ppTracks[0]->m_pOverlay;
+        pLayer->m_18->sub_09eee10(pOverlay);
+    }
 }
 
 // @func 0x009fc5b0
@@ -253,11 +268,10 @@ bool sub_09fd3d0(Unk_AnimStateLayer* pLayer, Unk_AnimStateInstance* pInst, const
         return false;
     if (pInst->sub_09e2e50() != 1.0f)
         return false;
-    if (pB->m_a4 != 0.0f)
-        return false;
-    if (pB->m_a8 != 0.0f)
-        return false;
-    return true;
+    bool result = false;
+    if (pB->m_a4 == 0.0f && pB->m_a8 == 0.0f)
+        result = true;
+    return result;
 }
 
 // @func 0x009fda20
@@ -295,7 +309,7 @@ Unk_AnimStateInstanceTrack* sub_09fdab0(Unk_AnimStateLayer* pLayer)
         return pFree;
     }
 
-    Unk_AnimStateInstanceTrack* pTrack = pLayer->m_ppTracks[pLayer->m_numTrackPool - 1];
+    Unk_AnimStateInstanceTrack* pTrack = *(pLayer->m_ppTracks + (pLayer->m_numTrackPool - 1));   // Q14: pointer-add form for the original base/index registers
     uint32_t numInstances = pTrack->m_numInstances;
     for (uint32_t i = 0; i < numInstances; i++)
         StateLayer_ReleaseInstance(pLayer, pTrack->sub_09b73a0(i));
@@ -306,8 +320,10 @@ Unk_AnimStateInstanceTrack* sub_09fdab0(Unk_AnimStateLayer* pLayer)
 // @func 0x009fdbf0
 Unk_AnimStateInstanceTrack* sub_09fdbf0(Unk_AnimStateLayer* pLayer, const Unk_AnimStateInstance* pInst)
 {
+    // Q14: Keep the track array across calls while rereading the active count.
+    auto* tracks = pLayer->m_ppTracks;
     for (uint32_t i = 0; i < pLayer->m_numTracks; i++) {
-        Unk_AnimStateInstanceTrack* pTrack = pLayer->m_ppTracks[i];
+        Unk_AnimStateInstanceTrack* pTrack = tracks[i];
         if (pTrack->sub_09b79f0(pInst))
             return pTrack;
     }
@@ -319,8 +335,10 @@ bool sub_09fdc60(Unk_AnimStateLayer* pLayer, const Unk_AnimStateInstance* pInst)
 {
     if (!pInst)
         return false;
+    // Q14: Keep the track array across calls while rereading the active count.
+    auto* tracks = pLayer->m_ppTracks;
     for (uint32_t i = 0; i < pLayer->m_numTracks; i++) {
-        if (pLayer->m_ppTracks[i]->sub_09b7380(0) == pInst)
+        if (tracks[i]->sub_09b7380(0) == pInst)
             return true;
     }
     return false;
@@ -350,7 +368,8 @@ void sub_09fe4c0(Unk_AnimStateLayer* pLayer, Unk_AnimInstanceVisitor pFn, void* 
     if (!pFn)
         return;
     for (uint32_t i = 0; i < pLayer->m_numTracks; i++) {
-        if (!pLayer->m_ppTracks[i]->sub_09b7910(pFn, pLayer, pCtx))
+        // Q14: pointer-plus-index form keeps the original's base/index registers.
+        if (!(*(pLayer->m_ppTracks + i))->sub_09b7910(pFn, pLayer, pCtx))
             return;
     }
 }
@@ -383,7 +402,8 @@ void sub_09fe630(Unk_AnimStateLayer* pLayer, Unk_AnimInstanceVisitor pFn, void* 
     if (!pFn)
         return;
     for (uint32_t i = 0; i < pLayer->m_numTracks; i++) {
-        if (!pLayer->m_ppTracks[i]->sub_09b7980(pFn, pLayer, pCtx))
+        // Q14: pointer-plus-index form keeps the original's base/index registers.
+        if (!(*(pLayer->m_ppTracks + i))->sub_09b7980(pFn, pLayer, pCtx))
             return;
     }
 }
@@ -517,7 +537,7 @@ Instance* sub_09fcb20(Layer* p,Track* track,Instance* prev,const Transition* t,
     auto v=(const float*)t->pad_30;
     auto curve=t->pad_30[12];
     if(flags&16) {
-        sub_09f5120(p,curve,0,v[0]);
+        sub_09f5120(p, 0, v[0], curve);
         p->m_4e8=0;
         return nullptr;
     }

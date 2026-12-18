@@ -256,7 +256,22 @@ Unk_CurveEntry* Unk_CurveCache::sub_07b13d0(U32 key)
 // @func 0x007b14d0
 Unk_CurveItem* Unk_CurveCache::sub_07b14d0()
 {
-    return Unk_AllocItem(this);
+    if (!m_pool)
+        return NULL;
+    // Q14: scan the inverted words with a leading-zero count and retain the invalid-slot check.
+    I64 i = -1;
+    for (I64 k = 0; k < 4; ++k) {
+        const U64 x = ~m_used[k];
+        const U64 b = x & (0 - x);
+        if (b) {
+            i = (k * 64 + 63) - (I64)_lzcnt_u64(b);
+            break;
+        }
+    }
+    if (i == -1)
+        return NULL;
+    m_used[(U64)i >> 6] |= 1ull << (i & 63);
+    return &m_pool[i];
 }
 
 // @func 0x007b1570

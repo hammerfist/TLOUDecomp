@@ -346,7 +346,8 @@ U32 Unk_04d4e60::sub_04d5490(Character* p)
     if (pClock->m_frame - m_track.m_1c < m_track.m_18)
         return 0;
     __m128 d = _mm_sub_ps(local.m, m_track.m_pos);
-    float dist = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+    // Q14: swapped-pair add order of the dot product.
+    float dist = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(d, d)));
     if (maxDist > dist)
         result = (chance > sub_0104b10()) + 1;
     return result;
@@ -481,7 +482,8 @@ U32 Unk_04d4e60::sub_04d5ae0(Unk_ProcessHandle hChar, Character** ppNpcs, U32 ma
         if (g_1645f10.sub_07ce520(faction, sub_0062b50(0)))
             continue;
         const __m128 d = _mm_sub_ps(PositionWs(pNpc), posWs);
-        const __m128 distSq = UnkV_Splat0(UnkV_HSum3(_mm_mul_ps(d, d)));
+        // Q14: swapped-pair add order of the dot product.
+        const __m128 distSq = UnkV_Splat0(UnkV_HSum3P(_mm_mul_ps(d, d)));
         if (UnkV_AllTrue(_mm_cmplt_ps(distSq, _mm_set1_ps(81.0f))))
             continue;
         if (UnkV_AllTrue(_mm_cmplt_ps(_mm_set1_ps(625.0f), distSq)))

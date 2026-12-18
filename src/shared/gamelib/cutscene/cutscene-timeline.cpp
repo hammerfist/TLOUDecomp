@@ -126,7 +126,8 @@ void CutsceneTimeline::SetProcess(Process* pProcess)
 // @func 0x0075c720
 Unk_CutscenePlayback* CutsceneTimeline::GetPlayback()
 {
-    Process* p = Unk_ProcessFromHandle(m_pProcessRec, m_processId);
+    // The {record, id} pair at +0x28 is a process handle: the id is loaded after the record test.
+    Process* p = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&m_pProcessRec);
     if (!p)
         return NULL;
     Unk_CutsceneController* pCtrl = sub_0755d30(p);
@@ -188,9 +189,13 @@ void CutsceneTimeline::SetFrame(float frame)
 // Slot 2: visible while enabled and a cutscene controller exists.  INFERRED role.
 bool CutsceneTimeline::vf_10()
 {
-    if (!g_1520560)
-        return false;
-    return Unk_Controller(this) != NULL;
+    if (g_1520560) {
+        // The {record, id} pair at +0x28 is a process handle: the id is loaded after the record test.
+        Process* p = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&m_pProcessRec);
+        if (p && sub_0755d30(p) != NULL)
+            return true;
+    }
+    return false;
 }
 
 // @func 0x0075cb50

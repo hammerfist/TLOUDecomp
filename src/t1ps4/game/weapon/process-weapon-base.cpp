@@ -237,7 +237,8 @@ static inline __m128 ToParentSpace(const Locator* pSpace, __m128 posWs)
 }
 static inline __m128 Normalize(__m128 v, __m128 fallback)
 {
-    return UnkV_NormalizeOr(v, UnkV_Dot3(v, v), fallback);
+    // Q14: Dot3P reproduces the original's add operand order.
+    return UnkV_NormalizeOr(v, UnkV_Dot3P(v, v), fallback);
 }
 
 // Sends `msg` with one pointer parameter of the given type and returns at once; the response is dropped.
@@ -304,13 +305,19 @@ static inline ProcessWeaponBase* AsWeapon(const void* p)
 // @func 0x006be870
 ProcessWeaponBase* sub_06be870(Process* p)
 {
-    return AsWeapon(p);
+    ProcessWeaponBase* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, &g_16103b0))
+        pResult = (ProcessWeaponBase*)p;
+    return pResult;
 }
 
 // @func 0x006be8b0
 const ProcessWeaponBase* sub_06be8b0(const Process* p)
 {
-    return AsWeapon(p);
+    const ProcessWeaponBase* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, &g_16103b0))
+        pResult = (const ProcessWeaponBase*)p;
+    return pResult;
 }
 
 // @func 0x006be8f0
@@ -1146,7 +1153,7 @@ Locator ProcessWeaponBase::vf_728()
     }
     U8 point = 0xff;
     sub_0a053b0(sub_07e3df0(this), &point, 0x38bcbb1f);
-    if (point == g_115ae20)
+    if (point == g_115ae20.m_value)
         return m_boundFrame.GetLocatorWs();
     return GetLocator(sub_07e3df0(this), Unk_AttachIndex(point));
 }
@@ -1223,7 +1230,8 @@ bool ProcessWeaponBase::sub_06c21c0(const Unk_Vec4* pTarget, float minCos)
     const Locator loc = vf_728();
     const __m128 axis = QuatZAxis(loc.m_rot.m);
     const __m128 dir = Normalize(_mm_sub_ps(pTarget->m, loc.m_pos.m), _mm_setzero_ps());
-    return _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(dir, axis))) >= minCos;
+    // Q14: HSum3P reproduces the original's add operand order.
+    return _mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(dir, axis))) >= minCos;
 }
 
 // @func 0x006c22e0
@@ -1416,11 +1424,12 @@ void ProcessWeaponBase::Dropped::Update()
     NdAttachableObject::Dropped::Update();
     ProcessWeaponBase* pSelf = (ProcessWeaponBase*)m_pOwner;
     if (pSelf->vf_658() != 0 && g_16103a8) {
-        // Debug drawing removed from this build; the locators are still computed.
+        // Debug drawing removed from this build; the locators are still computed.  The last two
+        // were temporaries used in place (each in its own stack slot) [V frame 0x6c2c0d/0x6c2c19].
         pSelf->field_430.GetLocatorWs();
         pSelf->field_430.GetLocatorWs();
-        pSelf->m_boundFrame.GetLocatorWs();
-        pSelf->m_boundFrame.GetLocatorWs();
+        (void)pSelf->m_boundFrame.GetLocatorWs().m_pos;
+        (void)pSelf->m_boundFrame.GetLocatorWs().m_pos;
     }
     pSelf->m_pInteractCtrl->vf_20(pSelf);
 
@@ -1429,7 +1438,8 @@ void ProcessWeaponBase::Dropped::Update()
     if ((I32)(sub_0a74fc0()->m_frame - pSelf->field_4d4) >= 600 && b)
         sub_0909670((RigidBody*)pSelf->vf_658(), 12);
 
-    const float y = _mm_cvtss_f32(UnkV_Splat1(pSelf->m_boundFrame.GetLocatorWs().m_pos.m));
+    const Locator loc = pSelf->m_boundFrame.GetLocatorWs();
+    const float y = _mm_cvtss_f32(UnkV_Splat1(loc.m_pos.m));
     if (m_height - y > 10.0f)
         m_height = -3.40282347e+38f;
 }
@@ -1691,7 +1701,7 @@ I32 sub_06c3760(Unk_CastJob* pJob)
 {
     if (!sub_0936800(pJob, 0, 0))
         return -1;
-    const U8 surface = (U8)sub_0936970(pJob, 0, 0);
+    const U32 surface = (U8)sub_0936970(pJob, 0, 0);
     const U32 id = StringToStringId(surface <= 0x48 ? g_1519620[surface] : "invalid-data", true);
     const Unk_DcMap* pMap = (const Unk_DcMap*)LookupPointerOrDefault(0xcfea95b3, NULL);
     const I32* pValue = pMap ? (const I32*)sub_0bc4820(pMap, id) : NULL;
@@ -1870,7 +1880,7 @@ void ProcessWeaponBase::vf_340()
                 field_144 |= 0x800000;
                 const U8 n = pData[0x2bf];
                 pData[0x2bf] = n + 1;
-                pData[0x2a0 + n] = (U8)joint;
+                (pData + 0x2a0)[n] = (U8)joint;
             }
         }
     }

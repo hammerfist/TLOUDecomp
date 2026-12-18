@@ -277,8 +277,11 @@ void sub_00e7e20(void* p,I32 a,I32 b,I32 c)
 // @func 0x000e7ea0
 char* sub_00e7ea0(void* p,char* dest,size_t size)
 {
-    U8 flags=at<U8>(p,0x184);
-    snprintf(dest,size,"%s%s%s",flags&2?"(in-trans) ":"",flags&4?"(move^move-180) ":"",flags&8?"(idle^move-180) ":"");
+    // File-local view of the flag byte +0x184: bits 1..3 [V test al,2/4/8], named by the strings
+    // they select.  Bit 0 and bits 4..7 UNRESOLVED.
+    struct Flags { U8 bit0:1; U8 inTrans:1; U8 moveMove180:1; U8 idleMove180:1; U8 rest:4; };
+    const Flags flags=at<Flags>(p,0x184);
+    snprintf(dest,size,"%s%s%s",flags.inTrans?"(in-trans) ":"",flags.moveMove180?"(move^move-180) ":"",flags.idleMove180?"(idle^move-180) ":"");
     return dest;
 }
 
@@ -409,8 +412,9 @@ void sub_00ea3c0(State* s)
 // @func 0x000ea3f0
 void sub_00ea3f0(State* s)
 {
-    RECON_ASSERT(s->m_pSelf,"pSelf","../../shared/src\\ndlib/util/finite-state-machine.h","LatchStartTime",0x61);
-    auto c=clockOf(s->m_pSelf);
+    auto self=s->m_pSelf;   // read once [V 0xea3fa]
+    RECON_ASSERT(self,"pSelf","../../shared/src\\ndlib/util/finite-state-machine.h","LatchStartTime",0x61);
+    auto c=clockOf(self);
     RECON_ASSERT(c,"pClock","../../shared/src\\ndlib/util/finite-state-machine.h","LatchStartTime",0x63);
     s->m_startTime=c->m_frame;
 }
@@ -629,10 +633,18 @@ void sub_00ec240(State* s)
 }
 
 // @func 0x000eb2b0
-void sub_00eb2b0(State* s) {action(s->m_pSelf).Update(control(s->m_pSelf));}
+void sub_00eb2b0(State* s)
+{
+    auto anim=control(s->m_pSelf);
+    action(s->m_pSelf).Update(anim);
+}
 
 // @func 0x000ec1e0
-void sub_00ec1e0(State* s) {action(s->m_pSelf).Update(control(s->m_pSelf));}
+void sub_00ec1e0(State* s)
+{
+    auto anim=control(s->m_pSelf);
+    action(s->m_pSelf).Update(anim);
+}
 
 // @func 0x000ea8a0
 void sub_00ea8a0(State* s)
@@ -680,7 +692,7 @@ static void layer114(void* anim,Unk_AnimTrack& track,bool secondary)
             if(secondary){params.m_14=1;params.m_00=3;}
             played=sub_09e1050(layer,next.d,&params);
         }
-        sub_09f5120((AnimLayer*)layer,secondary?3:1,played?1.f:0.f,duration);
+        sub_09f5120((AnimLayer*)layer, played?1.f:0.f, duration, secondary?3:1);
     }
     track=next;
 }

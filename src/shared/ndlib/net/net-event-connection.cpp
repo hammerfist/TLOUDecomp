@@ -198,10 +198,11 @@ void Unk_NetEventConnection::sub_0998090(Unk_NetEvent* ev, U32 count, const U16*
         m_pUnordTail = n;
     } else {
         n->m_seq = m_nextSendSeq++;
-        if (m_pSendHead)
-            m_pSendTail->m_pNext = n;
-        else
+        // Q14: Test for an empty send queue before linking the previous tail.
+        if (!m_pSendHead)
             m_pSendHead = n;
+        else
+            m_pSendTail->m_pNext = n;
         m_pSendTail = n;
     }
     Unk_SpinLockRelease(&m_lock.m_word);

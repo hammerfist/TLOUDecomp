@@ -255,7 +255,7 @@ void Unk_FactionTable::sub_07ce780(void* pStream) const
     s->Puts("\n   (. = neutral, + = friendly, - = enemy)\n");
 }
 
-bool sub_07cec00(Unk_DMenuItem* pItem, I32 msg);
+static bool sub_07cec00(Unk_DMenuItem* pItem, I32 msg);
 
 // @func 0x007cea20
 // INFERRED: build the "select by faction" debug submenu: one item per faction, then
@@ -265,8 +265,8 @@ Unk_DMenuItem* sub_07cea20(const char* pTitle, const char* pMenuName)
 {
     Unk_DMenu* menu = (Unk_DMenu*)operator new(0xb0);
     sub_0a2d900(menu, pMenuName, 0, 0);
-    const U32 n = g_1645f10.m_count;
-    for (U64 i = 0; i < n; i++) {
+    const I32 n = g_1645f10.m_count;
+    for (I32 i = 0; i < n; i++) {
         const char* name = g_1645f10.m_entries[i].m_name;
         Unk_DMenuItem* it = (Unk_DMenuItem*)operator new(0xa0);
         sub_0a2c830(it, name, sub_07cec00, i, 0);
@@ -293,11 +293,11 @@ Unk_DMenuItem* sub_07cea20(const char* pTitle, const char* pMenuName)
     return it;
 }
 
-bool sub_07cec40(Process* p, void* pData);
+static bool sub_07cec40(Process* p, void* pData);
 
 // @func 0x007cec00
 // INFERRED: menu callback; on activate (4) walk the process tree with the item's filter.
-bool sub_07cec00(Unk_DMenuItem* pItem, I32 msg)
+static bool sub_07cec00(Unk_DMenuItem* pItem, I32 msg)
 {
     if (msg != 4)
         return false;
@@ -321,7 +321,7 @@ static inline Process* Unk_Player(I32 i)
 // @func 0x007cec40
 // INFERRED: process-walk callback; adds the game object to the selection when it matches
 // the filter (faction index, or relation to the player's faction).  Always continues.
-bool sub_07cec40(Process* p, void* pData)
+static bool sub_07cec40(Process* p, void* pData)
 {
     const I64 filter = (I64)pData;
     NdGameObject* obj = sub_07dbfd0(p);

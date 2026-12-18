@@ -44,5 +44,7 @@ bool sub_06d2940(const Unk_Vec4* origin,const void* grid,float width,const Unk_V
 void sub_06d2b70(void*,Character* p) {
     auto vt=*(void***)p;
     ((float(*)(Character*,int))vt[0x9e0/8])(p,0);
-    ((Unk_Vec4(*)(Character*,int))(*(void***)p)[0x9d8/8])(p,0);
+    // Q14: the result goes to a named local; a discarded temporary loads the slot before the call.
+    Unk_Vec4 unused=((Unk_Vec4(*)(Character*,int))(*(void***)p)[0x9d8/8])(p,0);
+    (void)unused;
 }

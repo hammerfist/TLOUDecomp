@@ -10,12 +10,14 @@ alignas(16) U8 g_158bf10[0x200];
 static U32 g_158bed8;
 static U64 g_158bee0;
 static U32 g_158bee8[5];
-static Unk_FsmStateDesc modes370[9];
+// The nine control-mode state descriptors are separate external objects, 0x18 apart: the
+// original reaches each through its own relaxed GOT load [V 0x2f3e00, 0x2f0983].
+Unk_FsmStateDesc g_158c110, g_158c128, g_158c140, g_158c158, g_158c170, g_158c188, g_158c1a0, g_158c1b8, g_158c1d0;
 static Unk_ScriptNativeRecord g_158c1e8,g_158c200;
 static Unk_Fsm_14f2948& machine370(void* p) { return at<Unk_Fsm_14f2948>(p,8); }
 static I32 tick370() { return at<I32>(g_1524a70.field_18,0x1c0); }
 static void* config370() { return (void*)LookupPointer(0x9353ed16); }
-static bool go370(void* p,U32 index) { return machine370(p).SetupNextState(modes370+index,nullptr,0); }
+static bool go370(void* p,Unk_FsmStateDesc& desc) { return machine370(p).SetupNextState(&desc,nullptr,0); }
 
 // @func 0x002f0180
 void sub_02f0180(void* p) {
@@ -48,7 +50,7 @@ void sub_02f4970(Unk_FsmState* state) {
 Unk_FsmState* sub_02f42e0(const Unk_FsmStateDesc* desc,void*) { return newState370(desc,vt_14a55e8); }
 
 // @func 0x002f3de0
-bool sub_02f3de0(void* p) { return go370(p,0); }
+bool sub_02f3de0(void* p) { return go370(p,g_158c110); }
 
 // @func 0x002f4940
 void sub_02f4940(Unk_FsmState*) {}
@@ -68,7 +70,7 @@ const char* sub_02f4ae0(Unk_FsmState*) { return "Camera"; }
 Unk_FsmState* sub_02f4320(const Unk_FsmStateDesc* desc,void*) { return newState370(desc,vt_14a5638); }
 
 // @func 0x002f3e00
-bool sub_02f3e00(void* p) { return go370(p,1); }
+bool sub_02f3e00(void* p) { return go370(p,g_158c128); }
 
 // @func 0x002f4af0
 void sub_02f4af0(Unk_FsmState*) {}
@@ -88,7 +90,7 @@ const char* sub_02f4c60(Unk_FsmState*) { return "FOV"; }
 Unk_FsmState* sub_02f4430(const Unk_FsmStateDesc* desc,void*) { return newState370(desc,vt_14a5688); }
 
 // @func 0x002f3e20
-bool sub_02f3e20(void* p) { return go370(p,2); }
+bool sub_02f3e20(void* p) { return go370(p,g_158c140); }
 
 // @func 0x002f4c70
 void sub_02f4c70(Unk_FsmState*) {}
@@ -108,7 +110,7 @@ const char* sub_02f4ef0(Unk_FsmState*) { return "DOF"; }
 Unk_FsmState* sub_02f4470(const Unk_FsmStateDesc* desc,void*) { return newState370(desc,vt_14a56d8); }
 
 // @func 0x002f3e40
-bool sub_02f3e40(void* p) { return go370(p,3); }
+bool sub_02f3e40(void* p) { return go370(p,g_158c158); }
 
 // @func 0x002f4f00
 void sub_02f4f00(Unk_FsmState*) {}
@@ -128,7 +130,7 @@ const char* sub_02f50d0(Unk_FsmState*) { return "LUT"; }
 Unk_FsmState* sub_02f4590(const Unk_FsmStateDesc* desc,void*) { return newState370(desc,vt_14a5728); }
 
 // @func 0x002f3e60
-bool sub_02f3e60(void* p) { return go370(p,4); }
+bool sub_02f3e60(void* p) { return go370(p,g_158c170); }
 
 // @func 0x002f50e0
 void sub_02f50e0(Unk_FsmState*) {}
@@ -148,7 +150,7 @@ const char* sub_02f5380(Unk_FsmState*) { return "Frame"; }
 Unk_FsmState* sub_02f4680(const Unk_FsmStateDesc* desc,void*) { return newState370(desc,vt_14a5778); }
 
 // @func 0x002f3e80
-bool sub_02f3e80(void* p) { return go370(p,5); }
+bool sub_02f3e80(void* p) { return go370(p,g_158c188); }
 
 // @func 0x002f5390
 void sub_02f5390(Unk_FsmState*) {}
@@ -168,7 +170,7 @@ const char* sub_02f5610(Unk_FsmState*) { return "Vignette"; }
 Unk_FsmState* sub_02f46c0(const Unk_FsmStateDesc* desc,void*) { return newState370(desc,vt_14a57c8); }
 
 // @func 0x002f3ea0
-bool sub_02f3ea0(void* p) { return go370(p,6); }
+bool sub_02f3ea0(void* p) { return go370(p,g_158c1a0); }
 
 // @func 0x002f5620
 void sub_02f5620(Unk_FsmState*) {}
@@ -188,7 +190,7 @@ const char* sub_02f5770(Unk_FsmState*) { return "FilmGrain"; }
 Unk_FsmState* sub_02f4700(const Unk_FsmStateDesc* desc,void*) { return newState370(desc,vt_14a5818); }
 
 // @func 0x002f3ec0
-bool sub_02f3ec0(void* p) { return go370(p,7); }
+bool sub_02f3ec0(void* p) { return go370(p,g_158c1b8); }
 
 // @func 0x002f5780
 void sub_02f5780(Unk_FsmState*) {}
@@ -208,7 +210,7 @@ const char* sub_02f58f0(Unk_FsmState*) { return "Exposure"; }
 Unk_FsmState* sub_02f4790(const Unk_FsmStateDesc* desc,void*) { return newState370(desc,vt_14a5868); }
 
 // @func 0x002f3ee0
-bool sub_02f3ee0(void* p) { return go370(p,8); }
+bool sub_02f3ee0(void* p) { return go370(p,g_158c1d0); }
 
 // @func 0x002f5900
 void sub_02f5900(Unk_FsmState*) {}
@@ -225,17 +227,28 @@ const char* sub_02f5a00(Unk_FsmState*) { return "HideCharacter"; }
 // @func 0x002f0960
 void sub_02f0960(void* p) {
     auto& mode=at<U32>(p,0x78);
-    if (mode>=9) {
+    switch (mode) {
+    case 0: go370(p,g_158c110); break;
+    case 1: go370(p,g_158c128); break;
+    case 2: go370(p,g_158c140); break;
+    case 3: go370(p,g_158c158); break;
+    case 4: go370(p,g_158c170); break;
+    case 5: go370(p,g_158c188); break;
+    case 6: go370(p,g_158c1a0); break;
+    case 7: go370(p,g_158c1b8); break;
+    case 8: go370(p,g_158c1d0); break;
+    default:
         RECON_ASSERTF(false,"false",file370,"GoCurrentControlMode",0x370,"PhotoModeManager: Invalid control mode!");
         mode=0;
+        go370(p,g_158c110);
+        break;
     }
-    go370(p,mode);
 }
 
 // @func 0x002f48f0
 bool sub_02f48f0(void* p) {
     at<U32>(p,0x78)=0;
-    return go370(p,0);
+    return go370(p,g_158c110);
 }
 
 // @func 0x002f48e0
@@ -299,15 +312,15 @@ void sub_02f5a10() {
     g_158bee8[1]=g_158bee8[2]=0xc9f7799b;
     g_158bee8[3]=0xbdc16188;
     g_158bee8[4]=0xcf934c46;
-    sub_00e9700(&modes370[0],sub_02f42e0,"Camera",3);
-    sub_00e9700(&modes370[1],sub_02f4320,"Fov",3);
-    sub_00e9700(&modes370[2],sub_02f4430,"Dof",3);
-    sub_00e9700(&modes370[3],sub_02f4470,"Lut",3);
-    sub_00e9700(&modes370[4],sub_02f4590,"Frame",3);
-    sub_00e9700(&modes370[5],sub_02f4680,"Vignette",3);
-    sub_00e9700(&modes370[6],sub_02f46c0,"FilmGrain",3);
-    sub_00e9700(&modes370[7],sub_02f4700,"Exposure",3);
-    sub_00e9700(&modes370[8],sub_02f4790,"HideCharacter",3);
+    sub_00e9700(&g_158c110,sub_02f42e0,"Camera",3);
+    sub_00e9700(&g_158c128,sub_02f4320,"Fov",3);
+    sub_00e9700(&g_158c140,sub_02f4430,"Dof",3);
+    sub_00e9700(&g_158c158,sub_02f4470,"Lut",3);
+    sub_00e9700(&g_158c170,sub_02f4590,"Frame",3);
+    sub_00e9700(&g_158c188,sub_02f4680,"Vignette",3);
+    sub_00e9700(&g_158c1a0,sub_02f46c0,"FilmGrain",3);
+    sub_00e9700(&g_158c1b8,sub_02f4700,"Exposure",3);
+    sub_00e9700(&g_158c1d0,sub_02f4790,"HideCharacter",3);
     Unk_ScriptNativeFn fixed=sub_02f47d0,clip=sub_02f4820;
     sub_0bc3b70(&g_158c1e8,&fixed,StringToStringId("photo-mode-use-fixed-vis-pos",true));
     sub_0bc3b70(&g_158c200,&clip,StringToStringId("photo-mode-clip-to-ceiling",true));

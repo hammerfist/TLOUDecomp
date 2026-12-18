@@ -106,7 +106,7 @@ const Pickup* sub_0693460(const Process* p) {
     return p && Unk_TypeRecordIsA(p->field_38,&g_160f4f8) ? (const Pickup*)p : nullptr;
 }
 static inline void SendPickup(Process* from,Process* to,bool flag,BoundFrame* frame,V* vel,V* origin) {
-    Unk_BoxedValue result,a,b,c,d;
+    Unk_BoxedValue a,b,c,d,result;   // frame order a..d, then the result [V 0x69355a, 0x69355e]
     auto r=from ? from->m_pHandle : nullptr;
     auto id=from ? from->field_8c : 0;
     auto receiver=to ? to->m_pHandle : nullptr;
@@ -138,11 +138,14 @@ I32 ProcessWeaponPickupObject::vf_60(Unk_ProcessSpawnInfo* info) {
     I32 status=ProcessWeaponBase::vf_60(info);
     if (status<=0) {
         sub_09f8750(sub_07dcc00(this),16);
-        at<void*>(body(),0x80)=&listener;
+        // Q14: Resolve the body before taking the address of its listener.
+        auto* pBody = body();
+        at<void*>(pBody, 0x80) = &listener;
         sub_09094f0(body(),true);
         sub_0909710(body(),false);
-        timer()=0;
     }
+    // Both status paths reach the timer reset at 0x69371f.
+    timer() = 0;
     if (m_weaponId==0xb2a7bceb && field_210) {
         sub_091c500(field_210,2);
         timer()=2;
@@ -377,7 +380,8 @@ void sub_0694d40(Unk_PickupListener*,RigidBody* self,void*,Unk_HkRigidBody* othe
 void sub_0694f10(Unk_PickupListener*,Pickup* p,U32 index,U32 first,U32 count) {
     auto composite=p->field_210;
     auto set=[&](U32 i) {
-        auto b=(RigidBody*)(at<U8*>(composite,0x48)+i*0x120);
+        // Q14: Scale the index at pointer width.
+        auto b=(RigidBody*)(at<U8*>(composite,0x48)+i*0x120ll);
         sub_0909570(b,1,1);
     };
     set(index);
@@ -385,12 +389,18 @@ void sub_0694f10(Unk_PickupListener*,Pickup* p,U32 index,U32 first,U32 count) {
     if (p && p->field_30==0x0c8e0c46 && !(p->m_748&16)) p->vf_770();
 }
 
+// Q14: speed() with the original's add operand order in the dot product (Dot3P).
+static inline float speedP(RigidBody* b) {
+    auto v=sub_0909b20(b).m;
+    return UnkV_SafeSqrt(UnkV_Dot3P(v,v))[0];
+}
+
 // @func 0x00694fe0
 bool sub_0694fe0(void*,Pickup* p) {
     if (!sub_0a7f180(p,0xae76715f)) return false;
     auto state=(ProcessWeaponPickupObject::Thrown*)sub_0a7dd80(p);
     auto owner=(Pickup*)state->m_pOwner;
-    return ticks(owner)-state->start<150 || sub_06c0f30(owner)==0x95578cb4 || speed(owner->body())>1;
+    return ticks(owner)-state->start<150 || sub_06c0f30(owner)==0x95578cb4 || speedP(owner->body())>1;
 }
 
 // @func 0x006950e0

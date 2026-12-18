@@ -22,7 +22,7 @@ inline bool running(Unk_MoveAction* action) { return action && (action->m_state|
 inline void fade(Character* p,U32 id,float time)
 {
     if (auto* layer = sub_09fa100(sub_07dcc00(p),id))
-        sub_09f5120((AnimLayer*)layer,1,0,time);
+        sub_09f5120((AnimLayer*)layer, 0, time, 1);
 }
 }
 
@@ -59,8 +59,9 @@ int sub_053e620(void*,Unk_NetAttack* a)
 // @func 0x0053e680
 bool sub_053e680(void* info,Unk_NetAttack* attack,NetCharacter* p)
 {
-    U32 flags = at<U32>(info,0x10);
-    bool special = at<U8>(info,0x26);
+    // Q14: Bind the fields by reference to read the special byte before the flag word.
+    const U32& flags = at<U32>(info, 0x10);
+    const U8& special = at<U8>(info, 0x26);
     if ((!special && (flags&0x200)) || (flags&0x800))
         return false;
     if (!(flags&0x38) && special)
@@ -112,7 +113,9 @@ Unk_14bda88* sub_053f5b0(const BoundFrame* frame)
 Ctrl* sub_053f5f0()
 {
     auto* p = new Ctrl();
-    p->stamp = p->last = 0;
+    p->stamp = 0;   // +0x128 and +0x12c by one 8-byte store [V 0x53f670]
+    p->start = 0;
+    p->last = 0;
     return p;
 }
 
@@ -168,14 +171,15 @@ void Unk_HitCtrl::vf_18(intptr_t delta,uintptr_t lo,uintptr_t hi)
 // @func 0x0053fd80
 void Unk_HitCtrl::vf_30()
 {
-    void* move = (U8*)m_pOwner+0x2528;
+    // Q14: Read the current owner again for each move-mode call.
+    auto move = [this]() { return (U8*)m_pOwner + 0x2528; };
     if (mode) {
-        sub_0473160(move,false,false);
-        sub_0472bc0(move,true);
-        sub_04724c0(move,sub_0472860(move));
+        sub_0473160(move(), false, false);
+        sub_0472bc0(move(), true);
+        sub_04724c0(move(), sub_0472860(move()));
     }
     mode = false;
-    float t = *(const float*)LookupPointer(sub_0473060(move) ? 0x0afa52a7 : 0xe4742e8c);
+    float t = *(const float*)LookupPointer(sub_0473060(move()) ? 0x0afa52a7 : 0xe4742e8c);
     if (!sub_03eb190())
         sub_0a75080(&stamp,t);
 }
@@ -291,7 +295,7 @@ inline void stopLayer(Character* p,U32 id)
 {
     if (auto* layer = sub_09fa100(sub_07dcc00(p),id)) {
         at<U8>(layer,0x4e8) = 0;
-        sub_09f5120((AnimLayer*)layer,2,0,0.5f);
+        sub_09f5120((AnimLayer*)layer, 0, 0.5f, 2);
     }
 }
 inline float targetWeight(Character* p)
@@ -316,7 +320,7 @@ inline void weightLayer(Character* p,U32 id,float weight)
 {
     auto* layer = (AnimLayer*)sub_09fa100(sub_07dcc00(p),id);
     if (layer && sub_09c6e50(layer)>0)
-        sub_09f5120(layer,2,weight,0.2f);
+        sub_09f5120(layer, weight, 0.2f, 2);
 }
 }
 
@@ -375,7 +379,7 @@ void sub_0541750(void* update,Character* p,U32 key,U32 id,bool resume)
     if (!layer)
         layer = (Unk_AnimStateLayer*)sub_09f9540(sub_07dcc00(p),id,secondary?1:2,secondary?301:300);
     float phase = resume && sub_09fbd50(layer) ? sub_09fbd50(layer)->sub_09e2e50() : 0;
-    sub_09f5120((AnimLayer*)layer,1,targetWeight(p),0.2f);
+    sub_09f5120((AnimLayer*)layer, targetWeight(p), 0.2f, 1);
     void* info = sub_09f9630(sub_07dcc00(p));
     at<U32>(info,secondary?0x11c:0x120) = key;
     at<U32>(info,0x124) = 0;
@@ -422,9 +426,10 @@ void Unk_ShotReaction::Update()
         slot<void>(part(p,0x3e8),0x140,value);
         sub_04b1590(p);
     }
+    const U32 cameraId = at<U32>(p,0x27d4);
     void* camera = &g_158a780;
     U64 zero = 0;
-    sub_028c780(at<U32>(p,0x27d4),&camera,0,&zero,NULL);
+    sub_028c780(cameraId,&camera,0,&zero,NULL);
     sub_054ca70(this);
 }
 
@@ -736,7 +741,10 @@ void Unk_HitCtrl::vf_90(U32 key,bool flag,float value)
 }
 
 namespace {
-inline void startFlinch(Ctrl* c,int id,U32 first,U32 second)
+// Q14: the action id and animations are template arguments so that each caller gets its own copy
+// of the body, as the originals do (0x540e00 and 0x540f70 each hold the full body).
+template<int id,U32 first,U32 second>
+inline void startFlinch(Ctrl* c)
 {
     auto* p = (Character*)c->m_pOwner;
     if (slot<void*>(p,0x7f8) || sub_0a7f180(p,0x7de422f3) || ticks(p)-c->last<75 ||
@@ -759,9 +767,9 @@ inline void startFlinch(Ctrl* c,int id,U32 first,U32 second)
 }
 
 // @func 0x00540e00
-void sub_0540e00(Ctrl* c) { startFlinch(c,2,0xb402ad6c,0xfc23422d); }
+void sub_0540e00(Ctrl* c) { startFlinch<2,0xb402ad6c,0xfc23422d>(c); }
 // @func 0x00540f70
-void sub_0540f70(Ctrl* c) { startFlinch(c,1,0xfc3e950f,0xa026e525); }
+void sub_0540f70(Ctrl* c) { startFlinch<1,0xfc3e950f,0xa026e525>(c); }
 
 char g_15f7310[256];
 // @func 0x0053ecd0

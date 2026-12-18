@@ -23,9 +23,15 @@ template<class R, class... A> inline R slot(void* p, size_t offset, A... args)
     using F = R (*)(void*, A...);
     return reinterpret_cast<F>((*static_cast<void***>(p))[offset / 8])(p, args...);
 }
+// The slot pointer itself, for calls whose vector argument is copied only after the slot has been
+// loaded (the original passes it by value as a class object, through a hidden reference).
+template<class F> inline F slotFn(void* p, size_t offset)
+{
+    return reinterpret_cast<F>((*static_cast<void***>(p))[offset / 8]);
+}
 inline bool isType(const void* record, const void* type)
 {
-    U32 bit = static_cast<const Unk_TypeRecord*>(type)->m_index;
+    U64 bit = static_cast<const Unk_TypeRecord*>(type)->m_index;
     return (static_cast<const Unk_TypeRecord*>(record)->m_parents[bit >> 6] >> (bit & 63)) & 1;
 }
 inline U32 frame(const Process* p) { return at<U32>(p->field_b0, 0x10); }
@@ -214,7 +220,9 @@ bool sub_04a0d30(Character* p)
 // @func 0x04a0d50
 void sub_04a0d50(Character* p, bool b)
 {
-    at<I32>(sub_09fa7a0(sub_07dcc00(p)), 0x20) = b;
+    void* layer = sub_09fa7a0(sub_07dcc00(p));
+    // Q14: the flag is widened at the store (the original keeps the raw argument until then).
+    at<I32>(layer, 0x20) = b ? 1 : 0;
 }
 
 // @func 0x04a0d80
@@ -723,9 +731,11 @@ U32 sub_04b0050(const char* name)
 // @func 0x04b0070
 U32 sub_04b0070(const char* name, const void* suffix)
 {
-    char buffer[64];
-    sprintf(buffer, "%s-%s", name, static_cast<const char*>(suffix));
-    return sub_0be8610(0x634ee4de, buffer, true);
+    // The 64-byte buffer sits 8-aligned at rbp-0x48 [V 0x4b0079]: a plain char array would be
+    // 16-aligned, so it is the member of a small object.  UNRESOLVED: that object's type.
+    struct { char m_text[64]; } buffer;
+    sprintf(buffer.m_text, "%s-%s", name, static_cast<const char*>(suffix));
+    return sub_0be8610(0x634ee4de, buffer.m_text, true);
 }
 
 // @func 0x04b0510
@@ -1087,8 +1097,8 @@ float sub_04a4df0(Character* p)
 // @func 0x04a52d0
 Unk_Vec4 sub_04a52d0(Character* p)
 {
-    Unk_04a4fb0Out result;
     Locator loc = at<BoundFrame>(p, 0xd0).GetLocatorWs();
+    Unk_04a4fb0Out result;
     return sub_04a4fb0(&result, &loc.m_pos) ? sub_04a5190(&result) : Unk_Vec4(_mm_setzero_ps());
 }
 
@@ -1120,16 +1130,25 @@ U32 sub_04a5620(Character* p)
         ? at<U32>(tag, 8) : 0;
 }
 
+namespace {
+// A 4-byte frame count that sits in an 8-byte stack slot (returned through a pointer).
+template <typename T>
+struct FrameSlot {
+    T value;
+    U32 unk; // UNRESOLVED: second word never written or read
+};
+}
+
 // @func 0x04a59d0
 I32* sub_04a59d0(I32* out, Character* p)
 {
     I32 a = I32(at<U32>(sub_0a74fc0(), 0x10) - at<U32>(p, 0x1060));
     auto* clock = sub_0a74fc0();
-    U32 stamp;
+    FrameSlot<U32> stamp;
     void* ctrl = at<void*>(p, 0x3e8);
     using Query = U32* (*)(U32*, void*);
-    at<Query>(*static_cast<void***>(ctrl), 0x80)(&stamp, ctrl);
-    I32 b = I32(at<U32>(clock, 0x10) - stamp);
+    at<Query>(*static_cast<void***>(ctrl), 0x80)(&stamp.value, ctrl);
+    I32 b = I32(at<U32>(clock, 0x10) - stamp.value);
     *out = a <= b ? a : b;
     return out;
 }
@@ -1218,7 +1237,9 @@ bool sub_04a9cd0(const Unk_Vec4* pos)
 U32 sub_04ab770(const void* object)
 {
     U32 fallback = g_15e196c;
-    U32 id = object ? StringToStringId(at<const char*>(object, 0x48), true) : 0;
+    if (!object)
+        return fallback;
+    U32 id = StringToStringId(at<const char*>(object, 0x48), true);
     return id ? id : fallback;
 }
 
@@ -1294,8 +1315,11 @@ bool sub_04b0a50(Character* p, const Unk_Vec4& v, float scale)
 {
     if (!(scale > 0.0f))
         return false;
+    void* target = at<void*>(p, 0x1150);
+    // INFERRED: the virtual is loaded before the argument copy is made.
+    auto fn = (bool (*)(void*, Unk_Vec4*))(*(void***)target)[0x30 / 8];
     Unk_Vec4 copy = v;
-    if (!slot<bool>(at<void*>(p, 0x1150), 0x30, &copy))
+    if (!fn(target, &copy))
         return false;
     slot<void>(p, 0xa80);
     return true;
@@ -1344,8 +1368,10 @@ bool sub_04b0d60(Character* p, float value)
 // @func 0x04b0e60
 bool sub_04b0e60(Character* p, const Unk_Vec4& v, float value)
 {
+    void* aim = at<void*>(p, 0x10c8);
+    const auto request = slotFn<bool (*)(void*, Unk_Vec4*, float)>(aim, 0x50);
     Unk_Vec4 copy = v;
-    if (!slot<bool>(at<void*>(p, 0x10c8), 0x50, &copy, value))
+    if (!request(aim, &copy, value))
         return false;
     slot<void>(p, 0xa48);
     return true;
@@ -1608,9 +1634,9 @@ float sub_04a4c20(Character* p)
 bool sub_04a5a40(Character* p)
 {
     const void* settings = LookupPointer(0xbc6ec1e8);
-    I32 elapsed;
-    sub_04a59d0(&elapsed, p);
-    return !at<U8>(p, 0x1e1c) || float(elapsed) / 300.0f > at<float>(settings, 8);
+    FrameSlot<I32> elapsed;
+    sub_04a59d0(&elapsed.value, p);
+    return !at<U8>(p, 0x1e1c) || float(elapsed.value) / 300.0f > at<float>(settings, 8);
 }
 
 // @func 0x04a5bb0
@@ -1739,7 +1765,8 @@ bool sub_04b0630(Character* p)
     if (sub_0a7f180(p, 0x2fd87916))
         return false;
     __m128 v = slot<Unk_Vec4>(p, 0x660).m;
-    float length = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(v, v)));
+    // Q14: swapped-pair add order of the dot product.
+    float length = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(v, v)));
     return !(at<float>(LookupPointer(0x6d3f5032), 0) > length);
 }
 
@@ -1860,7 +1887,9 @@ Unk_Vec4 GetIdealAlignFromHeels(Character* p)
     __m128 a = sub_09f6a80(joints, U32(left))->m;
     __m128 b = sub_09f6a80(joints, U32(right))->m;
     __m128 center = _mm_mul_ps(_mm_add_ps(a, b), UnkV_RecipNR(_mm_set1_ps(2.0f)));
-    return _mm_blend_ps(center, p->m_boundFrame.GetLocatorWs().m_pos.m, 0xd);
+    // INFERRED: integer-domain blend (vpblendw 0xf3): the position with the centre's y.
+    return _mm_castsi128_ps(_mm_blend_epi16(_mm_castps_si128(center),
+                                            _mm_castps_si128(p->m_boundFrame.GetLocatorWs().m_pos.m), 0xf3));
 }
 
 // @func 0x04a4e70
@@ -1894,7 +1923,8 @@ void sub_04a5900(Character* p)
     U32 state = sub_0a7f240(p);
     if (state == 0xe1939f43 || state == 0xb713a9fd) {
         __m128 v = slot<Unk_Vec4>(p, 0x660).m;
-        if (_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(v, v))) > 2.0f)
+        // Q14: swapped-pair add order of the dot product.
+        if (_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(v, v))) > 2.0f)
             return;
     }
     if (at<I32>(p, 0x1204) > at<I32>(p, 0x1200))
@@ -2361,9 +2391,10 @@ void sub_04a9d00(Character* p)
         auto point = sub_0936a50(job, 0, 0);
         auto normal = sub_0936ab0(job, 0, 0);
         auto end = sub_09366d0(job, 0);
-        auto depth = _mm_sub_ps(_mm_setzero_ps(), UnkV_Dot3(_mm_sub_ps(end.m, point.m), normal.m));
-        Unk_Vec4 correction = _mm_mul_ps(normal.m, depth);
-        auto pos = sub_07f9220(&at<Unk_NdPlayerCollision>(p, 0x1e30), correction, true, false);
+        // Q14: swapped-pair add order of the dot product.
+        float depth = 0.0f - _mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(_mm_sub_ps(end.m, point.m), normal.m)));
+        auto pos = sub_07f9220(&at<Unk_NdPlayerCollision>(p, 0x1e30),
+                               Unk_Vec4(_mm_mul_ps(normal.m, _mm_set1_ps(depth))), true, false);
         p->sub_07cde20(pos);
     }
     sub_0935fc0(job);
@@ -2378,7 +2409,9 @@ void sub_04aea40(Character* p, const Unk_Vec4* from, const Unk_Vec4* delta, cons
     Unk_Vec4 to = _mm_add_ps(from->m, delta->m);
     sub_0937240(job, 0, from, &to);
     sub_09372b0(job, 0, *radius);
-    Unk_ProcessHandle ignore = {};
+    Unk_ProcessHandle ignore;
+    ignore.m_pRec = NULL;
+    ignore.m_id = 0;
     sub_09373f0(job, 0, 0xc2, 0, &ignore);
     sub_09370e0(job, "", 0, "", 0);
 }
@@ -2747,7 +2780,8 @@ Character* sub_04aadd0(const Unk_Vec4& point)
         if (!p)
             continue;
         __m128 delta = _mm_sub_ps(p->m_boundFrame.GetLocatorWs().m_pos.m, point.m);
-        float distance = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(delta, delta)));
+        // Q14: swapped-pair add order of the dot product.
+        float distance = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(delta, delta)));
         if (distance < best) {
             nearest = p;
             best = distance;
@@ -2798,18 +2832,23 @@ bool sub_04ae530(Character* p, NdGameObject* target)
 {
     if (I32(frame(p) - at<U32>(p, 0x5b0)) > 599)
         return false;
+    // Q14: every dot product here uses the swapped-pair add order.
     auto horizontal = [](__m128 v) {
         v = _mm_blend_ps(v, _mm_setzero_ps(), 2);
-        return UnkV_NormalizeOr(v, UnkV_Dot3(v, v), _mm_set_ss(1.0f));
+        return UnkV_NormalizeOr(v, UnkV_Dot3P(v, v), _mm_set_ss(1.0f));
     };
     __m128 axis = horizontal(_mm_sub_ps(at<Unk_Vec4>(p, 0x5d0).m, at<Unk_Vec4>(p, 0x5c0).m));
-    auto pos = target->m_boundFrame.GetLocatorWs().m_pos;
-    __m128 delta = _mm_sub_ps(pos.m, p->m_boundFrame.GetLocatorWs().m_pos.m);
-    float d = _mm_cvtss_f32(UnkV_Dot3(horizontal(delta), axis));
+    // INFERRED: a position helper; its inlined temporaries share one frame slot.
+    auto positionWs = [](BoundFrame& bf) { return bf.GetLocatorWs().m_pos; };
+    auto pos = positionWs(target->m_boundFrame);
+    __m128 delta = _mm_sub_ps(pos.m, positionWs(p->m_boundFrame).m);
+    float d = _mm_cvtss_f32(UnkV_Dot3P(horizontal(delta), axis));
     d = d > -1 ? d : -1;
     float angle = acosf(d < 1 ? d : 1);
-    return __builtin_fabsf(angle * 57.29578f) > 30 &&
-           _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(delta, delta))) > 5;
+    if (__builtin_fabsf(angle * 57.29578f) > 30 &&
+        _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(delta, delta))) > 5)
+        return true;
+    return false;
 }
 
 // @func 0x04aeb10
@@ -4469,7 +4508,7 @@ void sub_049ce70(Character* p)
         at<void**>(p, base) = vt_14ba180 + 2;
         clear(base + 0x10, 17);
         resetHandle(base + 0x28);
-        at<U8>(p, base + 0x38) = g_115ae20;
+        at<U8>(p, base + 0x38) = g_115ae20.m_value;
         at<I32>(p, base + 0x3c) = -1;
         at<U32>(p, base + 0x40) = 0;
         clear(base + 0x48, 16);
@@ -4648,7 +4687,9 @@ void* sub_04a11a0(Character* p)
     if (void* item = equipped(p, 8))
         return item;
     void* slots = playerSlots(p);
-    return slot<void*>(slots, 0x108, slot<I32>(slots, 0x90));
+    // The slot +0x108 pointer is loaded before slot +0x90 is called.
+    const auto get = slotFn<void* (*)(void*, I32)>(slots, 0x108);
+    return get(slots, slot<I32>(slots, 0x90));
 }
 
 // @func 0x004a12a0
@@ -5358,8 +5399,13 @@ void sub_04a9b30(Character* p)
     } else if (at<void*>(p, 0x1180) && slot<bool>(at<void*>(p, 0x1180), 0x80)) {
         result = at<Unk_Vec4>(p, 0xfa0);
     } else {
-        float height = slot<bool>(p, 0x668) ? 0.9f : 1.4f;
-        result.m = _mm_add_ps(slot<Unk_Vec4>(p, 0xb90).m, _mm_setr_ps(0, height, 0, height));
+        // The slot +0xb90 pointer is loaded once, before the test; each branch calls it.
+        const bool low = slot<bool>(p, 0x668);
+        const auto position = slotFn<Unk_Vec4 (*)(void*)>(p, 0xb90);
+        if (!low)
+            result.m = _mm_add_ps(position(p).m, _mm_setr_ps(0, 1.4f, 0, 1.4f));
+        else
+            result.m = _mm_add_ps(position(p).m, _mm_setr_ps(0, 0.9f, 0, 0.9f));
     }
 }
 
@@ -5730,8 +5776,10 @@ bool sub_04b0dc0(Character* p, const Unk_Vec4& direction, float scale)
 {
     if (!slot<bool>(at<void*>(p, 0x10c8), 0x1c8))
         return false;
+    void* aim = at<void*>(p, 0x10c8);
+    const auto request = slotFn<bool (*)(void*, Unk_Vec4*, float)>(aim, 0x30);
     Unk_Vec4 copy = direction;
-    if (!slot<bool>(at<void*>(p, 0x10c8), 0x30, &copy, scale))
+    if (!request(aim, &copy, scale))
         return false;
     if (!slot<bool>(at<void*>(p, 0x10c8), 0xe8))
         slot<void>(playerSlots(p), 0x270);

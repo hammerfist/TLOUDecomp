@@ -58,8 +58,10 @@ void Unk_687ab0::RemoveWeapon(U32 index)
 
     for (U32 i = index; i + 1 < m_numWeapons; ++i)
     {
-        m_weapons[i].m_id = m_weapons[i + 1].m_id;
-        m_weapons[i].m_pRec = m_weapons[i + 1].m_pRec;
+        // Q14: Form the destination slot before loading the next handle.
+        auto& dest = m_weapons[i];
+        dest.m_id = m_weapons[i + 1].m_id;
+        dest.m_pRec = m_weapons[i + 1].m_pRec;
     }
     --m_numWeapons;
     if (!(m_numWeapons < kMaxDroppedWeapons))

@@ -52,16 +52,17 @@ float Unk_ActionPack_147e830::sub_0092b00(const Unk_Vec4* pPos)
     Locator loc = m_frame.GetLocatorWs();
     __m128 zero = _mm_setzero_ps();
     __m128 d = _mm_blend_ps(_mm_sub_ps(pPos->m, loc.m_pos.m), zero, 2);
-    d = _mm_mul_ps(d, UnkV_RsqrtNR(UnkV_Dot3(d, d)));
+    // Q14: swapped-pair sums (vaddps operand order, 0x92b41/0x92bf4).
+    d = _mm_mul_ps(d, UnkV_RsqrtNR(UnkV_Dot3P(d, d)));
     __m128 q = loc.m_rot.m;
-    __m128 x = UnkV_Splat0(q), z = UnkV_Splat2(q), y = UnkV_Splat1(q), w = UnkV_Splat3(q);
+    __m128 x = UnkV_Splat0(q), y = UnkV_Splat1(q), z = UnkV_Splat2(q), w = UnkV_Splat3(q);
     __m128 sq = _mm_mul_ps(q, q);
     __m128 a = _mm_add_ps(_mm_mul_ps(x, z), _mm_mul_ps(w, y));
     __m128 b = _mm_sub_ps(_mm_mul_ps(y, z), _mm_mul_ps(w, x));
     __m128 c = _mm_sub_ps(zero, _mm_add_ps(UnkV_Splat0(sq), UnkV_Splat1(sq)));
     __m128 fwd = _mm_unpackhi_ps(_mm_unpackhi_ps(a, c), b);
     fwd = _mm_add_ps(_mm_add_ps(fwd, fwd), _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
-    return 1.0f - _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(fwd, d)));
+    return 1.0f - _mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(fwd, d)));
 }
 
 // @func 0x00092c10 sym=_ZN22Unk_ActionPack_147e83011sub_0092c10Ej

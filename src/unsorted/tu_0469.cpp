@@ -55,8 +55,15 @@ Unk_476f30Ex::Unk_476f30Ex(const BoundFrame& frame, bool b)
 Unk_476f30Ex::Unk_476f30Ex(const Unk_TargetSpot& spot, const Process* p, bool b)
 {
     m_114 = 0;
-    m_100.m_pRec = p ? p->m_pHandle : NULL;
-    m_100.m_id = p ? p->field_8c : 0;
+    // Q14: both handle words are chosen first and stored once [V 0x47704f: xor eax; mov ecx, 0].
+    decltype(m_100.m_pRec) rec = NULL;
+    U32 id = 0;
+    if (p) {
+        rec = p->m_pHandle;
+        id = p->field_8c;
+    }
+    m_100.m_pRec = rec;
+    m_100.m_id = id;
     SpotOf(this)->m_pos = spot.m_pos;
     SpotOf(this)->m_prevPos = spot.m_prevPos;
     UNK_AT(U16, this, 0xf0) = UNK_AT(const U16, &spot, 0x20);

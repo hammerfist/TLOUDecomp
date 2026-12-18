@@ -248,11 +248,14 @@ bool Dismemberment::sub_01ad050(U32 index)
 // +0x620 bit of the first limb matching the key.  No references in the image.
 bool Dismemberment::sub_01ad060(const Unk_DmLimbKey* pKey)
 {
+    bool result = false;
     for (U32 i = 0; i < m_numLimbs; i++) {
-        if (m_limbs[i] != NULL && m_limbs[i]->m_limbId == pKey->m_limbId)
-            return (m_mask620 >> i) & 1;
+        if (m_limbs[i] != NULL && m_limbs[i]->m_limbId == pKey->m_limbId) {
+            result = (m_mask620 >> i) & 1;
+            break;
+        }
     }
-    return false;
+    return result;
 }
 
 // @func 0x001ad0a0
@@ -307,11 +310,14 @@ bool Dismemberment::sub_01ad880()
 // npc-is-decapitated? (0x152380), player-limb-is-dismembered? (0x530790).
 bool Dismemberment::sub_01ad890(const Unk_DmLimbKey* pKey)
 {
+    bool result = false;
     for (U32 i = 0; i < m_numLimbs; i++) {
-        if (m_limbs[i] != NULL && m_limbs[i]->m_limbId == pKey->m_limbId)
-            return (m_mask628 >> i) & 1;
+        if (m_limbs[i] != NULL && m_limbs[i]->m_limbId == pKey->m_limbId) {
+            result = (m_mask628 >> i) & 1;
+            break;
+        }
     }
-    return false;
+    return result;
 }
 
 // @func 0x001adb30
@@ -392,12 +398,15 @@ U32 Dismemberment::sub_01b0100(const Unk_DmLimbDef** pOut)
         if (!(m_mask628 & (1ull << i)))
             continue;
         const Unk_DmLimbDef* pDef = m_limbs[i];
-        U32 j;
-        for (j = 0; j < n; j++) {
-            if (pOut[j] == pDef)
+        // Q14: Skip duplicate definitions immediately on a hit in the output prefix.
+        bool found = false;
+        for (U32 j = 0; j < n; ++j) {
+            if (pOut[j] == pDef) {
+                found = true;
                 break;
+            }
         }
-        if (j == n)
+        if (!found)
             pOut[n++] = pDef;
     }
     return n;
@@ -412,8 +421,7 @@ Unk_Vec4 sub_01b0160()
     StringId32 id = *(const StringId32*)((const U8*)Unk_GetGameIface() + 0x3200);
     if (id != 0) {
         if (const EntitySpawner* pSpawner = sub_07a0730(Unk_GetLevelMgr(), id)) {
-            BoundFrame frame = sub_0796fb0(pSpawner);
-            rot = frame.GetLocatorWs().m_rot;
+            rot = sub_0796fb0(pSpawner).GetLocatorWs().m_rot;
         }
     }
     return rot;
@@ -502,7 +510,8 @@ U32 Dismemberment::sub_01ad520(U32 id)
 // @func 0x001ad610
 Unk_ProcessHandle Dismemberment::sub_01ad610(U32 id,U32 joint)
 {
-    auto* p=owner();
+    // Q14: return an empty effect handle on the null record path before validating the character id.
+    auto* p = m_hChar.m_pRec ? owner() : nullptr;
     if (!p) return {};
     Unk_EffInfo info(0x5645883a,id,at<BoundFrame>(p,0xd0),joint!=0,0);
     return slot<Unk_ProcessHandle>(at<void*>(p,0x160),0x40,&info);
@@ -694,7 +703,8 @@ bool Dismemberment::sub_01af1f0(U32 id)
 bool Dismemberment::sub_01af370(U32 id)
 {
     if (id!=0x9c4fb3b0) return false;
-    auto* p=owner();
+    // Q14: test the owner record on its own branch before the id check so the false path can return directly.
+    auto* p = m_hChar.m_pRec ? owner() : nullptr;
     if (!p) return false;
     slot<void>(slot<void*>(p,0x370),0xf8,false);
     slot<void>(slot<void*>(p,0x370),0xc8);

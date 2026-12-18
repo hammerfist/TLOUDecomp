@@ -118,8 +118,10 @@ SV sub_077ad90(int argc, SV* argv, const void* self)
     if (target && src) {
         U64 count = src->m_count;
         FactEntry* entries = src->m_entries;
-        for (U64 i = 0; i < count; ++i)
-            sub_0007480(target, &entries[i]);
+        // Q14: walk the original entry range with a cursor and a fixed end pointer.
+        auto* entriesEnd = entries + count;
+        for (auto* entryIt = entries; entryIt != entriesEnd; ++entryIt)
+            sub_0007480(target, entryIt);
     }
     return Unk_SV(0);
 }

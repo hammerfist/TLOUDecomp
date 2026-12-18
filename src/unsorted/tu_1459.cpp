@@ -751,7 +751,8 @@ void sub_0c52a30(Unk_T1459RippleGrid* p, uint8_t* pOut)
     }
     sub_0c51b40(p);
     sub_0c51900(p);
-    _mm_storeu_ps((float*)(pOut + 0x820), T1459_Corner(p));
+    const __m128 corner = T1459_Corner(p);
+    _mm_storeu_ps((float*)(pOut + 0x820), corner);
     *(uint32_t*)(pOut + 0x10) = (uint32_t)p->m_68;
     *(uint32_t*)(pOut + 0x14) = (uint32_t)(p->m_68 >> 32);
     *(uint32_t*)(pOut + 0x18) = p->m_5c;

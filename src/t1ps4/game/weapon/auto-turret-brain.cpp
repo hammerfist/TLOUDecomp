@@ -414,7 +414,7 @@ static AutoTurretBrain* brain(U32 id)
 Unk_ScriptValue sub_069c920(int n,Unk_ScriptValue* args,const void*)
 {
     U32 id=n>0 ? args[0].m_u32 : StringToStringId(nullptr,true);
-    U32 target=n>1 ? args[1].m_u32 : StringToStringId(nullptr,true);
+    U32 target=n<=1 ? StringToStringId(nullptr,true) : args[1].m_u32;
     if (!id) sub_0776d40(&g_1642b90,"auto-turret-fire-at-target: no turret name specified\n");
     else if (!target) sub_0776d40(&g_1642b90,"auto-turret-fire-at-target: no target name specified\n");
     else if (auto b=brain(id)) {

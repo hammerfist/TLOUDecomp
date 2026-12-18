@@ -239,7 +239,9 @@ bool sub_027acd0(Manager314* p) {return vf<bool>(p,0x48,1,(Params313*)nullptr);}
 // @func 0x0027ace0
 bool sub_027ace0(Manager314* p,U32 i,Params313* params) {
     auto control=p->control();
-    return control && vf<bool>(p->slots[i],0x38,control,params);
+    // Q14: Share the false return between a missing control and a failed slot check.
+    if (!control || !vf<bool>(p->slots[i],0x38,control,params)) return false;
+    return true;
 }
 
 // @func 0x0027af60
@@ -358,7 +360,11 @@ bool sub_027b490(Manager314* p,U32 i,I32 priority) {return vf<bool>(p->slots[i],
 
 // @func 0x0027b4b0
 bool sub_027b4b0(Manager314* p,U32 i,const Unk_Vec4& target) {
-    return vf<bool>(p->slots[i],0x78,&target,p->owner);
+    // Q14: Read the virtual method before fetching the owner.
+    auto* slot = p->slots[i];
+    using Method = bool (*)(void*, const Unk_Vec4*, Character*);
+    auto method = (*reinterpret_cast<Method**>(slot))[0x78 / sizeof(Method)];
+    return method(slot, &target, p->owner);
 }
 
 // @func 0x0027b4e0

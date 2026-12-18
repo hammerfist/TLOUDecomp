@@ -389,9 +389,14 @@ bool Unk_CloseInState::Eval()
     Unk_TargetEntity* pTarget = sub_009c740(pNpc);
     if (pTarget == NULL || !(pTarget->m_flags & 0x100))
         return false;
-    __m128 npcPos = pNpc->m_frame.GetLocatorWs().m_pos.m;
+    __m128 npcPos;
+    {
+        // The Locator is a scoped local: its slot is reused for the entity lookup below.
+        Locator loc = pNpc->m_frame.GetLocatorWs();
+        npcPos = loc.m_pos.m;
+    }
     __m128 d = _mm_sub_ps(npcPos, Unk_EntityPos(pTarget).m);
-    float dist = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+    float dist = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(d, d)));   // Q14: swapped-pair add order
     if (GetCombatParams(pNpc)->field_04 > dist)
         return false;
     DoMove();

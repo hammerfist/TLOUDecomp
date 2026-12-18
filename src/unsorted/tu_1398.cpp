@@ -61,8 +61,8 @@ static const uint64_t kTopBit = 0x8000000000000000ull;
 static inline int CellIndex(const Unk_Vec4 &pos, int &iX, int &iZ)
 {
     float fx = _mm_cvtss_f32(pos.m);
-    float fz = _mm_cvtss_f32(_mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(pos.m), 1)));
     iX = (int)fx;
+    float fz = _mm_cvtss_f32(_mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(pos.m), 1)));
     iZ = (int)fz;
     RECON_ASSERT(iX >= 0 && iX < kXDim, "iX >= 0 && iX < kXDim", kBitmapHeader, "GetCellIndex", 0xd4);
     RECON_ASSERT(iZ >= 0 && iZ < kZDim, "iZ >= 0 && iZ < kZDim", kBitmapHeader, "GetCellIndex", 0xd5);
@@ -115,7 +115,9 @@ static inline bool IsSetOrOutside(const Unk_Bitmap2d128 *b, uint32_t i)
 // No X wrap check: the +-1 neighbours of an edge cell are in the adjacent row.
 static inline uint32_t NeighbourCode(const Unk_Bitmap2d128 *b, uint32_t i)
 {
-    uint32_t code = IsSetOrOutside(b, i - kXDim) ? 1 : 0;
+    uint32_t code = 0;
+    if (IsSetOrOutside(b, i - kXDim))
+        code = 1;
     if (IsSetOrOutside(b, i + 1))
         code |= 2;
     if (IsSetOrOutside(b, i - 1))
@@ -153,7 +155,9 @@ Unk_Bitmap2d128Row sub_0bf8860(const Unk_Bitmap2d128 *b, uint32_t row)
 // Stores grid row `row`.  No bounds check.
 void sub_0bf8870(Unk_Bitmap2d128 *b, uint32_t row, const Unk_Bitmap2d128Row *src)
 {
-    b->words[row * 2] = src->w[0];
+    // Q14: the first slot address is formed before the word is loaded (register order).
+    uint64_t *dst = &b->words[row * 2];
+    dst[0] = src->w[0];
     b->words[row * 2 + 1] = src->w[1];
 }
 
@@ -161,16 +165,24 @@ void sub_0bf8870(Unk_Bitmap2d128 *b, uint32_t row, const Unk_Bitmap2d128Row *src
 // Clears every bit.
 void sub_0bf8890(Unk_Bitmap2d128 *b)
 {
-    for (int i = 0; i < kNumWords; ++i)
-        b->words[i] = 0;
+    // Q14: Write one 128-bit bitmap row at a time.
+    auto word = b->words;
+    for (int remaining = kNumWords; remaining > 0; remaining -= 2) {
+        *word++ = 0;
+        *word++ = 0;
+    }
 }
 
 // @func 0x00bf88c0
 // Sets every bit.
 void sub_0bf88c0(Unk_Bitmap2d128 *b)
 {
-    for (int i = 0; i < kNumWords; ++i)
-        b->words[i] = ~0ull;
+    // Q14: Write one 128-bit bitmap row at a time.
+    auto word = b->words;
+    for (int remaining = kNumWords; remaining > 0; remaining -= 2) {
+        *word++ = ~0ull;
+        *word++ = ~0ull;
+    }
 }
 
 // @func 0x00bf88f0
@@ -187,8 +199,8 @@ uint64_t sub_0bf88f0(const Unk_Bitmap2d128 *b)
 // set bit (1 << (63 - lzcnt)) and takes lzcnt of that; written the same way.
 static inline int FirstBitOfWord(uint64_t v)
 {
-    int top = 63 - (int)__builtin_clzll(v);
-    return (int)__builtin_clzll(1ull << top);
+    int top = 63 - (int)_lzcnt_u64(v);
+    return (int)_lzcnt_u64(1ull << top);
 }
 
 // @func 0x00bf8920
@@ -198,7 +210,7 @@ int sub_0bf8920(const Unk_Bitmap2d128 *b)
     for (long w = 0; w < kNumWords; ++w) {
         uint64_t v = b->words[w];
         if (v != 0)
-            return (int)(w << 6) + FirstBitOfWord(v);
+            return FirstBitOfWord(v) + ((int)w << 6);
     }
     return -1;
 }
@@ -210,7 +222,7 @@ int sub_0bf8970(const Unk_Bitmap2d128 *b)
     for (long w = 0; w < kNumWords; ++w) {
         uint64_t v = b->words[w];
         if (v != ~0ull)
-            return (int)(w << 6) + FirstBitOfWord(~v);
+            return FirstBitOfWord(~v) + ((int)w << 6);
     }
     return -1;
 }
@@ -223,11 +235,11 @@ int sub_0bf89c0(const Unk_Bitmap2d128 *b, int start)
     int w = start >> 6;
     uint64_t v = b->words[w] & ((kTopBit >> (start & 63)) - 1);
     if (v != 0)
-        return (w << 6) + FirstBitOfWord(v);
+        return FirstBitOfWord(v) + (w << 6);
     for (long i = (long)w + 1; i <= kNumWords - 1; ++i) {
         v = b->words[i];
         if (v != 0)
-            return (int)(i << 6) + FirstBitOfWord(v);
+            return FirstBitOfWord(v) + ((int)i << 6);
     }
     return -1;
 }
@@ -239,11 +251,11 @@ int sub_0bf8a50(const Unk_Bitmap2d128 *b, int start)
     int w = start >> 6;
     uint64_t v = ~b->words[w] & ((kTopBit >> (start & 63)) - 1);
     if (v != 0)
-        return (w << 6) + FirstBitOfWord(v);
+        return FirstBitOfWord(v) + (w << 6);
     for (long i = (long)w + 1; i <= kNumWords - 1; ++i) {
         v = b->words[i];
         if (v != ~0ull)
-            return (int)(i << 6) + FirstBitOfWord(~v);
+            return FirstBitOfWord(~v) + ((int)i << 6);
     }
     return -1;
 }

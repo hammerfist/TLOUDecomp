@@ -498,7 +498,8 @@ bool Unk_14b52e0::vf_80() const
 // @func 0x00446a20
 Process* Unk_14b52e0::vf_88()
 {
-    return m_hTarget.ToProcess();
+    // Q14: Guard the process lookup before reading the handle ID.
+    return (m_hTarget.m_pRec ? m_hTarget.ToProcess() : nullptr);
 }
 
 // @func 0x00446ab0
@@ -535,7 +536,8 @@ void Unk_14b52e0::ApplyBandage(I32 bandageSlot)
     RECON_ASSERT(bandageSlot > kBandageSlotInvalid && bandageSlot < kNumBandageSlots,
                  "bandageSlot > kBandageSlotInvalid && bandageSlot < kNumBandageSlots",
                  PLAYER_HEAL_FILE, "ApplyBandage", 0x2ea);
-    m_144[bandageSlot] = sub_0a74fc0()->m_frame;
+    auto& start = m_144[bandageSlot];
+    start = sub_0a74fc0()->m_frame;
 }
 
 // @func 0x00446ca0
@@ -618,7 +620,8 @@ bool Unk_14b52e0::vf_b0(Process* pHealer, U32 a, const I32* pEnd)
 // @func 0x00446fe0
 bool Unk_14b52e0::vf_b8()
 {
-    return m_hHealer.ToProcess() != NULL;
+    // Q14: Guard the process lookup before reading the handle ID.
+    return (m_hHealer.m_pRec ? m_hHealer.ToProcess() : nullptr) != NULL;
 }
 
 // @func 0x00447070
@@ -660,7 +663,6 @@ float Unk_14b52e0::vf_d8()
         return 1.0f;
     float t = ((float)(g_156a480->field_250 - m_15c) / 300.0f) / duration;
     float r = 0.0f <= t ? t : 0.0f;
-    // Q14: Match the branch order at the return.
     if (!(t <= 1.0f))
         return 1.0f;
     return r;
@@ -675,7 +677,8 @@ U32 Unk_14b52e0::vf_e0() const
 // @func 0x004474e0
 Process* Unk_14b52e0::vf_e8()
 {
-    return m_hHealer.ToProcess();
+    // Q14: Guard the process lookup before reading the handle ID.
+    return (m_hHealer.m_pRec ? m_hHealer.ToProcess() : nullptr);
 }
 
 // @func 0x004477d0
@@ -1164,7 +1167,7 @@ void Unk_14b53f8::vf_18(void* owner)
     const U32 layers[] = {0x41fc9ada, 0x2a34fd91};
     for (U32 layer : layers) {
         if (auto* p = sub_09fa100(sub_07dcc00(player), layer))
-            sub_09f5120((AnimLayer*)p, 1, 0.0f, 0.4f);
+            sub_09f5120((AnimLayer*)p, 0.0f, 0.4f, 1);
     }
     if (m_state == 2 && m_slot != kBandageSlotInvalid)
         Unk_HealOf(player)->CancelBandage(m_slot);

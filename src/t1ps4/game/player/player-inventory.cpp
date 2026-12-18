@@ -863,8 +863,10 @@ void* sub_045a0d0(uint32_t id)
 void* sub_045a160(uint32_t id)
 {
     const Unk_InvRecipeTable* pTable = RecipeTable();
-    for (I64 i = 0; i < (I32)pTable->m_count; i++)
-        if (pTable->m_pItems[i].m_id == id)
+    // Q14: Advance through the recipes while keeping the matching index for the return value.
+    auto* recipe = pTable->m_pItems;
+    for (I64 i = 0; i < (I32)pTable->m_count; ++i, ++recipe)
+        if (recipe->m_id == id)
             return (void*)&pTable->m_pItems[i];
     return NULL;
 }
@@ -1555,7 +1557,9 @@ void ProcessInventoryBackPack::Net::Update()
                  "../../shared/src\\gamelib/gameplay/nd-game-object.h", "GetNetController", 0x293);
     if (((Unk_NetController*)UNK_AT(void*, self, 0x2e0))->sub_0c04fb0((uint64_t)self)) {
         sub_0acfc90(sub_07e0050(self), -1);
-        Character* pPlayer = sub_046ef40(Unk_ProcessFromHandle(self->m_pTarget, self->m_targetId));
+        // Q14: Read the target ID only when the process record is present.
+        Process* target = self->m_pTarget ? Unk_ProcessFromHandle(self->m_pTarget, self->m_targetId) : nullptr;
+        Character* pPlayer = sub_046ef40(target);
         if (pPlayer && UNK_AT(void*, pPlayer, 0xfe0))
             sub_07aaa10(UNK_AT(void*, pPlayer, 0xfe0), 2);
     }
@@ -1912,8 +1916,8 @@ I32 Unk_14b6400::vf_98(U32 id, I32 count)
         const Unk_InvItem* pItem = sub_0088ed0(&m_store, id);
         if (pItem && pItem->m_kind == 2) {
             void* pWeapons = WeaponsOf(m_pOwner);
-            void* pWeapon = UNK_VCALL(void*, pWeapons, 0x118, U32)(pWeapons, id);
-            UNK_VCALL(void, pWeapons, 0x220, void*, bool)(pWeapons, pWeapon, false);
+            UNK_VCALL(void, pWeapons, 0x220, void*, bool)(pWeapons,
+                UNK_VCALL(void*, pWeapons, 0x118, U32)(pWeapons, id), false);
         }
     }
     return left;
@@ -2010,7 +2014,11 @@ I32 Unk_14b6400::vf_100()
 U32 Unk_14b6400::vf_108(U32 id)
 {
     U32 cur = sub_0089950(&m_store, id);
-    while (cur != id) {
+    // Q14: reject a full cycle before entering the loop. Each subsequent
+    // step stops at either the original ID or a stationary cursor.
+    if (cur == id)
+        return id;
+    for (;;) {
         if (vf_140(sub_0088ed0(&m_store, cur)))
             return cur;
         U32 next = sub_0089950(&m_store, cur);
@@ -2026,7 +2034,11 @@ U32 Unk_14b6400::vf_108(U32 id)
 U32 Unk_14b6400::vf_110(U32 id)
 {
     U32 cur = sub_0089a10(&m_store, id);
-    while (cur != id) {
+    // Q14: reject a full cycle before entering the loop. Each subsequent
+    // step stops at either the original ID or a stationary cursor.
+    if (cur == id)
+        return id;
+    for (;;) {
         if (vf_140(sub_0088ed0(&m_store, cur)))
             return cur;
         U32 next = sub_0089a10(&m_store, cur);

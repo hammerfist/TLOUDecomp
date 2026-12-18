@@ -117,9 +117,10 @@ void sub_0657b80(void* p)
 float sub_0657bf0(void* p)
 {
     float d=at<float>(p,16);
-    float t=d<0 ? 1 : 0;
-    if ((d-5)/10>t) t=(d-5)/10;
-    return (t>1 ? 1 : t)*0.4f+0.6f;
+    if (d<0) return 1;
+    float t=(d-5)/10;
+    t=t>0 ? t : 0;
+    return (t<1 ? t : 1)*0.4f+0.6f;
 }
 
 

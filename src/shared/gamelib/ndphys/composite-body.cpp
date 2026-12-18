@@ -44,8 +44,12 @@ using Compare939 = I32(*)(const Joint939*, const Joint939*);
 // @func 0x00919e10
 void sub_0919e10(JointMap939* map, U32 capacity)
 {
-    map->entries = capacity ? (Joint939*)sub_0c810b0(sizeof(Joint939) * capacity, 16) : nullptr;
-    map->count = map->range = 0;
+    if (capacity)
+        map->entries = (Joint939*)sub_0c810b0(sizeof(Joint939) * capacity, 16);
+    else
+        map->entries = nullptr;
+    map->count = 0;
+    map->range = 0;
     map->capacity = capacity;
 }
 
@@ -236,7 +240,8 @@ void sub_091a260(Composite939* self)
         Field939<void*>(p, i + 8) = nullptr;
     }
     __builtin_memset(p + 0x70, 0, 32);
-    Field939<I32>(p, 0xec) = Field939<I32>(p, 0xf0) = -1;
+    Field939<I32>(p, 0xec) = -1;
+    Field939<I32>(p, 0xf0) = -1;
     __builtin_memset(p + 0x98, 0, 32);
     __builtin_memset(p + 0xf8, 0, 0x2c);
     __builtin_memset(p + 0x128, 0, 16);
@@ -244,7 +249,7 @@ void sub_091a260(Composite939* self)
     Field939<U16>(p, 0) = 0x4080;
 }
 
-static inline void* Jointed939(Composite939* self, U32 i)
+static inline void* Jointed939(Composite939* self, U64 i)
 {
     auto array = Field939<void**>(self, 0x78);
     return array ? array[i] : nullptr;
@@ -253,8 +258,7 @@ static inline void* Jointed939(Composite939* self, U32 i)
 // @func 0x0091a310
 void sub_091a310(Composite939* self)
 {
-    // Q14: Use this loop form to match the index and address calculation.
-    for (size_t i = 0; i < Field939<U32>(self, 0x2c); ++i) {
+    for (U64 i = 0; i < Field939<U32>(self, 0x2c); ++i) {
         auto p = Field939<void**>(self, 0x78)[i];
         if (p)
             Slot939<void(*)(void*)>(p, 8)(p);
@@ -277,9 +281,9 @@ void sub_091a390(Composite939* self, RigidBody* body, I32 joint)
         sub_0930d10(fx, nullptr);
         fx = nullptr;
     }
-    auto entries = Field939<FxEntry939*>(self, 0xc0);
-    // Q14: Use this loop form to match the index and address calculation.
-    for (size_t i = 0; i < Field939<U32>(self, 0xb8); ++i) {
+    const U32 count = Field939<U32>(self, 0xb8);
+    for (U64 i = 0; i < count; ++i) {
+        FxEntry939* entries = Field939<FxEntry939*>(self, 0xc0);
         if (entries[i].joint == joint) {
             sub_0930d10(entries[i].fx, body);
             fx = entries[i].fx;
@@ -375,7 +379,7 @@ void sub_091dc40(Composite939* self, U32 value)
 // @func 0x0091dc70
 void sub_091dc70(Composite939* self, U32 index)
 {
-    for (U32 i = 0; i < Field939<U32>(self, 0x2c); ++i)
+    for (U64 i = 0; i < Field939<U32>(self, 0x2c); ++i)
         if (auto jointed = Jointed939(self, i))
             sub_08d59b0(jointed, index);
     Field939<U32>(self, 0x30) = index;
@@ -396,17 +400,44 @@ void sub_091dcd0(Unk_ProcessHandleRec* rec, U32 pid)
 // @func 0x0091dd10
 void sub_091dd10(Composite939* self, I32 value)
 {
-    // Q14: Use this loop form to match the index and address calculation.
-    for (size_t i = 0; i < self->m_numBodies; ++i)
+    for (U64 i = 0; i < self->m_numBodies; ++i)
         sub_09076a0(self->m_pBodies[i].AsBody(), value);
 }
 
-static inline void SetLayers939(Composite939* self, U32 layer, bool skip13)
+// @func 0x0091dd60
+void sub_091dd60(void* pSelf, U32 layer)
+{
+    Composite939* self = (Composite939*)pSelf;
+    U32 count = self->m_numBodies;
+    for (U32 i = 0; i < count; ++i) {
+        auto body = self->m_pBodies[i].AsBody();
+        U32 target = layer;
+        if ((layer == 3 || layer == 4) && sub_09096c0(body) == 9) {
+            if (layer == 3)
+                return;
+            target = 11;
+        }
+        sub_0909670(body, target);
+    }
+    if (auto p = Field939<void*>(self, 0x108))
+        sub_08fab80(p, layer);
+    for (U32 i = 0; i < Field939<U32>(self, 0x2c); ++i) {
+        auto jointed = Jointed939(self, i);
+        if (!jointed)
+            continue;
+        if (!i || !(Field939<U16>(self, 0) & 1))
+            sub_08d4b90(jointed, layer);
+    }
+}
+
+// @func 0x0091deb0
+// As 0x91dd60, skipping bodies and jointed bodies of layer 13.
+void sub_091deb0(Composite939* self, U32 layer)
 {
     U32 count = self->m_numBodies;
     for (U32 i = 0; i < count; ++i) {
         auto body = self->m_pBodies[i].AsBody();
-        if (skip13 && Field939<U16>(body, 0xf0) == 13)
+        if (Field939<U16>(body, 0xf0) == 13)
             continue;
         U32 target = layer;
         if ((layer == 3 || layer == 4) && sub_09096c0(body) == 9) {
@@ -420,29 +451,17 @@ static inline void SetLayers939(Composite939* self, U32 layer, bool skip13)
         sub_08fab80(p, layer);
     for (U32 i = 0; i < Field939<U32>(self, 0x2c); ++i) {
         auto jointed = Jointed939(self, i);
-        if (!jointed || (skip13 && Field939<U32>(jointed, 0x84) == 13))
+        if (!jointed || Field939<U32>(jointed, 0x84) == 13)
             continue;
         if (!i || !(Field939<U16>(self, 0) & 1))
             sub_08d4b90(jointed, layer);
     }
 }
 
-// @func 0x0091dd60
-void sub_091dd60(void* self, U32 layer)
-{
-    SetLayers939((Composite939*)self, layer, false);
-}
-
-// @func 0x0091deb0
-void sub_091deb0(Composite939* self, U32 layer)
-{
-    SetLayers939(self, layer, true);
-}
-
 // @func 0x0091e040
 void sub_091e040(Composite939* self, U32 layer)
 {
-    for (U32 i = 1; i < Field939<U32>(self, 0x2c); ++i)
+    for (U64 i = 1; i < Field939<U32>(self, 0x2c); ++i)
         if (auto p = Jointed939(self, i))
             sub_08d4b90(p, layer);
 }
@@ -532,7 +551,7 @@ U32 sub_091e340(const Composite939* self, U32 id)
 // @func 0x0091e380
 U32 sub_091e380(Composite939* self)
 {
-    if (self->m_numBodies >= Field939<U32>(self, 0x14))
+    if (Field939<U32>(self, 0x14) <= self->m_numBodies)
         return ~0u;
     return self->m_numBodies++;
 }
@@ -968,7 +987,7 @@ void sub_0920e90(Composite939* self)
     if (!skel)
         skel = Field939<void*>(anim, 0x18);
     U16 n = Field939<U16>(Field939<void*>(skel, 0x28), 0x18);
-    for (U16 i = 0; i < n; ++i)
+    for (I32 i = 0; i < n; ++i)
         Field939<__m128*>(self, 0x98)[i] = _mm_setzero_ps();
 }
 
@@ -1078,7 +1097,8 @@ void sub_09218e0(Composite939* self)
 bool sub_0921ae0(Composite939* self)
 {
     for (U32 i = 0; i < Field939<U32>(self, 0x2c); ++i) {
-        auto p = Field939<void**>(self, 0x78)[i];
+        // Q14: pointer-plus-index form keeps the original's base/index registers.
+        auto p = *(Field939<void**>(self, 0x78) + i);
         if (Slot939<void*(*)(void*)>(p, 0x28)(p))
             return true;
     }
@@ -1182,9 +1202,20 @@ void sub_0922520(Composite939* self, bool enable, I32 joint)
 // @func 0x00922620
 void sub_0922620(Composite939* self, bool enable, I32 joint)
 {
-    for (U32 i = 0; i < self->m_numBodies; ++i) {
-        auto body = self->m_pBodies[i].AsBody();
-        if (joint < 0 || joint == sub_0907c10(body)) {
+    // Q14: select the joint-filtered path before iterating. The all-body
+    // path advances at pointer width and does not query joint ids.
+    if (joint >= 0) {
+        for (U32 i = 0; i < self->m_numBodies; ++i) {
+            auto body = self->m_pBodies[i].AsBody();
+            if (joint == sub_0907c10(body)) {
+                auto& flags = Field939<U16>(body, 0x104);
+                flags = (flags & ~2) | (enable ? 2 : 0);
+                sub_090bd60(body, enable);
+            }
+        }
+    } else {
+        for (U64 i = 0; i < self->m_numBodies; ++i) {
+            auto body = self->m_pBodies[i].AsBody();
             auto& flags = Field939<U16>(body, 0x104);
             flags = (flags & ~2) | (enable ? 2 : 0);
             sub_090bd60(body, enable);
@@ -1195,13 +1226,24 @@ void sub_0922620(Composite939* self, bool enable, I32 joint)
 // @func 0x00922720
 void sub_0922720(Composite939* self, U32 motion, I32 joint, bool reset)
 {
-    for (U32 i = 0; i < self->m_numBodies; ++i) {
-        auto body = self->m_pBodies[i].AsBody();
-        if (sub_0907c10(body) == joint) {
-            if (reset)
+    // Q14: test reset once after the empty-body check and advance after each body.
+    if (!self->m_numBodies)
+        return;
+    U32 i = 0;
+    if (reset) {
+        do {
+            auto body = self->m_pBodies[i].AsBody();
+            if (sub_0907c10(body) == joint) {
                 sub_090ab60(body);
-            sub_0908d70(body, motion);
-        }
+                sub_0908d70(body, motion);
+            }
+        } while (++i < self->m_numBodies);
+    } else {
+        do {
+            auto body = self->m_pBodies[i].AsBody();
+            if (sub_0907c10(body) == joint)
+                sub_0908d70(body, motion);
+        } while (++i < self->m_numBodies);
     }
 }
 

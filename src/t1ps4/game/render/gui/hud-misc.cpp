@@ -194,9 +194,11 @@ bool sub_063a400(void* p, int32_t msg)
     (void)p;
     if (msg != 4)
         return false;
-    int32_t hold = 300;
-    int32_t fade = 300;
-    sub_0612960(g_15ff120, &hold, &fade);
+    // UNRESOLVED: the type of the second words; both frame counts sit in 8-byte slots [V 0x63a414].
+    struct { int32_t value; uint32_t unk; } hold, fade;
+    hold.value = 300;
+    fade.value = 300;
+    sub_0612960(g_15ff120, &hold.value, &fade.value);
     return true;
 }
 
@@ -1026,8 +1028,10 @@ void Unk_Hud14c8258::vf_10()
 {
     if (m_0c == 0)
         return;
-    int32_t frames = 0x1e;
-    sub_0bc8410(0, 0x97, &frames, 1, 1.0f);
+    // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x63c03e].
+    struct { int32_t value; uint32_t unk; } frames;
+    frames.value = 0x1e;
+    sub_0bc8410(0, 0x97, &frames.value, 1, 1.0f);
     const int32_t start = m_4c;
     if (m_49) {
         if (start != 0x70000000) {

@@ -147,10 +147,11 @@ float sub_0866be0(const Unk_Vec4& p, const Unk_Vec4& origin, const Unk_Vec4& dir
                   const Unk_PointCurve* pCurve)
 {
     __m128 d = _mm_sub_ps(p.m, origin.m);
-    __m128 along = UnkV_Dot3(dir.m, d);
+    // Q14: swapped-pair add order in both sums.
+    __m128 along = UnkV_HSum3P(_mm_mul_ps(dir.m, d));
     float radius = sub_0866810(pCurve, _mm_cvtss_f32(along));
-    __m128 perp = _mm_sub_ps(d, _mm_mul_ps(along, dir.m));
-    float dist = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(perp, perp)));
+    __m128 perp = _mm_sub_ps(d, _mm_mul_ps(UnkV_Splat0(along), dir.m));
+    float dist = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(perp, perp)));
     if (dist > radius)
         return 1.0f;
     return dist / radius;

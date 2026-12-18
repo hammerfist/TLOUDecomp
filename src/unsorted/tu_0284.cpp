@@ -88,8 +88,8 @@ bool InfectedThrowSkill::Think(Unk_Npc* n)
     if (now()<g_1587af8) {
         if (g_1587af8==0x70000000) return false;
         I32 t=now();   // the image reads the global again after the clock call
-        if (g_1587af8-t<601) return false;
-        g_1587af8=0xc0000000;
+        if (g_1587af8-t>600) g_1587af8=0xc0000000;
+        else return false;
     }
     if (now()<at<I32>(n,0x4510)+at<I32>(n,0x450c)) return false;
     I32 stamp=at<I32>(n,0xc94);
@@ -204,7 +204,8 @@ Unk_Vec4 InfectedThrowSkill::sub_0254d10(Unk_AiEntity* e,float* out)
     auto target=predicted(e);
     auto here=position(n);
     Unk_Vec4 speed=_mm_set1_ps(sub_0255400(&here,&target));
-    if (sub_020c9f0(e,at<Unk_AiFrame>(e,0x28)).m_value<=299) {
+    Unk_AiFrame age=sub_020c9f0(e,at<Unk_AiFrame>(e,0x28));
+    if (age.m_value<=299) {
         // [V 0x254e42: divided by 2 through the refined reciprocal, not multiplied by 0.5]
         Unk_Vec4 velocity=_mm_mul_ps(sub_020b7e0(e,at<Unk_Vec4>(e,0xb0)).m,UnkV_RecipNR(_mm_set1_ps(2.0f)));
         Unk_Vec4 limit=_mm_set1_ps(at<float>((void*)sub_0133640(chr(n)),0xbc));
@@ -280,7 +281,8 @@ void InfectedThrowSkill::vf_80() {}
 float InfectedThrowSkill::sub_0255400(const Unk_Vec4* a,const Unk_Vec4* b)
 {
     auto d=a->m-b->m;
-    float value=UnkV_SafeSqrt(UnkV_Dot3(d,d))[0]*0.125f*10.f;
+    // Q14: swapped-pair dot form (vaddps operand order, 0x255420).
+    float value=UnkV_SafeSqrt(UnkV_Dot3P(d,d))[0]*0.125f*10.f;
     return value<=16 ? (value>10 ? value : 10) : 16;
 }
 

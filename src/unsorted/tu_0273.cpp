@@ -143,7 +143,8 @@ public:
     void updateMode(Unk_Npc* n) {
         if (expired(n)) mode(n,2);
         U32 level=sub_0649970();
-        sub_086a1d0(chr(n),level>4 || level==3?1:4,-1);
+        if (level>4 || level==3) sub_086a1d0(chr(n),1,-1);
+        else sub_086a1d0(chr(n),4,-1);
     }
 };
 
@@ -244,7 +245,8 @@ bool sub_0246ee0(InvestigateSkill* s,Unk_Npc* n)
     if (sub_00a48e0(n)) return true;
     if (e && at<I32>(e,0x48)!=1 && sub_020d100(e)) return false;
     auto candidate=sub_0246f60(s,n);
-    return candidate && groupOf(n) && (at<U8>(candidate,0x1fd)&1) && combatByte(n,0x20);
+    if (candidate && groupOf(n) && (at<U8>(candidate,0x1fd)&1) && combatByte(n,0x20)) return true;
+    return false;
 }
 
 // @func 0x00246f60
@@ -741,16 +743,17 @@ void Unk_14974d8::OnExit()
 // @func 0x00249ab0
 bool Unk_14974d8::Eval()
 {
+    auto owner=m_pOwner;
     auto n=GetNpc();
-    sub_0246f60(m_pOwner,n);
+    sub_0246f60(owner,n);
     AiThreatGroup list;
     list.sub_01ffa00();
     sub_021e600(at<void*>(n,0xf40),&list);
     if (list.sub_01ffbd0()>=2) {
         if (auto context=at<void*>(n,0xeb8)) sub_01d90c0(context);
-        transition(m_pOwner,g_1587820);
+        transition(owner,g_1587820);
     }
-    if (sub_00a48e0(n)) transition(m_pOwner,g_1587808);
+    if (sub_00a48e0(n)) transition(owner,g_1587808);
     else if (!child(n) || finished(child(n))) {
         sub_00b2940(n);
         return false;

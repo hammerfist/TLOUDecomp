@@ -182,24 +182,20 @@ uint32_t SnapshotAnimNodeBlend(Unk_AnimStateSnapshot* pSnapshot, const Unk_AnimN
 // The node as a blend node, NULL when it is not one (type record is-a test).
 Unk_AnimSnapshotNodeBlend* sub_09c9b00(const Unk_AnimSnapshotNode* pNode)
 {
-    if (!pNode)
-        return NULL;
-    // Q14: Spell out the type check to match the return sequence.
-    if (Unk_TypeRecordIsA(pNode->m_pType, &g_1716438))
-        return (Unk_AnimSnapshotNodeBlend*)pNode;
-    return NULL;
+    Unk_AnimSnapshotNodeBlend* pResult = NULL;
+    if (pNode && Unk_TypeRecordIsA(pNode->m_pType, &g_1716438))
+        pResult = (Unk_AnimSnapshotNodeBlend*)pNode;
+    return pResult;
 }
 
 // @func 0x009c9b40
 // Byte-identical copy of sub_09c9b00 (a second overload or instantiation [I]).
 Unk_AnimSnapshotNodeBlend* sub_09c9b40(const Unk_AnimSnapshotNode* pNode)
 {
-    if (!pNode)
-        return NULL;
-    // Q14: Spell out the type check to match the return sequence.
-    if (Unk_TypeRecordIsA(pNode->m_pType, &g_1716438))
-        return (Unk_AnimSnapshotNodeBlend*)pNode;
-    return NULL;
+    Unk_AnimSnapshotNodeBlend* pResult = NULL;
+    if (pNode && Unk_TypeRecordIsA(pNode->m_pType, &g_1716438))
+        pResult = (Unk_AnimSnapshotNodeBlend*)pNode;
+    return pResult;
 }
 
 // @func 0x009c9b80 sym=_ZN25Unk_AnimSnapshotNodeBlendC2Ejjj

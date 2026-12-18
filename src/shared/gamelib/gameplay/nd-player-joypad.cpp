@@ -184,7 +184,7 @@ bool sub_07bda70(Unk_PlayerJoypad* self)
     __m128 qPad = self->field_40.m;
     if (GetProcessDeltaTime() < 0.0001f)
         return true;
-    __m128 d = UnkV_Dot4(Unk_QuatForward(qCam), Unk_QuatForward(qPad));
+    __m128 d = UnkV_Dot3P(Unk_QuatForward(qCam), Unk_QuatForward(qPad)); // Q14: swapped-pair add order
     float c = _mm_cvtss_f32(d);
     c = c > -1.0f ? c : -1.0f;
     c = c < 1.0f ? c : 1.0f;
@@ -405,7 +405,8 @@ void sub_07be600(Unk_PlayerJoypad* self, U32 /*cmdId*/)
 // @func 0x007be610
 Unk_JoypadAttachment* sub_07be610(Unk_PlayerJoypad* self, U32 id)
 {
-    return sub_0a458a0((Unk_Joypad*)((U8*)g_1524a70.field_18 + 0x830 + (U64)(U32)self->m_padIndex * 0x310), id);
+    const U64 offset = (U64)(U32)self->m_padIndex * 0x310;   // Q14: computed first, matching the register order
+    return sub_0a458a0((Unk_Joypad*)((U8*)g_1524a70.field_18 + 0x830 + offset), id);
 }
 
 // @func 0x007be640

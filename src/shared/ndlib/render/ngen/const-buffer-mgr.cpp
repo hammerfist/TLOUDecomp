@@ -423,9 +423,12 @@ void sub_0b62040(Unk_CBufferPool* pPool, uint32_t scope, uint32_t capacity)
     if (pCurrent != sub_0c7d170(&context5)) {
         pEntries = capacity != 0 ? new Unk_CBufferEntry[capacity] : NULL;
     } else {
-        Unk_AllocContext context;
-        context.field_00 = 0x37;   // [V 0xb620c3]
-        pEntries = capacity != 0 ? new (&context, 16u) Unk_CBufferEntry[capacity] : NULL;
+        pEntries = NULL;
+        if (capacity != 0) {
+            Unk_AllocContext context;
+            context.field_00 = 0x37;   // [V 0xb620c3]
+            pEntries = new (&context, 16u) Unk_CBufferEntry[capacity];
+        }
     }
     pPool->m_pEntries = pEntries;
 }
@@ -1060,6 +1063,13 @@ void sub_0b65660(Unk_1a75690* pList, Unk_CBufferPool* pPool)
     Unk_SpinLockRelease(&pList->m_lock);
 }
 
+// File-local overlay of Unk_MaterialTableEntry (incomplete in unk/ndlib-util.h, 0x28 bytes):
+// only the first word is read here.  Indexing it as an array keeps the image's base/index order.
+struct Cbm_MaterialEntry {
+    void*   m_pMaterial;   // +0x00
+    uint8_t unk_08[0x20];  // UNRESOLVED
+};
+
 // @func 0x00b65710
 // Binds every listed pool to every material of a table (sub_0afedd0 of material-table.cpp
 // inlined: sub_0b6bf30(material, pDevice, pool, pool scope, 7)).  Caller sub_0afe130.
@@ -1069,7 +1079,7 @@ void sub_0b65710(Unk_1a75690* pList, void* pDevice, Unk_MaterialTable* pTable)
     for (uint32_t i = 0; i < pList->m_08; ++i) {
         Unk_CBufferPool* pPool = pList->m_00[i];
         for (uint32_t j = 0; j < pTable->count; ++j)
-            sub_0b6bf30(*(void**)((uint8_t*)pTable->entries + (uint64_t)j * 0x28), pDevice, pPool,
+            sub_0b6bf30(((Cbm_MaterialEntry*)pTable->entries)[j].m_pMaterial, pDevice, pPool,
                         pPool->m_scope, 7);
     }
     Unk_SpinLockRelease(&pList->m_lock);
@@ -1188,7 +1198,7 @@ void sub_0b65b60(Unk_1a75690* pList, Unk_MaterialTable* pTable)
     for (uint32_t i = 0; i < pList->m_08; ++i) {
         Unk_CBufferPool* pPool = pList->m_00[i];
         for (uint32_t j = 0; j < pTable->count; ++j)
-            sub_0b6c010(*(void**)((uint8_t*)pTable->entries + (uint64_t)j * 0x28), pPool,
+            sub_0b6c010(((Cbm_MaterialEntry*)pTable->entries)[j].m_pMaterial, pPool,
                         pPool->m_scope);
     }
     Unk_SpinLockRelease(&pList->m_lock);

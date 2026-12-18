@@ -249,7 +249,11 @@ void Unk_1497600::OnEnter()
 {
     auto n=GetNpc();
     auto g=groupOf(n);
-    if (g && request(g,n,5)) g->sub_01e3080(chr(n),5);
+    // File-local: here the request time is an 8-byte temporary built after the slot is loaded,
+    // unlike request() [V 0x24a903, 0x24a907].
+    struct Time { I32 time; I32 unk; Time(I32 t) { time=t; } };   // UNRESOLVED: second word never written
+    if (g && at<I32(*)(void*,Unk_Npc*,I32,const Time&)>(*(void**)g,0x70)(g,n,5,Time(0xc0000000))==1)
+        g->sub_01e3080(chr(n),5);
     ResetSelector(chr(n),5,true);
     started=false;
 }

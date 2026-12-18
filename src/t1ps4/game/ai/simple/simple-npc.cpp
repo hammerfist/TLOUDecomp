@@ -9,9 +9,9 @@ static const char file115[]="c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/gam
 void sub_00ecc70(Character* n)
 {
     if(auto info=slot<void*>(n,0x138)){
-        U32 value=0;
+        StringId32 def=0;
         auto found=sub_079ea80(at<Unk_EntityDbTable*>(info,0x68),0xcb46d523);
-        if(found)value=sub_079eba0(found,&value);
+        U32 value=found?sub_079eba0(found,&def):0;
         if(auto obj=at<void*>(n,0x410))slot<void>(obj,0x98,value);
     }
 }
@@ -484,9 +484,8 @@ void sub_00fac00(void*,U32* out)
 // @func 0x000fac20
 SsAnimate* sub_00fac20(void* p,I32 index)
 {
-    auto n=at<Character*>(p,8);
-    RECON_ASSERT(n,"m_pSNpc",file115,"GetController",0x128);
-    return index?nullptr:at<SsAnimate*>(n,0x6e8);
+    RECON_ASSERT(at<Character*>(p,8),"m_pSNpc",file115,"GetController",0x128);
+    return index?nullptr:at<SsAnimate*>(at<Character*>(p,8),0x6e8);
 }
 
 // @func 0x000fac80
@@ -1181,7 +1180,7 @@ void sub_00f0730(Character* n,void* anim)
         auto ctrl=::operator new(0x2c8);
         sub_0a07670(ctrl,n);
         at<void*>(n,0x700)=ctrl;
-        sub_09f5120(sub_09fa580(anim,0x388a0699,ctrl),1,1,0);
+        sub_09f5120(sub_09fa580(anim,0x388a0699,ctrl), 1, 0, 1);
     }
 }
 
@@ -1225,9 +1224,19 @@ void sub_00f4cd0(Character* n,U32 id)
     }
     if(auto body=at<Composite939*>(n,0x210))sub_091c500(body,0);
     if(auto layer=sub_09f9d20(sub_07dcc00((NdGameObject*)n),0x2dcf3713))
-        sub_09f5120((AnimLayer*)layer,1,0,0.1f);
-    Unk_BoxedValue actor={at<U32>(n,0xa8),0,3},arg={id,0,3},empty={};
-    sub_0777390(&g_1642b90,0xb4fddda5,&actor,&arg,&empty,&empty);
+        sub_09f5120((AnimLayer*)layer, 0, 0.1f, 1);
+    // Q14: copy both IDs as 32-bit payloads, then pass two separate invalid slots.
+    Unk_BoxedValue param0, param1, param2, param3;
+    const U32 actorId = at<U32>(n, 0xa8);
+    param0.m_type = 3;
+    __builtin_memcpy(&param0.m_value, &actorId, sizeof(U32));
+    param1.m_type = 3;
+    __builtin_memcpy(&param1.m_value, &id, sizeof(U32));
+    param2.m_type = 0;
+    param2.m_value = 0;
+    param3.m_type = 0;
+    param3.m_value = 0;
+    sub_0777390(&g_1642b90, 0xb4fddda5, &param0, &param1, &param2, &param3);
 }
 
 
@@ -1407,7 +1416,9 @@ bool sub_00fa990(SsAnimate* state,const Unk_SsAnimateRequest& req,U32 id,bool ad
     auto n=state->GetOwner();
     auto layer=slot<void*>(n,0x2d0);
     if(ok){
-        at<U32>(moveOf(n),0x180)=at<U32>((void*)&req,0x74);
+        // Q14: Fetch the movement object before reading the animation request field.
+        auto* move = moveOf(n);
+        at<U32>(move,0x180)=at<U32>((void*)&req,0x74);
         if(layer){
             U32 gesture=at<U32>((void*)&req,0x58);
             if(gesture)slot<void>(layer,0x98,gesture);

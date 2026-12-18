@@ -188,12 +188,11 @@ Unk_Vec4 Unk_EnvAnalyzerGrid::sub_0217f90(float angleRad)
 // 0 unless a; g_151a1c0 (15) unless b; else g_151a1c0 * x.  No callers.
 float sub_0217fe0(bool a, bool b, float x)
 {
-    float r = 0.0f;
-    if (a) {
-        r = g_151a1c0;
-        if (b)
-            r *= x;
-    }
+    if (!a)
+        return 0.0f;
+    float r = g_151a1c0;
+    if (b)
+        r *= x;
     return r;
 }
 

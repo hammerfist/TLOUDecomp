@@ -178,7 +178,8 @@ Unk_Vec4 sub_051f990(Character* pPlayer, const Unk_Vec4& dir, float angle)
 {
     Unk_Vec4 result = dir;
     const __m128 v = dir.m;
-    const __m128 len = UnkV_SafeSqrt(UnkV_Dot3(v, v));
+    // Q14: the original adds the swapped pair as `vaddps x, swapped, t`.
+    const __m128 len = UnkV_SafeSqrt(UnkV_Dot3P(v, v));
     if (_mm_cvtss_f32(len) > 0.0f) {
         const float absAngle = fabsf(angle);
         const uint8_t* pRec = sub_0472b10(MoveMode(pPlayer));

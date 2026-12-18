@@ -242,7 +242,8 @@ bool LeadSkill::vf_30(Unk_Npc* pNpc)
     Character* pChar = Unk_NpcAsCharacter(pNpc);
     if (Unk_NpcBuddyLookAim(pChar) == NULL ||
         (sub_08682a0(Unk_NpcAsNav(pNpc)) == 1 && pChar->vf_748())) {
-        Unk_LookAimMode_1494f88 mode = Unk_LookAimMode_1494f88();
+        // Q14: a lifetime-extended temporary keeps its own frame slot [V 0x266206]
+        Unk_LookAimMode_1494f88&& mode = Unk_LookAimMode_1494f88();
         sub_00ac0f0(pChar, "", 0, "", &mode, 0, -1.0f);
     } else {
         Unk_BuddyLookAimMode mode;

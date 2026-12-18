@@ -25,6 +25,10 @@ struct SplineSettings:Unk_CameraSettings {
     bool useDelta;
     alignas(16) Unk_Vec4 offset;
 };
+// File-local member wrappers: the constructor initialises these members in declaration order
+// (handle, the two velocities, water, controller), so their initialisers are member constructors.
+struct SplineHandle:Unk_CatmullRomHandle { SplineHandle() { sub_078aff0(this); } };
+struct SplineWater:Unk_WaterDetector { SplineWater() { sub_0948730(); } };
 class CameraControlSpline:public CameraControl {
 public:
     CameraControlSpline();
@@ -48,17 +52,17 @@ public:
     Unk_Camera1d0 tracking;
     Unk_Camera1f4 effects;
     U32 splineId;
-    Unk_CatmullRomHandle handle;
+    SplineHandle handle;
     EntitySpawner* spawners[128];
     float fov[128],values44[128],values48[128];
     I32 indices[128];
     float heights[128];
     I32 count;
-    float distanceVelocity,paramVelocity,param,lastParam;
+    float distanceVelocity=0,paramVelocity=0,param,lastParam;
     Locator pose;
     float currentFov,current44,current48,height;
     float maxBacktrack,scale,maxParam;
-    Unk_WaterDetector water;
+    SplineWater water;
     float waterY;
     Unk_PidController controller;
     Unk_Vec4 offset;
@@ -108,9 +112,6 @@ __attribute__((used)) static void* CameraControlSpline_TypeFactory(void*,void* m
 // @func 0x00743c70
 CameraControlSpline::CameraControlSpline()
 {
-    sub_078aff0(&handle);
-    distanceVelocity=0;
-    water.sub_0948730();
 }
 
 // @func 0x00743ce0

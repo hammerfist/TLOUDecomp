@@ -1,4 +1,5 @@
 #pragma once
+#include "unk/attach-index.h"   // g_115ae20
 #include "unk/process.h"
 #include "unk/ndlib-util.h"
 #include "unk/bound-frame.h"
@@ -16,7 +17,6 @@ U32 sub_07e1ad0(NdGameObject*, bool);
 void sub_09d0710(float, void*);
 
 #include "unk/assert.h"
-extern const U8 g_115ae20;
 const U8* sub_0a74fc0();
 I32 sub_07e00e0(Process*, StringId32);
 bool sub_0c6e5d0(const Unk_Vec4&);

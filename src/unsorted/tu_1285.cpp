@@ -115,9 +115,8 @@ Unk_Rect_14d7f10 sub_0aef970(Unk_Rect_14d7f10* pSrc, int32_t side, int32_t amoun
 void sub_0aefa80(const Unk_Rect_14d7f10* pRect, Unk_WindowContext* ctx, uint32_t color,
                  float x0, float y0, float x1, float y1)
 {
-    float left = (float)pRect->field_10;
-    float top = (float)pRect->field_08;
-    sub_0ac50e0(ctx, color, left + x0, top + y0, left + x1, top + y1);
+    sub_0ac50e0(ctx, color, (float)pRect->field_10 + x0, (float)pRect->field_08 + y0,
+                (float)pRect->field_10 + x1, (float)pRect->field_08 + y1);
 }
 
 // @func 0x00aefab0
@@ -134,9 +133,9 @@ void sub_0aefab0(const Unk_Rect_14d7f10* pRect, Unk_WindowContext* ctx, uint32_t
 void sub_0aefaf0(const Unk_Rect_14d7f10* pRect, Unk_WindowContext* ctx, uint32_t color, float x0,
                  float y0, float x1, float y1, float yTip)
 {
-    float left = (float)pRect->field_10;
-    float top = (float)pRect->field_08;
-    sub_0ac5250(ctx, color, left + x0, top + y0, left + x1, top + y1, top + yTip);
+    sub_0ac5250(ctx, color, (float)pRect->field_10 + x0, (float)pRect->field_08 + y0,
+                (float)pRect->field_10 + x1, (float)pRect->field_08 + y1,
+                (float)pRect->field_08 + yTip);
 }
 
 // @func 0x00aefb20

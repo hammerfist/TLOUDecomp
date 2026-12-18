@@ -55,6 +55,10 @@
 #include "../../../corelib/system/platform/condition-variable-ps4.h"   // Lock, Unlock, Wait
 #include <x86intrin.h>
 #include <stdio.h>
+// File-local: the original addresses it directly (mov [rip+g]), not through the GOT.
+static uint32_t g_1a38db0;
+static void* g_1a38da8;
+static void* g_1a38da0;
 
 #define NDGI_DEVICE_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/ndgi/ndgi-orbis-device.cpp"
 #define SORTED_INDEX_ARRAY_FILE ".\\corelib/containers/sorted-index-array.h"
@@ -325,8 +329,7 @@ void Unk_SortedIndexArray::Remove(uint64_t index, uint64_t val)
             return;
         }
     }
-    int32_t end = m_firstUnsortedElemIndex + m_numUnsortedElems;
-    for (int64_t j = m_firstUnsortedElemIndex; (int32_t)j < end; j++) {
+    for (int32_t j = m_firstUnsortedElemIndex; j < m_firstUnsortedElemIndex + m_numUnsortedElems; j++) {
         if (m_elems[j].m_index == index) {
             m_elems[j].m_index = (uint64_t)-1;
             RECON_ASSERT(m_elems[j].m_value == val, "m_elems[j].m_value == val", SORTED_INDEX_ARRAY_FILE,
@@ -738,7 +741,8 @@ struct Unk_NdgiBufferObj
     uint64_t m_28;             // (+0x24 is padding: never copied [V 0xb36aab])
 
     Unk_NdgiBufferObj() : m_1c_bit31(0), m_20(0) {}
-    uint64_t GetBaseAddress() const { return (uint64_t)m_00 | ((uint64_t)(m_04 & 0xfff) << 32); }
+    // Q14: high word first in the OR, masked after widening [V 0xb36cd3].
+    uint64_t GetBaseAddress() const { return (((uint64_t)m_04 & 0xfff) << 32) | (uint64_t)m_00; }
 };
 
 // 'Texture2d', 0x50 bytes.  +0x00 Gnm texture descriptor (sub_0e08a60 reads it).
@@ -2111,15 +2115,23 @@ done:
     alloc->sub_0c7e5e0();
 }
 
+// File-local: the path buffer of sub_0b3a3d0 sits directly below the saved registers at
+// rbp-0x428 [V 0xb3a435], an 8-aligned slot, so it is an object rather than a 16-aligned char
+// array.  INFERRED: a fixed-size path string; only its characters are used here.
+struct Ndgi_PathBuffer
+{
+    char m_str[0x400];
+};
+
 // @func 0x00b3a3d0
 // Writes "<dir>/vram-bufs.csv": name, size and memory context of every Buffer slot below the
 // used count (free slots in that range are printed too, as zeroed entries).
 void sub_0b3a3d0(Unk_NdgiDevicePools* pPools)
 {
     pPools->m_buffers.Lock();
-    char path[0x400];
-    sub_037d320(path, "%s/vram-bufs.csv", (const char*)g_1524a70.field_00 + 0x918);
-    FILE* f = fopen(path, "w");
+    Ndgi_PathBuffer path;
+    sub_037d320(path.m_str, "%s/vram-bufs.csv", (const char*)g_1524a70.field_00 + 0x918);
+    FILE* f = fopen(path.m_str, "w");
     if (f == NULL)
         return;   // Original bug: returns with the Buffer pool still locked [V 0xb3a469].
     fwrite("Name,Size\n", 10, 1, f);
@@ -2198,6 +2210,11 @@ void sub_0b3a670(float value)
     sceVideoOutAdjustColor_(g_1a38db0, &settings, sizeof(settings));
     *(float*)(g_181a770 + 0x7f0) = value / 100.0f * 200.0f + 200.0f;
 }
+
+// File-local: the original reads and writes them rip-direct [V 0xb3a700, 0xb3a740, 0xb3a790].
+static void* g_1a38db8;     // 0xc0 bytes, context 0x2e, created by sub_0b3a700
+static void* g_1a38dc0;     // 0x16800000 bytes, context 0xf, created by sub_0b3a740
+static void* g_1a38dc8;     // 0x3a8000 bytes, context 0xf, created by sub_0b3a790
 
 // @func 0x00b3a700
 // INFERRED: the return value (rax holds the pointer on both paths).
@@ -2397,7 +2414,14 @@ public:
 };
 static inline Unk_SubmitQueue* Ndgi_SubmitQueue() { return (Unk_SubmitQueue*)(void*)&g_1a392d0; }
 
-struct Unk_NdgiCtxRegCache;
+// Context-register cache of 0xb3d300: last value of eleven registers and a 'valid' bit each.
+// The caller 0xb3ac80 starts every value at 0xfffffffe with no bit set [V 0xb3adad..0xb3adc7].
+struct Unk_NdgiCtxRegCache
+{
+    uint32_t m_values[11];   // +0x00
+    uint32_t pad_2c;
+    uint64_t m_valid;        // +0x30 bit i: m_values[i] holds a value
+};
 void sub_0b3d300(uint32_t* pPacket, Unk_NdgiCtxRegCache* pCache);   // packet filter, defined below
 
 // @func 0x00b3ac80
@@ -2419,13 +2443,14 @@ void sub_0b3ac80(Unk_GfxContext* pGfx)
     RECON_ASSERTF(pCtx->field_e88a, "pDeferredContext->ReadyForSubmit()", NDGI_DEVICE_FILE, "EnqueueContext", 0x84d,
                   "Did you forget to call pDeferredContext->Begin()?\n");
     if (g_181a770[0xd6]) {
-        uint32_t cache[0x38 / 4];
+        Unk_NdgiCtxRegCache cache;   // 8-aligned at rbp-0x48 [V 0xb3ada9]
         for (uint32_t i = 0; i < 11; i++)
-            cache[i] = 0xfffffffe;
-        *(uint64_t*)&cache[0xc] = 0;
+            cache.m_values[i] = 0xfffffffe;
+        cache.m_valid = 0;
+        const uint32_t end = (uint32_t)(uintptr_t)pCtx->field_0010;
         const uint32_t* pBegin = *(const uint32_t**)(void*)pCtx;
-        sub_0b4eea0(pBegin, (uint32_t)(uintptr_t)pCtx->field_0010 - (uint32_t)(uintptr_t)pBegin,
-                    (void (*)(const uint32_t*, void*))(void*)sub_0b3d300, cache);
+        sub_0b4eea0(pBegin, end - (uint32_t)(uintptr_t)pBegin,
+                    (void (*)(const uint32_t*, void*))(void*)sub_0b3d300, &cache);
     }
     Ndgi_SubmitQueue()->Add((Unk_GfxCmdBuffers*)(void*)pCtx, (int64_t)pCtx->field_e87c, pCtx->field_e890);
 }
@@ -3475,15 +3500,6 @@ bool InitSwapChain(uint32_t a, uint32_t width, uint32_t height, uint32_t format,
 
 // ---- submission ------------------------------------------------------------------------------
 
-// Context-register cache of 0xb3d300: last value of eleven registers and a 'valid' bit each.
-// The caller 0xb3ac80 starts every value at 0xfffffffe with no bit set [V 0xb3adad..0xb3adc7].
-struct Unk_NdgiCtxRegCache
-{
-    uint32_t m_values[11];   // +0x00
-    uint32_t pad_2c;
-    uint64_t m_valid;        // +0x30 bit i: m_values[i] holds a value
-};
-
 // @func 0x00b3d300
 // Packet filter (function pointer passed by 0xb3ac80).  For a SET_CONTEXT_REG packet
 // (opcode 0x69) every register written is looked up among eleven cached registers (byte
@@ -4011,10 +4027,12 @@ void* sub_0b406d0(void* pTex, uint32_t format)
     return pResource;
 }
 
-// The ndgi format of a texture object (+0x26) ('textureMap.GetDesc().m_format' [N]).
-static inline uint32_t Ndgi_TextureFormat(const void* pTex)
+// The ndgi format of a texture object (+0x26) ('textureMap.GetDesc().m_format' [N]): bits 48..63
+// of the description's first word, compared with kNumFormats as a 64-bit value [V movzx word
+// +0x26; cmp rax, 0x67 at 0xb40bc6, like the 3D form below].
+static inline uint64_t Ndgi_TextureFormat(const void* pTex)
 {
-    return *(const uint16_t*)((const uint8_t*)pTex + 0x26);
+    return *(const uint64_t*)((const uint8_t*)pTex + 0x20) >> 48;
 }
 
 // 0xb406d0 (view creation): parameter list also from the call [V 0xb40b8e].
@@ -4023,8 +4041,8 @@ void* sub_0b406d0(void* pTex, uint32_t mips);
 // @func 0x00b40af0
 // View Create (assert function 'Create', lines 0xd5e / 0xd5f): only when the handle is still
 // empty.  pDevice and the last argument are not read.
-// UNRESOLVED: the original returns a bool in al [V 0xb40b96]; unk/render.h declares uint32_t.
-uint32_t sub_0b40af0(void** ppView, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips, uint32_t a)
+// Returns a bool in al [V 0xb40b96].
+bool sub_0b40af0(void** ppView, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips, uint32_t a)
 {
     (void)pDevice;
     (void)a;
@@ -4830,6 +4848,18 @@ bool sub_0b42c70(void** ppSurface, Unk_GfxDevice* pDevice, const Unk_AllocContex
     return true;
 }
 
+// INFERRED: the delete-with-context macro (the two calls before a delete), inlined.  In
+// sub_0b43050 the final delete's context sits above the first one in the frame, as an
+// inlined helper's local does; the first one reads its id only after sub_0c7cfe0, so it is
+// written out in place.
+static inline void Ndgi_SetDeleteContext(uint32_t id)
+{
+    sub_0c7cfe0("", 0, "");
+    Unk_AllocContext ctx;
+    ctx.field_00 = id;
+    sub_0c7e290(&ctx);
+}
+
 // @func 0x00b43050
 // Releases a depth surface (heap object, context 0x2e).  When the byte at +0x38 is set and the
 // dword at +0x24 (GPU address >> 8) is non-zero, that memory is freed first with operator
@@ -4849,10 +4879,7 @@ void sub_0b43050(void** ppSurface)
             sub_0c81070((void*)(addr << 8));
         pObj = (uint8_t*)*ppSurface;
     }
-    sub_0c7cfe0("", 0, "");
-    Unk_AllocContext ctx;
-    ctx.field_00 = 0x2e;
-    sub_0c7e290(&ctx);
+    Ndgi_SetDeleteContext(0x2e);
     if (pObj)
         operator delete(pObj);
     *ppSurface = NULL;
@@ -5068,7 +5095,8 @@ void sub_0b43810(void* const* ph, uint64_t addr)
 uint64_t sub_0b43830(void* const* ppGpu)
 {
     const uint32_t* p = (const uint32_t*)*ppGpu;
-    return (uint64_t)p[0] | ((uint64_t)(p[1] & 0xfff) << 32);
+    // Q14: high word first in the OR, masked after widening, as the image does [V 0xb43838].
+    return (((uint64_t)p[1] & 0xfff) << 32) | (uint64_t)p[0];
 }
 
 // @func 0x00b43850
@@ -5112,7 +5140,8 @@ Unk_VSharp sub_0b43900(const uint64_t* pBuffer, uint32_t offset, uint32_t stride
                        uint32_t numElements)
 {
     const uint32_t* p = (const uint32_t*)*pBuffer;
-    uint64_t addr = (uint64_t)offset + ((uint64_t)p[0] | ((uint64_t)(p[1] & 0xfff) << 32));
+    // Q14: operand order as sub_0b43830, base before offset [V 0xb4392c].
+    uint64_t addr = ((((uint64_t)p[1] & 0xfff) << 32) | (uint64_t)p[0]) + (uint64_t)offset;
     Unk_VSharp v;
     sub_0dde540(&v, addr, GetFormat(format), stride, numElements);
     return v;
@@ -5188,7 +5217,8 @@ Unk_VSharp sub_0b43b60(const uint64_t* pView, uint32_t offset, uint32_t stride, 
                        uint32_t numElements)
 {
     const uint32_t* p = *(const uint32_t* const*)((const uint8_t*)*pView + 8);
-    uint64_t addr = (uint64_t)offset + ((uint64_t)p[0] | ((uint64_t)(p[1] & 0xfff) << 32));
+    // Q14: operand order as sub_0b43830, base before offset [V 0xb4392c].
+    uint64_t addr = ((((uint64_t)p[1] & 0xfff) << 32) | (uint64_t)p[0]) + (uint64_t)offset;
     Unk_VSharp v;
     sub_0dde540(&v, addr, GetFormat(format), stride, numElements);
     sub_0dde5d0(&v, 0x10);
@@ -5296,7 +5326,8 @@ void* sub_0b43d40(const uint64_t* pView)
     } else {
         pDesc = *(const uint32_t* const*)(pObj + 8);
     }
-    return (void*)((uint64_t)pDesc[0] | ((uint64_t)(pDesc[1] & 0xfff) << 32));
+    // Q14: as sub_0b43830 [V 0xb43d75].
+    return (void*)((((uint64_t)pDesc[1] & 0xfff) << 32) | (uint64_t)pDesc[0]);
 }
 
 // @func 0x00b43d90
@@ -5343,7 +5374,8 @@ Unk_TSharp32 sub_0b43e40(const uint64_t* pView)
 // True when the 44-bit base address of a buffer descriptor is non-zero.
 bool sub_0b43eb0(const uint32_t* pDesc)
 {
-    return ((uint64_t)pDesc[0] | ((uint64_t)(pDesc[1] & 0xfff) << 32)) != 0;
+    // Q14: as sub_0b43830 [V 0xb43eb5].
+    return ((((uint64_t)pDesc[1] & 0xfff) << 32) | (uint64_t)pDesc[0]) != 0;
 }
 
 // @func 0x00b43ed0

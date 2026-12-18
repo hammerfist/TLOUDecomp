@@ -105,7 +105,7 @@ void Unk_14b9410::FadeToState(uint32_t state, float blend, float addBlend)
         if (pLayer) {
             sub_09c6ed0(pLayer);
             SetLayer4e8(pLayer);
-            sub_09f5120(pLayer, 1, 1.0f, blend);
+            sub_09f5120(pLayer, 1.0f, blend, 1);
             const uint32_t parState = pDef->m_parState;
             Unk_AnimFadeParams params;
             InitFade(params, 0.0f, blend, blend, 3);
@@ -114,7 +114,7 @@ void Unk_14b9410::FadeToState(uint32_t state, float blend, float addBlend)
             AnimLayer* pParLayer = sub_09f9fe0(m_pAnimControl, 0x1a4a5fda, pDef->m_parState, 1, 2);
             RECON_ASSERT(pParLayer, "pParLayer", PLAYER_WEAPON_ANIM_CONTROL_FILE, "FadeToState", 0x7a);
             pParLayer->m_3e = 1;
-            sub_09f5120(pParLayer, 1, 1.0f, blend);
+            sub_09f5120(pParLayer, 1.0f, blend, 1);
         }
 
         const bool noLayerE2 = pDef->m_noLayerE2;
@@ -125,7 +125,7 @@ void Unk_14b9410::FadeToState(uint32_t state, float blend, float addBlend)
         } else if (pLayerE2) {
             sub_09c6ed0(pLayerE2);
             SetLayer4e8(pLayerE2);
-            sub_09f5120(pLayerE2, 1, 1.0f, blend);
+            sub_09f5120(pLayerE2, 1.0f, blend, 1);
             const uint32_t parState = pDef->m_parState;
             Unk_AnimFadeParams params;
             InitFade(params, 0.0f, blend, blend, 3);
@@ -133,7 +133,7 @@ void Unk_14b9410::FadeToState(uint32_t state, float blend, float addBlend)
         } else {
             AnimLayer* pParLayer = sub_09f9fe0(m_pAnimControl, 0xe2b990b9, pDef->m_parState, 1, 0x13a);
             RECON_ASSERT(pParLayer, "pParLayer", PLAYER_WEAPON_ANIM_CONTROL_FILE, "FadeToState", 0x8d);
-            sub_09f5120(pParLayer, 1, 1.0f, blend);
+            sub_09f5120(pParLayer, 1.0f, blend, 1);
         }
         m_layerId = 0x1a4a5fda;
     }
@@ -150,7 +150,7 @@ void Unk_14b9410::FadeToState(uint32_t state, float blend, float addBlend)
     if (pAdd) {
         sub_09c6ed0(pAdd);
         SetLayer4e8(pAdd);
-        sub_09f5120(pAdd, 1, 1.0f, time);
+        sub_09f5120(pAdd, 1.0f, time, 1);
         const uint32_t s = pDef->m_addState;
         Unk_AnimFadeParams params;
         InitFade(params, 0.0f, time, time, 3);
@@ -158,7 +158,7 @@ void Unk_14b9410::FadeToState(uint32_t state, float blend, float addBlend)
     } else {
         AnimLayer* pAddLayer = sub_09f9fe0(m_pAnimControl, 0x9352ee46, pDef->m_addState, 2, 0x139);
         RECON_ASSERT(pAddLayer, "pAddLayer", PLAYER_WEAPON_ANIM_CONTROL_FILE, "FadeToState", 0xaa);
-        sub_09f5120(pAddLayer, 1, 1.0f, time);
+        sub_09f5120(pAddLayer, 1.0f, time, 1);
     }
     if (pDef->m_parState == 0)
         m_layerId = 0x9352ee46;
@@ -204,11 +204,11 @@ void Unk_14b9410::vf_20(float target, float time)
     Unk_AnimStateLayer* pLayer1A = sub_09fa100(m_pAnimControl, 0x1a4a5fda);
     Unk_AnimStateLayer* pLayer93 = sub_09fa100(m_pAnimControl, 0x9352ee46);
     if (pLayerE2)
-        sub_09f5120(pLayerE2, 1, target, time);
+        sub_09f5120(pLayerE2, target, time, 1);
     if (pLayer1A)
-        sub_09f5120(pLayer1A, 1, target, time);
+        sub_09f5120(pLayer1A, target, time, 1);
     if (pLayer93)
-        sub_09f5120(pLayer93, 1, target, time);
+        sub_09f5120(pLayer93, target, time, 1);
 }
 
 // @func 0x0049b820
@@ -436,12 +436,12 @@ void Unk_14b9410::SetHolstered(uint32_t a)
     if (!pLayer) {
         AnimLayer* pParLayer = sub_09f9fe0(m_pAnimControl, 0x514cdecb, 0xb7613027, 1, 0x13b);
         RECON_ASSERT(pParLayer, "pParLayer", PLAYER_WEAPON_ANIM_CONTROL_FILE, "SetHolstered", 0x18b);
-        sub_09f5120(pParLayer, 1, 1.0f, 0.1f);
+        sub_09f5120(pParLayer, 1.0f, 0.1f, 1);
         return;
     }
     sub_09c6ed0(pLayer);
     SetLayer4e8(pLayer);
-    sub_09f5120(pLayer, 1, 1.0f, 0.1f);
+    sub_09f5120(pLayer, 1.0f, 0.1f, 1);
     if (sub_09cd890(pLayer) == 0xb7613027)
         return;
     Unk_AnimFadeParams params;
@@ -456,7 +456,7 @@ void Unk_14b9410::vf_b0(uint32_t a)
         return;
     Unk_AnimStateLayer* pLayer = sub_09fa100(m_pAnimControl, 0x514cdecb);
     if (pLayer)
-        sub_09f5120(pLayer, 1, 0.0f, 0.1f);
+        sub_09f5120(pLayer, 0.0f, 0.1f, 1);
 }
 
 // @func 0x0049c390

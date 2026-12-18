@@ -219,9 +219,11 @@ void sub_07a5190(const Unk_DataLoadingConfig* pCfg)
 // Package texture callback: forwards a non-NULL item list to the texture manager.
 U64 sub_07a5610(void* a, void* pList)
 {
-    if (pList == NULL)
-        return 0;
-    return sub_0b06490(g_1820740, a, pList);
+    // Q14: the NULL path returns the list pointer itself (mov rax, rsi before the test).
+    U64 r = (U64)pList;
+    if (pList != NULL)
+        r = sub_0b06490(g_1820740, a, pList);
+    return r;
 }
 
 // @func 0x007a5dc0
@@ -245,7 +247,7 @@ void sub_07a5e00()
     sub_079f420(g_1524a70.field_48);
     U8* m = (U8*)g_1524a70.field_48;
     if (m != NULL) {
-        ((AllocatorHeap*)(m + 0x85160))->~AllocatorHeap();
+        ((AllocatorHeap*)(m + 0x85160))->AllocatorHeap::~AllocatorHeap();
         operator delete(m);
     }
     g_1524a70.field_48 = NULL;

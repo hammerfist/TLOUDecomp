@@ -929,9 +929,11 @@ Unk_OtgConnection* Unk_OtgConnectionManager::sub_0c07ff0(int32_t index)
 // Slot by manager id (in use or not).
 Unk_OtgConnection* Unk_OtgConnectionManager::sub_0c08000(int32_t id)
 {
-    for (uint32_t i = 0; i <= 31; i++) {
-        if (m_conns[i].field_28 == id)
-            return &m_conns[i];
+    for (uint32_t i = 0; i <= 31; ++i) {
+        // Q14: Use a signed slot index for both the ID comparison and the returned address.
+        const int32_t index = static_cast<int32_t>(i);
+        if (m_conns[index].field_28 == id)
+            return &m_conns[index];
     }
     return NULL;
 }

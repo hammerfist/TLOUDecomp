@@ -22,6 +22,10 @@
 #include "unk/bound-frame.h"
 #include "unk/gamelib-player.h"   // MoveActionController (moveactioncontroller.cpp, TU 829)
 
+// 0x9f5120 (tu_1111), as declared in unk/anim-layer.h.
+class AnimLayer;
+void sub_09f5120(AnimLayer* pLayer, float target, float time, uint8_t mode);
+
 typedef uint8_t  U8;
 typedef uint16_t U16;
 typedef uint32_t U32;
@@ -50,7 +54,6 @@ void* sub_09fa100(void* pAnimControl, StringId32 layer);   // find layer
 void* sub_09f9540(void* pAnimControl, StringId32 layer, I32 blendMode, U32 priority);   // create layer
 void* sub_09fad80(void* pAnimControl);
 void  sub_09fb640(void* pAnimControl, StringId32 layer, I32 a, float fadeTime);   // fade layer out [I]
-void  sub_09f5120(float target, float time, void* pLayer, bool b);
 U32   sub_09cd890(void* pLayer);                     // current state id [I]
 void* sub_09fbd50(void* pLayer);                     // current instance of a layer
 void* sub_09e2cf0(void* pInstance);
@@ -258,7 +261,7 @@ void Unk_PlayerFace::Enable()
         m_enabled = true;
         void* pLayer = sub_09f9540(sub_07dcc00(m_pOwner), kFaceLayer, 1, 0);
         RECON_ASSERT(pLayer, "pLayer", PLAYER_FACE_FILE, "Enable", 0x75);
-        sub_09f5120(1.0f, 0.2f, pLayer, true);
+        sub_09f5120((AnimLayer*)pLayer, 1.0f, 0.2f, true);
     }
     if (cur == state)
         return;
@@ -281,19 +284,22 @@ void Unk_PlayerFace::Disable()
 // Desired face state; see the file comment.  Callers Update and Enable.
 StringId32 Unk_PlayerFace::GetDesiredState()
 {
-    if (g_1520284 != -1)
-        return g_1520284;
-    if (UNK_VCALL(bool, m_pOwner, 0x6c0)(m_pOwner))
-        return 0xa797591b;
-    void* p = UNK_VCALL(void*, m_pOwner, 0x7f8)(m_pOwner);
-    if (p && m_pOwner == sub_05d51e0(p))
-        return 0x9bf43792;
-    void* pObj = UNK_AT(void*, m_pOwner, 0x1100);
-    if (UNK_VCALL(bool, pObj, 0x78)(pObj))
-        return 0x9bf43792;
-    void* pInst = sub_09e2d20(sub_09fbd50(sub_09fad80(sub_07dcc00(m_pOwner))));
-    void* pOther = sub_04a0d90(m_pOwner);
-    if (pOther && m_frame < UNK_AT(I32, pInst, 4))
-        return UNK_AT(StringId32, pOther, 0x3c);
-    return m_value;
+    // Q14: Keep the default face state in the result until the owner checks finish.
+    StringId32 result = g_1520284;
+    if (result == -1) {
+        if (UNK_VCALL(bool, m_pOwner, 0x6c0)(m_pOwner))
+            return 0xa797591b;
+        void* p = UNK_VCALL(void*, m_pOwner, 0x7f8)(m_pOwner);
+        if (p && m_pOwner == sub_05d51e0(p))
+            return 0x9bf43792;
+        void* pObj = UNK_AT(void*, m_pOwner, 0x1100);
+        if (UNK_VCALL(bool, pObj, 0x78)(pObj))
+            return 0x9bf43792;
+        void* pInst = sub_09e2d20(sub_09fbd50(sub_09fad80(sub_07dcc00(m_pOwner))));
+        void* pOther = sub_04a0d90(m_pOwner);
+        if (pOther && m_frame < UNK_AT(I32, pInst, 4))
+            return UNK_AT(StringId32, pOther, 0x3c);
+        result = m_value;
+    }
+    return result;
 }

@@ -49,6 +49,21 @@ RigidBody* PushObject::sub_02e1220(bool warn)
     return pBody->m_pBodies->AsBody();
 }
 
+// The root-joint lookup as the callers in this file inline it: the first body is chosen by a
+// pointer select (lea/add/cmove), not by 0x2e1220's branches.  INFERRED: a separate inline
+// accessor in the original; the same result as RootBody365(this).
+static inline RigidBody* RootBody365(PushObject* p)
+{
+    Unk_CompositeBodyData* pBody = (Unk_CompositeBodyData*)p->field_210;
+    if (!pBody)
+        return NULL;
+    const U32 index = sub_091e340(pBody, kRootJoint);
+    Unk_RigidBodyData* pData = pBody->m_pBodies;
+    if (index != 0xffffffffu)
+        pData += index;
+    return pData->AsBody();
+}
+
 // @func 0x002e12a0
 Locator PushObject::sub_02e12a0()
 {
@@ -88,7 +103,7 @@ struct Unk_365Property {
 // @func 0x002e1310
 void PushObject::OverridePhysicalProperty()
 {
-    auto* body = sub_02e1220(false);
+    auto* body = RootBody365(this);
     auto* pDef = static_cast<const Unk_365Property*>(sub_02de470());
     if (!pDef)
         return;
@@ -129,7 +144,7 @@ void PushObject::sub_02e1500()
 {
     if (!g_15f5110[0x262] || (m_flags & 0x40000000))
         return;
-    auto* hk = Entity(sub_02e1220(false));
+    auto* hk = Entity(RootBody365(this));
     __m128 center = Field<__m128>(hk, 0x1f0);
     Field<__m128>(this, 0xcf0) = center;
     if (!(m_flags & 0x10000000))
@@ -145,7 +160,7 @@ void PushObject::sub_02e15b0()
     if (!g_15f5110[0x262] || !(m_flags & 0x40000000))
         return;
     sub_08e3df0();
-    auto* body = sub_02e1220(false);
+    auto* body = RootBody365(this);
     if (!(m_flags & 0x10000000)) {
         __m128 center = _mm_blend_ps(Field<__m128>(this, 0xcf0), _mm_setzero_ps(), 8);
         sub_0f6b270(Entity(body), &center);
@@ -183,7 +198,7 @@ void PushObject::sub_02e16d0()
 void PushObject::sub_02e1720()
 {
     if (!(m_flags & 0x80000000)) {
-        if (auto* body = sub_02e1220(false)) {
+        if (auto* body = RootBody365(this)) {
             sub_090ab60(body);
             m_flags |= 0x80000000;
         }
@@ -237,7 +252,7 @@ void PushObject::sub_02e1780(const void* curve, float duration, float amount)
     Field<U32>(this, 0x6b8) = Field<U32>(field_b0, 0x10);
     m_flags |= 0x80;
 
-    auto* hk = Entity(sub_02e1220(false));
+    auto* hk = Entity(RootBody365(this));
     if (auto* def = sub_02da720()) {
         if (Field<float>(def, 0x3c) > 0.f) {
             float maxSpeed = 10000.f;
@@ -257,7 +272,7 @@ void PushObject::sub_02e1b10()
     Field<float>(this, 0x6b8) = -2.f;
     m_flags &= ~0xc0u;
     Field<__m128>(this, 0x6d0) = _mm_setzero_ps();
-    auto* hk = Entity(sub_02e1220(false));
+    auto* hk = Entity(RootBody365(this));
     if (auto* def = sub_02da720()) {
         float speed = Field<float>(def, 0x3c);
         if (speed > 0.f)
@@ -268,7 +283,7 @@ void PushObject::sub_02e1b10()
 // @func 0x002e1be0
 void PushObject::sub_02e1be0()
 {
-    auto* body = sub_02e1220(false);
+    auto* body = RootBody365(this);
     if (!body)
         return;
 
@@ -297,7 +312,7 @@ void PushObject::sub_02e1be0()
 // @func 0x002e1e10
 void PushObject::sub_02e1e10(float low, float high)
 {
-    auto* body = sub_02e1220(false);
+    auto* body = RootBody365(this);
     Unk_Vec4 corners[4];
     sub_02e3b40(corners, NULL);
     float mass = sub_0a6ca20(body);
@@ -312,13 +327,13 @@ void PushObject::sub_02e1e10(float low, float high)
 // @func 0x002e2170
 float PushObject::sub_02e2170()
 {
-    return sub_0f6d530(&Field<U8>(Entity(sub_02e1220(false)), 0x150));
+    return sub_0f6d530(&Field<U8>(Entity(RootBody365(this)), 0x150));
 }
 
 // @func 0x002e21c0
 Unk_Vec4 PushObject::sub_02e21c0()
 {
-    auto* body = sub_02e1220(false);
+    auto* body = RootBody365(this);
     __m128 center = Field<__m128>(Entity(body), 0x1f0);
     return UnkQ_Rotate(body->m_loc.m_rot.m, center) + body->m_loc.m_pos.m;
 }
@@ -377,7 +392,7 @@ float PushObject::sub_02e2330(I32 mode, bool reverse, float t)
 // @func 0x002e23e0
 float PushObject::sub_02e23e0(bool reverse, I32 mode, float t)
 {
-    auto* body = sub_02e1220(false);
+    auto* body = RootBody365(this);
     auto* curves = sub_02de450();
     auto* def = sub_02da720();
     U32 offset;
@@ -401,7 +416,7 @@ static inline __m128 Unit365(__m128 v)
 // @func 0x002e2ad0
 void PushObject::sub_02e2ad0(const Unk_Vec4* direction, float amount, float scale, I32 mode)
 {
-    auto* body = sub_02e1220(false);
+    auto* body = RootBody365(this);
     if (field_210)
         sub_091e340((Unk_CompositeBodyData*)field_210, kRootJoint);
     Unk_HkTransform transform;
@@ -469,7 +484,7 @@ void PushObject::sub_02e3180(const Unk_Vec4* a, const Unk_Vec4* b, float scale)
 // @func 0x002e3270
 void PushObject::sub_02e3270(float direction, float magnitude, float scale)
 {
-    auto* body = sub_02e1220(false);
+    auto* body = RootBody365(this);
     __m128 angular = sub_0909ab0(body).m;
     float limit = Field<float>(sub_02da720(), 0x40);
     if (limit > 0.f && Length365(angular) > limit)
@@ -486,7 +501,7 @@ void PushObject::sub_02e3270(float direction, float magnitude, float scale)
 // @func 0x002e34a0
 void PushObject::sub_02e34a0(bool damp, bool clamp)
 {
-    auto* body = sub_02e1220(false);
+    auto* body = RootBody365(this);
     __m128 angular = sub_0909ab0(body).m;
     if (damp) {
         angular = _mm_blend_ps(angular, _mm_setzero_ps(), 5);
@@ -509,7 +524,7 @@ void PushObject::sub_02e3800()
 {
     if (field_4a8 != 1)
         return;
-    auto* body = sub_02e1220(false);
+    auto* body = RootBody365(this);
     float mass = sub_0a6ca20(body);
     __m128 linear = _mm_blend_ps(sub_0909b20(body).m, _mm_setzero_ps(), 2);
     __m128 impulse = _mm_set1_ps(mass) * (_mm_setzero_ps() - linear);
@@ -521,7 +536,7 @@ void PushObject::sub_02e3800()
 // @func 0x002e3950
 void PushObject::GetOriginalMainBodyShapeAabb(const Unk_HkTransform* transform, Unk_HkAabb* box)
 {
-    auto* hk = Entity(sub_02e1220(false));
+    auto* hk = Entity(RootBody365(this));
     sub_08e4320();
     auto* mainShape = Field<Unk_HkShape*>(this, 0xcd8);
     if (!mainShape) {
@@ -538,9 +553,9 @@ void PushObject::GetOriginalMainBodyShapeAabb(const Unk_HkTransform* transform, 
 
 static inline Unk_HkAabb LocalBox365(PushObject* object)
 {
+    Unk_HkAabb box;
     Unk_HkTransform transform;
     Identity365(transform);
-    Unk_HkAabb box;
     object->GetOriginalMainBodyShapeAabb(&transform, &box);
     return box;
 }
@@ -555,7 +570,10 @@ static inline __m128 Half365()
 void PushObject::sub_02e3a20(Locator* center, Unk_Vec4* size)
 {
     auto* body = sub_02e1220(false);
-    Unk_HkAabb box = LocalBox365(this);
+    Unk_HkAabb box;
+    Unk_HkTransform transform;
+    Identity365(transform);
+    GetOriginalMainBodyShapeAabb(&transform, &box);
     __m128 mid = (box.m_min + box.m_max) * _mm_set1_ps(0.5f);
     center->m_pos.m = UnkQ_Rotate(body->m_loc.m_rot.m, mid) + body->m_loc.m_pos.m;
     center->m_rot = body->m_loc.m_rot;
@@ -594,7 +612,10 @@ void PushObject::sub_02e3d70(Unk_Vec4* size)
 {
     if (field_210)
         sub_091e340((Unk_CompositeBodyData*)field_210, kRootJoint);
-    Unk_HkAabb box = LocalBox365(this);
+    Unk_HkAabb box;
+    Unk_HkTransform transform;
+    Identity365(transform);
+    GetOriginalMainBodyShapeAabb(&transform, &box);
     size->m = box.m_max - box.m_min;
 }
 
@@ -641,17 +662,17 @@ Unk_Vec4 PushObject::sub_02e40f0(const Unk_Vec4* pA, const Unk_Vec4* pB, const U
 // @func 0x002e4130
 Unk_Vec4 PushObject::sub_02e4130()
 {
-    if (!sub_02e1220(false))
+    if (!RootBody365(this))
         return _mm_setzero_ps();
-    return sub_0909b20(sub_02e1220(false));
+    return sub_0909b20(RootBody365(this));
 }
 
 // @func 0x002e41d0
 Unk_Vec4 PushObject::sub_02e41d0()
 {
-    if (!sub_02e1220(false))
+    if (!RootBody365(this))
         return _mm_setzero_ps();
-    return sub_0909ab0(sub_02e1220(false));
+    return sub_0909ab0(RootBody365(this));
 }
 
 // @func 0x002e4270
@@ -674,7 +695,7 @@ void PushObject::sub_02e4270(const Unk_Vec4* direction, float amount, bool skipP
 // @func 0x002e43f0
 void PushObject::sub_02e43f0()
 {
-    auto* root = sub_02e1220(false);
+    auto* root = RootBody365(this);
     auto* composite = (Unk_CompositeBodyData*)field_210;
     for (U32 i = 0; i < composite->m_numBodies; ++i) {
         auto* body = composite->m_pBodies[i].AsBody();
@@ -745,7 +766,7 @@ static inline float Angle365(__m128 a, __m128 b)
 void PushObject::UpdateMagnetRotate(const void* settings, const Unk_Vec4* point, const Unk_Vec4* normal, float dt)
 {
     if (IsPlatformAligned(normal, Field<float>(settings, 0x20))) {
-        auto* body = sub_02e1220(false);
+        auto* body = RootBody365(this);
         __m128 yaw = _mm_blend_ps(sub_0909ab0(body).m, _mm_setzero_ps(), 5);
         auto tensor = sub_0a6c8e0(body);
         sub_090bda0(body, _mm_setzero_ps(), Inertia365(tensor, _mm_setzero_ps() - yaw));
@@ -859,7 +880,7 @@ void PushObject::sub_02e63c0()
 {
     sub_02e16d0();
     m_flags |= 0x400000;
-    sub_07cdd90(sub_090b000(sub_02e1220(false)));
+    sub_07cdd90(sub_090b000(RootBody365(this)));
     Field<U32>(this, 0x790) = Field<U32>(Field<void*>(this, 0xb0), 0x10);
     field_6fc = 4;
 }
@@ -917,7 +938,7 @@ void PushObject::InitializeBuoyancy(void* params)
     Field<float>(this, 0xd00) = 0.f;
     if (!(m_flags & 0x200))
         return;
-    if (auto* body = sub_02e1220(false)) {
+    if (auto* body = RootBody365(this)) {
         field_6e8 = new Unk_FloatCtrl;
         typedef float (*ReadFloat)(void*, U32, const float*);
         typedef U32 (*ReadId)(void*, U32, const U32*);
@@ -948,9 +969,18 @@ void PushObject::sub_02e7310()
     sub_08f4010(ctrl);
     float value = ctrl->field_144;
     if (value > 0.f && Field<float>(this, 0xd00) == 0.f) {
-        Unk_BoxedValue object = {Field<U32>(this, 0xa8), 0, 3};
-        Unk_BoxedValue empty = {};
-        sub_0777390(&g_1642b90, 0x16382af1, &object, &empty, &empty, &empty);
+        // Q14: copy only the 32-bit object ID into the first of four distinct slots.
+        Unk_BoxedValue param0, param1, param2, param3;
+        const U32 objectId = Field<U32>(this, 0xa8);
+        param0.m_type = 3;
+        __builtin_memcpy(&param0.m_value, &objectId, sizeof(U32));
+        param1.m_type = 0;
+        param1.m_value = 0;
+        param2.m_type = 0;
+        param2.m_value = 0;
+        param3.m_type = 0;
+        param3.m_value = 0;
+        sub_0777390(&g_1642b90, 0x16382af1, &param0, &param1, &param2, &param3);
     }
     Field<float>(this, 0xd00) = value;
 }
@@ -1004,7 +1034,7 @@ static inline Unk_Vec4 CornerPoint365(PushObject* object, const Unk_Vec4* pos, _
 // @func 0x002e73e0
 void PushObject::sub_02e73e0(void*, const Unk_Vec4* pos, const Unk_Vec4* dir, float force, float scale)
 {
-    auto* body = sub_02e1220(false);
+    auto* body = RootBody365(this);
     if (!body || !(m_flags & 0x200))
         return;
     auto& previous = Field<U32>(this, 0xd04);
@@ -1027,7 +1057,7 @@ void PushObject::sub_02e73e0(void*, const Unk_Vec4* pos, const Unk_Vec4* dir, fl
 // @func 0x002e7a00
 void PushObject::sub_02e7a00(const Unk_Vec4* pos, const Unk_Vec4* dir, float force, float scale)
 {
-    auto* body = sub_02e1220(false);
+    auto* body = RootBody365(this);
     if (!body || !(m_flags & 0x200))
         return;
     sub_02da720();
@@ -1048,7 +1078,7 @@ void PushObject::InitializeCollisionShapes()
     if (!def || !def->field_c8)
         return;
 
-    RigidBody* body = sub_02e1220(false);
+    RigidBody* body = RootBody365(this);
     auto* oldShape = Shape365(body);
     RECON_ASSERT(oldShape, "oldShape", PUSH_FILE, "InitializeCollisionShapes", 0x82f);
     auto** originals = &Field<Unk_HkShape*>(this, 0xc58);
@@ -1158,7 +1188,7 @@ void PushObject::ChangeCollisionShapesOnGrab(I32 index)
     if (!def || !def->field_c8 || !(m_flags & 0x4000000) || field_ce0 <= 0)
         return;
     sub_08e3df0();
-    auto* shape = Shape365(sub_02e1220(false));
+    auto* shape = Shape365(RootBody365(this));
     RECON_ASSERT(shape->m_type == 8, "pShape->getType() == HK_SHAPE_LIST",
                  PUSH_FILE, "ChangeCollisionShapesOnGrab", 0x8bf);
     if (index != -1 && shape) {
@@ -1175,7 +1205,7 @@ void PushObject::sub_02e88e0()
     if (!def || !def->field_c8 || (m_flags & 0x24000000) != 0x24000000 || field_ce0 <= 0)
         return;
     sub_08e3df0();
-    if (auto* body = sub_02e1220(false)) {
+    if (auto* body = RootBody365(this)) {
         auto* shape = Shape365(body);
         for (I32 i = 0; i < 4; ++i)
             sub_0f3d0d0(shape, field_ce0 + i);
@@ -1199,7 +1229,7 @@ void PushObject::vf_608(U64 composite)
 
     Unk_Vec4 min = _mm_set1_ps(__FLT_MAX__);
     Unk_Vec4 max = _mm_set1_ps(-__FLT_MAX__);
-    auto* root = sub_02e1220(false);
+    auto* root = RootBody365(this);
     Locator loc = m_boundFrame.GetLocatorWs();
     for (U32 i = 0; i < count; ++i) {
         auto* body = data->m_pBodies[i].AsBody();

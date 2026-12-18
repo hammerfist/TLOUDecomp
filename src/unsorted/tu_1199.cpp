@@ -175,12 +175,14 @@ U32 Unk_HkGroupFilter::sub_0a6d3d0(const void* input, const Unk_HkCdBody& body,
 // @func 0x00a6d4f0
 Unk_HkBool Unk_HkGroupFilter::sub_0a6d4f0(U32 a, U32 b) const
 {
-    if ((a >> 20) != 0 && (a >> 20) == (b >> 20)) {
+    if ((a & 0xfff00000) != 0 && ((a ^ b) & 0xfff00000) == 0) {
+        U32 idA = (a >> 6) & 127;
+        U32 idB = (b >> 6) & 127;
         U32 rejectB = (b >> 13) & 127;
-        if (((a >> 6) & 127) == rejectB && rejectB)
+        if (idA == rejectB && rejectB)
             return false;
         U32 rejectA = (a >> 13) & 127;
-        if (rejectA && ((b >> 6) & 127) == rejectA)
+        if (rejectA && idB == rejectA)
             return false;
     }
     return (field_48[a & 63] >> (b & 63)) & 1;

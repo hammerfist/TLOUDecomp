@@ -18,6 +18,13 @@ Process* resolve(const Unk_MeleeHandle& h)
 {
     return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
 }
+// Q14: Check the player record before fetching the ID from the handle.
+Process* resolvePlayer(const Unk_MeleeHandle& player)
+{
+    if (!player.m_pRec)
+        return NULL;
+    return resolve(player);
+}
 void inform(Process* owner, U32 slot, Process* action)
 {
     auto* p = field<void*>(owner, 0x1170);
@@ -270,7 +277,7 @@ Unk_ProcessHandle Unk_14c4be8::vf_58()
 // @func 0x005b8c70
 Process* Unk_14c4be8::vf_60()
 {
-    return resolve(player);
+    return resolvePlayer(player);
 }
 
 // @func 0x005b8d00
@@ -297,7 +304,7 @@ float Unk_14c4be8::vf_88()
 // @func 0x005b91b0
 bool Unk_14c4be8::vf_90()
 {
-    auto* p = resolve(player);
+    auto* p = resolvePlayer(player);
     return p && field<U32>(sub_09f9630(animControl(p)), 0xf8) != 0;
 }
 
@@ -353,7 +360,7 @@ void Unk_14c4be8::vf_e8()
 // @func 0x005b97f0
 float Unk_14c4be8::vf_f0()
 {
-    auto* p = resolve(player);
+    auto* p = resolvePlayer(player);
     if (!sub_05bb610())
         return -1.0f;
     auto* state = sub_09fbd50(sub_09fad80(animControl(p)));
@@ -422,14 +429,16 @@ void Unk_14c4be8::EndInternal(bool flag)
         return;
     field_2da = 1;
     field_20.sub_05c76d0();
-    if (auto* p = resolve(light)) {
+    // Q14: Read the handle record before its ID at the light and player checks.
+    if (auto* p = light.m_pRec ? resolve(light) : nullptr) {
         static_cast<ProcessMeleeCameraLight*>(p)->stopping = 1;
         light.m_pRec = nullptr;
         light.m_id = 0;
     }
     sub_05bac30(flag);
-    if (flag && resolve(player) && !callSlot<bool>(resolve(player), 0x6c0)) {
-        auto* p = resolve(player);
+    if (flag && resolvePlayer(player) &&
+        !callSlot<bool>(player.m_pRec ? resolve(player) : nullptr, 0x6c0)) {
+        auto* p = resolvePlayer(player);
         if (!sub_0a7de90(p))
             callSlot<void>(p, 0xac0);
     }
@@ -437,7 +446,7 @@ void Unk_14c4be8::EndInternal(bool flag)
         sub_0c84ff0(0x16, 1);
         sub_0c84ff0(0x16, 0);
     }
-    if (resolve(player)) {
+    if (resolvePlayer(player)) {
         auto* p = player.m_pRec->m_pProcess;
         if (g_177157b | g_177157c)
             CheckProcessAccessConflict(p);
@@ -454,7 +463,7 @@ void Unk_14c4be8::EndInternal(bool flag)
 // @func 0x005bb610
 bool Unk_14c4be8::sub_05bb610()
 {
-    auto* p = resolve(player);
+    auto* p = resolvePlayer(player);
     return p && sub_09cdde0(sub_09fad80(animControl(p)), instanceId) == 0x10;
 }
 

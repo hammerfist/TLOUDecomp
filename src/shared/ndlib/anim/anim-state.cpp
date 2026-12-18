@@ -34,13 +34,20 @@ bool sub_09f53b0(const Unk_DcAnimTransition* pTransition, uint32_t id)
     return true;
 }
 
+// a + (b - a) * t.
+// Q14: the end point is the first parameter: the original loads b before a.
+static inline __m128 Lerp1112(__m128 b, __m128 a, __m128 t)
+{
+    return _mm_add_ps(a, _mm_mul_ps(_mm_sub_ps(b, a), t));
+}
+
 // @func 0x009f53d0
 void sub_09f53d0(Unk_AnimXform* pOut, const Unk_AnimXform* pA, const Unk_AnimXform* pB, float t)
 {
     Unk_Vec4 tv(_mm_set1_ps(t));
     pOut->m_10 = sub_0cd19b0(pA->m_10, pB->m_10, tv);
-    pOut->m_20.m = _mm_add_ps(pA->m_20.m, _mm_mul_ps(_mm_sub_ps(pB->m_20.m, pA->m_20.m), tv.m));
-    pOut->m_00.m = _mm_add_ps(pA->m_00.m, _mm_mul_ps(_mm_sub_ps(pB->m_00.m, pA->m_00.m), tv.m));
+    pOut->m_20.m = Lerp1112(pB->m_20.m, pA->m_20.m, tv.m);
+    pOut->m_00.m = Lerp1112(pB->m_00.m, pA->m_00.m, tv.m);
 }
 
 // @func 0x009f5800

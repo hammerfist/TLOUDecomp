@@ -317,12 +317,12 @@ static inline void horseLayer(Process* h,void* anim,bool extended)
             show=rider && sub_07e1a90((NdGameObject*)rider)==0x75a8398c;
         }
         if (!show || !sub_09f99e0(anim,0x382a9fc) || at<I32>(h,0x3e4)==1) {
-            sub_09f5120((AnimLayer*)layer,1,0,.5f);
+            sub_09f5120((AnimLayer*)layer, 0, .5f, 1);
             return;
         }
     }
     if (!sub_09b5ef0(layer)) {
-        if (!extended) sub_09f5120((AnimLayer*)layer,1,1,.5f);
+        if (!extended) sub_09f5120((AnimLayer*)layer, 1, .5f, 1);
         Unk_AnimSimplePlayParams params;
         if (!extended) params.m_08=.5f;
         sub_09e1050(layer,0x382a9fc,&params);
@@ -705,7 +705,8 @@ Unk_Vec4 sub_0669fe0(Process* h) { return at<Unk_Vec4>(at<void*>(h,0x698),0x110)
 float sub_066a000(Process* h)
 {
     auto v=sub_0669fe0(h).m;
-    return UnkV_SafeSqrt(UnkV_Dot3(v,v))[0];
+    // Q14: Dot3P reproduces the original's add operand order.
+    return UnkV_SafeSqrt(UnkV_Dot3P(v,v))[0];
 }
 
 // @func 0x0066a070

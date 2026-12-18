@@ -170,7 +170,7 @@ void Unk_CinematicController::vf_110(Unk_ActionPack* pAp, const Unk_CapAnimSimpl
     Unk_AnimSimplePlayParams params;
     params.m_89 = 1;
     sub_09e1050(pLayer, pAnim->m_animId, &params);
-    sub_09f5120((AnimLayer*)pLayer, 1, 1.0f, 1.0f);
+    sub_09f5120((AnimLayer*)pLayer, 1.0f, 1.0f, 1);
     sub_0090330(pAp);
 }
 
@@ -414,7 +414,10 @@ static void capAlign(Unk_NavCharacter* npc,Unk_NavControl* nav,void* a,U32 skele
         loc=capRelative(*parent,ws);
     }
 }
-static bool resolveCap(Unk_CinematicController* ctrl,Unk_ActionPack* pack,Unk_CinematicParams* out,bool fallback)
+// Q14: `fallback` is a template argument so that each caller gets its own copy of the body, as the
+// originals do (0x18b320 and 0x18b6f0 each hold the full body).
+template<bool fallback>
+static bool resolveCap(Unk_CinematicController* ctrl,Unk_ActionPack* pack,Unk_CinematicParams* out)
 {
     if (!out || at<U32>(pack,8)!=0xac710202) return false;
     auto* npc=ctrl->GetCharacter();
@@ -461,13 +464,13 @@ static bool resolveCap(Unk_CinematicController* ctrl,Unk_ActionPack* pack,Unk_Ci
 // @func 0x0018b320
 bool Unk_CinematicController::vf_90(const void*,Unk_ActionPack* pack,Unk_CinematicParams* out)
 {
-    return resolveCap(this,pack,out,false);
+    return resolveCap<false>(this,pack,out);
 }
 
 // @func 0x0018b6f0
 bool Unk_CinematicController::vf_98(const void*,Unk_ActionPack* pack,Unk_CinematicParams* out)
 {
-    return resolveCap(this,pack,out,true);
+    return resolveCap<true>(this,pack,out);
 }
 
 // @func 0x0018c000

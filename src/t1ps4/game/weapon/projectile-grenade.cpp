@@ -827,7 +827,7 @@ void AttachedGrenade::Active::Update()
     if (p->now() - p->attached < p->duration)
         p->UpdateMovement(0);
     else
-        p->ActiveUpdate();
+        ((AttachedGrenade*)m_pOwner)->ActiveUpdate();   // owner re-read [V 0x6a9e0d]
     NdDrawableObject::Active::Update();
 }
 

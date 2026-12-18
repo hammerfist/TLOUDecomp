@@ -100,7 +100,9 @@ I32 NdRigidBodyObject::vf_60(Unk_ProcessSpawnInfo* pInfo)
         field_50c = 1;
     }
     bool def2 = false;
-    sub_0909670((RigidBody*)m_body, Unk_InfoGetBool(pInfo, 0xc6cc3582, &def2) ? 0xb : 4);
+    // Q14: two calls (tail-merged), not one call with a selected argument [V 0x7c4706].
+    if (Unk_InfoGetBool(pInfo, 0xc6cc3582, &def2)) sub_0909670((RigidBody*)m_body, 0xb);
+    else sub_0909670((RigidBody*)m_body, 4);
     bool def3 = false;
     if (Unk_InfoGetBool(pInfo, 0x18a23429, &def3)) {
         U8* pb = *(U8**)(m_body + 0x40);

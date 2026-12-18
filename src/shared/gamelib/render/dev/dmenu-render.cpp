@@ -379,15 +379,16 @@ bool sub_08b4330(Unk_DMenuItem* it, I32 msg)
 bool sub_08b4350(Unk_DMenuItem* it, I32 msg)
 {
     uint32_t bit = *(const uint32_t*)((const U8*)it + 0x48);
-    if (bit > 0x1f)
-        return false;
-    uint32_t mask = 1u << bit;
-    uint32_t bits = *(uint32_t*)(g_1524d10 + 0xdc);
-    if (msg == 4) {
-        bits ^= mask;
-        *(uint32_t*)(g_1524d10 + 0xdc) = bits;
+    if (bit <= 0x1f) {
+        uint32_t mask = 1u << bit;
+        uint32_t bits = *(uint32_t*)(g_1524d10 + 0xdc);
+        if (msg == 4) {
+            bits ^= mask;
+            *(uint32_t*)(g_1524d10 + 0xdc) = bits;
+        }
+        return (bits & mask) != 0;
     }
-    return (bits & mask) != 0;
+    return false;
 }
 
 // @func 0x008b4390
@@ -2111,6 +2112,14 @@ bool sub_08c0cf0(Unk_DMenuItem* it, I32 msg)
     return true;
 }
 
+// File-local overlay (no other TU touches it): the two bytes at g_179f820 +0x04, read with one
+// 16-bit load and written back whole.  INFERRED: a 2-byte aggregate copied by value.
+struct Unk_179f824Pair
+{
+    U8 m_0;   // +0x04 the toggled flag
+    U8 m_1;   // +0x05 UNRESOLVED: only rewritten with its own value
+};
+
 // @func 0x008c0d10
 // Menu callback: on activation toggles bit 0 of g_179f820 +0x04 (as a byte xor; the image
 // rewrites the byte +0x05 with its own value as part of a 16-bit copy), passes "was zero" to
@@ -2120,12 +2129,13 @@ bool sub_08c0d10(Unk_DMenuItem* it, I32 msg)
     (void)it;
     if (msg != 4)
         return false;
-    U8* pFlag = (U8*)&g_179f820 + 4;
-    const U8 old = *pFlag;
-    const U8 now = old ^ 1;
-    *pFlag = now;
-    sub_07219c0(&g_1622210, old == 0);
-    ((U8*)g_1524a70.field_00)[0x2ece] = now;
+    Unk_179f824Pair* pPair = (Unk_179f824Pair*)((U8*)&g_179f820 + 4);
+    Unk_179f824Pair v = *pPair;
+    const bool wasZero = v.m_0 == 0;
+    v.m_0 ^= 1;
+    *pPair = v;
+    sub_07219c0(&g_1622210, wasZero);
+    ((U8*)g_1524a70.field_00)[0x2ece] = v.m_0;
     return true;
 }
 

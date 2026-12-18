@@ -170,7 +170,7 @@ const void* sub_09bb0c0(const Unk_RsxSkel* pSkel)
 uint32_t sub_09bb0d0(const Unk_RsxSkel* pSkel, uint32_t index)
 {
     if (index < pSkel->field_12)
-        return ((const Unk_RsxSkelRecord20*)((const char*)pSkel + pSkel->field_34))[index].m_0c;
+        return ((const Unk_RsxSkelRecord20*)((const char*)pSkel + pSkel->field_34) + index)->m_0c;
     return 0;
 }
 
@@ -198,7 +198,7 @@ uint32_t sub_09bb110(const Unk_RsxSkel* pSkel)
 uint32_t sub_09bb120(const Unk_RsxSkel* pSkel, uint32_t index)
 {
     if (index < pSkel->field_16)
-        return ((const Unk_RsxSkelRecord08*)((const char*)pSkel + pSkel->field_38))[index].m_02;
+        return ((const Unk_RsxSkelRecord08*)((const char*)pSkel + pSkel->field_38) + index)->m_02;
     return 0;
 }
 
@@ -206,7 +206,7 @@ uint32_t sub_09bb120(const Unk_RsxSkel* pSkel, uint32_t index)
 uint32_t sub_09bb140(const Unk_RsxSkel* pSkel, uint32_t index)
 {
     if (index < pSkel->field_12)
-        return ((const Unk_RsxSkelRecord20*)((const char*)pSkel + pSkel->field_34))[index].m_00;
+        return ((const Unk_RsxSkelRecord20*)((const char*)pSkel + pSkel->field_34) + index)->m_00;
     return 0;
 }
 
@@ -214,7 +214,7 @@ uint32_t sub_09bb140(const Unk_RsxSkel* pSkel, uint32_t index)
 uint32_t sub_09bb160(const Unk_RsxSkel* pSkel, uint32_t index)
 {
     if (index < pSkel->field_12)
-        return ((const Unk_RsxSkelRecord20*)((const char*)pSkel + pSkel->field_34))[index].m_0a;
+        return ((const Unk_RsxSkelRecord20*)((const char*)pSkel + pSkel->field_34) + index)->m_0a;
     return 0;
 }
 
@@ -222,7 +222,7 @@ uint32_t sub_09bb160(const Unk_RsxSkel* pSkel, uint32_t index)
 uint32_t sub_09bb180(const Unk_RsxSkel* pSkel, uint32_t index)
 {
     if (index < pSkel->field_16)
-        return ((const Unk_RsxSkelRecord08*)((const char*)pSkel + pSkel->field_38))[index].m_00;
+        return ((const Unk_RsxSkelRecord08*)((const char*)pSkel + pSkel->field_38) + index)->m_00;
     return 0;
 }
 

@@ -9,7 +9,9 @@ using namespace Unk_Matchmaking;
 float sub_03c1420(U32 key, float fallback)
 {
     auto* v = (const float*)LookupPointerOrDefault(key,nullptr);
-    return v ? (1.0f>*v ? 1.0f : *v) : fallback;
+    // Q14: Keep the fallback path separate from the scalar maximum.
+    if (!v) return fallback;
+    return 1.0f > *v ? 1.0f : *v;
 }
 
 // @func 0x003c1450
@@ -963,8 +965,8 @@ void sub_03c61e0()
     U32 index;
     if (sub_0996470(0x113,&index,false))
         return;
-    I32 tag;
     alignas(8) U8 data[0x30];
+    I32 tag;
     U32 size = sizeof(data);
     if (sub_0996500(index,&tag,data,&size))
         return;
@@ -1560,8 +1562,10 @@ Entry* sub_03c8410(Group* group, const char* name)
 // @func 0x003c8490
 I32 sub_03c8490(const Entry* a, const Entry* b)
 {
-    if (a->field_2c!=b->field_2c)
-        return a->field_2c>b->field_2c ? -1 : 1;
+    if (a->field_2c>b->field_2c)
+        return -1;
+    if (a->field_2c<b->field_2c)
+        return 1;
     return a<b ? -1 : 1;
 }
 

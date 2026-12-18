@@ -1112,14 +1112,12 @@ void sub_09c2170(const char* name, const char* suffix, int32_t maxLen, char* pOu
     size_t len;
     if (nameLen >= suffixLen) {
         size_t last = nameLen - suffixLen;
-        if (last >= 0xd) {
-            for (size_t i = 0xd; i <= last; i++)
-                if (strncmp(name + i, suffix, suffixLen) == 0)
-                    pos = (int32_t)i - 0xe;
-            if (pos < 0) {
-                len = 0;
-                goto copy;
-            }
+        for (size_t i = 0xd; i <= last; i++)
+            if (strncmp(name + i, suffix, suffixLen) == 0)
+                pos = (int32_t)i - 0xe;
+        if (pos < 0) {
+            len = 0;
+            goto copy;
         }
     }
     if (pos > maxLen)

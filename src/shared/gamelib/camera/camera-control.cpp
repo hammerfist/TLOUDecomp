@@ -179,8 +179,14 @@ void CameraControl::sub_07429b0(Unk_CameraSettings* pOut, const EntitySpawner* p
     if (pTable == NULL)
         return;
     Unk_ReadPropFloat(pTable, 0x6fbd6d25, &pOut->m_fov);
-    Unk_ReadPropVec(pTable, 0xeffa69c5, &pOut->field_30);
-    Unk_ReadPropVec(pTable, 0xc0eb4216, &pOut->field_20);
+    // The two vector reads are written out here: each result temporary has
+    // its own frame slot (-0x30, -0x40), which an inline helper would share.  [V]
+    Unk_Vec4* p = &pOut->field_30;
+    const Unk_EntityDbValue* v = sub_079ea80(pTable, 0xeffa69c5);
+    *p = v ? sub_079ec10(v, p) : *p;
+    p = &pOut->field_20;
+    v = sub_079ea80(pTable, 0xc0eb4216);
+    *p = v ? sub_079ec10(v, p) : *p;
     pOut->m_loc = sub_0795d20(pSpawner);
     Unk_ReadPropFloat(pTable, 0xe911398f, &pOut->field_4c);
     Unk_ReadPropFloat(pTable, 0x32b461db, &pOut->field_50);
@@ -389,10 +395,9 @@ void CameraControl::vf_230()
 // INFERRED: name of field_c8 (lookup compiled to "" in this build), NULL when none.
 const char* CameraControl::sub_0743580() const
 {
-    const char* pName = NULL;
-    if (field_c8 != 0)
-        pName = "";
-    return pName;
+    if (field_c8 == 0)
+        return NULL;
+    return "";
 }
 
 // @func 0x007435a0
@@ -460,8 +465,7 @@ void CameraControl::sub_07435a0(float scale)
 // @func 0x007439c0
 void CameraControl::vf_1e0(Process* pTarget)
 {
-    // Q14: Declare the zeroed local first to match register allocation.
-    U32 id = 0;
+    U32 id = 0;   // Q14: declared before pRec, matching the register order
     Unk_ProcessHandleRec* pRec = NULL;
     if (pTarget != NULL) {
         pRec = pTarget->m_pHandle;

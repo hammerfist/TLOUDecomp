@@ -158,7 +158,11 @@ void BehaviorGive::vf_50(Unk_Npc* pNpc)
     field_a4 = 0;
     m_hItem.m_pRec = NULL;
     m_hItem.m_id = 0;
-    m_fsm.SetupNextState(ShouldFollow(pNpc) ? &g_1577618 : &g_1577600, NULL, 0);
+    // Q14: Schedule Follow and Stand in separate branches.
+    if (ShouldFollow(pNpc))
+        m_fsm.SetupNextState(&g_1577618, NULL, 0);
+    else
+        m_fsm.SetupNextState(&g_1577600, NULL, 0);
     BehaviorFsm::vf_50(pNpc);
 }
 
@@ -233,15 +237,23 @@ void BehaviorGive::GiveItem(Unk_Npc* pNpc)
     m_bGiven = 1;
 }
 
+// World position of an object; the Locator is a scoped local, so both calls below share one
+// stack slot as in the original.
+static inline __m128 Unk_PosWs(NdLocatableObject* p)
+{
+    Locator loc = p->m_boundFrame.GetLocatorWs();
+    return loc.m_pos.m;
+}
+
 // @func 0x00117970
 // a and b are both given and closer than 3 m.  No callers or references.
 bool sub_0117970(NdLocatableObject* pA, NdLocatableObject* pB)
 {
     if (pB == NULL)
         return false;
-    __m128 posB = pB->m_boundFrame.GetLocatorWs().m_pos.m;
-    __m128 d = _mm_sub_ps(pA->m_boundFrame.GetLocatorWs().m_pos.m, posB);
-    return 3.0f > _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+    __m128 posB = Unk_PosWs(pB);
+    __m128 d = _mm_sub_ps(Unk_PosWs(pA), posB);
+    return 3.0f > _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(d, d)));   // Q14: swapped-pair add order
 }
 
 // @func 0x00117a40
@@ -514,10 +526,13 @@ bool BehaviorGive::Follow::vf_30()
 {
     BehaviorGive* pSelf = Self();
     Behavior* pChild = pSelf->m_pChildBehavior;
-    if (pChild == NULL || pChild->m_status == Behavior::kStatusCompleted)
+    // Q14: Let a missing or completed child take the same state transition.
+    if (pChild && pChild->m_status != Behavior::kStatusCompleted) {
+        if (pChild->m_status == Behavior::kStatusFailed)
+            pSelf->sub_010dd90(0xcd61a278);
+    } else {
         pSelf->m_fsm.SetupNextState(&g_1577600, NULL, 0);
-    else if (pChild->m_status == Behavior::kStatusFailed)
-        pSelf->sub_010dd90(0xcd61a278);
+    }
     return true;
 }
 

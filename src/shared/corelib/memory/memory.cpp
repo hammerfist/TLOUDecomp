@@ -238,9 +238,11 @@ void *sub_0c7cf50(uint32_t id, const char *file, uint32_t line, const char *func
     sub_0c89ff0(file);
     sub_0c8a090(line);
     sub_0c8a130(func);
+    const uint32_t context = entry->field_04;
+    const uint64_t size = entry->field_08;
     Unk_AllocContext ctx;
-    ctx.field_00 = entry->field_04;
-    return sub_0c813a0(entry->field_08, &ctx, (uint32_t)entry->field_10);
+    ctx.field_00 = context;
+    return sub_0c813a0(size, &ctx, (uint32_t)entry->field_10);
 }
 
 // @func 0x00c7cfe0

@@ -4,7 +4,7 @@
 
 // @func 0x00704d30
 bool SafeSnprintf(char* buf,size_t size,const char* fmt,...) {
-    if (!size || !buf || !fmt) return false;
+    if (!buf || !fmt || !size) return false;
     va_list ap;
     va_start(ap,fmt);
     int count=vsnprintf(buf,size,fmt,ap);
@@ -17,7 +17,6 @@ bool SafeSnprintf(char* buf,size_t size,const char* fmt,...) {
 // @func 0x007050a0
 I32 sub_07050a0(const void* a,const void* b) {
     I64 x=at725<I64>(a),y=at725<I64>(b);
-    // Q14: Match the branch order at the return.
     return x==y ? 0 : x>y ? -1 : 1;
 }
 
@@ -30,7 +29,7 @@ void sub_0705060(Scores725* scores) {
 // @func 0x00705100
 I32 sub_0705100(const void* a,const void* b) {
     float diff=at725<float>(a,8)-at725<float>(b,8);
-    return diff>0 ? -1 : diff==0 ? 0 : 1;
+    return diff==0 ? 0 : diff>0 ? -1 : 1;
 }
 
 // @func 0x00707080
@@ -115,7 +114,7 @@ void sub_0707a80() { if (!ready725(&g_1622210)) sub_0707aa0(&g_1622210); }
 
 // @func 0x00707e30
 void sub_0707e30() {
-    if (at725<U8>(&g_1622210,0x100)) Lock(&at725<Unk_Mutex>(g_1512f18,0xe0),~0u);
+    if (at725<U8>(&g_1622210,0x100)) Lock(&at725<Unk_Mutex>(&g_1622210,0xe0),~0u);
 }
 
 // @func 0x00707e60
@@ -125,7 +124,7 @@ void sub_0707e60(Arm725* m) {
 
 // @func 0x00707e80
 void sub_0707e80() {
-    if (at725<U8>(&g_1622210,0x100)) Unlock(&at725<Unk_Mutex>(g_1512f18,0xe0));
+    if (at725<U8>(&g_1622210,0x100)) Unlock(&at725<Unk_Mutex>(&g_1622210,0xe0));
 }
 
 // @func 0x00707eb0
@@ -151,9 +150,14 @@ void sub_070b1c0(Arm725* m) {
 // @func 0x0070b1f0
 void sub_070b1f0(Arm725* m,I32 mode) {
     if (!ready725(m)) return;
-    if ((U32)mode>5) mode=0;
-    if (mode==5 && at725<U8>(m,0x72)<3) mode=4;
-    at725<I32>(m,0x90)=mode;
+    // Modes 1..5 are kept; mode 5 becomes 4 when byte +0x72 is below 3 (that
+    // choice is computed first); anything else stores 0.  [V]
+    I32 v=0;
+    if (mode>=1 && mode<=5) {
+        I32 def=at725<U8>(m,0x72)<3 ? 4 : mode;
+        v=mode==5 ? def : mode;
+    }
+    at725<I32>(m,0x90)=v;
 }
 
 // @func 0x0070b220
@@ -177,7 +181,12 @@ void sub_070b2b0(Arm725* m,I32 mode) {
 
 // @func 0x0070b2d0
 void sub_070b2d0(Arm725* m,I32 mode) {
-    if (ready725(m)) at725<I32>(m,0xa0)=mode==2 ? 2 : 0;
+    // Two steps as the code does them: out-of-range modes (unsigned > 2) become 0,
+    // then modes 0 and 1 become 0; only 2 survives.  [V]
+    if (ready725(m)) {
+        I32 v=(U32)mode>2 ? 0 : mode;
+        at725<I32>(m,0xa0)=(v==0 || v==1) ? 0 : v;
+    }
 }
 
 // @func 0x0070bab0
@@ -185,9 +194,12 @@ I32 sub_070bab0(Arm725* m) { return ready725(m) ? sub_0707aa0(m) : kError725; }
 
 // @func 0x0070bad0
 void sub_070bad0(Arm725* m,U32 mode,float seconds) {
-    if (ready725(m) && mode<=8 && ((1u<<mode)&0x13c)) {
+    if (!ready725(m)) return;
+    switch (mode) {
+    case 2: case 3: case 4: case 5: case 8:   // mask 0x13c  [V]
         flags725(m)|=0x4000;
         sub_070b910(m,mode,seconds);
+        break;
     }
 }
 
@@ -204,8 +216,11 @@ void sub_070bc90(Arm725* m,U32 a,U32 b,U32 c) {
 
 // @func 0x0070bd70
 U32 sub_070bd70(Arm725* m,U32 mode) {
-    if (mode && mode<=3) return mode;
-    return at725<U8>(m,0x72)>2 ? 1 : 3;
+    // Both candidates are computed before the choice: modes above 3 become 0,
+    // and 0 selects the default from byte +0x72.  [V]
+    U32 v=mode>3 ? 0 : mode;
+    U32 def=at725<U8>(m,0x72)>2 ? 1 : 3;
+    return v ? v : def;
 }
 
 // @func 0x0070bda0
@@ -310,10 +325,11 @@ void sub_070d430(Arm725* m,float a,float b) {
 
 // @func 0x0070d450
 void sub_070d450(Arm725* m,U32 diff) {
-    auto& a=at725<U32>(m,0x13d0);
-    auto& b=at725<U32>(m,0x13d4);
-    if (a) a+=diff;
-    if (b) b+=diff;
+    // Q14: both words come from one qword load, made before either is written.  [V]
+    U64 pair=at725<U64>(m,0x13d0);
+    U32 a=(U32)pair, b=(U32)(pair>>32);
+    if (a) at725<U32>(m,0x13d0)=a+diff;
+    if (b) at725<U32>(m,0x13d4)=b+diff;
 }
 // UNRESOLVED: the category accessors below test bit 0 of +0x40 with a whole-word load and
 // `and eax, 1`; `flags & 1` (also as a bitfield) compiles to `test byte`.
@@ -475,11 +491,12 @@ void sub_0723d40(Arm725* m) { if (ready725(m)) sub_0735620(); }
 
 // @func 0x00723d50
 void* sub_0723d50(void* m,const char* name) { return ready725(m) ? (void*)sub_07355d0(name) : nullptr; }
-static I32 bankError725(I32 code) { return code<0 ? kError725 : 0; }
 
 // @func 0x00723d70
 I32 sub_0723d70(Arm725* m,U64 ticket) {
-    return ready725(m) ? bankError725(sub_0735600(ticket)) : kError725;
+    // Q14: Treat a missing bank and a failed operation as the same error.
+    if (!ready725(m) || sub_0735600(ticket) < 0) return kError725;
+    return 0;
 }
 
 // @func 0x00723da0
@@ -490,25 +507,33 @@ void sub_0723da0(Arm725* m,Info729* info,U64 ticket) {
 
 // @func 0x00724850
 I32 sub_0724850(Arm725* m,U32 size,U8 a,U8 b) {
-    return ready725(m) ? bankError725(sub_0735640(size,a,b)) : kError725;
+    // Q14: Treat a missing bank and a failed operation as the same error.
+    if (!ready725(m) || sub_0735640(size,a,b) < 0) return kError725;
+    return 0;
 }
 
 // @func 0x00724880
 I32 sub_0724880(Arm725* m,void** data,U32* size) {
     *data=nullptr;
     *size=0;
-    return ready725(m) ? bankError725(sub_07356c0(data,size)) : kError725;
+    // Q14: Keep the default error result when the bank is not ready.
+    if (!ready725(m) || sub_07356c0(data,size) < 0) return kError725;
+    return 0;
 }
 
 // @func 0x007248c0
 I32 sub_07248c0(Arm725* m) {
-    return ready725(m) ? bankError725(sub_0735720()) : kError725;
+    // Q14: Treat a missing bank and a failed operation as the same error.
+    if (!ready725(m) || sub_0735720() < 0) return kError725;
+    return 0;
 }
 
 // @func 0x007248e0
 I32 sub_07248e0(Arm725* m,bool* done) {
     *done=true;
-    return ready725(m) ? bankError725(sub_0735770(done)) : kError725;
+    // Q14: Keep the default error result when the bank is not ready.
+    if (!ready725(m) || sub_0735770(done) < 0) return kError725;
+    return 0;
 }
 
 // @func 0x00724910
@@ -587,7 +612,9 @@ U32 sub_0705650(U32 voice) {
     return sub_0705520(voice);
 }
 static I32 increment725(I32 value) { return value<127 ? value+1 : 127; }
-static U32 updateRegisters725(U32 voice,I32* out,I32 index,bool increment,I32 value) {
+// Q14: increment is a template parameter so that each caller keeps its own inlined copy, as the
+// original has (0x7056c0 and 0x705890 are both full bodies).
+template<bool increment> static U32 updateRegisters725(U32 voice,I32* out,I32 index,I32 value) {
     DriverGuard725 guard;
     U32 child=sub_0705650(voice);
     *out=0;
@@ -611,12 +638,12 @@ static U32 updateRegisters725(U32 voice,I32* out,I32 index,bool increment,I32 va
 
 // @func 0x007056c0
 U32 sub_07056c0(U32 voice,I32* out,I32 index,I32 value) {
-    return updateRegisters725(voice,out,index,false,value);
+    return updateRegisters725<false>(voice,out,index,value);
 }
 
 // @func 0x00705890
 U32 sub_0705890(U32 voice,I32* out,I32 index) {
-    return updateRegisters725(voice,out,index,true,0);
+    return updateRegisters725<true>(voice,out,index,0);
 }
 
 
@@ -677,11 +704,16 @@ static Sound725* sound725(Arm725* m,U32 handle) {
     return ready725(m) ? sub_0705d20(handle) : nullptr;
 }
 
+// Bit test on a 64-bit word array; the index is widened to 64 bits after the
+// caller's 32-bit range check (shr/bt on the 64-bit register).  [V 0x718ff0]
+static bool bitSet725(const U64* words,U64 i) { return (words[i>>6]>>(i&63))&1; }
+
 // @func 0x00718ff0
 bool sub_0718ff0(Arm725* m,U32 handle) {
-    U16 index=handle;
-    if (!ready725(m) || !handle || index>=384) return false;
-    return (at725<U64>(m,0xf70+8*(index/64))&(1ull<<(index%64))) && slots725(m)[index].id==handle;
+    if (!ready725(m)) return false;
+    U32 index=(U16)handle;
+    if (!handle || index>=384) return false;
+    return bitSet725(&at725<U64>(m,0xf70),index) && slots725(m)[index].id==handle;
 }
 
 // @func 0x00719d20
@@ -729,33 +761,41 @@ void sub_0719ef0(Arm725* m,Sound725* p) {
 // @func 0x00719f60
 void sub_0719f60(Arm725* m,Sound725* p,float gain,float duration) {
     if (!ready725(m) || p->state==4 || (p->flags&2)) return;
+    // Q14: the flags word is updated through a local and stored once after the
+    // branch (the original shares that store between both arms).
+    U64 flags=p->flags;
     if (duration>0) {
         at725<float>(p,0x254)=gain;
         at725<float>(p,0x258)=duration;
-        p->flags|=0x200;
+        flags|=0x200;
     } else {
-        p->flags|=0x100;
+        flags|=0x100;
         at725<float>(p,0x250)=gain;
     }
+    p->flags=flags;
 }
 
 // @func 0x00719fb0
 void sub_0719fb0(Arm725* m,Sound725* p) {
     if (!ready725(m)) return;
-    if (p->state==1) p->flags|=4;
-    else if (p->state==2) {
+    switch (p->state) {
+    case 1: p->flags|=4; break;
+    case 2:
         if (p->voice) sub_0d113f0(p->voice);
         p->state=3;
+        break;
     }
 }
 
 // @func 0x00719ff0
 void sub_0719ff0(Arm725* m,Sound725* p) {
     if (!ready725(m)) return;
-    if (p->state==1) p->flags&=~4ull;
-    else if (p->state==3) {
+    switch (p->state) {
+    case 1: p->flags&=~4ull; break;
+    case 3:
         if (p->voice) sub_0d11350(p->voice);
         p->state=2;
+        break;
     }
 }
 
@@ -972,7 +1012,10 @@ const char* sub_0722c70(Arm725* m,Sound725* p) {
 }
 
 // @func 0x00722be0
-const char* sub_0722be0(Arm725* m,U32 handle) { return sub_0722c70(m,sound725(m,handle)); }
+const char* sub_0722be0(Arm725* m,U32 handle) {
+    if (!ready725(m)) return "";   // returns "" itself [V 0x722be6]
+    return sub_0722c70(m,sub_0705d20(handle));
+}
 
 // @func 0x00722db0
 I32 sub_0722db0(Arm725* m,U32 handle) {
@@ -1190,12 +1233,13 @@ U32 sub_0705c60(U32 voice,I32 index) {
     void* p=sub_0d66390(voice);
     if (!p) return 0;
     U32 id=at725<U32>(p);
-    if ((id&0x1f000000)==0x4000000) return index ? 0 : id;
+    if ((id&0x1f000000)==0x4000000) return index==0 ? id : 0;
     return sub_0d13000(voice,(I16)index);
 }
 
 // @func 0x00705cc0
 bool sub_0705cc0(Sound725* p) {
+    if (!p) return false;
     auto* slots=slots725(&g_1622210);
     return p>=slots && p<=slots+384 && valid725(p);
 }
@@ -1223,7 +1267,11 @@ void BrbDriverPumpJob(U64 arg) {
 // @func 0x00705e70
 void sub_0705e70(U64 arg) {
     if (!arg) return;
-    Unk_JobDesc desc={BrbDriverPumpJob,arg,{},0x200};
+    Unk_JobDesc desc;
+    desc.field_00=BrbDriverPumpJob;
+    desc.field_08=arg;
+    memset(desc.field_10,0,0x30);   // +0x10..+0x40: two 32-byte zero stores, field_38 included
+    desc.field_38=0x200;
     Unk_JobHandle* job=nullptr;
     sub_0c6ad30(&desc,1,&job,"",0,"",0,0x30);
     sub_0c6b090(job,0,0);
@@ -1312,6 +1360,7 @@ void sub_07070b0() {
 I32 sub_0707100(I32* op,I32* fh,const char* name) {
     if (!op || !fh) return 22;
     char path[1024];
+    path[0]=0;
     I32 code=sub_0707190(&g_1622210,path,sizeof(path),name,1,"",nullptr);
     return code>0 ? code : fs725()->OpenAsync(path,fh,op,0,0);
 }
@@ -1450,10 +1499,11 @@ void sub_0705430(const char* fmt) {
 
 // @func 0x00705470
 float sub_0705470(U32 voice) {
-    float factors[10];
-    if (!sub_0d121c0(voice,factors)) return 0;
-    float product=factors[0];
-    for (U32 i=1;i<10;++i) product*=factors[i];
+    // Q14: the original keeps the array in a slot that is not 16-aligned: a wrapped array.
+    struct { float v[10]; } factors;
+    if (!sub_0d121c0(voice,factors.v)) return 0;
+    float product=factors.v[0];
+    for (U32 i=1;i<10;++i) product*=factors.v[i];
     return product;
 }
 
@@ -1577,7 +1627,11 @@ void sub_0710f50(Arm725* m) {
     sub_0d69590();
 }
 static void schedule725(Arm725* m,void(*fn)(Arm725*),U32 offset) {
-    Unk_JobDesc desc={(void(*)(U64))fn,(U64)m,{},16};
+    Unk_JobDesc desc;
+    desc.field_00=(void(*)(U64))fn;
+    desc.field_08=(U64)m;
+    memset(desc.field_10,0,0x30);   // +0x10..+0x40: two 32-byte zero stores, field_38 included
+    desc.field_38=16;
     sub_0c6ad30(&desc,1,&at725<Unk_JobHandle*>(m,offset),"",0,"",3,63);
 }
 static void warn725(const char* fmt,float value) {
@@ -2615,7 +2669,9 @@ static void probeHistory725(Sound725* p,bool clear) {
     gain=gain*(1-rate)+ratio*rate;
     at725<U8>(p,0x280)|=2;
 }
-static void finishProbes725(Arm725* m,U32 phase) {
+// Q14: phase is a template parameter so that each caller keeps its own inlined copy with the
+// phase folded in, as the original has (0x7130d0, 437 bytes; 0x713580, 933 bytes).
+template<U32 phase> static void finishProbes725(Arm725* m) {
     auto* group=phase?g_16244c0:g_16243f0;
     if (sub_0935fa0((Unk_CastJob*)group)) {
         auto* base=(ICollCastJob*)group;
@@ -2648,10 +2704,10 @@ static void finishProbes725(Arm725* m,U32 phase) {
 }
 
 // @func 0x007130d0
-void sub_07130d0(Arm725* m) { finishProbes725(m,0); }
+void sub_07130d0(Arm725* m) { finishProbes725<0>(m); }
 
 // @func 0x00713580
-void sub_0713580(Arm725* m) { finishProbes725(m,1); }
+void sub_0713580(Arm725* m) { finishProbes725<1>(m); }
 
 static Regions725 regions725(const Unk_Vec4* position) {
     Regions725 r={};

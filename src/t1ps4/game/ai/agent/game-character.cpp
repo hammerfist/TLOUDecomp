@@ -262,7 +262,9 @@ bool sub_0093670(Character* p) {
 }
 
 // @func 0x000936d0
-bool sub_00936d0(Character* p) {
+// Virtual (slot 0x147f398); the Npc override 0xa1650 forwards its Process* argument in rsi [V 0xa16bd],
+// unused here.
+bool sub_00936d0(Character* p, Process*) {
     if (g_15dee08[0x32] || (at<U8>(p,0x5f1)&0x20)) return false;
     auto a=actions(p);
     if (!a || slot<bool>(p,0xa58)) return false;
@@ -361,19 +363,19 @@ void sub_0093940(Character* p,void* anim) {
 
 // @func 0x00093d00
 void sub_0093d00(Character* p,void* anim) {
-    sub_09f5120(sub_09f9460(anim,0x17cb984d,1,19),1,0,0);
+    sub_09f5120(sub_09f9460(anim,0x17cb984d,1,19), 0, 0, 1);
     if (at<U8>(p,0xad9)&2) {
         if (at<U8>(p,0x494)&2) {
             sub_09f9c90(anim,0x35727510);
             sub_09f9c90(anim,0x5efe0bc2);
             sub_09f9c90(anim,0xced91371);
         }
-        sub_09f5120(sub_09f9c90(anim,0x1c72996e),1,0,0);
-        sub_09f5120(sub_09f9c90(anim,0xa0e45840),1,0,0);
-        sub_09f5120(sub_09f9c90(anim,0xf39e5c5f),1,0,0);
+        sub_09f5120(sub_09f9c90(anim,0x1c72996e), 0, 0, 1);
+        sub_09f5120(sub_09f9c90(anim,0xa0e45840), 0, 0, 1);
+        sub_09f5120(sub_09f9c90(anim,0xf39e5c5f), 0, 0, 1);
         auto data=new Unk_14eb448(p);
         at<void*>(p,0x938)=data;
-        sub_09f5120(sub_09fa580(anim,0x388a0699,data),1,1,0);
+        sub_09f5120(sub_09fa580(anim,0x388a0699,data), 1, 0, 1);
         sub_09f9c90(anim,0x5a3d445e);
         sub_09f9c90(anim,0xa9e90e01);
         sub_09f9c90(anim,0xdc01ed50);

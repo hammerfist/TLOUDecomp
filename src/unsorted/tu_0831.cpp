@@ -110,12 +110,16 @@ void sub_07fe1b0(Unk_07fde00* p, uint32_t a, uint32_t b)
 // @func 0x007fe1c0
 Unk_RegionNode* sub_07fe1c0(Unk_07fde00* p, Unk_Region* pRegion)
 {
+    // Q14: enter the search at the first active link before testing for the list sentinel.
+    Unk_RegionLink* pLink = p->m_list.m_active.m_pNext;
     Unk_RegionLink* pHead = &p->m_list.m_active;
-    for (Unk_RegionLink* pLink = pHead->m_pNext; pLink != pHead; pLink = pLink->m_pNext)
-    {
+    if (pLink == pHead)
+        return NULL;
+    do {
         if (NodeOf(pLink)->m_pRegion == pRegion)
             return NodeOf(pLink);
-    }
+        pLink = pLink->m_pNext;
+    } while (pLink != pHead);
     return NULL;
 }
 
@@ -135,7 +139,8 @@ void sub_07fe750(Unk_RegionNode* pNode, Unk_07fde00* p, Unk_Region* pRegion, NdG
     const uint32_t* pId = pOwner ? &pOwner->field_a8 : &p->m_id;
     sub_0806f50(pNode->m_pRegion, 0x1157c38c, *pId, 0);
     sub_0a780a0(&g_1769bb0, true);
-    sub_07fed80(0x26919b57, pNode->m_pRegion, *pId);
+    uint32_t id = *pId;   // Q14: the id is loaded before the region [V 0x7fe7fa]
+    sub_07fed80(0x26919b57, pNode->m_pRegion, id);
     sub_0a780a0(&g_1769bb0, false);
     RegionEntered(pRegion);
 }

@@ -48,17 +48,24 @@ static inline int32_t T1349_Now()
     return g_1524a70.field_18->field_90.m_frame;
 }
 
-// Turn the letterbox on (inlined in the command handler) [V 0xba1770].
-static inline void T1349_On(Unk_Letterbox* p, float duration)
+// Turn the letterbox on [V 0xba1770].  The unchecked part is a separate inline: the command
+// handler tests m_on before parsing its argument and does not test it again after the call
+// [V 0xba19dd].
+static inline void T1349_Start(Unk_Letterbox* p, float duration)
 {
-    if (p->m_on)
-        return;
     int32_t start = T1349_Now();
     if (p->m_amount == 0.0f)
         start += 90;
     p->m_start = start;
     p->m_duration = duration;
     p->m_on = true;
+}
+
+static inline void T1349_On(Unk_Letterbox* p, float duration)
+{
+    if (p->m_on)
+        return;
+    T1349_Start(p, duration);
 }
 
 // Turn the letterbox off: when it would still run, move the start back so the remaining time
@@ -155,7 +162,7 @@ static void cmd_letterbox_on(int argc, char** argv)
     if (g_1a7b940.m_on)
         return;
     const float duration = (float)sub_0d0c320(argv[1]);
-    T1349_On(&g_1a7b940, duration);
+    T1349_Start(&g_1a7b940, duration);
 }
 
 // @func 0x00ba1a30 sym=_ZL17cmd_letterbox_offiPPc

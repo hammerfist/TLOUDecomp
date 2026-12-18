@@ -48,7 +48,6 @@ bool  sub_0c04ba0(void* p, BoundFrame* pOut);
 const U8* sub_0a74fc0();                                    // clock; +0x10 frame counter
 float GetProcessDeltaTime();                                // 0xa74fe0 [DB name]
 void  sub_07ddf80(NdGameObject* p, float f);                // TU 818 (shimmer, field_324)
-extern const U8 g_115ae20;                                  // 0xff: "no slot" [V]
 
 Unk_TypeRecord  g_1645f30;
 Unk_StateRecord g_1645fc0;
@@ -200,44 +199,44 @@ void NdAttachableObject::vf_678()
 // @func 0x007d3a90
 NdAttachableObject* sub_07d3a90(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    // Q14: Spell out the type check to match the return sequence.
-    if (Unk_TypeRecordIsA(p->field_38, &g_1645f30)) return (NdAttachableObject*)p;
-    return NULL;
+    NdAttachableObject* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_1645f30))
+        r = (NdAttachableObject*)p;
+    return r;
 }
 
 // @func 0x007d3ad0
 const NdAttachableObject* sub_07d3ad0(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    // Q14: Spell out the type check to match the return sequence.
-    if (Unk_TypeRecordIsA(p->field_38, &g_1645f30)) return (const NdAttachableObject*)p;
-    return NULL;
+    const NdAttachableObject* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_1645f30))
+        r = (const NdAttachableObject*)p;
+    return r;
 }
 
 // @func 0x007d3bd0
+// The scalar members are initialised in member order, between the constructions of the
+// member objects (BoundFrame +0x430, hook +0x550, +0x5c0) [V].  field_54c is cleared
+// in place (its own value read).
 NdAttachableObject::NdAttachableObject()
+    : field_3e0(NULL),
+      field_3e8(0),
+      field_4d4(0),
+      field_4d8(NULL),
+      field_4e0(0),
+      field_4e8(0),
+      field_4f0(-1),
+      field_4f4(0),
+      field_4f8(0),
+      field_510(NULL),
+      field_518(NULL),
+      field_520(0),
+      field_534(0),
+      field_538(0),
+      field_540(0),
+      field_544(0xff),
+      field_54c(field_54c & 0xfebf)
 {
-    field_3e0 = NULL;
-    field_3e8 = 0;
-    field_4e8 = 0;
-    field_4d4 = 0;
-    field_4d8 = NULL;
-    field_4e0 = 0;
-    pad_4e4 = 0;
-    field_4f0 = -1;
-    field_4f4 = 0;
-    field_4f8 = 0;
-    field_534 = 0;
-    field_538 = 0;
-    field_540 = 0;
-    field_510 = NULL;
-    field_518 = NULL;
-    field_520 = 0;
-    field_544 = 0xff;
-    field_54c &= 0xfebf;
     field_690 = 0;
 }
 
@@ -246,7 +245,7 @@ NdAttachableObject::NdAttachableObject()
 NdAttachableObject::~NdAttachableObject()
 {
     if (Process* parent = Unk_ProcessFromHandle(field_3e0, field_3e8)) {
-        if (field_544 != g_115ae20)
+        if (field_544 != g_115ae20.m_value)
             sub_07e3e80((NdGameObject*)parent, field_544, 0);
     }
 }
@@ -255,7 +254,7 @@ NdAttachableObject::~NdAttachableObject()
 void NdAttachableObject::sub_07d3da0()
 {
     if (Process* parent = Unk_ProcessFromHandle(field_3e0, field_3e8)) {
-        if (field_544 != g_115ae20)
+        if (field_544 != g_115ae20.m_value)
             sub_07e3e80((NdGameObject*)parent, field_544, 0);
     }
 }
@@ -269,12 +268,12 @@ Unk_AttachHook::~Unk_AttachHook()
 // @func 0x007d4ae0
 U8 NdAttachableObject::sub_07d4ae0(U32 id)
 {
-    U8 result = g_115ae20;
+    Unk_AttachIndex result = g_115ae20;
     if (Process* parent = Unk_ProcessFromHandle(field_3e0, field_3e8)) {
         if (void* p = sub_07e05f0((NdGameObject*)parent))
             sub_0a053b0(p, &result, id);
     }
-    return result;
+    return result.m_value;
 }
 
 // @func 0x007d4b90
@@ -310,7 +309,7 @@ void NdAttachableObject::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
 void NdAttachableObject::sub_07d4c70()
 {
     if (Process* parent = Unk_ProcessFromHandle(field_3e0, field_3e8)) {
-        if (field_544 != g_115ae20)
+        if (field_544 != g_115ae20.m_value)
             sub_07e3e80((NdGameObject*)parent, field_544, field_a8);
     }
 }
@@ -357,7 +356,7 @@ void NdAttachableObject::sub_07d47f0(NdGameObject* pParent, U8 slot)
     if (field_544 != slot) {
         if (Process* parent = Unk_ProcessFromHandle(field_3e0, field_3e8)) {
             if (void* attach = sub_07e3df0((NdGameObject*)parent)) {
-                if (slot != g_115ae20)
+                if (slot != g_115ae20.m_value)
                     Unk_ApplyPointSide813(this, attach, slot);
             }
         }
@@ -437,7 +436,7 @@ void NdAttachableObject::vf_668()
         if (Process* parent = Unk_ProcessFromHandle(field_3e0, field_3e8)) {
             if (void* attach = sub_07e3df0((NdGameObject*)parent)) {
                 Locator loc;
-                if (field_544 == g_115ae20)
+                if (field_544 == g_115ae20.m_value)
                     loc = ((NdGameObject*)parent)->m_boundFrame.GetLocatorWs();
                 else
                     loc = GetLocator(attach, field_544);
@@ -457,7 +456,7 @@ StringId32 NdAttachableObject::sub_07d5e60()
     StringId32 id = 0;
     if (Process* parent = Unk_ProcessFromHandle(field_3e0, field_3e8)) {
         if (void* attach = sub_07e3df0((NdGameObject*)parent)) {
-            if (field_544 != g_115ae20)
+            if (field_544 != g_115ae20.m_value)
                 id = GetPointSpec((const Unk_AttachSystem*)attach, field_544)->m_id;
         }
     }
@@ -808,7 +807,7 @@ void NdAttachableObject::Dropped::Update()
     }
     const __m128 a = o->field_430.GetLocatorWs().m_pos.m;
     const __m128 d = _mm_sub_ps(a, o->m_boundFrame.GetLocatorWs().m_pos.m);
-    const __m128 len = UnkV_SafeSqrt(UnkV_Dot3(d, d));
+    const __m128 len = UnkV_SafeSqrt(UnkV_Dot3P(d, d)); // Q14: swapped-pair add order
     if (UnkV_AllTrue(_mm_cmplt_ps(_mm_set1_ps(5000.0f), len)))
         o->vf_50();
     if (!(o->field_54c & 0x201) && (*(U8**)((U8*)&g_1524a70 + 0x10))[0x32] && !sub_090b2e0((RigidBody*)o->field_510)) {

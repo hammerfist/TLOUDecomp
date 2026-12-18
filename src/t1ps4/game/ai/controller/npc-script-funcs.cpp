@@ -417,8 +417,7 @@ Unk_ScriptValue sub_0141070(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     if (npc) {
-        auto h=field<Unk_ProcessHandle>(npc,0xe90);
-        if (auto mgr=Unk_ProcessFromHandle(h)) return Unk_SV(field<U32>(mgr,0xe8));
+        if (auto mgr=Unk_ProcessFromHandle(field<Unk_ProcessHandle>(npc,0xe90))) return Unk_SV(field<U32>(mgr,0xe8));
     }
     return {};
 }
@@ -1282,6 +1281,20 @@ Unk_ScriptValue sub_0144660(int argc, Unk_ScriptValue* argv, const void* self)
     return {};
 }
 
+// World position of a bound frame.  Its Locator temporary sits above the caller's locals in
+// 0x14a3d0 (an inlined helper's slot) [V rbp-0x40].
+static inline Unk_Vec4 Unk_FramePosWs(BoundFrame* pFrame)
+{
+    return pFrame->GetLocatorWs().m_pos;
+}
+
+// Age of the entity's latest stamp.  Its stamp temporary sits above the caller's locals in
+// 0x1448a0 (an inlined helper's slot) [V rbp-0x30].
+static inline Unk_AiFrame Unk_EntityLatestAge(const Unk_AiEntity* pEntity)
+{
+    return sub_020c9f0(pEntity, sub_020b3c0(pEntity, -1));
+}
+
 // @func 0x001448a0
 Unk_ScriptValue sub_01448a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
@@ -1290,7 +1303,7 @@ Unk_ScriptValue sub_01448a0(int argc, Unk_ScriptValue* argv, const void* self)
     auto id=args.NextStringId(g_1520710,g_1520714);
     if (npc) {
         if (auto entity=sub_021cc50(field<void*>(npc,0xf40),id))
-            return Unk_SVFloat(sub_020c9f0(entity,sub_020b3c0(entity,-1)).m_value/300.0f);
+            return Unk_SVFloat(Unk_EntityLatestAge(entity).m_value/300.0f);
     }
     return Unk_SVFloat(-1);
 }
@@ -2554,7 +2567,7 @@ Unk_ScriptValue sub_014a3d0(int argc, Unk_ScriptValue* argv, const void* self)
     if (!npc || !target) return {};
     auto group=sub_0762560(sub_0761c10(),-1);
     auto track=sub_0762610(sub_0761c10(),-1);
-    auto pos=target->GetLocatorWs().m_pos;
+    auto pos=Unk_FramePosWs(target);
     sub_086b4c0(npc,"",0,"",&pos,2);
     return {};
 }
@@ -2917,7 +2930,7 @@ Unk_ScriptValue sub_014ba10(int argc, Unk_ScriptValue* argv, const void* self)
     }
     auto prop=slot<NdAttachableObject*>(target,0x718);
     npcForget(other,prop);
-    prop->sub_07d47f0(npc,g_115ae20);
+    prop->sub_07d47f0(npc,g_115ae20.m_value);
     npcGive(inv,prop,4);
     return {};
 }
@@ -3090,7 +3103,7 @@ Unk_ScriptValue sub_014c5b0(int argc, Unk_ScriptValue* argv, const void* self)
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     auto frame=(BoundFrame*)args.sub_0811b90(g_1520710,g_1520714);
     if (npc && frame) {
-        auto point=frame->GetLocatorWs().m_pos;
+        auto point=Unk_FramePosWs(frame);
         sub_0869620(npc,&point);
     }
     return {};
@@ -3139,13 +3152,21 @@ Unk_ScriptValue sub_014c7c0(int argc, Unk_ScriptValue* argv, const void* self)
     return Unk_SV(result);
 }
 
+// File-local: the duration sits in an 8-byte slot [V rbp-0x40 at 0x14c896].
+// The placement of a class object: INFERRED a 4-byte wrapper; UNRESOLVED: the original type.
+struct Unk_DurationSlot
+{
+    I32 m_value;
+};
+
 // @func 0x0014c840
 Unk_ScriptValue sub_014c840(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     if (auto obj=args.sub_0812890(g_1520710,g_1520714)) {
-        I32 duration=450;
-        sub_0070120(0x9f92a95e,obj,&duration);
+        Unk_DurationSlot duration;
+        duration.m_value=450;
+        sub_0070120(0x9f92a95e,obj,&duration.m_value);
     }
     return {};
 }
@@ -3457,7 +3478,8 @@ Unk_ScriptValue sub_014db00(int argc, Unk_ScriptValue* argv, const void* self)
     bool enable = args.sub_08119d0(true, g_1520714);
     if (npc) {
         U16& flags = field<U16>(npc, 0x5f0);
-        flags = ((flags & 0xdfff) | (U16(enable) << 13)) ^ 0x2000;
+        // Q14: or operands in this order give the original `or ecx, eax` [V 0x14db7a].
+        flags = ((U16(enable) << 13) | (flags & 0xdfff)) ^ 0x2000;
     }
     return {};
 }
@@ -3744,9 +3766,9 @@ Unk_ScriptValue sub_014ec00(int argc, Unk_ScriptValue* argv, const void* self)
         auto& flags=field<U8>(p,0x38);
         bool active=args.sub_08119d0(flags&4,g_1520714);
         auto point=(Unk_Vec4*)args.sub_0811b90(g_1520710,g_1520714);
-        flags=(flags&~2u)|((point!=nullptr)<<1);
+        flags=((point!=nullptr)<<1)|(flags&~2u);
         if (point) field<Unk_Vec4>(p,0x20)=*point;
-        flags=(flags&~4u)|(U8(active)<<2);
+        flags=(U8(active)<<2)|(flags&~4u);
     }
     return Unk_SVPtr(p);
 }
@@ -4033,7 +4055,8 @@ Unk_ScriptValue sub_014fe10(int argc, Unk_ScriptValue* argv, const void* self)
     if (npc) {
         if (auto req=followRequest(npc,args)) {
             auto& flags=field<U8>(req,0x50);
-            flags=(flags&~4u)|(U8(loose)<<2);
+            // Q14: shifted flag written first, as in the original `or cl, r14b` [V 0x14fea3].
+            flags=(U8(loose)<<2)|(flags&~4u);
             return Unk_SV(1);
         }
     }

@@ -497,7 +497,7 @@ void sub_023d440(Node* node,int index,U8 neighbor,int type,U8 distance)
     RECON_ASSERT(node->m_numLinkedNodes<=8,"m_numLinkedNodes <= kMaxNumLinkedNode",SEARCH_GRAPH_H_FILE,name,0xc8);
     RECON_ASSERT((U32)type<4,"nodeType >= kLinkTypeNone && nodeType <= kLinkTypeNavLink",SEARCH_GRAPH_H_FILE,name,0xc9);
     node->m_linkedNodes[index]=neighbor;
-    U32 shift=2*index;
+    U8 shift=2*index;
     RECON_ASSERT(shift<16,"offset < 0x10",SEARCH_GRAPH_H_FILE,name,0xcb);
     U16& flags=at<U16>(node,34);
     flags=(flags&~(3u<<shift))|(type<<shift);

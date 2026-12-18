@@ -45,7 +45,6 @@ void  sub_09f8a20(U64 a1, StringId32 layer, I32 a3, I32 a4, I32 a5);
 void* GetArtItemSkel(void* pAnimControl);            // 0x9f8990 [DB name]
 void  sub_09f8d00(U64 a1);
 void* sub_09f9c90(U64 a1, StringId32 layer);
-void  sub_09f5120(void* pLayer, I32 a2, float a3, float a4);
 U32   sub_09fb8b0(void* pAnimControl);
 void* sub_09faa30(void* pAnimControl, U32 index);
 void* sub_09e1350(void* pLayer, I32 index);
@@ -122,18 +121,20 @@ static void* NdSimpleObjectLarge_Factory(void* a, void* b)
 // INFERRED: checked downcast to NdSimpleObjectLarge.
 NdSimpleObjectLarge* sub_07b93b0(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1645268) ? (NdSimpleObjectLarge*)p : NULL;
+    NdSimpleObjectLarge* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_1645268))
+        r = (NdSimpleObjectLarge*)p;
+    return r;
 }
 
 // @func 0x007b93f0
 // INFERRED: const overload of sub_07b93b0.
 const NdSimpleObjectLarge* sub_07b93f0(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1645268) ? (const NdSimpleObjectLarge*)p : NULL;
+    const NdSimpleObjectLarge* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_1645268))
+        r = (const NdSimpleObjectLarge*)p;
+    return r;
 }
 
 // @func 0x007b9430
@@ -170,18 +171,20 @@ static void* NdSimpleObject_Factory(void* a, void* b)
 // INFERRED: checked downcast to NdSimpleObject (3 callers).
 NdSimpleObject* sub_07ba100(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_16452f8) ? (NdSimpleObject*)p : NULL;
+    NdSimpleObject* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_16452f8))
+        r = (NdSimpleObject*)p;
+    return r;
 }
 
 // @func 0x007ba140
 // INFERRED: const overload of sub_07ba100.
 const NdSimpleObject* sub_07ba140(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_16452f8) ? (const NdSimpleObject*)p : NULL;
+    const NdSimpleObject* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_16452f8))
+        r = (const NdSimpleObject*)p;
+    return r;
 }
 
 // @func 0x007ba180
@@ -236,7 +239,7 @@ U32 NdSimpleObject::vf_5d8(U64 a1)
     }
     if (*(void**)((U8*)GetArtItemSkel(pAnimControl) + 0x48))
         sub_09f8d00(a1);
-    sub_09f5120(sub_09f9c90(a1, 0x7339d08c), 1, 1.0f, 0.0f);
+    sub_09f5120((AnimLayer*)(sub_09f9c90(a1, 0x7339d08c)), 1.0f, 0.0f, 1);
     return 0;
 }
 
@@ -413,7 +416,7 @@ bool NdSimpleObject::sub_07ba9a0()
 // @func 0x007baa90
 // INFERRED: may the object go to sleep (all partial layers idle and the base layer
 // finished)?
-U32 NdSimpleObject::vf_338()
+bool NdSimpleObject::vf_338()
 {
     void* g = sub_07dcab0(this);
     if (!g)
@@ -457,8 +460,9 @@ void NdSimpleObject::vf_350()
     NdGameObject::vf_350();
     if (!(U8)g_1645260 && !sub_07ba9a0()) {
         typedef void* (*Fn440)(NdSimpleObject*);
-        Fn440 f = (Fn440)(*(void***)this)[0x440 / 8];
-        if (!(f(this) && sub_07c6560(f(this))) && !(field_144b[1] & 0x10)) {
+        if (!(((Fn440)(*(void***)this)[0x440 / 8])(this) &&
+              sub_07c6560(((Fn440)(*(void***)this)[0x440 / 8])(this))) &&
+            !(field_144b[1] & 0x10)) {
             void* p2e0 = *(void**)((U8*)this + 0x2e0);
             if ((!p2e0 || (!*(void**)((U8*)p2e0 + 0x30) && !*(void**)((U8*)p2e0 + 0x40))) &&
                 !*(void**)((U8*)this + 0x360)) {
@@ -477,8 +481,7 @@ void NdSimpleObject::vf_350()
             const U16 slot = *(U16*)(e + 0x54);
             if (slot) {
                 U8* dst = *(U8**)g_16cdb20 + (U64)slot * 0x60;
-                __builtin_memcpy(dst + 0x20, e + 0x20, 0x20);
-                __builtin_memcpy(dst, e, 0x20);
+                __builtin_memcpy(dst, e, 0x40);
             }
             comp = (U8*)field_210;
         }
@@ -486,16 +489,26 @@ void NdSimpleObject::vf_350()
     }
 }
 
+// File-local: the id that vf_260 passes to the registry by address sits in an 8-byte stack
+// slot (rbp-0x10, not rbp-0xc), so it is an 8-byte object; only its first dword is used.
+// UNRESOLVED: the type of that object and its second dword (never touched here).
+struct NdSimpleObject_IdSlot
+{
+    U32 m_id;
+    U32 m_unk04;
+};
+
 // @func 0x007bad50
 // INFERRED: id from NdDrawableObject, optionally remapped by the registry g_1644c70.
 U32 NdSimpleObject::vf_260()
 {
-    U32 id = NdDrawableObject::vf_260();
+    NdSimpleObject_IdSlot id;
+    id.m_id = NdDrawableObject::vf_260();
     if (void* reg = g_1644c70) {
         typedef void (*Fn)(void*, U32*, NdSimpleObject*);
-        ((Fn)(*(void***)reg)[7])(reg, &id, this);
+        ((Fn)(*(void***)reg)[7])(reg, &id.m_id, this);
     }
-    return id;
+    return id.m_id;
 }
 
 // @func 0x007bad90

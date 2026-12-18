@@ -76,11 +76,15 @@ U32 Unk_1495080::vf_18(const Unk_SpawnInfo_14ed1f0* info)
     if (simple && at<U32>(simple,0x3d8)) return at<U32>(simple,0x3d8);
     if (auto spawner=at<void*>((void*)info,0x58)) {
         auto table=at<Unk_EntityDbTable*>(spawner,0x68);
-        if (!table) return 0;
-        auto value=sub_079ea80(table,0x2a34f70a);
-        const char* def=nullptr;
-        auto name=value ? sub_079ebd0(value,&def) : nullptr;
-        return name ? StringToStringId(name,true) : 0;
+        // Q14: missing table, property and name all share the zero fallback.
+        if (table) {
+            const char* def = nullptr;
+            if (auto value = sub_079ea80(table, 0x2a34f70a)) {
+                if (auto name = sub_079ebd0(value, &def))
+                    return StringToStringId(name, true);
+            }
+        }
+        return 0;
     }
     if (npc) {
         RECON_ASSERT(at<void*>(npc,0x1040),"m_pInfo",".\\game/ai/skill/archetype.h","GetInfo",0x24);

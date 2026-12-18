@@ -164,8 +164,10 @@ I32 sub_037d270(const char* path)
     static char s_path[0x400];
     static int s_pathInit = sub_037d320(s_path, path);
     (void)s_pathInit;
-    I32 flags = 0x12;
-    if (LoadModuleFromFile(0x4240ef2e, "net", s_path, 0x40000, &flags, true) && !sub_09b32f0()) {
+    // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x37d2e9].
+    struct { I32 value; U32 unk; } flags;
+    flags.value = 0x12;
+    if (LoadModuleFromFile(0x4240ef2e, "net", s_path, 0x40000, &flags.value, true) && !sub_09b32f0()) {
         *(I32*)(g_15dee08 + 0x4a4) = 3;
         return 0;
     }
@@ -230,8 +232,10 @@ I32 sub_037d970(const char* path, void* buf, I32 size)
 void sub_037da00(void* pNode, bool b)
 {
     sub_03100c0(g_158d680, 2);
-    I32 frames = 0;
-    sub_08368f0((Unk_TaskNode*)pNode, 0, 2, &frames, b);
+    // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x37da33].
+    struct { I32 value; U32 unk; } frames;
+    frames.value = 0;
+    sub_08368f0((Unk_TaskNode*)pNode, 0, 2, &frames.value, b);
 }
 
 // @func 0x0037da50

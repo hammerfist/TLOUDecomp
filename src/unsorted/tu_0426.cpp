@@ -9,12 +9,15 @@ void sub_04006b0(void* obj)
     auto* p=(Overlay*)obj;
     p->inactive=0;
     memset((U8*)p+4,0,0x50);
+    // Q14: per-channel store order of the image: 0, 2, 1 [V 0x4006c6..0x4006f1].
     p->channel[0].id=0xefb1a317;
-    p->channel[1].id=0x5dad5a68;
+    p->channel[0].speed=1.f;
     p->channel[2].id=0x3d437466;
-    p->channel[1].backdrop=p->channel[2].backdrop=1;
-    for (auto& c:p->channel)
-        c.speed=1.f;
+    p->channel[2].backdrop=1;
+    p->channel[2].speed=1.f;
+    p->channel[1].id=0x5dad5a68;
+    p->channel[1].backdrop=1;
+    p->channel[1].speed=1.f;
 }
 
 // @func 0x00400a30
@@ -31,7 +34,7 @@ void sub_0400a40(void* obj)
 void sub_0400a50(void* obj,I32 index,I32 enabled,I32)
 {
     auto* p=(Overlay*)obj;
-    auto& c=p->channel[index];
+    auto& c=p->channel[(U32)index];   // zero-extended index [V mov eax,esi]; INFERRED: unsigned in the original
     if (c.on!=(U8)enabled) {
         if ((U8)enabled) {
             p->timer=0;

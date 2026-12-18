@@ -926,7 +926,7 @@ Process* sub_05f70e0(NdGameObject* p, Process* parent, const char* name, U32 poi
             data.parent.m_pRec = parent->m_pHandle;
             data.parent.m_id = parent->field_8c;
         }
-        data.slot = name ? FindPointIndexById(points594(parent), StringToStringId(name, true)) : g_115ae20;
+        data.slot = name ? FindPointIndexById(points594(parent), StringToStringId(name, true)) : g_115ae20.m_value;
         Unk_SpawnInfo_14ed1f0 info(0x105e76ee, p, nullptr, &data);
         auto* child = sub_0a80bb0(&info, nullptr);
         if (child)
@@ -937,7 +937,7 @@ Process* sub_05f70e0(NdGameObject* p, Process* parent, const char* name, U32 poi
         return nullptr;
     alignas(16) U8 params[0x80] = {};
     new (params) Locator(p->m_boundFrame.GetLocatorWs());
-    at<U8>(params, 0x65) = g_115ae20;
+    at<U8>(params, 0x65) = g_115ae20.m_value;
     if (parent) {
         at<Unk_ProcessHandleRec*>(params, 0x40) = parent->m_pHandle;
         at<U32>(params, 0x48) = parent->field_8c;

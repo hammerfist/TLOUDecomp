@@ -28,6 +28,11 @@ inline float distance570(__m128 delta)
 {
     return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(delta, delta)));
 }
+// Q14: the same distance with the swapped-pair sum (vaddps operand order) [V 0x594631].
+inline float distance570P(__m128 delta)
+{
+    return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(delta, delta)));
+}
 inline void appendLanding(Ctrl* c, uint32_t id, const BoundFrame& frame, float in, float out)
 {
     c->CreateAction(1);
@@ -148,11 +153,15 @@ bool sub_05945b0(Probe*, Ctrl* c, const Vec& start, const Vec& end, const Vec& d
     __m128 center = _mm_add_ps(_mm_mul_ps(_mm_add_ps(d, d), _mm_set1_ps(scale)), start.m);
     float y = -0.525f * scale;
     center = _mm_add_ps(_mm_setr_ps(0, y, 0, y), center);
-    return !(distance570(_mm_sub_ps(end.m, center)) > scale * 0.35f);
+    return !(distance570P(_mm_sub_ps(end.m, center)) > scale * 0.35f);
 }
 
 // @func 0x00594cf0
-bool sub_0594cf0(Probe*, Ctrl* c) { return !(at<float>(c->m_pOwner, 0x1e94) > 0.0f); }
+// The value is splatted (vbroadcastss) and compared as a vector lane: a vector-scalar compare.
+bool sub_0594cf0(Probe*, Ctrl* c)
+{
+    return !_mm_ucomigt_ss(_mm_set1_ps(at<float>(c->m_pOwner, 0x1e94)), _mm_setzero_ps());
+}
 // @func 0x00594d10
 bool sub_0594d10(Probe*) { return true; }
 
@@ -235,7 +244,7 @@ bool sub_05955f0(Probe*, Ctrl* c, const Vec& start, const Vec& end, const Vec& d
     __m128 center = _mm_add_ps(_mm_mul_ps(factor, _mm_setr_ps(0, 0.7f, 0, 0.7f)), start.m);
     __m128 offset = _mm_mul_ps(dir.m, _mm_set1_ps(0.3f));
     center = _mm_add_ps(_mm_mul_ps(offset, factor), center);
-    return !(distance570(_mm_sub_ps(end.m, center)) > scale * 0.3f);
+    return !(distance570P(_mm_sub_ps(end.m, center)) > scale * 0.3f);
 }
 
 // @func 0x005956c0
@@ -299,9 +308,11 @@ bool sub_0595ea0(Probe*, Ctrl* c, const Vec& start, const Vec& end, const Vec&)
     __m128 factor = _mm_set1_ps(scale);
     __m128 a = _mm_add_ps(start.m, _mm_mul_ps(factor, _mm_setr_ps(0, 0.2f, 0, 0.2f)));
     __m128 b = _mm_add_ps(start.m, _mm_mul_ps(factor, _mm_setr_ps(0, 0.4f, 0, 0.4f)));
-    float high = distance570(_mm_sub_ps(end.m, b));
-    float low = distance570(_mm_sub_ps(end.m, a));
-    return !((high < low ? high : low) > scale * 0.3f);
+    // Q14: swapped-pair dot forms (vaddps operand order, 0x595f31/0x595f35).
+    __m128 high = UnkV_SafeSqrt(UnkV_Dot3P(_mm_sub_ps(end.m, b), _mm_sub_ps(end.m, b)));
+    __m128 low = UnkV_SafeSqrt(UnkV_Dot3P(_mm_sub_ps(end.m, a), _mm_sub_ps(end.m, a)));
+    // The minimum is taken on the splatted vectors (vminps) [V 0x595fa9].
+    return !(_mm_cvtss_f32(_mm_min_ps(high, low)) > scale * 0.3f);
 }
 
 // @func 0x00595fc0

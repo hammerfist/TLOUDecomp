@@ -793,7 +793,8 @@ inline void ListenModeSettingsController::UpdateFade()
     float f = m_fade + ((float)(now - m_lastFrame) / 300.0f) * m_fadeRate;
     m_fade = MinF(1.0f, MaxF(0.0f, f));
     sub_0a9f600(m_fade);
-    m_pOwner->m_fade[m_screen] = m_fade;
+    Unk_ListenMode* pOwner = m_pOwner;
+    pOwner->m_fade[m_screen] = m_fade;
     if (m_fadeRate < 0.0f && m_fade <= 0.0f)
         sub_0a7f5b0(this);
     m_lastFrame = now;

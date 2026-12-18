@@ -45,7 +45,7 @@ float sub_0bf7870(Unk_SpringTracker *s, float cur, float target, float dt)
         return cur;
     dt = dt / 10.0f;
     float v = s->vel;
-    for (int i = 10; i != 0; --i) {
+    for (int i = 0; i < 10; ++i) {
         float diff = target - cur;
         float vNew = v + dt * ((-2.0f * k) * v + diff * (k * k));
         float step = dt * ((v + vNew) * 0.5f);

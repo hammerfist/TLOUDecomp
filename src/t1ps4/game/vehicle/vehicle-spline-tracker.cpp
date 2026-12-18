@@ -58,7 +58,8 @@ void VehicleSplineTracker::sub_0665c20()
         const __m128 front = m_front.GetCurrentPoint().m;
         const __m128 rear = m_rear.GetCurrentPoint().m;
         const __m128 d = _mm_sub_ps(front, rear);
-        const __m128 n = UnkV_Dot3(d, d);
+        // Q14: Dot3P reproduces the original's add operand order.
+        const __m128 n = UnkV_Dot3P(d, d);
         __m128 dir;
         if (_mm_movemask_ps(_mm_add_ps(n, _mm_set1_ps(-1e-6f))) != 0)   // n < 1e-6
             dir = m_front.GetCurrentTangent().m;
@@ -71,7 +72,8 @@ void VehicleSplineTracker::sub_0665c20()
         const __m128 up = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
         __m128 side = _mm_sub_ps(_mm_mul_ps(_mm_permute_ps(dir, 9), up), _mm_mul_ps(dir, _mm_permute_ps(up, 9)));
         side = _mm_permute_ps(side, 9);
-        side = UnkV_NormalizeOr(side, UnkV_Dot3(side, side), _mm_setzero_ps());
+        // Q14: Dot3P reproduces the original's add operand order.
+        side = UnkV_NormalizeOr(side, UnkV_Dot3P(side, side), _mm_setzero_ps());
         m_pos = _mm_add_ps(base, _mm_mul_ps(side, _mm_set1_ps(field_328)));
     }
 }

@@ -669,8 +669,7 @@ void sub_0bad000(Unk_WindowContext* pWin, uint32_t a, uint32_t b, const char* fm
     char buf[0x800];
     uint16_t wide[0x800];
     g_1a7c1f0 = 0;
-    if (b >= 7)
-        b = 0;
+    b = b < 7 ? b : 0;
     vsnprintf(buf, 0x800, fmt, args);
     T1361_Utf8ToWide(wide, buf, 0x800);
     Unk_NdTextRun run;
@@ -772,8 +771,7 @@ void sub_0bad810(Unk_WindowContext* pWin, uint32_t color, uint32_t font, const c
                  float y, float scaleX, float scaleY)
 {
     g_1a7c1f0 = 0;
-    if (font >= 7)
-        font = 0;
+    font = font < 7 ? font : 0;
     const uint32_t len = text ? (uint32_t)strlen(text) + 1 : 1;
     const uint32_t n = len < 0x4000 ? len : 0x4000;
     uint16_t* wide = T1361_ALLOCA_WIDE(n);
@@ -826,7 +824,7 @@ void sub_0bada70(Unk_WindowContext* pWin, uint32_t a, uint32_t b, const char* fm
             Unk_HudListNode* pLast = g_181db90.m_list.m_prev;
             pItem->m_next = pLast->m_next;
             pItem->m_prev = pLast;
-            pLast->m_next->m_prev = pItem;
+            pItem->m_next->m_prev = pItem;
             pItem->m_prev->m_next = pItem;
         }
     }

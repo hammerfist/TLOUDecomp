@@ -88,7 +88,9 @@ ND_TU_STATIC_HELPERS(sub_09fe6a0, sub_09fe760)
 void sub_09fe880(int32_t kind, Unk_AnimData* pAnim)
 {
     sub_0a769c0(&g_1769a10, "", 0, "");
-    Process* pProcess = Unk_ProcessFromHandle((Unk_ProcessHandleRec*)pAnim->m_hOwnerRec, pAnim->m_hOwnerId);
+    // Q14: +0xa0/+0xa8 read as one Unk_ProcessHandle (id loaded after the record test, NULL
+    // materialised at each exit [V 0x9fe8a5-0x9fe8d3]); the header still splits the pair.
+    Process* pProcess = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&pAnim->m_hOwnerRec);
     NdGameObject* pObj = sub_07dbfd0(pProcess);
     if (pObj && !(pObj->m_flags & 4)) {
         switch (kind) {
@@ -588,7 +590,9 @@ void sub_0a03160(Unk_AnimMgr* pMgr, void* p)
 // @func 0x00a03170
 bool sub_0a03170(const Unk_AnimMgr* pMgr, const Unk_AnimData* pAnim)
 {
-    if (!pAnim || !g_1524d10[0x84])
+    // Q14: Check the animation setting as a separate flag in the null guard.
+    const int disabled = !g_1524d10[0x84];
+    if (!pAnim || disabled)
         return false;
     const uint64_t index = AnimMgr_SlotIndex(pMgr, pAnim);
     if (!((pMgr->m_bits[1][index >> 6] >> (index & 63)) & 1))

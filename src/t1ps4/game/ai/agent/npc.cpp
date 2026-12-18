@@ -230,7 +230,9 @@ static void npcAimIds(Character* n,U64 ids)
 static bool npcCheckSkill(Character* n,U32 index)
 {
     auto active = npcAt<Unk_Skill*>(n,0xf58);
-    return active && active == sub_0276670(npcAt<void*>(n,0xf10),index);
+    if (active && active == sub_0276670(npcAt<void*>(n,0xf10),index))
+        return true;
+    return false;
 }
 static bool npcActivityType(U32 id)
 {
@@ -270,7 +272,10 @@ Character* sub_0095ba0(Process* p)
 // @func 0x00095be0
 Character* sub_0095be0(Process* p)
 {
-    return sub_0095ba0(p);
+    Character* result=nullptr;
+    if (p && Unk_TypeRecordIsA(p->field_38,g_156feb0))
+        result=(Character*)p;
+    return result;
 }
 
 // @func 0x000969a0
@@ -309,13 +314,15 @@ void sub_009a360(Character* n)
 // @func 0x0009a3b0
 void sub_009a3b0(Character* n)
 {
-    npcAt<U32>(npcConfig(n,0x303),0x5c) = npcNow(n);
+    void* config = npcConfig(n,0x303);
+    npcAt<U32>(config,0x5c) = npcNow(n);
 }
 
 // @func 0x0009a420
 void sub_009a420(Character* n)
 {
-    npcAt<U32>(npcConfig(n,0x303),0x60) = npcNow(n);
+    void* config = npcConfig(n,0x303);
+    npcAt<U32>(config,0x60) = npcNow(n);
 }
 
 // @func 0x0009a490
@@ -350,10 +357,15 @@ float sub_009aaa0(Character* n)
     return p ? npcAt<float>(p,0x28) : 1.f;
 }
 
+// File-local: the mode word +0x42ac is an enumeration, not a plain int: the clock frame read
+// before its store is reused after it [V 0x9e270, 0x9e28d], which type-based alias analysis
+// allows only for distinct types.  INFERRED: enumerators unknown.
+enum Unk_NpcMode42ac : I32 {};
+
 // @func 0x0009aee0
 void sub_009aee0(Character* n,I32 mode,float seconds)
 {
-    npcAt<I32>(n,0x42ac) = mode;
+    npcAt<Unk_NpcMode42ac>(n,0x42ac) = Unk_NpcMode42ac(mode);
     npcAt<U32>(n,0x42b0) = npcNow(n);
     npcAt<I32>(n,0x42b4) = seconds != 0 ? I32(seconds*300) : 3000;
 }
@@ -481,7 +493,8 @@ Unk_Vec4 sub_009f600(Character* n)
 // @func 0x0009f640
 bool sub_009f640(Character* n)
 {
-    Unk_Vec4 pos(npcAt<BoundFrame>(n,0xd0).GetLocatorWs().m_pos.m + _mm_setr_ps(0,1,0,0));
+    Locator loc = npcAt<BoundFrame>(n,0xd0).GetLocatorWs();
+    Unk_Vec4 pos(loc.m_pos.m + _mm_setr_ps(0,1,0,0));
     return !sub_0748160(0,&pos,.5f);
 }
 
@@ -712,7 +725,7 @@ bool sub_00a2a40(const void* attack)
 I32 sub_00a3930(const float* a,const float* b)
 {
     float d = a[1]-b[1];
-    return d>0 ? 1 : d==0 ? 0 : -1;
+    return d==0 ? 0 : d>0 ? 1 : -1;
 }
 
 // @func 0x000a47d0
@@ -930,10 +943,11 @@ bool sub_00b6af0(Character* n,Unk_ProcessHandle h,Unk_CombatVector* out)
 // @func 0x000b7480
 void sub_00b7480(Character* n)
 {
-    bool enabled = sub_0869260((Unk_NavCharacter*)n);
-    if (enabled) {
+    bool enabled = false;
+    if (sub_0869260((Unk_NavCharacter*)n)) {
         sub_00b7f70(n,0x61a48e01);
         sub_00b7f70(n,0xe446a2ce);
+        enabled = true;
     }
     npcAt<bool>(n,0x930) = enabled;
 }
@@ -973,9 +987,11 @@ const Unk_Zone* sub_00b8640(Character* n)
 // @func 0x000b8910
 void sub_00b8910(Character* n,bool value)
 {
-    for (int i=0; i<=19; ++i)
-        if (i==0 || i>=3)
-            ResetSelector(n,i,value);
+    for (int i=0; i<20; ++i) {
+        if (i==1 || i==2)
+            continue;
+        ResetSelector(n,i,value);
+    }
 }
 
 // @func 0x000b8a90
@@ -1045,7 +1061,16 @@ Unk_AiFrame sub_00ba980(Character* n)
 void* sub_00ba9d0(Character* n,bool alt)
 {
     auto p = sub_00ba600((Process*)n);
-    return p ? npcAt<void*>(p,(npcAt<U8>(n,0x494)&2) ? (alt ? 0x690 : 0x670) : 0x678) : nullptr;
+    void* result = nullptr;
+    if (p) {
+        if (!(npcAt<U8>(n,0x494)&2))
+            result = npcAt<void*>(p,0x678);
+        else if (alt)
+            result = npcAt<void*>(p,0x690);
+        else
+            result = npcAt<void*>(p,0x670);
+    }
+    return result;
 }
 
 // @func 0x000baa20
@@ -1124,7 +1149,9 @@ bool sub_00bb040(U32 id)
 // @func 0x000bb050
 bool sub_00bb050(U32 id)
 {
-    return id == 0x9719bbdd || id == 0x3df1adf8;
+    if (id == 0x9719bbdd || id == 0x3df1adf8)
+        return true;
+    return false;
 }
 
 // @func 0x000bb0e0
@@ -1184,7 +1211,7 @@ bool sub_00bdbe0(Character* n)
 // @func 0x000bdbf0
 bool sub_00bdbf0(const void* state)
 {
-    if (!npcAt<void*>(g_156a488,0x33e0) || npcAt<U8>(state,0x20))
+    if (!npcAt<U32>(g_156a488,0x33e0) || npcAt<U8>(state,0x20))   // 32-bit read [V 0xbdbfa]
         return false;
     return npcActivityType(npcAt<U32>(npcAt<void*>(state,8),0x4384)) && !g_15dee08[0x32];
 }
@@ -1496,7 +1523,10 @@ bool sub_00c2dc0(Character* n,bool current)
 bool sub_00c2de0(Character* n)
 {
     auto pack = sub_0868880((Unk_NavCharacter*)n);
-    return pack && npcAt<U32>(pack,8)==0xac710201 && (npcAt<U16>(pack,0x1a4)&0xc0);
+    if (pack && npcAt<U32>(pack,8)==0xac710201
+        && ((npcAt<U16>(pack,0x1a4)&0x40) || (npcAt<U16>(pack,0x1a4)&0x80)))
+        return true;
+    return false;
 }
 
 // @func 0x000c2e10
@@ -1540,11 +1570,12 @@ void sub_00c3460(void*)
 // @func 0x000c3870
 bool sub_00c3870(Character* n)
 {
-    if (auto group = npcAt<void**>(n,0xf78))
-        if (*group)
-            return sub_01b6e00(*group,n);
-    auto k = npcAt<void*>(n,0xf40);
-    return k && sub_021de90(k)->sub_01ffbd0()>0;
+    auto group = npcAt<void**>(n,0xf78);
+    if (group && *group)
+        return sub_01b6e00(*group,n);
+    if (auto k = npcAt<void*>(n,0xf40))
+        return sub_021de90(k)->sub_01ffbd0()>0;
+    return false;
 }
 
 // @func 0x000c3aa0
@@ -1565,7 +1596,9 @@ float sub_00c3ae0(float t)
 // @func 0x000c42f0
 bool sub_00c42f0(Character* n)
 {
-    U32 h = npcAt<U32>(npcAt<void*>(n,0x600),0x3e8);
+    // The handle sits in an 8-byte slot (rbp-8) of which only the low dword is written [V].
+    struct { U32 m_hAp; U32 m_04; } h;   // UNRESOLVED: the type of the 8-byte local; m_04 is never touched
+    h.m_hAp = npcAt<U32>(npcAt<void*>(n,0x600),0x3e8);
     auto pack = sub_0898540(&h);
     return pack && npcAt<U32>(pack,8) == 0xac710201;
 }
@@ -1928,7 +1961,7 @@ void* sub_0acf4e0(void*);
 bool sub_0c74440(const Unk_Vec4&,const Unk_Vec4&,const Unk_Vec4&);
 const U32* const* sub_0246d20(void*);
 bool sub_020bc70(const Unk_AiEntity*,Unk_AiFrame,I32,float);
-bool sub_00936d0(Character*);
+bool sub_00936d0(Character*,Process*);
 Unk_ProcessHandle sub_04aac00(I32);
 bool sub_00d18f0(Unk_NpcManager*,Process*);
 bool sub_00c1e90(Character*,void*,const Unk_Vec4*,I32,I32);
@@ -2034,13 +2067,14 @@ void sub_00a1110(Character* n)
 void sub_00a1430(Character* n,bool enabled)
 {
     auto& flags = npcAt<U32>(npcConfig(n,0x303),0);
-    flags = (flags&~0x200000u) | (U32(enabled)<<21);
+    flags = (U32(enabled)<<21) | (flags&~0x200000u);
 }
 
 // @func 0x000a1500
 void sub_00a1500(Character* n,U32 index)
 {
-    npcAt<U64>(npcConfig(n,0x303),0x20) &= ~(1ull<<(index&63));
+    void* config = npcConfig(n,0x303);
+    npcAt<U64>(config,0x20) &= ~(1ull<<(index&63));
 }
 
 // @func 0x000a1650
@@ -2048,7 +2082,7 @@ bool sub_00a1650(Character* n,Process* other)
 {
     if (other && npcAt<U32>(other,0x30)==0xa5a63e9b && !(npcAt<U8>(npcConfig(n),0)&0x10))
         return false;
-    return sub_00936d0(n);
+    return sub_00936d0(n,other);
 }
 
 // @func 0x000a1b10
@@ -2135,7 +2169,9 @@ bool sub_00ade70(Unk_Npc* n)
     if (!item)
         return false;
     npcCall<void>(npcAt<void*>(n,0x610),0x48);
-    return sub_06c11b0(item)!=13 && npcCall<bool>(item,0x6c8);
+    if (sub_06c11b0(item)!=13 && npcCall<bool>(item,0x6c8))
+        return true;
+    return false;
 }
 
 // @func 0x000b1560
@@ -2180,7 +2216,8 @@ void sub_00b18f0(Unk_Npc* n,I32 mode)
     npcAt<U8>(n,0xcd2) |= 0x10;
     sub_0869fc0((Character*)n,-1);
     if ((I32)sub_086a2e0(p)==mode)
-        sub_086a1d0((Character*)n,npcAt<I32>(n,0xeb0),-1);
+        return;
+    sub_086a1d0((Character*)n,npcAt<I32>(n,0xeb0),-1);
 }
 
 // @func 0x000b1960
@@ -2192,7 +2229,8 @@ void sub_00b1960(Character* n,I32 mode)
     npcAt<U8>(n,0xcd2) |= 0x20;
     sub_0869fc0(n,-1);
     if (sub_086a380((Process*)n)==mode)
-        sub_086a330((Process*)n,mode);
+        return;
+    sub_086a330((Process*)n,mode);
 }
 
 // @func 0x000b1a00
@@ -2238,11 +2276,10 @@ void sub_00b7800(Character* n,I32 index)
 // @func 0x000b85d0
 void sub_00b85d0(Character* n,U32 id,float radius)
 {
-    auto zone = (U8*)n+0x42d0;
     if (auto spawner = sub_07a0730(Unk_GetLevelMgr(),id))
-        zoneSpawner105(zone,spawner,radius);
+        zoneSpawner105((U8*)n+0x42d0,spawner,radius);
     else
-        clearZone105(zone);
+        clearZone105((U8*)n+0x42d0);
 }
 
 // @func 0x000ba8c0
@@ -2423,8 +2460,11 @@ bool sub_00c0c80(Character* n)
     if (search && (npcAt<U16>(search,4)&0x10))
         return true;
     auto active = npcAt<Unk_Skill*>(n,0xf58);
-    return active && (active==sub_0276670(npcAt<void*>(n,0xf10),12) ||
-                      active==sub_0276670(npcAt<void*>(n,0xf10),8));
+    if (!active)
+        return false;
+    if (active!=sub_0276670(npcAt<void*>(n,0xf10),12) && active!=sub_0276670(npcAt<void*>(n,0xf10),8))
+        return false;
+    return true;
 }
 
 // @func 0x000c1e10
@@ -2648,12 +2688,20 @@ static __m128 cross105(__m128 a,__m128 b)
     return _mm_permute_ps(a*_mm_permute_ps(b,9)-b*_mm_permute_ps(a,9),9);
 }
 
+// File-local: the demeanor index sits in an 8-byte slot [V rbp-0x18 at 0x993f7].
+// The placement of a class object: INFERRED a 4-byte wrapper; UNRESOLVED: the original type.
+struct Unk_DemeanorIndexSlot
+{
+    U32 m_value;
+};
+
 // @func 0x000993e0
 I32 sub_00993e0(Character* n)
 {
     I32 fallback=npcCall<I32>(n,0xbf8);
-    U32 index=0;
-    return sub_008e840(&index,npcAt<U32>(spawn105(n),4)) ? (I32)index : fallback;
+    Unk_DemeanorIndexSlot index;
+    index.m_value=0;
+    return sub_008e840(&index.m_value,npcAt<U32>(spawn105(n),4)) ? (I32)index.m_value : fallback;
 }
 
 // @func 0x0009a020
@@ -2800,16 +2848,15 @@ Locator sub_00bba00(Character* n,U32 key)
 {
     auto obj=(NdGameObject*)n;
     auto sys=sub_07e3df0(obj);
-    if (!sys) return base258105(n,key);
-    U32 id;
-    switch (key) {
-    case 0xb7483642: id=0xf1a6ec92; break;
-    case 0xfb430ff: id=0x1ec37151; break;
-    case 0x3664cf97: id=0x4f62cd9d; break;
-    case 0x4fd13579: id=0x25e2f760; break;
-    default: return base258105(n,key);
+    if (sys) {
+        switch (key) {
+        case 0xb7483642: return GetLocator(sys,Unk_AttachIndex{FindAttachPoint(obj,0xf1a6ec92)});
+        case 0xfb430ff: return GetLocator(sys,Unk_AttachIndex{FindAttachPoint(obj,0x1ec37151)});
+        case 0x3664cf97: return GetLocator(sys,Unk_AttachIndex{FindAttachPoint(obj,0x4f62cd9d)});
+        case 0x4fd13579: return GetLocator(sys,Unk_AttachIndex{FindAttachPoint(obj,0x25e2f760)});
+        }
     }
-    return GetLocator(sys,Unk_AttachIndex{FindAttachPoint(obj,id)});
+    return base258105(n,key);
 }
 
 // @func 0x000bdac0
@@ -3077,8 +3124,7 @@ bool sub_00a0670(Character* n,const Unk_NavMask* allowed,bool ignore)
 void* sub_00a0930(Character* n)
 {
     if (auto target=sub_009c740(n)) {
-        auto h=target->field_38;
-        if (auto magnet=sub_05b1b60(Unk_ProcessFromHandle(h))) return magnet;
+        if (auto magnet=sub_05b1b60(Unk_ProcessFromHandle(target->field_38))) return magnet;
     }
     return (npcAt<U8>(n,0x494)&2) ? nullptr : sub_05b1b60((Process*)GetPlayer(0));
 }
@@ -3086,10 +3132,14 @@ void* sub_00a0930(Character* n)
 // @func 0x000a1570
 bool sub_00a1570(Character* n,Process* p,void* a,void* b)
 {
-    if (!Unk_TypeRecordIsA(p->field_38,g_156feb0) && !(npcAt<U8>(npcConfig(n,0x303),0)&0x10)) return false;
-    if (npcCall<bool>(n,0xa50,p)) return npcCall<bool>(n,0xa60,p,a,b);
-    auto ctrl=npcCall<void*>(npcAt<void*>(n,0x610),0x60);
-    return npcCall<bool>(ctrl,0x130);
+    if (Unk_TypeRecordIsA(p->field_38,g_156feb0) || (npcAt<U8>(npcConfig(n,0x303),0)&0x10)) {
+        if (!npcCall<bool>(n,0xa50,p)) {
+            auto ctrl=npcCall<void*>(npcAt<void*>(n,0x610),0x60);
+            return npcCall<bool>(ctrl,0x130);
+        }
+        if (npcCall<bool>(n,0xa60,p,a,b)) return true;
+    }
+    return false;
 }
 
 // @func 0x000a2960
@@ -3112,7 +3162,9 @@ bool sub_00af860(Character* n)
 {
     auto a=ray105(n,3);
     auto b=ray105(n,4);
-    return (npcAt<U8>(a,0x5a)&6)!=6 || (npcAt<U8>(b,0x5a)&6)!=6;
+    if ((npcAt<U8>(a,0x5a)&6)==6 && (npcAt<U8>(b,0x5a)&6)==6)
+        return false;
+    return true;
 }
 
 // @func 0x000b4490
@@ -3174,7 +3226,9 @@ bool sub_00b9670(Character* n)
 {
     auto a=ray105(n,3);
     auto b=ray105(n,4);
-    return (npcAt<U8>(a,0x5a)&6)==6 && (npcAt<U8>(b,0x5a)&6)==2;
+    if ((npcAt<U8>(a,0x5a)&6)==6 && (npcAt<U8>(b,0x5a)&6)==2)
+        return true;
+    return false;
 }
 
 // @func 0x000ba700
@@ -3238,8 +3292,7 @@ void sub_00be050(Unk_ProcessStateObj* state)
 Process* sub_00bf9a0(Character* n)
 {
     if (I32(npcNow(n)-npcAt<U32>(n,0x4394))>39) return nullptr;
-    auto h=npcAt<Unk_ProcessHandle>(n,0x4398);
-    return Unk_ProcessFromHandle(h);
+    return Unk_ProcessFromHandle(npcAt<Unk_ProcessHandle>(n,0x4398));
 }
 
 // @func 0x000c1270
@@ -3446,8 +3499,7 @@ bool sub_00add70(Character* n)
 {
     auto target=sub_009c740(n);
     if (!target) return false;
-    auto h=target->field_38;
-    auto p=Unk_ProcessFromHandle(h);
+    auto p=Unk_ProcessFromHandle(target->field_38);
     return p && Unk_TypeRecordIsA(p->field_38,&g_1645530) && (npcAt<U32>(target,0x1fc)&15)==2;
 }
 
@@ -4562,7 +4614,10 @@ bool sub_00a0a50(Unk_Npc* n,void* arg,bool ignoreOwner)
     if (npcCall<bool>(n,0x868) || npcCall<bool>(n,0xa58)) return false;
     auto& actions=npcAt<void*>(n,0x610);
     auto ctrl=npcCall<void*>(actions,0x68);
-    if (npcCall<bool>(ctrl,0x60) || U32(npcCall<Unk_AiFrame>(ctrl,0x118).m_value)==npcNow(n)) return false;
+    if (npcCall<bool>(ctrl,0x60)) return false;
+    Unk_AiFrame stamp=npcCall<Unk_AiFrame>(ctrl,0x118);
+    const Clock* clock=npcAt<Clock*>(n,0xb0);
+    if (stamp.m_value==clock->m_frame) return false;
     if (npcCall<bool>(npcAt<void*>(npcAt<void*>(actions,8),0x18),0x60)) return false;
     if (skill && !npcCall<bool>(skill,0x58,arg)) return false;
     if (ignoreOwner) return true;
@@ -5501,7 +5556,7 @@ void sub_00bee00(Unk_Npc* npc)
         }
     }
     if (sys && npcAt<U8>(n,0x43a9)) {
-        Unk_AttachIndex index{g_115ae20};
+        Unk_AttachIndex index{g_115ae20.m_value};
         if (sub_0a053b0(sys,&index,0x9c4fb3b0) && (npcAt<float>(n,0x380)>0 || npcAt<float>(n,0x384)>0)) {
             Unk_Vec4 pos(GetLocator(sys,index).m_pos.m+npcAt<Unk_Vec4>(n,0x43b0).m);
             AddListenModeAlly((Unk_GameHud*)g_15ff120,(const Unk_Vec4f*)&pos);
@@ -5972,7 +6027,7 @@ I32 sub_009ab30(Character* n,Unk_ProcessSpawnInfo* info)
                 auto clip=npcAt<void*>(entry,0x28);
                 duration=.5f*(npcAt<float>(clip,0x28)/npcAt<float>(clip,0x1c));
             }
-            sub_09f5120(sub_09fa650(sub_07dcc00((NdGameObject*)n),0x7efa5a21),1,1.f,duration);
+            sub_09f5120(sub_09fa650(sub_07dcc00((NdGameObject*)n),0x7efa5a21), 1.f, duration, 1);
         }
         npcAt<U8>(n,0xcd0)|=8;
     }
@@ -6802,11 +6857,7 @@ U32 sub_00b1e60(Character* n,Unk_Vec4* positions,float* segments,U32 capacity)
 void sub_00b3000(Character* n)
 {
     sub_0093000(n);
-    if (npcAt<I32>(n,0x42ac)!=1 && I32(npcNow(n)-npcAt<U32>(n,0x42b0))>npcAt<I32>(n,0x42b4)) {
-        npcAt<I32>(n,0x42ac)=1;
-        npcAt<U32>(n,0x42b0)=npcNow(n);
-        npcAt<I32>(n,0x42b4)=3000;
-    }
+    sub_009e260(n);   // inlined [V 0xb3018..0xb3055, same code as 0x9e260]
     npcCall<void>(n,0xbf0);
     sub_00b2370(n);
     sub_0093380(n);
@@ -9160,7 +9211,7 @@ void sub_00bc1a0(Unk_Npc* npc)
         if (auto c=getController105(controllers,i)) npcCall<void>(c,0x30);
     sub_076ec60((Unk_SsAction*)((U8*)n+0x1298));
     if (auto layer=sub_09f9d20(sub_07dcc00((NdGameObject*)n),0x2dcf3713))
-        sub_09f5120(layer,1,0.f,.1f);
+        sub_09f5120(layer, 0.f, .1f, 1);
     sub_0871fc0(nav);
     if (npcAt<void*>(sub_09f88d0(sub_07dcc00((NdGameObject*)n)),8)) {
         auto value=((Unk_AnimData*)sub_07dea90(self))->GetStateB(0);

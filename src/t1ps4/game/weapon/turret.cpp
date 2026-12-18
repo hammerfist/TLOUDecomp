@@ -17,7 +17,11 @@ void sub_06ae790(Unk_TurretList* list)
 {
     for (auto& h:list->field_00) set(&h,0,nullptr);
     list->m_numTurrets=0;
-    for (auto& h:list->field_00) set(&h,0,nullptr);
+    // Q14: index the second clear so the initial pass unrolls and the reset stays a loop.
+    for (size_t index = 0; index < sizeof(list->field_00) / sizeof(*list->field_00); ++index) {
+        auto& h = list->field_00[index];
+        set(&h,0,nullptr);
+    }
 }
 
 // @func 0x006aea30
@@ -243,7 +247,7 @@ I32 Unk_14d3368::vf_08(const void*,Unk_ProcessHandleRec*,U32) { return -1; }
 Unk_14d3368::~Unk_14d3368() {}
 
 // @func 0x006b3930
-U32 Turret::vf_498() { return 1; }
+bool Turret::vf_498() { return 1; }
 
 // @func 0x006b3940
 I32 Turret::vf_6c0() { return field_9fc; }

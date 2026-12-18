@@ -39,7 +39,10 @@ ND_TU_STATIC_HELPERS(sub_0b49040, sub_0b49100)
 // feedback-buffer wrappers rewrite it [V 0xb498b5..0xb498c1].  File-local.
 struct Unk_T1314BufDesc
 {
-    uint64_t m_00;   // low dword kept, high dword cleared
+    union {
+        uint64_t m_00;     // low dword kept, high dword cleared
+        uint32_t m_00lo;   // INFERRED: read as a dword (`mov eax, dword`) [V 0xb498ba, 0xb49940]
+    };
     uint32_t m_08;   // set to 3 (usage [I])
     uint32_t m_0c;   // kept
 };
@@ -237,7 +240,7 @@ bool sub_0b497f0(void** ppBuf, Unk_GfxDevice* pDevice, const Unk_AllocContext* p
 void* sub_0b49880(void* pDevice, const Unk_AllocContext* pCtx, void* pBuf)
 {
     Unk_T1314BufDesc desc = *(const Unk_T1314BufDesc*)sub_0b43550(&pBuf);
-    desc.m_00 = (uint32_t)desc.m_00;
+    desc.m_00 = desc.m_00lo;   // low dword reloaded, stored back as a qword [V 0xb498ba]
     desc.m_08 = 3;
     Unk_AllocContext ctx = *pCtx;
     void* pNew = sub_0b430f0(pDevice, &ctx, (const uint64_t*)&desc, NULL, 0, 0);
@@ -250,7 +253,7 @@ void* sub_0b49880(void* pDevice, const Unk_AllocContext* pCtx, void* pBuf)
 bool sub_0b49900(void** ppBuf, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, void* pBuf)
 {
     Unk_T1314BufDesc desc = *(const Unk_T1314BufDesc*)sub_0b43550(&pBuf);
-    desc.m_00 = (uint32_t)desc.m_00;
+    desc.m_00 = desc.m_00lo;   // low dword reloaded, stored back as a qword [V 0xb498ba]
     desc.m_08 = 3;
     Unk_AllocContext ctx = *pCtx;
     const bool ok = sub_0b43500(ppBuf, pDevice, &ctx, (const uint64_t*)&desc, NULL, 0, 0);

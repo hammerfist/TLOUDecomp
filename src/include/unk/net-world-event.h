@@ -18,13 +18,15 @@ struct Unk_NetWorldEvent {
     U32 owner;
     template<class T> T& at(size_t offset) { return *(T*)((U8*)this+offset); }
     void init(void** vt, U8 kind, bool b, bool c) {
-        table = vt+2;
-        type = kind;
+        // Q14: store order of the image (0x426ce0), as in Unk_MeleePacket::init: delivery, type,
+        // refs, flags, owned, then the vptr.
         delivery = 0;
+        type = kind;
         refs = 1;
         flagB = b;
         flagC = c;
         owned = false;
+        table = vt+2;
     }
     void release() {
         if (--refs==0) {

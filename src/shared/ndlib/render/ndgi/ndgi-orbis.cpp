@@ -1341,7 +1341,7 @@ bool sub_0b2a640(void** ppOut, Unk_GfxDevice* pDevice, const void* pElements, ui
     if (!p)
         return false;
     p->m_count = count;
-    const Unk_AllocContext ctx = { 0x2e };
+    Unk_AllocContext ctx = { 0x2e };
     const size_t size = (size_t)count * sizeof(Ndgi_InputLayoutElem);
     Ndgi_InputLayoutElem* elems = (Ndgi_InputLayoutElem*)sub_0c811e0(size, &ctx);
     for (uint32_t i = 0; i < count; ++i)
@@ -1357,7 +1357,7 @@ void sub_0b2a6f0(void** pp)
     if (!*pp)
         return;
     sub_0c7cfe0("", 0, "");
-    const Unk_AllocContext ctx = { 0x2e };
+    Unk_AllocContext ctx = { 0x2e };
     sub_0c7e290(&ctx);
     Ndgi_InputLayout* p = (Ndgi_InputLayout*)*pp;
     if (p->m_elements) {
@@ -1478,7 +1478,7 @@ void sub_0b2a9b0(void** ppShader)
     if (code)
         sub_0c81070(code);
     sub_0c7cfe0("", 0, "");
-    const Unk_AllocContext ctx2 = { 0x2f };
+    Unk_AllocContext ctx2 = { 0x2f };
     sub_0c7e290(&ctx2);
     vs = (Ndgi_VertexShader*)*ppShader;
     if (vs->m_08) {
@@ -1692,8 +1692,8 @@ struct Ndgi_ComputeContext
     uint32_t           m_srtDataCount;   // +0x1afc [N 'm_pNdgiObject->m_srtDataCount']
     void*              m_1b00;           // +0x1b00 freed with operator delete
     volatile uint64_t* m_1b08;           // +0x1b08 completion label
-    uint64_t*          m_1b10;           // +0x1b10 start time stamp
-    uint64_t*          m_1b18;           // +0x1b18 end time stamp
+    volatile uint64_t* m_1b10;           // +0x1b10 start time stamp (written by the GPU)
+    volatile uint64_t* m_1b18;           // +0x1b18 end time stamp (written by the GPU)
     double             m_1b20;           // +0x1b20 seconds between the two
     Unk_JobHandle*     m_1b28;           // +0x1b28 job counter to wait on
     uint8_t            m_1b30;           // +0x1b30
@@ -1896,8 +1896,9 @@ void sub_0b2b630(void** ppShader)
     if (code)
         sub_0c81070(code);
     sub_0b383b0(&g_1961d20, ((Ndgi_ComputeShader*)*ppShader)->m_shader, 1);
-    ((Ndgi_ComputeShader*)*ppShader)->m_shader = NULL;
-    sub_0b38550(&g_1961d20, *ppShader, 1);
+    Ndgi_ComputeShader* pShader = (Ndgi_ComputeShader*)*ppShader;
+    pShader->m_shader = NULL;
+    sub_0b38550(&g_1961d20, pShader, 1);
     *ppShader = NULL;
 }
 
@@ -2078,8 +2079,9 @@ bool sub_0b2bc50(void** ppOut, uint32_t type, uint32_t size)
     *ppOut = p;
     Unk_AllocContext ctx2 = { id };
     void* buf = sub_0c812c0(size, &ctx2, 4);
-    Ndgi_Cmp(ppOut)->m_1ae0 = buf;
-    sub_0dcffc0((Unk_GnmxComputeContext*)*ppOut, buf, size);
+    p = Ndgi_Cmp(ppOut);
+    p->m_1ae0 = buf;
+    sub_0dcffc0((Unk_GnmxComputeContext*)p, buf, size);
     p = Ndgi_Cmp(ppOut);
     p->m_callback = (void*)&ComputeContextBufferFullCallback;
     p->m_userData = ppOut;
@@ -2122,11 +2124,15 @@ void sub_0b2bdf0(void** ppCompute, bool flag)
     __builtin_ia32_sfence();
     Ndgi_Cmp(ppCompute)->m_1b31 = 0;
     sub_0dd0270((Unk_GnmxComputeContext*)*ppCompute);
-    Ndgi_Cmp(ppCompute)->m_1b10 = (uint64_t*)sub_0e0c320(Ndgi_Dcb(Ndgi_Cmp(ppCompute)), 8, 3);
-    Ndgi_Cmp(ppCompute)->m_1b18 = (uint64_t*)sub_0e0c320(Ndgi_Dcb(Ndgi_Cmp(ppCompute)), 8, 3);
-    *Ndgi_Cmp(ppCompute)->m_1b10 = 0;
-    *Ndgi_Cmp(ppCompute)->m_1b18 = 0;
+    volatile uint64_t* pStamp = (volatile uint64_t*)sub_0e0c320(Ndgi_Dcb(Ndgi_Cmp(ppCompute)), 8, 3);
     Ndgi_ComputeContext* p = Ndgi_Cmp(ppCompute);
+    p->m_1b10 = pStamp;
+    pStamp = (volatile uint64_t*)sub_0e0c320(Ndgi_Dcb(p), 8, 3);
+    p = Ndgi_Cmp(ppCompute);
+    p->m_1b18 = pStamp;
+    *p->m_1b10 = 0;
+    *Ndgi_Cmp(ppCompute)->m_1b18 = 0;
+    p = Ndgi_Cmp(ppCompute);
     p->m_1b28 = NULL;
     p->m_1b08 = NULL;
     p->m_1b30 = flag;
@@ -2135,7 +2141,7 @@ void sub_0b2bdf0(void** ppCompute, bool flag)
     p->m_extUserData = NULL;
     p->m_srtStart = 0;
     p->m_srtDataCount = 0;
-    sub_0e0c760(Ndgi_Dcb(p), 0x2f, 0, p->m_1b10, 3, 0, 0, 2);
+    sub_0e0c760(Ndgi_Dcb(p), 0x2f, 0, (void*)p->m_1b10, 3, 0, 0, 2);
 }
 
 // @func 0x00b2bef0
@@ -2440,8 +2446,11 @@ void sub_0b2cb40(void** ppCompute, void** ppA, void** ppB)
     const uint64_t b24 = b[9];
     if (b24) {
         const uint64_t a24 = a[9];
-        if (a24)
-            sub_0b2c6d0(ppCompute, a24 << 8, b24 << 8, sub_0de1c30(b) * levels >> 2, false);
+        if (a24) {
+            const uint64_t s24 = b24 << 8;
+            const uint64_t d24 = a24 << 8;
+            sub_0b2c6d0(ppCompute, d24, s24, sub_0de1c30(b) * levels >> 2, false);
+        }
     }
     if (sub_0de1730(b) && sub_0de1a30(a)) {
         const uint64_t d = (uint64_t)sub_0de1a30(a) << 8;
@@ -2540,7 +2549,7 @@ void sub_0b2cfa0(void** ppCompute, uint32_t kind)
         *label = 0;
     }
     Ndgi_ComputeContext* p = Ndgi_Cmp(ppCompute);
-    sub_0e0c760(Ndgi_Dcb(p), 0x2f, 0, p->m_1b18, 3, 0, 0, 2);
+    sub_0e0c760(Ndgi_Dcb(p), 0x2f, 0, (void*)p->m_1b18, 3, 0, 0, 2);
     p = Ndgi_Cmp(ppCompute);
     uint32_t arg = 0;
     if (kind < 6)
@@ -2573,7 +2582,8 @@ void sub_0b2d130(void** ppCompute)
     }
     __builtin_ia32_lfence();
     p = Ndgi_Cmp(ppCompute);
-    p->m_1b20 = (double)(*p->m_1b18 - *p->m_1b10) / 1e8;
+    const uint64_t start = *p->m_1b10;
+    p->m_1b20 = (double)(*p->m_1b18 - start) / 1e8;
 }
 
 // @func 0x00b2d1e0
@@ -2795,7 +2805,7 @@ noConst:
 void sub_0b2d720(void)
 {
     memset(g_1972cd0, 0, sizeof(Unk_1972cd0) * 32);
-    const Unk_AllocContext ctx = { 0x2e };
+    Unk_AllocContext ctx = { 0x2e };
     uint8_t* slots = (uint8_t*)sub_0c811e0(0x300, &ctx);
     for (uint32_t i = 0; i < 32; ++i) {
         g_1972cd0[i].m_18 = slots;
@@ -2886,7 +2896,9 @@ static inline int16_t* Ndgi_SlotOf(const void* p)
     int64_t i = ((const uint8_t*)p - g_1961d20.m_1a0) >> 4;
     if (!((uint64_t)i < g_1961d20.m_1c8))
         i = -1;
-    return &g_1973990.m_10[i + 1];
+    // Q14: indexed from the second element (slot -1 is the first), not as [i + 1]: the +1 stays
+    // in the address instead of being folded into the out-of-range select.
+    return &(&g_1973990.m_10[1])[i];
 }
 
 // @func 0x00b2de00

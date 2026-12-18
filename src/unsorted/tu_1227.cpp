@@ -56,7 +56,7 @@ Event* sub_0a85680(Ring* r) {
 // @func 0x00a856a0
 Event* sub_0a856a0(Ring* r) {
     if (!r->count) return nullptr;
-    return r->base+(r->next?r->next:r->count)-1;
+    return &r->base[(r->next?r->next:r->count)-1];
 }
 
 // @func 0x00a856d0

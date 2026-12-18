@@ -74,7 +74,7 @@ static bool fadeFinished(AnimAction& action,void* ac,U32 id)
     if (!action.m_1c) return true;
     if (action.m_1c==1) return false;
     auto layer=sub_09fa9e0(ac,id);
-    if (sub_09c6e50(layer)>0) sub_09f5120(layer,2,0,.3f);
+    if (sub_09c6e50(layer)>0) sub_09f5120(layer, 0, .3f, 2);
     if (!(slot<float>(layer,8)<=0)) return false;
     action.Reset();
     return true;
@@ -92,18 +92,20 @@ static void refreshTrack(Unk_AnimTrack& track,void* ac,U32 id)
             params.m_08=.1f;
             started=sub_09e1050(layer,next.d,&params);
         }
-        sub_09f5120((AnimLayer*)layer,1,started ? 1.f : 0.f,.1f);
+        sub_09f5120((AnimLayer*)layer, started ? 1.f : 0.f, .1f, 1);
     }
     track=next;
 }
 
-static void stopLayer(void* ac,AnimAction& action,U32 id)
+// Q14: the action is named by member pointer so its address is formed after the fade call,
+// where the original computes it [V 0x193fef lea rdi,[r14+0x58]].
+static void stopLayer(void* ac,Unk_14942b0* self,AnimAction Unk_14942b0::* action,U32 id)
 {
     auto layer=sub_09f9d20(ac,id);
     if (layer) {
         if (auto inst=sub_09b5ef0(layer)) at<U8>(inst,0x98)|=4;
-        sub_09f5120((AnimLayer*)layer,1,0,.1f);
-        action.Reset();
+        sub_09f5120((AnimLayer*)layer, 0, .1f, 1);
+        (self->*action).Reset();
     }
 }
 
@@ -269,11 +271,11 @@ void Unk_14942b0::vf_b0()
     auto l=sub_09f9d20(ac,leftId);
     auto r=sub_09f9d20(ac,rightId);
     if (sub_09f99e0(ac,0x9e4223d8)) {
-        sub_09f5120((AnimLayer*)l,1,1,.3f);
+        sub_09f5120((AnimLayer*)l, 1, .3f, 1);
         left.FadeToAnim(ac,0x9e4223d8,2,false,false,0,.3f);
     }
     if (sub_09f99e0(ac,0xbd5909c5)) {
-        sub_09f5120((AnimLayer*)r,1,1,.3f);
+        sub_09f5120((AnimLayer*)r, 1, .3f, 1);
         right.FadeToAnim(ac,0xbd5909c5,2,false,false,0,.3f);
     }
     playing=true;
@@ -283,7 +285,7 @@ void Unk_14942b0::vf_b0()
 bool Unk_14942b0::vf_b8() { return playing && visible; }
 
 // @func 0x00193600
-void Unk_14942b0::vf_c0() { stopLayer(anim(GetCharacter()),left,leftId); }
+void Unk_14942b0::vf_c0() { stopLayer(anim(GetCharacter()),this,&Unk_14942b0::left,leftId); }
 
 // @func 0x00193670
 void Unk_14942b0::vf_c8()
@@ -307,7 +309,7 @@ void Unk_14942b0::vf_c8()
     if (!layer) return;
     U32 id=sub_0be8610(sub_06c0f30(prop),"-fire-recoil",true);
     if (sub_09f99e0(ac,id)) {
-        sub_09f5120((AnimLayer*)layer,1,1,0);
+        sub_09f5120((AnimLayer*)layer, 1, 0, 1);
         Unk_AnimSimplePlayParams params;
         params.m_89=1;
         sub_09e1050(layer,id,&params);
@@ -387,7 +389,8 @@ bool Unk_14942b0::vf_120() { return phase>.9f; }
 bool Unk_14942b0::vf_128()
 {
     if (changed) return false;
-    return direction<=1.17549435e-38f ? phase<.9f : phase>=.9f;
+    if (direction<=1.17549435e-38f) return phase<.9f;
+    return phase>=.9f;
 }
 
 // @func 0x00193c30
@@ -432,8 +435,8 @@ void Unk_14942b0::vf_150()
 void Unk_14942b0::vf_158()
 {
     auto ac=anim(GetCharacter());
-    stopLayer(ac,left,leftId);
-    stopLayer(ac,right,rightId);
+    stopLayer(ac,this,&Unk_14942b0::left,leftId);
+    stopLayer(ac,this,&Unk_14942b0::right,rightId);
     pending=2;
 }
 
@@ -448,7 +451,7 @@ void Unk_14942b0::vf_160(U32 next)
     if (!prop) return;
     auto system=sub_07e05f0(c);
     if (!system) return;
-    U8 primary=g_115ae20,secondarySlot=g_115ae20;
+    U8 primary=g_115ae20.m_value,secondarySlot=g_115ae20.m_value;
     U32 id=0x61a48e01;
     if (auto npc=sub_0095ba0(c)) {
         RECON_ASSERT(at<void*>(npc,0x1040),"m_pInfo",".\\game/ai/skill/archetype.h","GetInfo",0x24);
@@ -458,8 +461,8 @@ void Unk_14942b0::vf_160(U32 next)
     auto other=sub_01bdfd0(sub_06c11b0(prop));
     if (other) sub_0a053b0(system,&secondarySlot,other);
     auto current=at<U8>(prop,0x544);
-    if (next==1 && primary!=current && primary!=g_115ae20) prop->sub_07d5010(id);
-    if (next==0 && secondarySlot!=current && secondarySlot!=g_115ae20) prop->sub_07d5010(other);
+    if (next==1 && primary!=current && primary!=g_115ae20.m_value) prop->sub_07d5010(id);
+    if (next==0 && secondarySlot!=current && secondarySlot!=g_115ae20.m_value) prop->sub_07d5010(other);
 }
 
 bool Unk_14942b0::playPair(void* ac,U32 next)
@@ -474,9 +477,9 @@ bool Unk_14942b0::playPair(void* ac,U32 next)
     auto active=at<U32>(l,0x84) ? sub_09e1350(l,0) : nullptr;
     if (!active || at<void*>(active,0x60)!=x.m_10) {
         left.FadeToAnim(ac,at<U32>(x.m_10,0x18),2,false,false,0,.3f);
-        sub_09f5120((AnimLayer*)l,1,1,.2f);
+        sub_09f5120((AnimLayer*)l, 1, .2f, 1);
         right.FadeToAnim(ac,y.d,2,false,false,0,.3f);
-        sub_09f5120((AnimLayer*)r,1,1,.2f);
+        sub_09f5120((AnimLayer*)r, 1, .2f, 1);
     }
     pending=next;
     return true;

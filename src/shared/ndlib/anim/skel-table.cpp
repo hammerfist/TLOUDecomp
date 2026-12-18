@@ -47,9 +47,9 @@ uint32_t           g_1721c04;
 uint64_t           g_1721c10[2];
 uint64_t           g_1721c20[2];
 
-// Listener list head (vt_14eaeb0).  Read with direct rip-relative loads (internal in the
-// original); kept external so the image address maps to it (as g_171fad8 in mesh-table.cpp).
-Unk_SkelTableListener g_1721c30;   // constructed by the static initialiser 0x9d43f0 below
+// Listener list head (vt_14eaeb0).  Read with direct rip-relative loads: internal in the
+// original.
+static Unk_SkelTableListener g_1721c30;   // constructed by the static initialiser 0x9d43f0 below
 
 
 // Last entry whose skeleton has this id.

@@ -229,7 +229,8 @@ void Unk_1496e90::OnEnter()
 {
     auto n=GetNpc();
     if (!sub_009c740(chr(n))) return;
-    dialogue(n,0xea4e2edf);
+    NpcAndNearestAlly selector(chr(n),0,0,0);
+    sub_00173a0(g_1565d90,0xea4e2edf,&selector,nullptr,nullptr);
     BehaviorDrawGrenade::Params params;
     runner(n)->sub_010df00(n);
     auto b=new BehaviorDrawGrenade(&params);

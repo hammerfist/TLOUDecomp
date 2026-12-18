@@ -83,10 +83,9 @@ Unk_ScriptValue Unk_Native_7bce40(int argc, Unk_ScriptValue* argv, const void* s
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Character* ch = Unk_ArgCharacter(it);
-    bool r = false;
-    if (ch)
-        r = Unk_CharVf6c0(ch);
-    return Unk_SV(r);
+    if (!ch)
+        return Unk_SV(false);
+    return Unk_SV(Unk_CharVf6c0(ch));
 }
 
 // @func 0x007bceb0
@@ -95,10 +94,9 @@ Unk_ScriptValue Unk_Native_7bceb0(int argc, Unk_ScriptValue* argv, const void* s
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Character* ch = Unk_ArgCharacter(it);
-    bool r = false;
-    if (ch)
-        r = ch->vf_6c8();
-    return Unk_SV(r);
+    if (!ch)
+        return Unk_SV(false);
+    return Unk_SV(ch->vf_6c8());
 }
 
 // Sends a one-parameter event (parameter type 3 = string id / u32) to pObj and returns

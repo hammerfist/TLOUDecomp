@@ -231,7 +231,10 @@ static void sub_0bc9fe0(void* out,const void* in,U32,float) { *(U8*)out=*(const 
 // @func 0x00bca0a0
 static void sub_0bca0a0(void* out,const void* in,U32,float t) {
     I32& value=*(I32*)out;
-    value=I32((1-t)*value+t*(*(const I32*)in)+.5f);
+    // Q14: Convert both endpoints before computing the weights.
+    float a=value;
+    float b=*(const I32*)in;
+    value=I32((1-t)*a+t*b+.5f);
 }
 
 // @func 0x00bca180

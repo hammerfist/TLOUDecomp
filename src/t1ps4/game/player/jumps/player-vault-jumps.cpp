@@ -21,7 +21,7 @@ void* operator new(size_t);
 void* operator new[](size_t);
 inline void* operator new(size_t, void* p) { return p; }
 
-uint32_t g_15f7c38;
+static uint32_t g_15f7c38;
 Unk_PlayerJump *g_15f7c40, *g_15f7c48;
 
 using Vec = Unk_Vec4;
@@ -184,8 +184,10 @@ void sub_05a6400(List*, void*, uint32_t);
 void sub_05a6db0(List*, const Entry*);
 void sub_05a6ee0(List*, void*, float);
 
-static inline bool selectVault(Vault* v, Ctrl* ctrl, const Vec& position, const Vec* dir,
-                               float stick, bool tall)
+// Q14: `tall` is a template argument so that each caller gets its own copy of the body, as the
+// originals do (0x5a1b40 and 0x5a71c0 each hold a full, constant-folded body).
+template<bool tall>
+static inline bool selectVault(Vault* v, Ctrl* ctrl, const Vec& position, const Vec* dir, float stick)
 {
     if (stick == 0)
         return false;
@@ -252,14 +254,19 @@ static inline Unk_PlayerAnimRequest* request(void* action, int offset)
 // @func 0x005a1750
 void sub_05a1750(void* p)
 {
-    Unk_BoxedValue args[4];
-    for (auto& arg : args) {
-        arg.m_value = 0;
-        arg.m_type = 0;
-    }
-    args[0].m_value = at<uint32_t>(p, 0xa8);
-    args[0].m_type = 3;
-    sub_0777390(&g_1642b90, 0x8f7d4199, args, args + 1, args + 2, args + 3);
+    // Only the low word of the first value is written; its upper half is left as it was.
+    // Q14: tags before values, the first value last, as the image stores them.
+    uint32_t id = at<uint32_t>(p, 0xa8);
+    Unk_BoxedValue p0, p1, p2, p3;
+    p0.m_type = 3;
+    p1.m_type = 0;
+    p2.m_type = 0;
+    p3.m_type = 0;
+    p1.m_value = 0;
+    p2.m_value = 0;
+    p3.m_value = 0;
+    *(uint32_t*)&p0.m_value = id;
+    sub_0777390(&g_1642b90, 0x8f7d4199, &p0, &p1, &p2, &p3);
 }
 
 // @func 0x005a17c0
@@ -328,7 +335,7 @@ void sub_05a1b30(Vault*, Ctrl*) {}
 // @func 0x005a1b40
 bool sub_05a1b40(Vault* v, Ctrl* ctrl, const Vec& position, Vec* dir, void**, float stick)
 {
-    return selectVault(v, ctrl, position, dir, stick, false);
+    return selectVault<false>(v, ctrl, position, dir, stick);
 }
 
 // @func 0x005a1e50
@@ -554,7 +561,10 @@ static inline void addCast(Job* job, uint32_t* index, const Vec& start, const Ve
     ++*index;
 }
 
-static inline void prepareCasts(Vault* v, Entry* entry, Job* job, uint32_t* index, float s, bool tall)
+// Q14: `tall` is a template argument so that each caller gets its own copy of the body, as
+// the originals do (0x5a3140 and 0x5a7530 each hold a full, constant-folded body).
+template<bool tall>
+static inline void prepareCasts(Vault* v, Entry* entry, Job* job, uint32_t* index, float s)
 {
     __m128 factor = _mm_set1_ps(s);
     __m128 end = entry->second.GetLocatorWs().m_pos.m;
@@ -617,7 +627,7 @@ uint32_t sub_05a3130(void*, int)
 // @func 0x005a3140
 void sub_05a3140(Vault* v, Entry* entry, Job* job, uint32_t* index, float s)
 {
-    prepareCasts(v, entry, job, index, s, false);
+    prepareCasts<false>(v, entry, job, index, s);
 }
 
 // @func 0x005a3680
@@ -947,8 +957,10 @@ void sub_05a4dc0(void* action, Character* player)
 
 static inline void checkSeparation(void* action, Character* player)
 {
-    Vec pos = frame(player).GetLocatorWs().m_pos;
-    float d = distanceXZ(pos.m - at<Ref>(action, 0x50).GetLocatorWs().m_pos.m);
+    // INFERRED: a position helper; its inlined locators share one frame slot [V 0x5a62ea].
+    auto positionWs = [](Ref& ref) { return ref.GetLocatorWs().m_pos; };
+    Vec pos = positionWs(frame(player));
+    float d = distanceXZ(pos.m - positionWs(at<Ref>(action, 0x50)).m);
     auto& collision = at<Unk_NdPlayerCollision>(player, 0x1e30);
     if (d > collision.vf_78(0) * 1.05f)
         at<bool>(at<void*>(action, 0x30), 8) = true;
@@ -1360,7 +1372,7 @@ void sub_05a71b0(Vault*, Ctrl*) {}
 // @func 0x005a71c0
 bool sub_05a71c0(Vault* v, Ctrl* ctrl, const Vec& position, Vec* dir, void**, float stick)
 {
-    return selectVault(v, ctrl, position, dir, stick, true);
+    return selectVault<true>(v, ctrl, position, dir, stick);
 }
 
 // @func 0x005a7420
@@ -1406,7 +1418,7 @@ uint32_t sub_05a7520(void*, int)
 // @func 0x005a7530
 void sub_05a7530(Vault* v, Entry* entry, Job* job, uint32_t* index, float s)
 {
-    prepareCasts(v, entry, job, index, s, true);
+    prepareCasts<true>(v, entry, job, index, s);
 }
 
 // @func 0x005a7b30

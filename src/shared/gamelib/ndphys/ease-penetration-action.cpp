@@ -153,10 +153,11 @@ Unk_EasePenetrationAction::Unk_EasePenetrationAction(Unk_RigidBody* pBody)
 void Unk_EasePenetrationAction::vf_20(const Unk_StepInfo& info)
 {
     Unk_RigidBody* pBody = m_pEntity;
-    float time = m_time;
-    float duration = m_duration;
+    // Q14: Calculate the scaled start value before loading the interpolation times.
     float saved = m_saved;
     float start = saved * m_scale;
+    float time = m_time;
+    float duration = m_duration;
     float t = time / duration;
     float u = 1.0f - t;
     BodyValue(pBody) = saved * t + start * u;

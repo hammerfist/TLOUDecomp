@@ -187,10 +187,11 @@ void sub_0726720(I32 t0, I32 t1, float* pValue, float target, float upSeconds, f
     if (dt <= 0)
         return;
     const float v = *pValue;
+    const float fdt = (float)dt;
     const bool up = target >= v;
     const float seconds = up ? upSeconds : downSeconds;
-    float n = v + (float)dt / (seconds * 300.0f) * (up ? 1.0f : -1.0f);
-    if ((up && n > target) || (target < v && target > n))
+    float n = v + fdt / (seconds * 300.0f) * (up ? 1.0f : -1.0f);
+    if ((up && n > target) || (!up && target > n))
         n = target;
     n = n > 0.0f ? n : 0.0f;
     *pValue = n < 1.0f ? n : 1.0f;
@@ -244,14 +245,17 @@ void Unk_MusicTrack::Reset()
     m_e7 = true;
     m_e8 = false;
     m_ec = 0;
+    // Q14: the header address is taken once before the branch (one lea shared by
+    // the copy and both clears).
+    auto* pHdr = &m_hdr;
     if (g_1566198.m_initialized) {
         if (g_1566198.m_pDef != NULL)
-            m_hdr = g_1566198.m_pDef->m_hdr;
+            *pHdr = g_1566198.m_pDef->m_hdr;
         else
-            memset(&m_hdr, 0, sizeof(m_hdr));
+            memset(pHdr, 0, sizeof(m_hdr));
         m_mix = g_1566198.m_defMix;
     } else {
-        memset(&m_hdr, 0, sizeof(m_hdr) + sizeof(m_mix));
+        memset(pHdr, 0, sizeof(m_hdr) + sizeof(m_mix));
     }
     memset(m_name, 0, sizeof(m_name));
     m_levels = g_1566198.m_levels;
@@ -828,16 +832,19 @@ void NdMusicManager::vf_18(U32 mode)
         return;
     if (!(mode == 1 || mode == 2 || mode == 3 || mode == 4 || mode == 5 || mode == 8))
         return;
-    for (int i = 0; i < 2; ++i) {
-        Unk_MusicTrack& t = m_tracks[i];
-        const U32 h = t.m_hSound;
+    // Q14: Walk the two track records directly while stopping and resetting them.
+    Unk_MusicTrack* track = m_tracks;
+    int left = 2;
+    do {
+        const U32 h = track->m_hSound;
         if (h != 0) {
             sub_0718ff0(&g_1622210, h);
             sub_0721dd0(&g_1622210, h, 1, 0.0f, 0.0f);
-            t.m_hSound = 0;
+            track->m_hSound = 0;
         }
-        t.Reset();
-    }
+        track->Reset();
+        ++track;
+    } while (--left);
     if (m_hFading != 0) {
         sub_0718fb0(&g_1622210, m_hFading, 1, 0, 0);
         m_hFading = 0;
@@ -849,7 +856,9 @@ void NdMusicManager::vf_18(U32 mode)
 void NdMusicManager::vf_20()
 {
     Unk_1524a70_98* p = *(Unk_1524a70_98**)((U8*)&g_1524a70 + 0x98);
-    vf_30(p->vf_00());
+    // The argument is computed before this object's vtable slot is loaded.
+    auto arg = p->vf_00();
+    vf_30(arg);
 }
 
 // @func 0x0072b3f0

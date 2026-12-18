@@ -58,7 +58,8 @@ static_assert(offsetof(Unk_966Cache, normals) == 0x68, "normal array");
 
 static inline __m128 Intensity(__m128 normal, __m128 direction)
 {
-    __m128 d = _mm_xor_ps(UnkV_Dot3(normal, direction), _mm_set1_ps(-0.0f));
+    // Q14: the original adds the swapped pair first (UnkV_Dot3P).
+    __m128 d = _mm_xor_ps(UnkV_Dot3P(normal, direction), _mm_set1_ps(-0.0f));
     d = _mm_add_ps(_mm_max_ps(d, _mm_setzero_ps()), _mm_setr_ps(.1f, .1f, .1f, 1));
     return _mm_min_ps(d, _mm_set1_ps(1));
 }
@@ -169,7 +170,7 @@ void sub_0948e20(Unk_966Cache* cache, const Unk_HkShape* shape)
     sub_0fa54a0(shape, cache->geometry, 0, 0);
     cache->triangles = cache->geometry->triangles.count;
     cache->count = cache->triangles * 3;
-    const Unk_AllocContext ctx = {8};
+    Unk_AllocContext ctx = {8};
     cache->indices = (uint32_t*)sub_0c811e0(size_t(cache->count) * 4, &ctx);
     cache->vertices = (Unk_966Vertex*)sub_0c811e0(size_t(cache->count) * 16, &ctx);
     cache->normals = (__m128*)sub_0c811e0(size_t(cache->triangles) * 16, &ctx);
@@ -279,7 +280,7 @@ bool sub_0948f40(Unk_966Cache* cache, const Unk_HkShape* shape,
 // @func 0x00949730
 Unk_966Cache* sub_0949730()
 {
-    const Unk_AllocContext ctx = {8};
+    Unk_AllocContext ctx = {8};
     auto* cache = (Unk_966Cache*)sub_0c81190(0x70, &ctx);
     sub_0948c80(cache);
     return cache;
@@ -289,7 +290,7 @@ Unk_966Cache* sub_0949730()
 void sub_0949760(Unk_966Cache* cache)
 {
     sub_0c7cfe0("", 0, "");
-    const Unk_AllocContext ctx = {8};
+    Unk_AllocContext ctx = {8};
     sub_0c7e290(&ctx);
     if (cache) {
         sub_0948c90(cache);
@@ -405,7 +406,7 @@ static inline Unk_HkTransform GameTransform(__m128 q, __m128 position)
 
 static inline Unk_Allocator_14f44d8* DebugAllocator()
 {
-    const Unk_AllocContext ctx = {0x17};
+    Unk_AllocContext ctx = {0x17};
     return (Unk_Allocator_14f44d8*)sub_0c7d170(&ctx);
 }
 
@@ -470,9 +471,9 @@ void sub_0949f20() {}
 void sub_0949f30(const Unk_Vec4* data)
 {
     const auto* camera = (const Unk_RenderCamera*)sub_0aa82a0(0);
-    const __m128 a = data[1].m, b = _mm_loadu_ps(camera->m_220.m);
-    const __m128 cross = _mm_sub_ps(_mm_mul_ps(_mm_permute_ps(b, 0xd2), _mm_permute_ps(a, 0xc9)),
-                                    _mm_mul_ps(_mm_permute_ps(b, 0xc9), _mm_permute_ps(a, 0xd2)));
+    const __m128 b = _mm_loadu_ps(camera->m_220.m), a = data[1].m;
+    const __m128 cross = _mm_sub_ps(_mm_mul_ps(_mm_permute_ps(a, 0xc9), _mm_permute_ps(b, 0xd2)),
+                                    _mm_mul_ps(_mm_permute_ps(a, 0xd2), _mm_permute_ps(b, 0xc9)));
     const __m128 negative = _mm_sub_ps(_mm_setzero_ps(), _mm_dp_ps(cross, cross, 0x7f));
     if (!_mm_movemask_ps(_mm_cmplt_ps(negative, _mm_setzero_ps())))
         sub_0aa82a0(0);

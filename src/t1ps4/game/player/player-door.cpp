@@ -1,5 +1,5 @@
 // t1ps4/src/game/player/player-door.cpp (TU 547, 0x5445f0..0x546996, 38 functions; 38 here).
-// Reconstruction by o55-gply-13 and player9.  Path from the assert __FILE__ string in DoOpenDoor and
+// Path from the assert __FILE__ string in DoOpenDoor and
 // GetLastOpenDoor (unique to this TU).
 //
 // The player's door controller (placeholder Unk_14bdf58, named after its vtable; 0x180 bytes,
@@ -275,8 +275,9 @@ void Unk_14bdf58::vf_30()
     m_lastDoor.m_pRec = m_door.m_pRec;
     m_door.m_pRec = NULL;
     m_door.m_id = 0;
-    m_158[0] = false;
-    m_158[1] = false;
+    // A loop over the flags: the original clears both with one 16-bit store.
+    for (int i = 0; i < 2; ++i)
+        m_158[i] = false;
     m_pEntryDef = NULL;
     if (m_pPush != NULL)
         m_pPush->m_100 = true;
@@ -585,7 +586,8 @@ void Unk_PlayerOpenDoor::OnEvent(Unk_Event* pEvent)
         void* pObj = UNK_AT(void*, pPlayer, 0x11d0);
         if (UNK_VCALL(bool, pObj, 0x78)(pObj)) {
             pObj = UNK_AT(void*, pPlayer, 0x11d0);
-            UNK_VCALL(Unk_Ret18, pObj, 0x80)(pObj);
+            Unk_Ret18 result = UNK_VCALL(Unk_Ret18, pObj, 0x80)(pObj);
+            (void)result;
         }
         return;
     }

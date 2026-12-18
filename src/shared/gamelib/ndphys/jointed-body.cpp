@@ -39,6 +39,13 @@ struct Unk_915Chain {
     int16_t sourceStart, sourceEnd, targetStart, targetEnd;
     uint8_t pad_08[0x68];
 };
+// Joint group record, 8 bytes [V stride 8 at 0x8d08f9]: only the joint count at +0 is read.
+// A record rather than a byte array: the count load is hoisted past the u64 mask stores in
+// sub_08d0920 [V 0x8d0928], which a char access would forbid.  INFERRED layout.
+struct Unk_915JointGroup {
+    uint8_t count;
+    uint8_t pad_01[7];
+};
 struct Unk_915Mapper {
     uint8_t pad_00[16];
     Unk_915Mapping* mappings;
@@ -55,18 +62,18 @@ static inline const Unk_915Joint* JointTable(const uint8_t* skeleton)
 }
 
 // @func 0x008d08e0
-void sub_08d08e0(int32_t joint, uint64_t* mask, const uint8_t* groups)
+void sub_08d08e0(int32_t joint, uint64_t* mask, const Unk_915JointGroup* groups)
 {
-    while (joint >= *groups) {
-        joint -= *groups;
-        groups += 8;
+    while (joint >= groups->count) {
+        joint -= groups->count;
+        groups++;
         mask += 2;
     }
     mask[uint32_t(joint) >> 6] |= 0x8000000000000000ull >> (joint & 63);
 }
 
 // @func 0x008d0920
-void sub_08d0920(int32_t joint, uint64_t* mask, const Unk_915Joint* joints, const uint8_t* groups)
+void sub_08d0920(int32_t joint, uint64_t* mask, const Unk_915Joint* joints, const Unk_915JointGroup* groups)
 {
     for (; joint >= 0; joint = joints[joint].parent)
         sub_08d08e0(joint, mask, groups);
@@ -75,7 +82,7 @@ void sub_08d0920(int32_t joint, uint64_t* mask, const Unk_915Joint* joints, cons
 // @func 0x008d0980
 void sub_08d0980(const Unk_JointedBodySkel*, const Unk_915Mapper* map, const uint8_t* skeleton, uint64_t* mask)
 {
-    const uint8_t* groups = skeleton + Field<uint32_t>(skeleton, 0x38);
+    const Unk_915JointGroup* groups = (const Unk_915JointGroup*)(skeleton + Field<uint32_t>(skeleton, 0x38));
     const Unk_915Joint* joints = JointTable(skeleton);
     for (int32_t i = 0; i < map->count; ++i)
         sub_08d0920(map->mappings[i].target, mask, joints, groups);
@@ -98,7 +105,7 @@ static inline bool Dynamic(const Unk_HkRigidBody* body)
 }
 
 static inline void MarkMapping(int32_t source, int32_t target, const Unk_915Joint* joints,
-                               const uint8_t* groups, uint64_t* mask, bool parents)
+                               const Unk_915JointGroup* groups, uint64_t* mask, bool parents)
 {
     if (parents) {
         int32_t ancestor = target;
@@ -115,7 +122,7 @@ static inline void MarkMapping(int32_t source, int32_t target, const Unk_915Join
 // @func 0x008d0ad0
 void sub_08d0ad0(const Unk_JointedBodySkel* skel, const Unk_915Mapper* map, const uint8_t* skeleton, uint64_t* mask, bool parents)
 {
-    const uint8_t* groups = skeleton + Field<uint32_t>(skeleton, 0x38);
+    const Unk_915JointGroup* groups = (const Unk_915JointGroup*)(skeleton + Field<uint32_t>(skeleton, 0x38));
     const Unk_915Joint* joints = JointTable(skeleton);
     for (int32_t i = 0; i < map->count; ++i) {
         const Unk_915Mapping& entry = map->mappings[i];
@@ -144,7 +151,7 @@ static inline bool IsOk3(__m128 v)
 }
 
 // @func 0x008d0f80
-void jbApplyHardKeyFrame(const __m128* pos, const __m128* rot, Unk_HkRigidBody* body, float invDt)
+void jbApplyHardKeyFrame(const __m128* pos, const __m128* rot, float invDt, Unk_HkRigidBody* body)
 {
     float time = sub_0f77200(g_16982c0.m_pWorld);
     sub_0f69180(body);
@@ -180,7 +187,7 @@ void CopyToRagdollKeyframedOnly(const Unk_HkQsTransform* pose, const Unk_Jointed
             fabsf(_mm_cvtss_f32(_mm_dp_ps(Field<__m128>(body, 0x1e0), wsBone.m_rotation, 0xff))) < 0.9999f ||
             LengthSquared(Field<__m128>(body, 0x230)) > 0.0001f ||
             LengthSquared(Field<__m128>(body, 0x240)) > 0.0001f)
-            jbApplyHardKeyFrame(&wsBone.m_translation, &wsBone.m_rotation, body, Field<float>(&g_16982c0, 0x59c));
+            jbApplyHardKeyFrame(&wsBone.m_translation, &wsBone.m_rotation, Field<float>(&g_16982c0, 0x59c), body);
     }
 }
 
@@ -188,23 +195,32 @@ void CopyToRagdollKeyframedOnly(const Unk_HkQsTransform* pose, const Unk_Jointed
 uint32_t sub_08d1380(void* resource)
 {
     uint32_t count = 0;
-    void* previous = NULL;
-    while ((previous = sub_0ffa970(resource, "RagdollInstance", previous)))
+    // Q14: fetch the first instance before counting, then look up its successor after each increment.
+    void* previous = sub_0ffa970(resource, "RagdollInstance", NULL);
+    if (!previous)
+        return 0;
+    do {
         ++count;
+        previous = sub_0ffa970(resource, "RagdollInstance", previous);
+    } while (previous);
     return count;
 }
 
 // @func 0x008d13e0
 uint32_t sub_08d13e0(const Unk_JointedBodySkel* skel)
 {
-    uint32_t keyframed = 0, other = 0;
+    uint32_t other = 0, keyframed = 0;
     for (uint32_t i = 0; i < skel->m_numBodies; ++i) {
-        if (Field<uint8_t>(Bodies(skel)[i], 0x15c) == 4)
+        if (Field<uint8_t>(Bodies(skel)[int32_t(i)], 0x15c) == 4)   // int index (movsxd)
             ++keyframed;
         else
             ++other;
     }
-    return other ? 2 | (keyframed != 0) : 1;
+    if (!other)
+        return 1;
+    if (!keyframed)
+        return 2;
+    return 3;
 }
 
 // @func 0x008d1440
@@ -406,13 +422,15 @@ void SetMotionTypePhysical(const Unk_JointedBodySkel* skel, int32_t quality, int
             continue;
         if (Field<uint8_t>(body, 0x15c) == 4)
             sub_0f6acc0(body, 1, 1, 0);
-        RECON_ASSERT(Dynamic(body), "!pBody->isFixedOrKeyframed()", JB_FILE, "SetMotionTypePhysical", 0x22f);
+        // Q14: motion type 4 or 5 tested as (type | 1) == 5, the form the original compares
+        RECON_ASSERT(uint8_t(Field<uint8_t>(body, 0x15c) | 1) != 5,
+                     "!pBody->isFixedOrKeyframed()", JB_FILE, "SetMotionTypePhysical", 0x22f);
         int8_t& value = Field<int8_t>(body, 0x4a);
         if (value >= 2 && value < quality)
             value = quality;
     }
     for (uint32_t i = 0; i < Field<uint32_t>(skel, 0x28); ++i) {
-        void* constraint = Constraints(skel)[i];
+        void* constraint = Constraints(skel)[int32_t(i)];   // int index (movsxd)
         if (constraint && Field<uint8_t>(constraint, 0x38) && Field<uint8_t>(constraint, 0x38) < priority)
             sub_0f5e390(constraint, priority);
     }
@@ -427,9 +445,9 @@ void sub_08d2070()
 void sub_08d2080(void* body)
 {
     Field<void**>(body, 0) = vt_14e72f0 + 2;
-    memset(&Field<uint8_t>(body, 8), 0, 0x20);
     Field<Unk_ProcessHandleRec*>(body, 0x30) = NULL;
     Field<uint32_t>(body, 0x38) = 0;
+    memset(&Field<uint8_t>(body, 8), 0, 0x20);
     memset(&Field<uint8_t>(body, 0x40), 0, 0x18);
     Field<int32_t>(body, 0x7c) = -1;
     Field<int32_t>(body, 0x80) = 0;
@@ -650,8 +668,10 @@ static inline void SetBodyNames(void* body)
                   ((Field<uint8_t>(body, 0xa8) & 0x3f) << 12) | (uint32_t(Field<uint8_t>(body, 0xb8)) << 26);
     const char* name = sub_08d14c0(Field<Unk_ProcessHandle>(body, 0x30));
     for (uint32_t i = 0; i < skel->m_numBodies; ++i) {
-        Unk_HkRigidBody* entity = Bodies(skel)[i];
-        Field<uint64_t>(entity, 0x18) = id | ((i & 0xff) << 18);
+        // The 8-bit field at bit 18 is replaced in the running id each pass (and 0xfc03ffff, or).
+        id = ((i & 0xff) << 18) | (id & ~(0xffu << 18));
+        Unk_HkRigidBody* entity = Bodies(skel)[int32_t(i)];   // int index (movsxd)
+        Field<uint64_t>(entity, 0x18) = id;
         sub_0e1ddf0(&Field<uint8_t>(entity, 0xb0), name);
     }
 }
@@ -747,7 +767,7 @@ static inline __m128 Cross(__m128 a, __m128 b)
 // @func 0x008d30c0
 bool sub_08d30c0(const Unk_RsxSkel* skeleton, Unk_Mat44* out, uint32_t joint)
 {
-    const __m128* packed = static_cast<const __m128*>(sub_09bb0c0(skeleton)) + 3 * joint;
+    const __m128* packed = static_cast<const __m128*>(sub_09bb0c0(skeleton)) + 3 * (uint64_t)joint;
     __m128 a = packed[0], b = packed[1], c = packed[2], t = _mm_set_ps(1, 0, 0, 0);
     _MM_TRANSPOSE4_PS(a, b, c, t);
     __m128 z = Cross(a, b), x = Cross(b, c), y = Cross(c, a);
@@ -780,7 +800,7 @@ void SetPhysicsDriven(void* body)
     RECON_ASSERT(Ragdoll(body), "m_pRagdoll", JB_FILE, "SetPhysicsDriven", 0x664);
     sub_08e3df0();
     for (uint32_t i = 0; i < sub_08d2850(body); ++i) {
-        Unk_HkRigidBody* entity = Bodies(Ragdoll(body))[(int32_t)i];   // Q14: signed index (movsxd)
+        Unk_HkRigidBody* entity = *(Bodies(Ragdoll(body)) + (int32_t)i);   // Q14: signed index (movsxd); pointer-add form for the original base/index registers
         if (Field<uint8_t>(entity, 0x15c) == 4)
             sub_0f6acc0(entity, 1, 1, 0);
         // Tested here as (type | 1) != 5 [V 0x8d4a77].
@@ -800,8 +820,8 @@ void SetGameDriven(void* body)
         return;
     sub_08e3df0();
     for (uint32_t i = 0; i < sub_08d2850(body); ++i) {
-        uint8_t motion = Field<uint8_t>(Bodies(Prototype(body))[i], 0x15c);
-        sub_0f6acc0(Bodies(Ragdoll(body))[i], motion, 1, 0);
+        uint8_t motion = Field<uint8_t>(Bodies(Prototype(body))[int32_t(i)], 0x15c);   // int index (movsxd)
+        sub_0f6acc0(Bodies(Ragdoll(body))[int32_t(i)], motion, 1, 0);
     }
     sub_08e40f0();
     MotionType(body) = 2;
@@ -1067,7 +1087,7 @@ bool sub_08d5aa0(void* body)
     uint32_t count = sub_08d2850(body);
     sub_08e4320();
     for (uint32_t i = 0; i < count; ++i) {
-        void* island = Field<void*>(Bodies(Ragdoll(body))[i], 0x128);
+        void* island = Field<void*>(Bodies(Ragdoll(body))[int32_t(i)], 0x128);   // int index (movsxd)
         if (island && (Field<uint8_t>(island, 0x32) & 1)) {
             sub_08e43c0();
             return false;
@@ -1186,7 +1206,7 @@ void sub_08d86a0(Unk_ContactListener* body)
         return;
     uint32_t count = Field<uint32_t>(Ragdoll(body), 0x28);
     for (uint32_t i = 0; i < count; ++i) {
-        void* constraint = Constraints(Ragdoll(body))[i];
+        void* constraint = Constraints(Ragdoll(body))[int32_t(i)];   // int index (movsxd)
         if (constraint && Field<void*>(constraint, 0x10))
             sub_0f75700(g_16982c0.m_pWorld, constraint);
     }
@@ -1197,7 +1217,8 @@ const char* sub_08d8710(const Unk_ArtSkel* info, uint32_t index)
 {
     if (index >= Field<uint32_t>(info, 0x24))
         return NULL;
-    return Field<const char*>(info->field_38, size_t(index) * 16 + 8);
+    // Q14: the name pointer at +8 of each 16-byte record, indexed as a pointer array.
+    return ((const char* const*)(info->field_38 + 8))[size_t(index) * 2];
 }
 
 // @func 0x008d8730

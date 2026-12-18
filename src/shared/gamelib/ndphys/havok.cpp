@@ -521,19 +521,25 @@ bool sub_0935300(Level* level, uint8_t enabled)
 // @func 0x00935510
 void sub_0935510(uint32_t levelId)
 {
-    for (uint32_t i = 0; i < g_16982c0.m_numBackgrounds; ++i) {
+    for (uint64_t i = 0; i < g_16982c0.m_numBackgrounds; ++i) {
         Unk_HavokBackgroundData* bg = g_16982c0.m_backgrounds[i];
         if (!bg || !bg->m_pLevel || !bg->m_pBody || bg->m_pLevel->m_nameId != levelId)
             continue;
         RigidBody* body = bg->m_pBody;
         Level* level = bg->m_pLevel;
+        Unk_c6acc0_out info;   // Q14: declared here for the original frame order (info above loc)
         Locator loc;
+        const __m128* pPos;   // both branches meet at one position load
+        __m128 rot;
         if (const Unk_LevelFrame* f = level->field_1b0) {
-            Unk_c6acc0_out info;
-            loc = (sub_0c6acc0(&info) && info.field_38 < 0) ? f->m_locB0 : f->m_loc90;
+            const Locator* src = (sub_0c6acc0(&info) && info.field_38 < 0) ? &f->m_locB0 : &f->m_loc90;
+            pPos = &src->m_pos.m;
+            rot = src->m_rot.m;
         } else {
-            loc = Locator(level->m_origin.m, _mm_setr_ps(0, 0, 0, 1));
+            pPos = &level->m_origin.m;
+            rot = _mm_setr_ps(0, 0, 0, 1);
         }
+        loc = Locator(*pPos, rot);
         sub_090b4b0(body, &loc);
     }
 }

@@ -20,7 +20,6 @@
 // @func 0x0032c590
 uint32_t sub_032c590(uint32_t low, uint32_t high)
 {
-    // Q14: Match the branch order at the return.
     return (low > 999 ? 999 : low) + (high > 9 ? 9 : high) * 1000;
 }
 
@@ -46,8 +45,11 @@ Unk_MenuSize sub_032c5e0(const void* pTex)
         // The handle selection is repeated after each descriptor lookup.
         if (sub_0b3fa80(*tex ? tex : tex + 1)->m_width > size.x &&
             sub_0b3fa80(*tex ? tex : tex + 1)->m_height > size.y) {
-            size.x = sub_0b3fa80(*tex ? tex : tex + 1)->m_width;
-            size.y = sub_0b3fa80(*tex ? tex : tex + 1)->m_height;
+            // Q14: Complete both descriptor lookups before writing the size.
+            const float width = sub_0b3fa80(*tex ? tex : tex + 1)->m_width;
+            const float height = sub_0b3fa80(*tex ? tex : tex + 1)->m_height;
+            size.x = width;
+            size.y = height;
         }
     }
 

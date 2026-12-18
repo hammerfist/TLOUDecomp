@@ -63,7 +63,7 @@ public:
 // AnimLayer non-virtual members in TUs 1078 / 1111 (not reconstructed; o55-ndanim-4).
 int32_t                     sub_09c6e20(const AnimLayer* pLayer);   // 0x9c6e20 returns m_24 (blend mode)
 const struct Unk_AnimTable* sub_09c6e30(const AnimLayer* pLayer);   // 0x9c6e30 returns m_10
-void sub_09f5120(AnimLayer* pLayer, uint8_t mode, float target, float time);   // 0x9f5120 start a fade [I]
+void sub_09f5120(AnimLayer* pLayer, float target, float time, uint8_t mode);   // 0x9f5120 start a fade [I]; callers set the floats up first [V 0x540360, 0x5415c0, 0x49c350]
 
 // Pose layer (type 4, vt_14f2c18): plays a fixed pose.
 struct Unk_AnimPose
@@ -330,7 +330,7 @@ public:
 
 extern Unk_MeshTableEntry    g_17164d0[600];   // entries
 extern int32_t               g_171fad0;        // m_numEntries [N]
-extern Unk_MeshTableListener g_171fad8;        // listener list head
+// g_171fad8 (listener list head) is file-static in mesh-table.cpp [V rip-relative].
 
 void                sub_09cb260();                                        // reset listener list
 void                sub_09cb280(Unk_MeshTableListener* pListener);        // add listener
@@ -1884,13 +1884,7 @@ Unk_AnimSkelInfo* sub_09d13b0(uint32_t skelId);              // 0x9d13b0 skeleto
 // movzx of sil [V 0xa0528d, 0xa05531]; 'attachPointIndex.GetValue()' [N] in the asserts.  The
 // implicit constructor keeps callers passing a uint8_t working.  Type name UNRESOLVED.
 // (o55-ndanim-6: GetLocator's index parameter changed from uint8_t to this, same ABI.)
-struct Unk_AttachIndex
-{
-    uint8_t m_value;
-
-    Unk_AttachIndex(uint8_t v) : m_value(v) {}
-    uint8_t GetValue() const { return m_value; }
-};
+#include "unk/attach-index.h"   // Unk_AttachIndex, g_115ae20
 Locator           GetLocator(void* pAttachSystem, Unk_AttachIndex index);   // 0xa05520 [N] attach point locator
 
 // ---------------------------------------------------------------------------
@@ -2207,7 +2201,7 @@ extern uint32_t           g_1721c04;        // generation, bumped (never 0) on l
                                             // read by 0x9baf70.. and 0xa07ba0 [V]
 extern uint64_t           g_1721c10[2];     // set to all ones by sub_09d1280; role UNRESOLVED
 extern uint64_t           g_1721c20[2];
-extern Unk_SkelTableListener g_1721c30;     // listener list head
+// g_1721c30 (listener list head) is file-static in skel-table.cpp [V rip-relative].
 
 typedef void (*Unk_SkelRetargetFn)(uint32_t skelId, uint32_t arg, Unk_RetargetEntry* pEntry, void* pCtx);
 
@@ -2581,7 +2575,8 @@ public:
 extern Unk_AnimTableEntry    g_1721d00[512];
 extern uint32_t              g_1724d00;      // entry count
 extern uint32_t              g_1724d04;      // generation, incremented on logout
-extern Unk_AnimTableListener g_1724d08;      // listener list head
+// g_1724d08 (listener list head) is file-static in anim-table.cpp: the original reaches it
+// rip-relative [V 0x9d86fb, 0x9d785c].
 extern uint64_t              g_1524cd0;      // .data; copy of g_1524a70.field_18 +0x28 (frame counter [I]) taken on logout
 
 void              sub_09d7090();                                       // 0x9d7090 reset listener list

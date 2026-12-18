@@ -209,12 +209,18 @@ bool IsValidPtr(Unk_BigMallocHeap* pHeap, void* p)
     return pNode->m_header.field_04 < 0;             // shr eax, 0x1f
 }
 
+// INFERRED: both bounds are computed before either compare.
+static inline bool InRange(void* p, uint8_t* pLo, uint8_t* pHi)
+{
+    return (uint8_t*)p >= pLo && (uint8_t*)p < pHi;
+}
+
 // @func 0x00c77b30
 // INFERRED role: p inside [field_20, field_20 + m_memSize).
 bool sub_0c77b30(Unk_BigMallocHeap* pHeap, void* p)
 {
     uint8_t* pMem = (uint8_t*)pHeap->field_20;
-    return (uint8_t*)p >= pMem && (uint8_t*)p < pMem + pHeap->m_memSize;
+    return InRange(p, pMem, pMem + pHeap->m_memSize);
 }
 
 // @func 0x00c77b50
@@ -618,7 +624,7 @@ uint32_t sub_0c789c0(Unk_BigMallocHeap* pHeap, void* p)
     if (pNode->m_header.m_magic != pHeap->m_magic)
         return 0;
     const int32_t size = pNode->m_header.field_04;
-    return size < 0 ? (uint32_t)-size : 0;
+    return size < 0 ? (uint32_t)AbsSize(size) : 0;
 }
 
 // @func 0x00c78a00

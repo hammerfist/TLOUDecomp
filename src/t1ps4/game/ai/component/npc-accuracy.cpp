@@ -50,7 +50,7 @@ public:
 };
 
 // Owner lookup with the access hooks but without the +0x46 marker (as inlined here).
-static inline Process* Unk_OwnerOf(Unk_ProcessHandleRec* pRec, U32 id)
+static inline Process* Unk_OwnerOf(Unk_ProcessHandleRec* const& pRec, const U32& id)
 {
     if (pRec == NULL || id == 0)
         return NULL;
@@ -121,7 +121,8 @@ float Unk_NpcAccuracy::sub_01d21d0(const Unk_Vec4* pTargetPos)
     const Unk_PointCurve* pCurve = (const Unk_PointCurve*)sub_0bc4d50(m_curveId, kPointCurveModule, NULL);
     if (pCurve == NULL || pCurve->m_count == 0)
         return 0.0f;
-    __m128 dist = UnkV_SafeSqrt(UnkV_Splat0(UnkV_HSum3(_mm_mul_ps(d, d))));
+    // Q14: swapped-pair add order of the horizontal sum [V 0x1d22a4]
+    __m128 dist = UnkV_SafeSqrt(UnkV_Splat0(UnkV_HSum3P(_mm_mul_ps(d, d))));
     return sub_0866810(pCurve, _mm_cvtss_f32(dist));
 }
 

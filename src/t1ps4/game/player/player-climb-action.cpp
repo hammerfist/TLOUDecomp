@@ -95,8 +95,10 @@ public:
 static inline void* Unk_AllocMessage(PlayerMoveSequencer* pSeq)
 {
     void* p = pSeq->m_blockHeap.sub_0c648e0();
+    // Q14: Compare the two signed counts with strict > so equal counts select the heap value.
     const int64_t used = pSeq->m_blockHeap.field_38;
-    pSeq->field_10 = ((int64_t)pSeq->field_10 >= used) ? pSeq->field_10 : (uint64_t)used;
+    const int64_t peak = (int64_t)pSeq->field_10;
+    pSeq->field_10 = peak > used ? peak : used;
     if (p == NULL) {
         sub_0c84610(6);
         sub_0c84a70("AllocMessage() - Out of memory in m_messageHeap.\n");
@@ -124,24 +126,19 @@ void sub_0571870(Character* pPlayer, bool b)
 // No callers.  A value per state id (0.7, 0.6, 0.4), 0 for other ids.  Role UNRESOLVED.
 float sub_0571910(int32_t id)
 {
-    switch (id) {
-    case (int32_t)0xf10bfbc6:
-    case (int32_t)0xf63fb454:
-    case (int32_t)0xd2f4bcf2:
-    case (int32_t)0xdee26473:
-    case (int32_t)0x909302b6:
-        return 0.7f;
-    case (int32_t)0xfbc169ac:
-    case (int32_t)0xd0110d19:
-    case (int32_t)0x17cba0b3:
-    case (int32_t)0x384db0cf:
-    case (int32_t)0x6585bc31:
-        return 0.6f;
-    case (int32_t)0xa5aaf33d:
-        return 0.4f;
-    default:
-        return 0.0f;
-    }
+    // Q14: Compare the state IDs in groups with a common return value.
+    if (id == (int32_t)0xf10bfbc6) return 0.7f;
+    if (id == (int32_t)0xf63fb454) return 0.7f;
+    if (id == (int32_t)0xd2f4bcf2) return 0.7f;
+    if (id == (int32_t)0xdee26473) return 0.7f;
+    if (id == (int32_t)0x909302b6) return 0.7f;
+    if (id == (int32_t)0xfbc169ac) return 0.6f;
+    if (id == (int32_t)0xd0110d19) return 0.6f;
+    if (id == (int32_t)0x17cba0b3) return 0.6f;
+    if (id == (int32_t)0x384db0cf) return 0.6f;
+    if (id == (int32_t)0x6585bc31) return 0.6f;
+    if (id == (int32_t)0xa5aaf33d) return 0.4f;
+    return 0.0f;
 }
 
 // @func 0x00571d90 sym=_ZN11Unk_14bf078D2Ev

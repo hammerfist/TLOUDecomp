@@ -113,8 +113,8 @@ void sub_0534f20(Unk_14b9260* action, void* owner)
 void sub_0534f30(Unk_14b9260* action, Character* player)
 {
     sub_049a4b0(action, player);
-    if ((action->m_state | 1) == 3)
-        sub_05005b0(&at<Unk_Vec4>(action, 0x50), player, true);
+    if ((action->m_state | 1) == 3) return;
+    sub_05005b0(&at<Unk_Vec4>(action, 0x50), player, true);
 }
 
 // @func 0x00534f70 sym=_ZN11Unk_14bd7c8D1Ev

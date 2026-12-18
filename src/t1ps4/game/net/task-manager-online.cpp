@@ -572,15 +572,23 @@ void sub_0376c00(Unk_ProcessStateObj* s)
 // @func 0x00376e40
 bool sub_0376e40(Process* owner)
 {
-    U32 index, id, size = 4;
+    // Frame order index, id, tag, size [V 0x376e4c..0x376e73]; size is set just before its call.
+    U32 index, id;
     I32 tag;
-    if (sub_0996470(0x117,&index,false)==0 &&
-        sub_0996500(index,&tag,&id,&size)==0 && id==Unk_NetInfo160()) {
+    U32 size;
+    bool received = false;
+    if (sub_0996470(0x117,&index,false)==0) {
+        size = 4;
+        received = sub_0996500(index,&tag,&id,&size)==0 && id==Unk_NetInfo160();
+    }
+    if (received) {
         Unk_OnlineTrace(1);
         Unk_OnlineField<U8>(owner,0xf8) = 1;
         g_151dc18 = 1;
-        I32 frame = Unk_OnlineFrame();
-        sub_03fbe00(g_15d5d40,2,&frame);
+        // UNRESOLVED: the type of the second word; the frame sits in an 8-byte slot [V 0x376edf].
+        struct { I32 value; U32 unk; } frame;
+        frame.value = Unk_OnlineFrame();
+        sub_03fbe00(g_15d5d40,2,&frame.value);
     } else {
         if (g_1a92110.sub_0c0a7b0()) {
             g_151dc30.sub_099f420();

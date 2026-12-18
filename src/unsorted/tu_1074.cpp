@@ -52,30 +52,37 @@ Unk_ScriptValue sub_09be1c0(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator it(argc, argv, self, 2);
     I32 index = it.sub_08119f0(0, g_1520714);
     U32 name = it.sub_0811a90(0, g_1520714);
-    Unk_AnimCtrl* ctrl = playerControl(index);
-    if (!ctrl)
+    // Q14: only the first lookup is tested. The second result supplies the overlays directly.
+    auto* player = (NdGameObject*)g_1524a70.field_00->vf_60(index);
+    if (!player || !sub_07dcc00(player))
         return Unk_SV(0);
+    auto* ctrl = (Unk_AnimCtrl*)sub_07dcc00(player);
     return Unk_SVFloat(updateRate(ctrl, ctrl->m_pAnimOverlays, name));
 }
 
 // @func 0x009be2b0
 Unk_ScriptValue sub_09be2b0(int argc, Unk_ScriptValue* argv, const void* self)
 {
-    ScriptArgIterator it(argc, argv, self, 2);
-    I32 index = it.sub_08119f0(0, g_1520714);
-    U32 name = it.sub_0811a90(0, g_1520714);
-    float phase = it.NextFloat(0.0f, g_1520714);
-    float delta = it.NextFloat(0.0f, g_1520714);
-    Unk_AnimCtrl* ctrl = playerControl(index);
-    if (!ctrl)
-        return Unk_SVFloat(0.0f);
-    U32 id = ctrl->m_pAnimOverlays->sub_09eea90(name);
-    auto* entry = sub_09f99e0(ctrl, id);
-    // Only the stream readiness test wraps the phase.
-    if (entry && (entry->field_24 & 4) &&
-        sub_09ba3d0(entry, id, fmodf(phase + delta, 1.0f)) == 0.0f)
-        return Unk_SVFloat(phase);
-    return Unk_SVFloat(phase + delta);
+    // Q14: box the phase after the script iterator releases its arguments.
+    const auto nextPhase = [&]() -> float {
+        ScriptArgIterator it(argc, argv, self, 2);
+        I32 index = it.sub_08119f0(0, g_1520714);
+        U32 name = it.sub_0811a90(0, g_1520714);
+        float phase = it.NextFloat(0.0f, g_1520714);
+        float delta = it.NextFloat(0.0f, g_1520714);
+        auto* player = (NdGameObject*)g_1524a70.field_00->vf_60(index);
+        if (!player || !sub_07dcc00(player))
+            return 0.0f;
+        auto* ctrl = (Unk_AnimCtrl*)sub_07dcc00(player);
+        U32 id = ctrl->m_pAnimOverlays->sub_09eea90(name);
+        auto* entry = sub_09f99e0(ctrl, id);
+        // Only the stream readiness test wraps the phase.
+        if (entry && (entry->field_24 & 4) &&
+            sub_09ba3d0(entry, id, fmodf(phase + delta, 1.0f)) == 0.0f)
+            return phase;
+        return phase + delta;
+    };
+    return Unk_SVFloat(nextPhase());
 }
 #include "unk/nd-tu-statics.h"
 #include "unk/state-script.h"
@@ -92,11 +99,27 @@ ND_TU_STATIC_HELPERS(sub_09bb770,sub_09bb830)
 
 using SV=Unk_ScriptValue;
 using BV=Unk_BoxedValue;
+
+// Q14: script numeric arguments store only the low 32 bits of the payload.
+template<class T>
+inline void setAnimArg(BV& arg, U32 type, T value)
+{
+    static_assert(sizeof(T) == sizeof(U32), "animation argument width");
+    arg.m_type = type;
+    __builtin_memcpy(&arg.m_value, &value, sizeof(value));
+}
+
+inline void clearAnimArg(BV& arg)
+{
+    // PushParam ignores m_extra on invalid arguments.
+    arg.m_type = 0;
+    arg.m_value = 0;
+}
 U32 sub_07e1a90(NdGameObject*);
 U32 sub_07e1ad0(NdGameObject*,bool);
 bool sub_07e1bc0(NdGameObject*,U32,U32);
 StringId32 sub_0763650(SsInstance*);
-SV sub_1039510(SV*,float);
+SV sub_1039510(float,SV*);
 void sub_0bbd5a0(SV*);
 bool sub_09e4bd0(U32,const Unk_9f99e0_Entry*,const Locator*,BoundFrame*,const Locator*,Locator*,BoundFrame*);
 namespace {
@@ -115,41 +138,81 @@ BV sendAnim(Process* to,U32 msg,BV a={},BV b={},BV c={},BV d={},Process* sender=
                 to ? to->m_pHandle : nullptr,to ? to->field_8c : 0,&a,&b,&c,&d);
     return reply;
 }
-float* blendParam(ScriptArgIterator& it,Process* obj,U32 key,const char* op)
+template<bool write>
+inline float blendChannel(U8* base, U32 offset, float value)
 {
-    if (!obj) return nullptr;
-    auto reply=sendAnim(obj,0xd0553c74);
-    auto* base=reply.m_type ? (U8*)Unk_AsBoxed(&reply)->GetPointer() : nullptr;
-    if (!base) {
-        it.sub_08118f0("%s: FAILED (object '%s' must be a Player or Npc)\n",op,obj->vf_30());
-        return nullptr;
-    }
-    switch (key) {
-    case 0x56fdbad5: return (float*)(base+0x1c);
-    case 0x523ca762: return (float*)(base+0x20);
-    case 0x5f7f81bb: return (float*)(base+0x24);
-    case 0x5bbe9c0c: return (float*)(base+0x28);
-    case 0x45f9cc09: return (float*)(base+0x2c);
-    case 0x4138d1be: return (float*)(base+0x30);
-    }
-    it.sub_08118f0("%s: FAILED (blend-param must be between 'animate-blend-0 and 'animate-blend-5)\n",op);
-    return nullptr;
+    float& channel = *reinterpret_cast<float*>(base + offset);
+    if (write)
+        channel = value;
+    return channel;
 }
-SV readAnim(Process* p,ScriptArgIterator& it,U32 message,const char* name)
+
+// Q14: specialize each blend operation so its switch reads or writes the field in place.
+template<bool write>
+inline float accessBlend(int argc, SV* argv, const void* self)
 {
-    auto layer=it.sub_08119f0(2,g_1520714);
-    float value=0;
+    ScriptArgIterator it(argc,argv,self,write ? 3 : 2);
+    auto* p=(NdGameObject*)it.sub_0812890(g_1520710,g_1520714);
+    auto id=it.NextStringId(g_1520710,g_1520714);
+    float value = write ? it.NextFloat(0,g_1520714) : 0;
     if (p) {
-        auto reply=sendAnim(p,message,integer(layer));
-        if (reply.m_type) {
-            __builtin_memcpy(&value,&reply.m_value,4);
-            sub_0776450(&g_1642b90,1,"get-animation-%s: '%s' = %g",name,p->vf_30(),value);
+        auto* receiver = p->m_pHandle;
+        const U32 receiverId = p->field_8c;
+        BV reply, a, b, c, d;
+        clearAnimArg(a);
+        clearAnimArg(b);
+        clearAnimArg(c);
+        clearAnimArg(d);
+        sub_0a71ca0(&reply, nullptr, 0, 0xd0553c74, receiver, receiverId, &a, &b, &c, &d);
+        auto* base = reply.m_type ? (U8*)Unk_AsBoxed(&reply)->GetPointer() : nullptr;
+        if (!base) {
+            it.sub_08118f0(write
+                ? "set-animate-blend: FAILED (object '%s' must be a Player or Npc)\n"
+                : "get-animate-blend: FAILED (object '%s' must be a Player or Npc)\n", p->vf_30());
         } else {
-            it.sub_08118f0("get-animation-%s: '%s': Unable to determine %s of animation, assuming %s\n",
-                          name,p->vf_30(),name,message==0xf946d2c9 ? "0." : "0.0");
+            switch (id) {
+            case 0x56fdbad5: value = blendChannel<write>(base, 0x1c, value); break;
+            case 0x523ca762: value = blendChannel<write>(base, 0x20, value); break;
+            case 0x5f7f81bb: value = blendChannel<write>(base, 0x24, value); break;
+            case 0x5bbe9c0c: value = blendChannel<write>(base, 0x28, value); break;
+            case 0x45f9cc09: value = blendChannel<write>(base, 0x2c, value); break;
+            case 0x4138d1be: value = blendChannel<write>(base, 0x30, value); break;
+            default:
+                it.sub_08118f0(write
+                    ? "set-animate-blend: FAILED (blend-param must be between 'animate-blend-0 and 'animate-blend-5)\n"
+                    : "get-animate-blend: FAILED (blend-param must be between 'animate-blend-0 and 'animate-blend-5)\n");
+            }
         }
     }
-    return Unk_SVFloat(value);
+    return value;
+}
+// Q14: keep each layer query and its fixed diagnostics in the script callback.
+// The float survives the iterator destructor before becoming a script value.
+template<U32 message>
+inline float readAnim(int argc, SV* argv, const void* self, const char* trace, const char* error)
+{
+    ScriptArgIterator it(argc, argv, self, 1);
+    auto* p = it.sub_0812670(g_1520710, g_1520714);
+    auto layer = it.sub_08119f0(2, g_1520714);
+    float value = 0;
+    if (p) {
+        auto* receiver = p->m_pHandle;
+        const U32 id = p->field_8c;
+        // Q14: the integer occupies the low word. PushParam skips the invalid boxes.
+        BV reply, arg, b, c, d;
+        setAnimArg(arg, 2, layer);
+        clearAnimArg(b);
+        clearAnimArg(c);
+        clearAnimArg(d);
+        sub_0a71ca0(&reply, nullptr, 0, message, receiver, id, &arg, &b, &c, &d);
+        if (reply.m_type) {
+            __builtin_memcpy(&value, &reply.m_value, sizeof(value));
+            sub_0776450(&g_1642b90, 1, trace, p->vf_30(), value);
+        } else {
+            it.sub_08118f0(error, p->vf_30());
+        }
+    }
+    return value;
 }
 BoundFrame* entryFrame(const Locator& loc,const BoundFrame& ref)
 {
@@ -186,7 +249,7 @@ SV sub_09bc640(int argc,SV* argv,const void* self)
     }
     it.sub_08118f0("WARNING: Animation '%s' did not play -- waiting one frame to simulate time passing...\n",
                    argc>1 ? "" : "<unspecified>");
-    return sub_1039510(argv,1.0f/30);
+    return sub_1039510(1.0f/30,argv);
 }
 
 // @func 0x009bc770
@@ -196,7 +259,17 @@ SV sub_09bc770(int argc,SV* argv,const void* self)
     auto* p=(NdGameObject*)it.sub_0812890(g_1520710,g_1520714);
     auto name=it.sub_0811a90(0x14c94738,g_1520714);
     float t=it.NextFloat(0,g_1520714);
-    if (p && name!=0x14c94738) sendAnim(p,0xb5ff3f9,sid(name),number(t));
+    if (p && name!=0x14c94738) {
+        // Q14: keep each boxed argument in its own slot. Scalar payloads use the low word.
+        auto* receiver = p->m_pHandle;
+        const U32 receiverId = p->field_8c;
+        BV a, b, c, d, reply;
+        setAnimArg(a, 3, name);
+        setAnimArg(b, 6, t);
+        clearAnimArg(c);
+        clearAnimArg(d);
+        sub_0a71ca0(&reply, nullptr, 0, 0xb5ff3f9, receiver, receiverId, &a, &b, &c, &d);
+    }
     return Unk_SV(0);
 }
 
@@ -214,10 +287,13 @@ SV sub_09bc8a0(int argc,SV* argv,const void* self)
         it.sub_08118f0("get-rotated-ap-ref: Unable to find rotated entry location from animation '%s' for object '%s'\n","",p->vf_30());
         return Unk_SV((U64)ref);
     }
-    auto* result=entryFrame(loc,*ref);
+    // Q14: the allocation context has its own slot after the two locators.
+    Unk_AllocContext ctx = {11};
+    auto* result = new (&ctx, 16) BoundFrame(loc, *ref);
     auto skel=p->vf_2c0(nullptr);
     auto* anim=sub_09f99e0(sub_07dcc00(p),id);
-    Locator start=((BoundFrame*)((U8*)p+0xd0))->GetLocatorWs(), out;
+    Locator out;
+    Locator start = p->m_boundFrame.GetLocatorWs();
     sub_09e4bd0(skel,anim,&start,ref,&loc,&out,result);
     return Unk_SV((U64)result);
 }
@@ -275,7 +351,18 @@ SV sub_09bce30(int argc,SV* argv,const void* self)
     ScriptArgIterator it(argc,argv,self,2);
     auto* p=it.sub_0812670(g_1520710,g_1520714);
     auto* ap=it.sub_0811b90(g_1520710,g_1520714);
-    if (p && ap) sendAnim(p,0x6d7dd92d,ptr(ap));
+    if (p && ap) {
+        // Q14: pass the pointer in the first box and clear the other three separately.
+        auto* receiver = p->m_pHandle;
+        const U32 receiverId = p->field_8c;
+        BV a, b, c, d, reply;
+        a.m_type = 13;
+        sub_0becb40((void**)&a.m_value, ap);
+        clearAnimArg(b);
+        clearAnimArg(c);
+        clearAnimArg(d);
+        sub_0a71ca0(&reply, nullptr, 0, 0x6d7dd92d, receiver, receiverId, &a, &b, &c, &d);
+    }
     return Unk_SV(0);
 }
 
@@ -285,7 +372,9 @@ SV sub_09bcf60(int argc,SV* argv,const void* self)
     ScriptArgIterator it(argc,argv,self,2);
     auto* p=(NdGameObject*)it.sub_0812890(g_1520710,g_1520714);
     auto id=it.sub_0811a90(0,g_1520714);
-    return Unk_SV(p && sub_07dcc00(p) && sub_09f99e0(sub_07dcc00(p),id));
+    if (p && sub_07dcc00(p) && sub_09f99e0(sub_07dcc00(p),id))
+        return Unk_SV(1);
+    return Unk_SV(0);
 }
 
 // @func 0x009bd010
@@ -298,8 +387,17 @@ SV sub_09bd010(int argc,SV* argv,const void* self)
     auto id=it.sub_0811a90(0,g_1520714);
     if (p) {
         sub_0776450(&g_1642b90,1,"stop-animating %s",p->vf_30());
-        auto r=sendAnim(p,0xd9cb0c6d,integer(layer),number(t),sid(id));
-        if (r.m_type && !(U8)r.m_value)
+        // Q14: keep each boxed argument in its own slot. Scalar payloads use the low word.
+        auto* receiver = p->m_pHandle;
+        const U32 receiverId = p->field_8c;
+        BV reply, a, b, c, d;
+        setAnimArg(a, 2, layer);
+        setAnimArg(b, 6, t);
+        setAnimArg(c, 3, id);
+        clearAnimArg(d);
+        sub_0a71ca0(&reply, nullptr, 0, 0xd9cb0c6d, receiver, receiverId, &a, &b, &c, &d);
+        const U8 ok = reply.m_type ? U8(reply.m_value) : 1;
+        if (!ok)
             it.sub_08118f0("%s: FAILED (object '%s')\n",it.sub_0811900(),p->vf_30());
     }
     return Unk_SV(0);
@@ -308,22 +406,14 @@ SV sub_09bd010(int argc,SV* argv,const void* self)
 // @func 0x009bd1b0
 SV sub_09bd1b0(int argc,SV* argv,const void* self)
 {
-    ScriptArgIterator it(argc,argv,self,3);
-    auto* p=(NdGameObject*)it.sub_0812890(g_1520710,g_1520714);
-    auto id=it.NextStringId(g_1520710,g_1520714);
-    float t=it.NextFloat(0,g_1520714);
-    if (auto* field=blendParam(it,p,id,"set-animate-blend")) *field=t;
+    accessBlend<true>(argc, argv, self);
     return Unk_SV(0);
 }
 
 // @func 0x009bd3b0
 SV sub_09bd3b0(int argc,SV* argv,const void* self)
 {
-    ScriptArgIterator it(argc,argv,self,2);
-    auto* p=(NdGameObject*)it.sub_0812890(g_1520710,g_1520714);
-    auto id=it.NextStringId(g_1520710,g_1520714);
-    auto* field=blendParam(it,p,id,"get-animate-blend");
-    return Unk_SVFloat(field ? *field : 0);
+    return Unk_SVFloat(accessBlend<false>(argc, argv, self));
 }
 
 // @func 0x009bd5b0
@@ -336,7 +426,15 @@ SV sub_09bd5b0(int argc,SV* argv,const void* self)
     auto id=it.sub_0811a90(0,g_1520714);
     if (p) {
         sub_0776450(&g_1642b90,1,"set-animation-speed: '%s' set to %g",p->vf_30(),value);
-        sendAnim(p,0xaf4a581f,number(value),integer(layer),sid(id));
+        // Q14: read the recipient first, then write the low word of each numeric argument.
+        auto* receiver = p->m_pHandle;
+        const U32 receiverId = p->field_8c;
+        BV a, b, c, d, reply;
+        setAnimArg(a, 6, value);
+        setAnimArg(b, 2, layer);
+        setAnimArg(c, 3, id);
+        clearAnimArg(d);
+        sub_0a71ca0(&reply, nullptr, 0, 0xaf4a581f, receiver, receiverId, &a, &b, &c, &d);
     }
     return Unk_SV(0);
 }
@@ -351,7 +449,15 @@ SV sub_09bd730(int argc,SV* argv,const void* self)
     auto id=it.sub_0811a90(0,g_1520714);
     if (p) {
         sub_0776450(&g_1642b90,1,"set-animation-phase: '%s' set to %g",p->vf_30(),value);
-        sendAnim(p,0x8c87ce3f,number(value),integer(layer),sid(id));
+        // Q14: read the recipient first, then write the low word of each numeric argument.
+        auto* receiver = p->m_pHandle;
+        const U32 receiverId = p->field_8c;
+        BV a, b, c, d, reply;
+        setAnimArg(a, 6, value);
+        setAnimArg(b, 2, layer);
+        setAnimArg(c, 3, id);
+        clearAnimArg(d);
+        sub_0a71ca0(&reply, nullptr, 0, 0x8c87ce3f, receiver, receiverId, &a, &b, &c, &d);
     }
     return Unk_SV(0);
 }
@@ -367,7 +473,15 @@ SV sub_09bd8a0(int argc,SV* argv,const void* self)
     auto id=it.NextStringId(g_1520710,g_1520714);
     if (p) {
         sub_0776450(&g_1642b90,1,"set-animation-layer-fade: '%s' set to %g",p->vf_30(),value);
-        sendAnim(p,0x48582245,number(value),number(t),integer(layer),sid(id));
+        // Q14: keep each boxed argument in its own slot. Scalar payloads use the low word.
+        auto* receiver = p->m_pHandle;
+        const U32 receiverId = p->field_8c;
+        BV a, b, c, d, reply;
+        setAnimArg(a, 6, value);
+        setAnimArg(b, 6, t);
+        setAnimArg(c, 2, layer);
+        setAnimArg(d, 3, id);
+        sub_0a71ca0(&reply, nullptr, 0, 0x48582245, receiver, receiverId, &a, &b, &c, &d);
     }
     return Unk_SV(0);
 }
@@ -375,25 +489,25 @@ SV sub_09bd8a0(int argc,SV* argv,const void* self)
 // @func 0x009bda40
 SV sub_09bda40(int argc,SV* argv,const void* self)
 {
-    ScriptArgIterator it(argc,argv,self,1);
-    auto* p=it.sub_0812670(g_1520710,g_1520714);
-    return readAnim(p,it,0x269cfceb,"speed");
+    return Unk_SVFloat(readAnim<0x269cfceb>(argc, argv, self,
+        "get-animation-speed: '%s' = %g",
+        "get-animation-speed: '%s': Unable to determine speed of animation, assuming 0.0\n"));
 }
 
 // @func 0x009bdbe0
 SV sub_09bdbe0(int argc,SV* argv,const void* self)
 {
-    ScriptArgIterator it(argc,argv,self,1);
-    auto* p=it.sub_0812670(g_1520710,g_1520714);
-    return readAnim(p,it,0x5516acb,"phase");
+    return Unk_SVFloat(readAnim<0x5516acb>(argc, argv, self,
+        "get-animation-phase: '%s' = %g",
+        "get-animation-phase: '%s': Unable to determine phase of animation, assuming 0.0\n"));
 }
 
 // @func 0x009bdd80
 SV sub_09bdd80(int argc,SV* argv,const void* self)
 {
-    ScriptArgIterator it(argc,argv,self,1);
-    auto* p=it.sub_0812670(g_1520710,g_1520714);
-    return readAnim(p,it,0xf946d2c9,"frame");
+    return Unk_SVFloat(readAnim<0xf946d2c9>(argc, argv, self,
+        "get-animation-frame: '%s' = %g",
+        "get-animation-frame: '%s': Unable to determine frame of animation, assuming 0.\n"));
 }
 
 // @func 0x009bdf20
@@ -440,7 +554,18 @@ SV sub_09be5c0(int argc,SV* argv,const void* self)
     ScriptArgIterator it(argc,argv,self,2);
     auto* p=it.sub_0812670(g_1520710,g_1520714);
     auto id=it.NextStringId(g_1520710,g_1520714);
-    sendAnim(p,0xc1f3f991,sid(id),{},{},{},GetContextProcess());
+    // Q14: keep each boxed argument in its own slot. Scalar payloads use the low word.
+    auto* sender = GetContextProcess();
+    auto* senderRec = sender ? sender->m_pHandle : nullptr;
+    const U32 senderId = sender ? sender->field_8c : 0;
+    auto* receiver = p ? p->m_pHandle : nullptr;
+    const U32 receiverId = p ? p->field_8c : 0;
+    BV a, b, c, d, reply;
+    setAnimArg(a, 3, id);
+    clearAnimArg(b);
+    clearAnimArg(c);
+    clearAnimArg(d);
+    sub_0a71ca0(&reply, senderRec, senderId, 0xc1f3f991, receiver, receiverId, &a, &b, &c, &d);
     return Unk_SV(0);
 }
 
@@ -450,8 +575,11 @@ SV sub_09be6f0(int argc,SV* argv,const void* self)
     ScriptArgIterator it(argc,argv,self,2);
     auto* p=(NdGameObject*)it.sub_0812890(g_1520710,g_1520714);
     auto id=it.NextStringId(g_1520710,g_1520714);
-    auto* ctrl=p ? (Unk_AnimCtrl*)sub_07dcc00(p) : nullptr;
-    return Unk_SV(ctrl && ctrl->m_pAnimOverlays && ctrl->m_pAnimOverlays->sub_09ee180(id,true));
+    // Q14: keep each null exit separate from the overlay query.
+    if (!p) return Unk_SV(0);
+    auto* ctrl = (Unk_AnimCtrl*)sub_07dcc00(p);
+    if (!ctrl || !ctrl->m_pAnimOverlays) return Unk_SV(0);
+    return Unk_SV(ctrl->m_pAnimOverlays->sub_09ee180(id, true));
 }
 
 extern int g_1647b98;

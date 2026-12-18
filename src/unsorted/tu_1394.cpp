@@ -87,7 +87,8 @@ ND_TU_STATIC_HELPERS(sub_0bf0190, sub_0bf0250)
 Unk_Vec4 sub_0bf0370(const Unk_Vec4 &point, const Unk_Vec4 &normal)
 {
     __m128 n = normal.m;
-    __m128 d = _mm_sub_ps(_mm_setzero_ps(), UnkV_Dot3(n, point.m));
+    // Q14: the dot product adds the swapped pair second (vaddps x, t, swapped).
+    __m128 d = _mm_sub_ps(_mm_setzero_ps(), UnkV_Dot3P(n, point.m));
     return Unk_Vec4(_mm_blend_ps(n, d, 8));
 }
 

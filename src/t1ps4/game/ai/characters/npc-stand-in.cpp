@@ -135,6 +135,13 @@ static inline U32 Unk_InfoGetU32(Unk_ProcessSpawnInfo* p, StringId32 key, const 
     return ((Fn)(*(void***)p)[4])(p, key, pDef);
 }
 
+// File-local: the default of the set lookup sits in an 8-byte slot [V rbp-0x30 at 0x12cec7].
+// The placement of a class object: INFERRED a 4-byte wrapper; UNRESOLVED: the original type.
+struct Unk_StandInSetDefault
+{
+    U32 m_value;
+};
+
 // @func 0x0012cde0 sym=_ZL18NpcStandIn_FactoryPvS_
 // Name: DB 'NpcStandIn::$TypeFactory' [string-evidence: type record].
 static void* NpcStandIn_Factory(void* a, void* b)
@@ -166,8 +173,9 @@ I32 NpcStandIn::vf_60(Unk_ProcessSpawnInfo* pInfo)
     if (pSpawn->field_58 == NULL)
         return 0xcf60006;
 
-    U32 def = 0;
-    StringId32 setId = Unk_InfoGetU32(pInfo, 0xe3db0e62, &def);
+    Unk_StandInSetDefault def;
+    def.m_value = 0;
+    StringId32 setId = Unk_InfoGetU32(pInfo, 0xe3db0e62, &def.m_value);
     const void* pSet = sub_0bc4d50(setId, ((const U32*)LookupPointer(0x5bfca00e))[1], NULL);
     if (!m_props.Init(this, pSpawn, pSet != NULL))
         return 0xcf10004;

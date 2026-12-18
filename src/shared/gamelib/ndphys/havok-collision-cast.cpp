@@ -40,16 +40,20 @@ static inline const Unk_958Ray& Ray(Unk_CastJob* job, int32_t i)
 
 static inline __m128 Fraction(const Unk_958Ray& ray, uint32_t j)
 {
-    return _mm_set1_ps(j < ray.count ? ray.hits[j].fraction : -1.0f);
+    return j < ray.count ? _mm_set1_ps(ray.hits[j].fraction) : _mm_set1_ps(-1.0f);
 }
 
 // @func 0x00936630
 void sub_0936630(Unk_CastJob* job, const Unk_CastFilter* filter)
 {
     Unk_958RayJob* r = RayJob(job);
-    const uint32_t count = (r->field_44 & 0x200) ? 1 : r->field_50;
-    for (uint32_t i = 0; i < count; ++i)
-        r->filters[i] = *filter;
+    if (!(r->field_44 & 0x200)) {
+        const uint32_t count = r->field_50;
+        for (uint32_t i = 0; i < count; ++i)
+            r->filters[i] = *filter;
+    } else {
+        r->filters[0] = *filter;
+    }
 }
 
 // @func 0x00936670
@@ -81,7 +85,7 @@ Unk_Vec4 sub_09366f0(Unk_CastJob* job, int32_t i)
 {
     const Unk_958Ray& ray = Ray(job, i);
     const __m128 d = _mm_sub_ps(ray.to, ray.from);
-    return UnkV_NormalizeOr(d, UnkV_Dot3(d, d), _mm_setzero_ps());
+    return UnkV_NormalizeOr(d, UnkV_Dot3P(d, d) /* Q14: swapped-pair add order */, _mm_setzero_ps());
 }
 
 // @func 0x00936780
@@ -125,8 +129,11 @@ Unk_Vec4 sub_0936870(Unk_CastJob* job, int32_t i, int32_t j)
 Unk_Vec4 sub_09368b0(Unk_CastJob* job, int32_t i, int32_t j)
 {
     const Unk_958Ray& ray = Ray(job, i);
-    const __m128 d = _mm_sub_ps(ray.to, ray.from);
-    return _mm_mul_ps(Fraction(ray, j), UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+    const __m128 from = ray.from;
+    const __m128 to = ray.to;
+    const __m128 t = Fraction(ray, j);
+    const __m128 d = _mm_sub_ps(to, from);
+    return _mm_mul_ps(t, UnkV_SafeSqrt(UnkV_Dot3P(d, d) /* Q14: swapped-pair add order */));
 }
 
 // @func 0x00936970
@@ -159,7 +166,10 @@ uint32_t sub_09369e0(Unk_CastJob* job, int32_t i, int32_t j)
 Unk_Vec4 sub_0936a50(Unk_CastJob* job, int32_t i, int32_t j)
 {
     const Unk_958Ray& ray = Ray(job, i);
-    return _mm_add_ps(ray.from, _mm_mul_ps(_mm_sub_ps(ray.to, ray.from), Fraction(ray, j)));
+    const __m128 from = ray.from;
+    const __m128 to = ray.to;
+    const __m128 t = Fraction(ray, j);
+    return _mm_add_ps(from, _mm_mul_ps(_mm_sub_ps(to, from), t));
 }
 
 // @func 0x00936ab0
@@ -271,8 +281,8 @@ void sub_0937240(Unk_CastJob* job, uint32_t i, const Unk_Vec4* start, const Unk_
 // @func 0x00937270
 void sub_0937270(Unk_CastJob* job, int32_t i, const Unk_Vec4* start, const Unk_Vec4* dir, float length)
 {
-    auto& sphere = Sphere(job, i);
     const __m128 end = _mm_add_ps(start->m, _mm_mul_ps(_mm_set1_ps(length), dir->m));
+    auto& sphere = Sphere(job, i);
     sphere.from = _mm_blend_ps(start->m, sphere.from, 8);
     sphere.to = end;
 }
@@ -330,7 +340,7 @@ Unk_Vec4 sub_0937730(Unk_CastJob* job, int32_t i)
         return _mm_setzero_ps();
     const auto& sphere = Sphere(job, i);
     const __m128 d = _mm_sub_ps(sphere.to, sphere.from);
-    return UnkV_NormalizeOr(d, UnkV_Dot3(d, d), _mm_setzero_ps());
+    return UnkV_NormalizeOr(d, UnkV_Dot3P(d, d) /* Q14: swapped-pair add order */, _mm_setzero_ps());
 }
 
 // @func 0x009377c0
@@ -366,6 +376,11 @@ static inline __m128 CenterAtHit(const Unk_958Sphere& s, const Unk_950SphereHit&
 {
     return _mm_add_ps(s.from, _mm_mul_ps(_mm_sub_ps(s.to, s.from), SphereFraction(hit)));
 }
+// The same with the hit given by index: the hit array is read after the end points.
+static inline __m128 CenterAtHit(const Unk_958Sphere& s, uint32_t j)
+{
+    return _mm_add_ps(s.from, _mm_mul_ps(_mm_sub_ps(s.to, s.from), SphereFraction(s.hits[j])));
+}
 
 static inline uint64_t SphereSurface(const Unk_950SphereHit& hit)
 {
@@ -379,7 +394,8 @@ static inline uint64_t SphereSurface(const Unk_950SphereHit& hit)
 void sub_0937870(Unk_CastJob* job, int32_t i, int32_t j, Unk_Vec4* fraction,
                  uint64_t* surface, Unk_ProbeHitObject* object)
 {
-    const auto& hit = Sphere(job, i).hits[uint32_t(j)];
+    const auto& s = Sphere(job, i);
+    const auto& hit = s.hits[uint32_t(j)];
     sub_0928fc0(hit.collidable, object);
     uint64_t owner;
     __builtin_memcpy(&owner, &object->m_hBody.m_id, sizeof(owner));
@@ -393,28 +409,32 @@ void sub_0937910(Unk_CastJob* job, int32_t i, int32_t j, Unk_Vec4* point, Unk_Ve
     const auto& s = Sphere(job, i);
     const auto& hit = s.hits[uint32_t(j)];
     point->m = CenterAtHit(s, hit);
-    normal->m = hit.normal;
+    // The normal is read through a plain __m128 pointer: the original reloads it after the store to *point.
+    const __m128* pNormal = &hit.normal;
+    normal->m = *pNormal;
 }
 
 // @func 0x00937970
 Unk_Vec4 sub_0937970(Unk_CastJob* job, int32_t i, int32_t j)
 {
-    return SphereFraction(Sphere(job, i).hits[uint32_t(j)]);
+    const auto& s = Sphere(job, i);
+    return SphereFraction(s.hits[uint32_t(j)]);
 }
 
 // @func 0x009379b0
 Unk_Vec4 sub_09379b0(Unk_CastJob* job, int32_t i, int32_t j)
 {
     const auto& s = Sphere(job, i);
+    const __m128 f = SphereFraction(s.hits[uint32_t(j)]);
     const __m128 d = _mm_sub_ps(s.to, s.from);
-    return _mm_mul_ps(SphereFraction(s.hits[uint32_t(j)]), UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+    return _mm_mul_ps(f, UnkV_SafeSqrt(UnkV_Dot3P(d, d)));   // Q14: P form (add order)
 }
 
 // @func 0x00937a60
 Unk_Vec4 sub_0937a60(Unk_CastJob* job, uint32_t i, uint32_t j)
 {
     const auto& s = Sphere(job, i);
-    return CenterAtHit(s, s.hits[j]);
+    return CenterAtHit(s, j);
 }
 
 // @func 0x00937ab0
@@ -460,8 +480,8 @@ uint32_t sub_0937c20()
 Unk_Vec4 sub_0937c30(Unk_CastJob* job, int32_t i, int32_t j)
 {
     const auto& s = Sphere(job, i);
-    const auto& hit = s.hits[uint32_t(j)];
-    return _mm_sub_ps(hit.point, CenterAtHit(s, hit));
+    const __m128 center = CenterAtHit(s, uint32_t(j));
+    return _mm_sub_ps(s.hits[uint32_t(j)].point, center);
 }
 
 // @func 0x00937c90
@@ -524,7 +544,8 @@ void Unk_958RayJob::vf_00()
 // @func 0x00935c30
 uint32_t sub_0935c30(uint32_t count)
 {
-    return (count >> 4) + ((count & 15) != 0);
+    uint32_t blocks = count / 16;
+    return blocks + (blocks * 16 < count);
 }
 
 // @func 0x00935c40
@@ -669,7 +690,8 @@ void Unk_958SphereJob::vf_00()
 // @func 0x00936f70
 uint32_t sub_0936f70(uint32_t count)
 {
-    return (count >> 3) + ((count & 7) != 0);
+    const uint32_t n = count / 8;
+    return n * 8 < count ? n + 1 : n;
 }
 
 // @func 0x00936f90
@@ -945,7 +967,9 @@ struct Unk_958Visitor {
 // @func 0x00938080
 void sub_0938080(const Unk_Vec4* lo, const Unk_Vec4* hi, Unk_958Receiver* receiver, uint64_t mask)
 {
-    const Unk_Aabb bounds = {*lo, *hi};
+    const Unk_Vec4 vLo = *lo;
+    const Unk_Vec4 vHi = *hi;
+    const Unk_Aabb bounds = {vLo, vHi};
     sub_08e4320();
     auto* world = g_16982c0.m_pWorld;
     Unk_CastCollisionFilter filter;
@@ -983,6 +1007,9 @@ float Unk_958Visitor::vf_10(const uint8_t* child)
 #include "unk/assert.h"
 #include "unk/particle-ngen.h"
 #include <stdio.h>
+// File-local: the original addresses it directly (mov [rip+g]), not through the GOT.
+static Unk_958Client* g_15209f0;
+static uint32_t g_15209e8;
 #define CAST_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/ndphys/havok-collision-cast.cpp"
 
 struct Unk_958Client {

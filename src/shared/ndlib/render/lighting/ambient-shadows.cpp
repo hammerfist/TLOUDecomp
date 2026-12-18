@@ -488,8 +488,8 @@ void sub_0b26960(const Unk_AmbientShadows* p, Unk_GfxContext* pCtx)
     sub_0b31df0(pCtx, 0, 1, &cb);
     // (GetWidth(0) + 15) / 16 with GetWidth(0) = width, or 1 when 0 [V 0xb26a88].
     sub_0b30400(pCtx, ((width ? width : 1) + 15) / 16, ((height ? height : 1) + 15) / 16, 1, g_180cb98);
-    void* nullUav = NULL;
     void* nullViews[3] = {};
+    void* nullUav = NULL;
     sub_0b32210(pCtx, 0, 3, nullViews);
     sub_0b32230(pCtx, 0, 1, &nullUav);
     sub_0b30870(pCtx);

@@ -164,9 +164,11 @@ void sub_0a4f610(Unk_PakPageHdr *pageHdr)
         int32_t offset = pRef->m_offset;
         pRef->field_00 += (uint64_t)pageHdr;
         Unk_ResItem *pItem = (Unk_ResItem *)((uint8_t *)pageHdr + offset);
-        pItem->field_00 += (uint64_t)pageHdr;
-        pItem->field_08 += (uint64_t)pageHdr;
-        pItem->field_18 = StringToStringId((const char *)pItem->field_00, false);
+        // Q14: Relocate both strings as byte pointers and retain the name for its ID lookup.
+        const char *name = (const char *)pageHdr + pItem->field_00;
+        pItem->field_00 = (uint64_t)name;
+        pItem->field_08 = (uint64_t)((const char *)pageHdr + pItem->field_08);
+        pItem->field_18 = StringToStringId(name, false);
         pItem->field_1c = StringToStringId((const char *)pItem->field_08, false);
     }
 }

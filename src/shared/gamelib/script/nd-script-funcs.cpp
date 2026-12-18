@@ -179,6 +179,22 @@ static inline __m128 Unk_QuatAxisZ(__m128 q)
     return _mm_add_ps(v, _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
 }
 
+// v rotated by conj(q) as the transform-*-world-to-local natives inline it: the
+// same sequence as UnkQ_InvRotate with v.yzx taken before q.yzx.
+// Q14: evaluation order only (UnkQ_InvRotate keeps other callers).
+static inline __m128 Unk_InvRotateVQ(__m128 q, __m128 v)
+{
+    __m128 vp = _mm_permute_ps(v, 9);
+    __m128 qp = _mm_permute_ps(q, 9);
+    __m128 t = _mm_sub_ps(_mm_mul_ps(v, qp), _mm_mul_ps(q, vp));
+    __m128 u = _mm_permute_ps(t, 9);
+    __m128 c = _mm_mul_ps(q, t);
+    __m128 wu = _mm_mul_ps(UnkV_Splat3(q), u);
+    __m128 f = _mm_sub_ps(_mm_permute_ps(c, 9), _mm_mul_ps(q, _mm_permute_ps(u, 9)));
+    __m128 g = _mm_add_ps(wu, _mm_permute_ps(f, 9));
+    return _mm_add_ps(v, _mm_add_ps(g, g));
+}
+
 // Virtual call through slot `off` of a polymorphic object whose class this file
 // does not declare (or declares only up to an earlier slot).  INFERRED helper.
 template <typename R, typename... A>
@@ -448,10 +464,16 @@ static inline Unk_0819fe0* Unk_JointOverrides(Process* pObj)
 // Declarations first needed by part 3 of the natives.
 // ---------------------------------------------------------------------------
 
-static inline void* Unk_ScriptTempAlloc(uint64_t size)
+// The context (0xb) is a temporary of the caller (a default argument), so it takes its place
+// among the caller's own locals in the frame instead of ahead of them as an inlined local would.
+static inline Unk_AllocContext Unk_ScriptAllocContext()
 {
     Unk_AllocContext ctx;
     ctx.field_00 = 0xb;
+    return ctx;
+}
+static inline void* Unk_ScriptTempAlloc(uint64_t size, const Unk_AllocContext& ctx = Unk_ScriptAllocContext())
+{
     return sub_0c81270(size, &ctx, 0x10);
 }
 static inline BoundFrame* Unk_DefaultFrame() { return (BoundFrame*)g_1647cb0; }
@@ -475,6 +497,18 @@ static inline Locator Unk_TransformLocator(const Locator& parent, const Locator&
     r.m_pos.m = _mm_add_ps(UnkQ_Rotate(parent.m_rot.m, child.m_pos.m), parent.m_pos.m);
     r.m_rot.m = UnkQ_Mul(parent.m_rot.m, child.m_rot.m);
     return r;
+}
+
+// INFERRED: frame accessors kept as inlined helpers; their locator temporary sits above
+// the native's own locals in the frame [V 0x81fd80, 0x820a00].
+static inline Unk_Vec4 Unk_FramePosWs(BoundFrame* pFrame)
+{
+    return pFrame->GetLocatorWs().m_pos;
+}
+static inline Unk_Vec4 Unk_FrameAxisZWs(BoundFrame* pFrame)
+{
+    Locator loc = pFrame->GetLocatorWs();
+    return Unk_Vec4(Unk_QuatAxisZ(loc.m_rot.m));
 }
 
 // ---- callees (declared provisionally; roles [I]) ----
@@ -968,7 +1002,7 @@ static Unk_ScriptValue sub_08136c0(int argc, Unk_ScriptValue* argv, const void* 
     if (pQuat) {
         __m128 yAxis = Unk_QuatAxisY(pQuat->m);
         yAxis = _mm_blend_ps(yAxis, _mm_setzero_ps(), 2);   // drop the vertical component
-        float len = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(yAxis, yAxis)));
+        float len = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(yAxis, yAxis)));   // Q14: swapped-pair add order
         r = fmodf(asinf(len), 6.28318548f);
         if (r < -3.14159274f)
             r += 6.28318548f;
@@ -1000,6 +1034,21 @@ static Unk_ScriptValue sub_0813840(int argc, Unk_ScriptValue* argv, const void* 
 }
 
 // $script::override-fov
+// File-local stack objects with 8-byte slots (rbp-0x50 rather than rbp-0x4c), of which only the
+// first dword is used.  UNRESOLVED: their types and second dwords (never touched here).
+// Nsf_SettingArg: the fifth argument of the setting overrides sub_0bca420 / sub_0bca690.
+// Nsf_IdSlot: a level id remapped in place by g_1644c70->vf_30.
+struct Nsf_SettingArg
+{
+    int m_value;
+    int m_unk04;
+};
+struct Nsf_IdSlot
+{
+    StringId32 m_id;
+    U32        m_unk04;
+};
+
 // @func 0x008138f0
 // Stores the fov (default 75) directly; the override registered for this frame
 // is the blend field +0x3c, set to 1.
@@ -1012,8 +1061,9 @@ static Unk_ScriptValue sub_08138f0(int argc, Unk_ScriptValue* argv, const void* 
     float def = 0.0f;
     sub_0bcbaa0(pBlend, &def);
     float one = 1.0f;
-    int arg = 0;
-    sub_0bca690(0x4d95edb1, pBlend, &one, 100, &arg, 1.0f);
+    Nsf_SettingArg arg;
+    arg.m_value = 0;
+    sub_0bca690(0x4d95edb1, pBlend, &one, 100, &arg.m_value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -1173,8 +1223,9 @@ static Unk_ScriptValue sub_0813fe0(int argc, Unk_ScriptValue* argv, const void* 
     float dist = it.NextFloat(0.0f, g_1520714);
     float def = 0.0f;
     sub_0bcbaa0((float*)(Unk_GameIfaceRaw() + 0x2ea4), &def);
-    int arg = 0;
-    sub_0bca690(0xbe56006c, (float*)(Unk_GameIfaceRaw() + 0x2ea4), &dist, 100, &arg, 1.0f);
+    Nsf_SettingArg arg;
+    arg.m_value = 0;
+    sub_0bca690(0xbe56006c, (float*)(Unk_GameIfaceRaw() + 0x2ea4), &dist, 100, &arg.m_value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -1907,14 +1958,14 @@ static Unk_ScriptValue sub_08162f0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_0816370(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    I32 pad = it.sub_0811b10(g_1520710, g_1520714);
+    I64 pad = it.sub_0811b10(g_1520710, g_1520714);
     void* r;
     if (pad >= 0) {
         U8* joypads = (U8*)g_1524a70.field_18;
         Unk_AllocContext ctx;
         ctx.field_00 = 0xb;
         __m128* pOut = (__m128*)sub_0c81270(0x10, &ctx, 0x10);
-        _mm_storeu_ps((float*)pOut, _mm_loadu_ps(((Unk_Joypad*)(joypads + (I64)pad * 0x310 + 0x830))->field_70));
+        _mm_storeu_ps((float*)pOut, _mm_loadu_ps(((Unk_Joypad*)(joypads + pad * 0x310 + 0x830))->field_70));
         r = pOut;
     } else {
         r = g_1647cb0 + 0x80;
@@ -1973,12 +2024,15 @@ static Unk_ScriptValue sub_0816520(int argc, Unk_ScriptValue* argv, const void* 
         float fdef1 = 0.0f;
         sub_0bcbaa0((float*)(Unk_GameIfaceRaw() + 0x31c0), &fdef1);
         bool on = true;
-        int arg0 = 0;
-        sub_0bca420(0x1465dfc1, (bool*)(Unk_GameIfaceRaw() + 0x31b9), &on, 0xa0, &arg0, 1.0f);
-        int arg1 = 0;
-        sub_0bca690(0x1465dfc1, (float*)(Unk_GameIfaceRaw() + 0x31bc), &a, 0xa0, &arg1, 1.0f);
-        int arg2 = 0;
-        sub_0bca690(0x1465dfc1, (float*)(Unk_GameIfaceRaw() + 0x31c0), &b, 0xa0, &arg2, 1.0f);
+        Nsf_SettingArg arg0;
+        arg0.m_value = 0;
+        sub_0bca420(0x1465dfc1, (bool*)(Unk_GameIfaceRaw() + 0x31b9), &on, 0xa0, &arg0.m_value, 1.0f);
+        Nsf_SettingArg arg1;
+        arg1.m_value = 0;
+        sub_0bca690(0x1465dfc1, (float*)(Unk_GameIfaceRaw() + 0x31bc), &a, 0xa0, &arg1.m_value, 1.0f);
+        Nsf_SettingArg arg2;
+        arg2.m_value = 0;
+        sub_0bca690(0x1465dfc1, (float*)(Unk_GameIfaceRaw() + 0x31c0), &b, 0xa0, &arg2.m_value, 1.0f);
     }
     return Unk_SV(0);
 }
@@ -2017,12 +2071,13 @@ Unk_ScriptValue sub_08167c0(int argc, Unk_ScriptValue* argv, const void* self)
     if (argc != 0) {
         U32 i = 0;
         do {
-            StringId32 id = it.NextStringId(g_1520710, g_1647b98);
+            Nsf_IdSlot id;
+            id.m_id = it.NextStringId(g_1520710, g_1647b98);
             if (g_1644c70) {
                 U64 arg = 0;
-                g_1644c70->vf_30(&id, &arg);
+                g_1644c70->vf_30(&id.m_id, &arg);
             }
-            void* pLevel = sub_079f680(g_1524a70.field_48, id);
+            void* pLevel = sub_079f680(g_1524a70.field_48, id.m_id);
             if (!pLevel || !sub_079a090(pLevel))
                 return Unk_SV(0);
             i++;
@@ -2416,12 +2471,13 @@ static Unk_ScriptValue sub_0817430(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_0817660(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    StringId32 id = it.NextStringId(g_1520710, g_1647b98);
+    Nsf_IdSlot id;
+    id.m_id = it.NextStringId(g_1520710, g_1647b98);
     if (g_1644c70) {
         U64 arg = 0;
-        g_1644c70->vf_30(&id, &arg);
+        g_1644c70->vf_30(&id.m_id, &arg);
     }
-    return Unk_SV(sub_07a0370(g_1524a70.field_48, id));
+    return Unk_SV(sub_07a0370(g_1524a70.field_48, id.m_id));
 }
 
 // $script::is-level-fully-spawned?
@@ -2429,12 +2485,13 @@ static Unk_ScriptValue sub_0817660(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_0817700(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    StringId32 id = it.NextStringId(g_1520710, g_1647b98);
+    Nsf_IdSlot id;
+    id.m_id = it.NextStringId(g_1520710, g_1647b98);
     if (g_1644c70) {
         U64 arg = 0;
-        g_1644c70->vf_30(&id, &arg);
+        g_1644c70->vf_30(&id.m_id, &arg);
     }
-    return Unk_SV(sub_07a03b0(g_1524a70.field_48, id));
+    return Unk_SV(sub_07a03b0(g_1524a70.field_48, id.m_id));
 }
 
 // $script::entity-info->string
@@ -3140,7 +3197,7 @@ static Unk_ScriptValue sub_0819e10(int argc, Unk_ScriptValue* argv, const void* 
     Unk_ScriptValue r = Unk_SV(0);
     if (pA && pB) {
         __m128 d = _mm_sub_ps(_mm_loadu_ps((const float*)pA), _mm_loadu_ps((const float*)pB));
-        r = Unk_SVFloat(_mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(d, d))));
+        r = Unk_SVFloat(_mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(d, d))));   // Q14: swapped-pair add order
     }
     return r;
 }
@@ -3588,7 +3645,7 @@ static Unk_ScriptValue sub_081c170(int argc, Unk_ScriptValue* argv, const void* 
     const float* pB = (const float*)it.sub_0811b90(g_1520710, g_1520714);
     Unk_ScriptValue r = Unk_SV(0);
     if (pA && pB) {
-        __m128 d = UnkV_Dot3(Unk_QuatAxisZ(_mm_loadu_ps(pA)), Unk_QuatAxisZ(_mm_loadu_ps(pB)));
+        __m128 d = UnkV_Dot3P(Unk_QuatAxisZ(_mm_loadu_ps(pA)), Unk_QuatAxisZ(_mm_loadu_ps(pB)));   // Q14: swapped-pair add order
         d = _mm_min_ps(_mm_max_ps(d, _mm_setzero_ps()), _mm_set1_ps(1.0f));
         r = Unk_SVFloat(acosf(_mm_cvtss_f32(d)) * 57.29578f);   // degrees between the forward axes
     }
@@ -3684,7 +3741,11 @@ static Unk_ScriptValue sub_081c870(int argc, Unk_ScriptValue* argv, const void* 
     Process* pObj = (Process*)it.sub_0812720(g_1520710, g_1520714);
     void* pResult = g_1647cb0;
     if (pObj && pObj->vf_138()) {
-        void* pMem = Unk_ScriptAlloc(0x60);
+        // The context is a local of this function (rbp-0x48, below the iterator), not the
+        // inlined Unk_ScriptAlloc's.
+        Unk_AllocContext ctx;
+        ctx.field_00 = 0xb;
+        void* pMem = sub_0c81270(0x60, &ctx, 0x10);
         pResult = new (pMem) BoundFrame(sub_0796fb0((const EntitySpawner*)pObj->vf_138()));
     }
     return Unk_SVPtr(pResult);
@@ -3962,16 +4023,25 @@ static Unk_ScriptValue sub_081d770(int argc, Unk_ScriptValue* argv, const void* 
     StringId32 joint = it.NextStringId(g_1520710, g_1520714);
     const char* result = NULL;
     if (pObj && sub_07dea90(pObj)) {
-        I32 idx = sub_07e00e0(pObj, joint);
+        I64 idx = sub_07e00e0(pObj, joint);
         if (idx >= 0) {
             const U8* pNames = *(const U8**)((U8*)sub_07dea90(pObj) + 0x58);
-            result = *(const char* const*)(pNames + (I64)idx * 16 + 8);
+            result = *(const char* const*)(pNames + idx * 16 + 8);
         }
     }
     return Unk_SVPtr(result);
 }
 
 // $script::has-attach-point?
+// File-local: the attach-point index out-parameter sits in an 8-byte stack slot (rbp-0x58,
+// not rbp-0x51), so it is an 8-byte object whose first byte is the index.
+// UNRESOLVED: the type of that object and its other bytes (never touched here).
+struct Nsf_AttachIndexSlot
+{
+    U8 m_index;
+    U8 m_unk01[7];
+};
+
 // @func 0x0081d830
 static Unk_ScriptValue sub_081d830(int argc, Unk_ScriptValue* argv, const void* self)
 {
@@ -3981,8 +4051,9 @@ static Unk_ScriptValue sub_081d830(int argc, Unk_ScriptValue* argv, const void* 
     Unk_ScriptValue sv = Unk_SV(false);
     if (pObj) {
         if (void* pAttach = sub_07e05f0(pObj)) {
-            U8 index = 0xff;   // INFERRED: attach-point index out
-            sv = Unk_SV(sub_0a053b0(pAttach, &index, id));
+            Nsf_AttachIndexSlot index;   // INFERRED: attach-point index out
+            index.m_index = 0xff;
+            sv = Unk_SV(sub_0a053b0(pAttach, &index.m_index, id));
         }
     }
     return sv;
@@ -4588,7 +4659,7 @@ static Unk_ScriptValue sub_081fd80(int argc, Unk_ScriptValue* argv, const void* 
     StringId32 region = it.sub_0811bf0(g_1520710, g_1520714);
     Unk_ScriptValue sv = Unk_SV(false);
     if (pFrame && region) {
-        Unk_Vec4 pos = pFrame->GetLocatorWs().m_pos;
+        Unk_Vec4 pos = Unk_FramePosWs(pFrame);
         sv = Unk_SV(sub_0804610(g_1647396, 0xcde4b742, &pos, region, NULL, 0.01f));
     }
     return sv;
@@ -4810,8 +4881,7 @@ static Unk_ScriptValue sub_0820a00(int argc, Unk_ScriptValue* argv, const void* 
     float force = it.NextFloat(0.0f, g_1520714);
     if (pObj && pFrame && force > 0.0f) {
         Unk_FnApplyForce fn = UNK_VCALL(pObj, 0x5b0, Unk_FnApplyForce);
-        Locator loc = pFrame->GetLocatorWs();
-        Unk_Vec4 dir(Unk_QuatAxisZ(loc.m_rot.m));
+        Unk_Vec4 dir = Unk_FrameAxisZWs(pFrame);
         fn(pObj, &dir, 0, force);
     }
     return Unk_SV(0);
@@ -4975,7 +5045,7 @@ static Unk_ScriptValue sub_0821180(int argc, Unk_ScriptValue* argv, const void* 
     ScriptArgIterator it(argc, argv, self, 1);
     const Unk_Vec4* v = (const Unk_Vec4*)it.sub_0811b90(g_1647b94, g_1520714);
     if (v)
-        return Unk_SVFloat(_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(v->m, v->m))));
+        return Unk_SVFloat(_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(v->m, v->m))));   // Q14: swapped-pair add order
     return Unk_SV(0);
 }
 
@@ -4993,13 +5063,14 @@ static Unk_ScriptValue sub_0821250(int argc, Unk_ScriptValue* argv, const void* 
             __m128 r;
             if (it.m_argc >= 2) {
                 const Unk_Vec4* pFallback = (const Unk_Vec4*)it.sub_0811b90(g_1647b94, g_1520714);
-                __m128 n = UnkV_Dot3(v->m, v->m);
+                __m128 n = UnkV_Dot3P(v->m, v->m);   // Q14: swapped-pair add order
+                __m128 inv = UnkV_RsqrtNR(n);
                 if (pFallback)
-                    r = UnkV_NormalizeOr(v->m, n, pFallback->m);
+                    r = _mm_blendv_ps(pFallback->m, _mm_mul_ps(v->m, inv), _mm_cmplt_ps(_mm_set1_ps(1e-30f), n));
                 else
-                    r = _mm_mul_ps(v->m, UnkV_RsqrtNR(n));
+                    r = _mm_mul_ps(v->m, inv);
             } else {
-                r = _mm_mul_ps(v->m, UnkV_RsqrtNR(UnkV_Dot3(v->m, v->m)));
+                r = _mm_mul_ps(v->m, UnkV_RsqrtNR(UnkV_Dot3P(v->m, v->m)));   // Q14: swapped-pair add order
             }
             result = p;
             p->m = r;
@@ -5052,7 +5123,7 @@ static Unk_ScriptValue sub_0821590(int argc, Unk_ScriptValue* argv, const void* 
     const Unk_Vec4* a = (const Unk_Vec4*)it.sub_0811b90(g_1647b94, g_1520714);
     const Unk_Vec4* b = (const Unk_Vec4*)it.sub_0811b90(g_1647b94, g_1520714);
     if (a && b)
-        return Unk_SVFloat(_mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(a->m, b->m))));
+        return Unk_SVFloat(_mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(a->m, b->m))));   // Q14: swapped-pair add order
     return Unk_SV(0);
 }
 
@@ -5184,7 +5255,7 @@ static Unk_ScriptValue sub_0821cc0(int argc, Unk_ScriptValue* argv, const void* 
     const Unk_Vec4* pVec = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
     Locator loc = pFrame->GetLocatorWs();
-    __m128 v = UnkQ_InvRotate(loc.m_rot.m, pVec->m);
+    __m128 v = Unk_InvRotateVQ(loc.m_rot.m, pVec->m);
     Unk_AllocContext ctx;
     ctx.field_00 = 0xb;
     Unk_Vec4* p = (Unk_Vec4*)sub_0c81270(0x10, &ctx, 0x10);
@@ -5218,7 +5289,8 @@ static Unk_ScriptValue sub_0821f00(int argc, Unk_ScriptValue* argv, const void* 
     const Unk_Vec4* pPt = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
     Locator loc = pFrame->GetLocatorWs();
-    __m128 v = UnkQ_InvRotate(loc.m_rot.m, _mm_sub_ps(pPt->m, loc.m_pos.m));
+    __m128 d = _mm_sub_ps(pPt->m, loc.m_pos.m);
+    __m128 v = Unk_InvRotateVQ(loc.m_rot.m, d);
     Unk_AllocContext ctx;
     ctx.field_00 = 0xb;
     Unk_Vec4* p = (Unk_Vec4*)sub_0c81270(0x10, &ctx, 0x10);
@@ -6315,8 +6387,10 @@ static Unk_ScriptValue sub_0825620(int argc, Unk_ScriptValue* argv, const void* 
     float seconds = it.NextFloat(0.0f, g_1520714);
     Unk_Vec4 vel;
     vel.m = _mm_setr_ps(vx, 0.0f, vz, 0.0f);
-    int ticks = (int)(seconds * 300.0f);
-    sub_0bc7620(&vel, &ticks);
+    // INFERRED: the tick count sits in its own 8-aligned slot (a small object)
+    struct { I32 value; U32 unk; } ticks; // UNRESOLVED: second word never touched
+    ticks.value = (int)(seconds * 300.0f);
+    sub_0bc7620(&vel, &ticks.value);
     return Unk_SV(0);
 }
 
@@ -7849,7 +7923,7 @@ static Unk_ScriptValue sub_0829cb0(int argc, Unk_ScriptValue* argv, const void* 
     U32 heap = it.sub_0811a90(0x4d95edb1, g_1520714);
     Unk_AllocContext ctx;
     sub_0bc2320(&ctx, heap);
-    bool ok = false;
+    U32 ok = 0;
     if (ctx.field_00 != 8) {
         Unk_AllocContext c = ctx;
         ok = sub_0bbe000(module, &c);
@@ -7866,7 +7940,7 @@ static Unk_ScriptValue sub_0829d50(int argc, Unk_ScriptValue* argv, const void* 
     U32 heap = it.sub_0811a90(0x4d95edb1, g_1520714);
     Unk_AllocContext ctx;
     sub_0bc2320(&ctx, heap);
-    bool ok = false;
+    U32 ok = 0;
     if (ctx.field_00 != 8) {
         Unk_AllocContext c = ctx;
         ok = sub_0bbdd90(module, &c);
@@ -7928,7 +8002,7 @@ static Unk_ScriptValue sub_0829f80(int argc, Unk_ScriptValue* argv, const void* 
     if (pObj) {
         bool enable = it.sub_08119d0(true, g_1520714);
         U32* pFlags = (U32*)((U8*)pObj + 0x144);
-        *pFlags = ((*pFlags & ~0x20000000u) | ((U32)enable << 29)) ^ 0x20000000u;
+        *pFlags = (((U32)enable << 29) | (*pFlags & ~0x20000000u)) ^ 0x20000000u;
     }
     return Unk_SV(0);
 }
@@ -8244,7 +8318,7 @@ static Unk_ScriptValue sub_082ae60(int argc, Unk_ScriptValue* argv, const void* 
     if (pA && pB && pC && pD) {
         __m128 zero = _mm_setzero_ps();
         __m128 dir = _mm_blend_ps(_mm_sub_ps(pD->m, pC->m), zero, 2);
-        dir = UnkV_NormalizeOr(dir, UnkV_Dot3(dir, dir), zero);
+        dir = UnkV_NormalizeOr(dir, UnkV_Dot3P(dir, dir), zero);   // Q14: swapped-pair add order
         __m128 m = _mm_mul_ps(dir, _mm_sub_ps(pA->m, pB->m));
         r = _mm_cvtss_f32(_mm_add_ps(UnkV_Splat0(m), UnkV_Splat2(m)));
     }

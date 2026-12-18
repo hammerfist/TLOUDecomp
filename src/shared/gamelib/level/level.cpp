@@ -967,15 +967,15 @@ void sub_0799530(Level* pLevel, void* pFeatureDb)
 }
 
 // @func 0x00799580
-// Removes a feature database (swap with the last).  Bug kept: the last slot is
-// read one entry too far (index count instead of count-1).
+// Remove matching feature databases by swapping in the last live slot.
 void sub_0799580(Level* pLevel, void* pFeatureDb)
 {
     LevelRaw* r = R(pLevel);
     for (I64 i = r->m_numFeatureDbs; i > 0; --i) {
         if (r->m_featureDbs[i - 1] == pFeatureDb) {
-            I32 n = r->m_numFeatureDbs--;
-            r->m_featureDbs[i - 1] = *(void**)((U8*)&r->m_numFeatureDbs + (I64)n * 8);
+            // Q14: Index from the array at +0x2d0, one pointer past the count at +0x2c8.
+            const I64 last = --r->m_numFeatureDbs;
+            r->m_featureDbs[i - 1] = r->m_featureDbs[last];
         }
     }
 }
@@ -2203,9 +2203,9 @@ void sub_079e6f0(const Level* pLevel)
 bool sub_079e780(const Level* pLevel)
 {
     const LevelRaw* r = R(pLevel);
-    if ((U32)(r->m_state - 7) >= 2 || r->m_pMaterialTable == NULL)
-        return false;
-    return sub_0afefb0(r->m_pMaterialTable);
+    if ((U32)(r->m_state - 7) < 2 && r->m_pMaterialTable != NULL)
+        return sub_0afefb0(r->m_pMaterialTable);
+    return false;
 }
 
 // @func 0x0079e7b0
@@ -2276,7 +2276,8 @@ const char* sub_079ea40(U32 state)
 // Static initialiser of the node pool lock g_16442f0 (pointer slot 0x1554f30).
 void sub_079ea60()
 {
-    Unk_SpinLockRelease(&g_16442f0.m_word);
+    // Lock constructor: the word is cleared with xchg, without the release fence.
+    __sync_lock_test_and_set(&g_16442f0.m_word, (int64_t)0);
     g_16442f0.field_10 = 0;
 }
 

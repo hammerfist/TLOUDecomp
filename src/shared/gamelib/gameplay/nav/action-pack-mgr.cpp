@@ -331,6 +331,16 @@ void sub_0895b70(Unk_ActionPackMgr* pMgr, Unk_ActionPackFn pfn)
     pMgr->m_pfnOnLogout = pfn;
 }
 
+// File-local: the 8-byte argument copy of 0x895b80 (only its first word is written).
+// INFERRED: a by-value time-delta class passed in memory.
+struct Unk_ApTimeArg
+{
+    U32 m_value;
+    U32 m_unk;          // UNRESOLVED: never written here
+    explicit Unk_ApTimeArg(U32 value) : m_value(value) {}
+    const U32* Ptr() const { return &m_value; }
+};
+
 // @func 0x00895b80
 // INFERRED: call vf_e0 of every allocated pack with a copy of *pValue (no lock).  The caller
 // (0x653f90) passes an 8-byte block; only its first word is read.
@@ -340,8 +350,8 @@ void sub_0895b80(Unk_ActionPackMgr* pMgr, const U32* pValue)
         if (IsBitSet(pMgr->m_used, i)) {
             Unk_ActionPack* pAp = pMgr->m_pActionPack[i];
             if (pAp) {
-                U32 value = *pValue;
-                pAp->vf_e0(&value);
+                // Q14: the copy is built as a call argument, after the slot load.
+                pAp->vf_e0(Unk_ApTimeArg(*pValue).Ptr());
             }
         }
     }

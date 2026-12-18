@@ -55,6 +55,14 @@ static inline __m128 SafeNormalize(__m128 v)
 
 static inline float HSum3f(__m128 m) { return _mm_cvtss_f32(UnkV_HSum3(m)); }
 
+// Q14: the same two helpers with the swapped-pair add order (callers whose final vaddps has its
+// operands commuted).
+static inline __m128 SafeNormalizeP(__m128 v)
+{
+    return UnkV_NormalizeOr(v, UnkV_Dot3P(v, v), _mm_setzero_ps());
+}
+static inline float HSum3fP(__m128 m) { return _mm_cvtss_f32(UnkV_HSum3P(m)); }
+
 // @func 0x0011e160
 // Returns 0.  No callers or references; return type UNRESOLVED.
 U32 sub_011e160()
@@ -81,14 +89,14 @@ bool BehaviorInteractWithEnvMove::sub_011e170()
 bool sub_011e1a0(const Unk_Vec4& p, const Unk_Vec4& a, const Unk_Vec4& b, float radius)
 {
     __m128 vb = b.m, va = a.m;
-    __m128 dir = SafeNormalize(_mm_sub_ps(vb, va));
+    __m128 dir = SafeNormalizeP(_mm_sub_ps(vb, va));
     __m128 vp = p.m;
-    __m128 proj = _mm_add_ps(va, _mm_mul_ps(dir, UnkV_Dot3(dir, _mm_sub_ps(vp, va))));
+    __m128 proj = _mm_add_ps(va, _mm_mul_ps(dir, UnkV_Dot3P(dir, _mm_sub_ps(vp, va))));
     __m128 d = _mm_sub_ps(vp, proj);
-    if (HSum3f(_mm_mul_ps(d, d)) > radius * radius)
+    if (HSum3fP(_mm_mul_ps(d, d)) > radius * radius)
         return false;
-    float t0 = HSum3f(_mm_mul_ps(dir, _mm_sub_ps(proj, va)));
-    float t1 = HSum3f(_mm_mul_ps(dir, _mm_sub_ps(vb, proj)));
+    float t0 = HSum3fP(_mm_mul_ps(dir, _mm_sub_ps(proj, va)));
+    float t1 = HSum3fP(_mm_mul_ps(dir, _mm_sub_ps(vb, proj)));
     return !(t0 < 0.0f) & !(t1 < 0.0f);
 }
 
@@ -309,7 +317,8 @@ void sub_011f3c0(const Unk_ActionPack* pAp, Unk_Vec4* pOut)
 void BehaviorInteractWithEnvMove::sub_011f410(Unk_Npc* pNpc, const Unk_Vec4* pPosDir)
 {
     Unk_SearchKnowledge* pSk = Unk_NpcSearchKnowledge(Unk_NpcAsCharacter(pNpc));
-    Unk_Vec4 npcPos = Unk_NpcLocatable(pNpc)->m_boundFrame.GetLocatorWs().m_pos;
+    Locator loc = Unk_NpcLocatable(pNpc)->m_boundFrame.GetLocatorWs();
+    Unk_Vec4 npcPos = loc.m_pos;
     sub_0229a60(pSk, pPosDir, &npcPos);
 }
 

@@ -110,13 +110,10 @@ float Unk_14b8110::vf_70() const
     const uint8_t* pSnap = (const uint8_t*)sub_04aac60(0);
     const float scale = *(const float*)(pSnap + 0x1a4);
     const float r = vf_78(0) / scale;
-    float lo;
+    // Q14: the max is written in each branch so that each branch keeps its own field load.
     if (pSnap[0x434])
-        lo = m_494;
-    else
-        lo = m_490;
-    const float r2 = r + r;
-    return lo > r2 ? lo : r2;
+        return m_494 > r + r ? m_494 : r + r;
+    return m_490 > r + r ? m_490 : r + r;
 }
 
 // @func 0x00483ab0

@@ -29,9 +29,10 @@ static const char s_file[] =
 static const float kFramesPerSecond = 300.0f;
 
 // Length of the xyz part (lane 0).
+// Q14: the original adds the swapped high pair first (UnkV_Dot3P).
 static inline float Unk_Length(__m128 v)
 {
-    return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(v, v)));
+    return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(v, v)));
 }
 
 // @func 0x00999770 sym=_ZL11sub_0999770PcmPKcz

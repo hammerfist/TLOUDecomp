@@ -339,7 +339,8 @@ void CaptureComplete(Unk_CutsceneCapture* c, Unk_ProcessHandle h)
     RECON_ASSERT(c->field_30, "m_capturing", CUTSCENE_CAPTURE_FILE, "CaptureComplete", 341);
     RECON_ASSERT(c->field_38 == (U64)h.m_pRec && c->field_40 == h.m_id,
                  "hCutscene == m_hCutscene", CUTSCENE_CAPTURE_FILE, "CaptureComplete", 342);
-    c->field_38 = c->field_40 = 0;
+    c->field_38 = 0;
+    c->field_40 = 0;
     selectCaptureHeap();
     if (c->field_28) sub_0c81070((void*)c->field_28);
     c->field_48 = nullptr;

@@ -123,10 +123,9 @@ void sub_008cb40(ProcessPhantomShooter* p,I64 delta,uintptr_t lo,uintptr_t hi)
 {
     ((NdGameObject*)p)->NdGameObject::vf_10(delta,lo,hi);
     auto& logic=at<void*>(p,0x3d0);
-    if (logic) {
-        slot<void>(logic,0x18,delta,lo,hi);
-        if (logic && (uintptr_t)logic>=lo && (uintptr_t)logic<hi) logic=(U8*)logic+delta;
-    }
+    if (logic) slot<void>(logic,0x18,delta,lo,hi);
+    char* q=(char*)logic;
+    if (q<(char*)hi && q>=(char*)lo && q) logic=q+delta;
 }
 
 U8 g_156f7b8;
@@ -325,8 +324,8 @@ Unk_Ray* sub_008e0b0(ProcessPhantomShooter* p,U32)
     if ((flags&3)==1) {
         flags|=6;
         auto delta=at<Unk_Vec4>(p,0x4b0).m-at<Unk_Vec4>(p,0x4c0).m;
-        auto sq=UnkV_Dot3(delta,delta);
-        at<float>(p,0x4f0)=sq[0]>=__FLT_MIN__?(sq*UnkV_RsqrtNR(sq))[0]:0;
+        // Q14: swapped-pair dot form (vaddps operand order, 0x8e106).
+        at<float>(p,0x4f0)=UnkV_SafeSqrt(UnkV_Dot3P(delta,delta))[0];
         setHitBody96(ray,nullptr);
     }
     return ray;

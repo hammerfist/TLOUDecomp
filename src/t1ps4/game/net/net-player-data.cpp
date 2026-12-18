@@ -24,8 +24,8 @@ void sub_03a59d0()
 // @func 0x003a5a30
 void sub_03a5a30(Unk_ProfileBlock* p)
 {
-    p->version=21;
-    memset(&p->length,0,0x5024);
+    // Q14: Initialize all fields in one pass, including the trailing storage.
+    *p = {21};
 }
 
 // @func 0x003a5a50
@@ -124,7 +124,8 @@ static inline I32 startProfileThread(PlayerData* p,Unk_ThreadEntry entry,const c
     attr.field_08=699;
     attr.m_cpuAffinity=~0u;
     attr.field_10=0;
-    memcpy(attr.field_14,name,29);
+    memcpy(attr.field_14,name,28);
+    attr.field_14[28]=0;
     p->thread=CreateThread(&attr,entry,p);
     return sub_0c82090(&p->thread) ? 1 : 2;
 }

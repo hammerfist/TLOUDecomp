@@ -342,7 +342,7 @@ void Unk_FollowSettings::sub_00dc2c0(Character* pNpc)
         if (!((m_nearThreats[i >> 6] >> (i & 63)) & 1))
             continue;
         Unk_AiEntity* pThreat = pGroup->GetThreat(i);
-        Process* pProc = Unk_ProcessFromHandle(pThreat->field_38.m_pRec, pThreat->field_38.m_id);
+        Process* pProc = Unk_ProcessFromHandle(pThreat->field_38);
         Locator loc = Unk_FrameOf(pProc).GetLocatorWs();   // UNRESOLVED: pProc is not checked for NULL
         sum.m = _mm_add_ps(sum.m, loc.m_pos.m);
         count.m = _mm_add_ps(count.m, _mm_set1_ps(1.0f));

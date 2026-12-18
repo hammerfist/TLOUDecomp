@@ -132,8 +132,12 @@ I32 sub_0995a80(void* self,const U8* region)
 // @func 0x00995ef0
 bool sub_0995ef0()
 {
+    // The body of query() is written out: the service buffer sits below ids in the frame, so it
+    // is this function's own local, not an inlined helper's [V 0x995f23].
     const char* ids[]={"LBONLYMULTIPLAYR","LBSAFULLGAMEMP01","LBSAFULLGAMEMP02"};
-    return query(ids,3)>=0;
+    char service[16];
+    sprintf(service,"%d",*(I32*)((U8*)productConfig(g_1524a70.field_00)+12));
+    return queryCommerce(&g_1a92110,service,3,ids)>=0;
 }
 
 // @func 0x00995f60

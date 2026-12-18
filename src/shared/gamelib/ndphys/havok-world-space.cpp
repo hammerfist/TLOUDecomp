@@ -46,24 +46,28 @@ static inline __m128 HkNeg(__m128 v)
 }
 
 // v rotated by unit quaternion q: 2 ((w^2 - 1/2) v + (q.v) q + w (q x v)).
-static inline __m128 HkRotateDir(__m128 q, __m128 v)
+static inline __m128 HkRotateDir(const __m128& q, __m128 v)
 {
-    __m128 w2m = _mm_add_ps(HkNeg(g_1c06690[0x10]), UnkV_Splat3(_mm_mul_ps(q, q)));
-    __m128 r = _mm_add_ps(_mm_mul_ps(q, _mm_dp_ps(q, v, 0x7f)), _mm_mul_ps(v, w2m));
-    __m128 c = _mm_sub_ps(_mm_mul_ps(_mm_permute_ps(v, 0xd2), _mm_permute_ps(q, 0xc9)),
-                          _mm_mul_ps(_mm_permute_ps(v, 0xc9), _mm_permute_ps(q, 0xd2)));
-    r = _mm_add_ps(_mm_mul_ps(UnkV_Splat3(q), c), r);
+    const __m128 half = HkNeg(g_1c06690[0x10]);
+    const __m128 w = UnkV_Splat3(q);
+    __m128 r = _mm_mul_ps(v, _mm_add_ps(half, _mm_mul_ps(w, w)));
+    r = _mm_add_ps(r, _mm_mul_ps(q, _mm_dp_ps(q, v, 0x7f)));
+    __m128 c = _mm_sub_ps(_mm_mul_ps(_mm_permute_ps(q, 0xc9), _mm_permute_ps(v, 0xd2)),
+                          _mm_mul_ps(_mm_permute_ps(q, 0xd2), _mm_permute_ps(v, 0xc9)));
+    r = _mm_add_ps(r, _mm_mul_ps(c, w));
     return _mm_add_ps(r, r);
 }
 
 // v rotated by the inverse of q (cross product reversed).
-static inline __m128 HkRotateInverseDir(__m128 q, __m128 v)
+static inline __m128 HkRotateInverseDir(const __m128& q, __m128 v)
 {
-    __m128 w2m = _mm_add_ps(HkNeg(g_1c06690[0x10]), UnkV_Splat3(_mm_mul_ps(q, q)));
-    __m128 r = _mm_add_ps(_mm_mul_ps(q, _mm_dp_ps(q, v, 0x7f)), _mm_mul_ps(v, w2m));
+    const __m128 half = HkNeg(g_1c06690[0x10]);
+    const __m128 w = UnkV_Splat3(q);
+    __m128 r = _mm_mul_ps(v, _mm_add_ps(half, _mm_mul_ps(w, w)));
+    r = _mm_add_ps(r, _mm_mul_ps(q, _mm_dp_ps(q, v, 0x7f)));
     __m128 c = _mm_sub_ps(_mm_mul_ps(_mm_permute_ps(v, 0xc9), _mm_permute_ps(q, 0xd2)),
                           _mm_mul_ps(_mm_permute_ps(v, 0xd2), _mm_permute_ps(q, 0xc9)));
-    r = _mm_add_ps(_mm_mul_ps(UnkV_Splat3(q), c), r);
+    r = _mm_add_ps(r, _mm_mul_ps(c, w));
     return _mm_add_ps(r, r);
 }
 
@@ -120,8 +124,16 @@ RigidBody* sub_08e1c40()
 void sub_08e1c60()
 {
     Unk_HavokWorldSpace& ws = g_16982c0.m_ws;
-    Unk_AssignHandle(ws.m_hPrevBody, NULL);
-    Unk_AssignHandle(ws.m_hBody, NULL);
+    // Two handle temporaries with their own stack slots (0x8e1c60 frame), not the inlined helper's
+    // shared one.
+    Unk_RawHandle prev;
+    sub_0a6dec0((RigidBodyHandle*)&prev, NULL);
+    ws.m_hPrevBody.m_id = prev.m_id;
+    ws.m_hPrevBody.m_pBody = prev.m_pBody;
+    Unk_RawHandle cur;
+    sub_0a6dec0((RigidBodyHandle*)&cur, NULL);
+    ws.m_hBody.m_id = cur.m_id;
+    ws.m_hBody.m_pBody = cur.m_pBody;
     ws.m_qTrans.m_rotation = g_1c06690[0x1d];
     ws.m_qTrans.m_translation = _mm_setzero_ps();
     ws.m_qPrev.m_rotation = g_1c06690[0x1d];

@@ -66,16 +66,16 @@ void Unk_1494798::CtrlVf38()
         params.m_04=sub_0104b10();
         if (sub_09e1050(layer,layerId,&params)) {
             token=at<U8>(sub_09b5ef0(layer),0x9b);
-            sub_09f5120((AnimLayer*)layer,g_15761d0[0x240],1,at<float>(g_15761d0,0x23c));
+            sub_09f5120((AnimLayer*)layer, 1, at<float>(g_15761d0,0x23c), g_15761d0[0x240]);
             return;
         }
         token=0;
-        sub_09f5120((AnimLayer*)layer,g_15761d0[0x248],0,at<float>(g_15761d0,0x244));
+        sub_09f5120((AnimLayer*)layer, 0, at<float>(g_15761d0,0x244), g_15761d0[0x248]);
         return;
     }
     if (!eligible) lastTick=now(c);
     if ((instance && at<U8>(instance,0x9b)==token) || fade>=1) {
-        sub_09f5120((AnimLayer*)layer,g_15761d0[0x248],0,at<float>(g_15761d0,0x244));
+        sub_09f5120((AnimLayer*)layer, 0, at<float>(g_15761d0,0x244), g_15761d0[0x248]);
         token=0;
     }
 }

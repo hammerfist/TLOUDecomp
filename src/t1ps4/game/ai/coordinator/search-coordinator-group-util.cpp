@@ -150,27 +150,45 @@ U32 sub_01e4230(Pair238* p){return p->leaderId;}
 // @func 0x001e4240
 bool sub_01e4240(Pair238* p,Character* n,Character* m){
     auto a=read238(p->leader),b=read238(p->member);
-    return (a==n&&b==m)||(b==n&&a==m);
+    // Q14: test leader then member in both orders, short-circuiting the direct match.
+    return (a == n && b == m) || (a == m && b == n);
 }
 
 
 // @func 0x001e4360
 bool sub_01e4360(Pair238* p,U32 a,U32 b){
-    return a&&b&&((p->leaderId==a&&p->memberId==b)||(p->memberId==a&&p->leaderId==b));
+    if (!a || !b) return false;
+    // Q14: Read both 32-bit IDs separately and accept either order.
+    U32 leaderId;
+    __builtin_memcpy(&leaderId, &p->leaderId, sizeof(leaderId));
+    const U32 memberId = p->memberId;
+    return (leaderId == a && memberId == b) || (memberId == a && leaderId == b);
 }
 
 
 // @func 0x001e4390
-Character* sub_01e4390(Pair238* p){
-    if(alive238(p->leader))return read238(p->leader);
-    return alive238(p->member)?read238(p->member):nullptr;
+Character* sub_01e4390(Pair238* p)
+{
+    // Q14: resolve the handles in leader-first order, validating each
+    // before the state check and resolving the chosen participant again.
+    if (read238(p->leader) && !slot<bool>(read238(p->leader), 0x6c0))
+        return read238(p->leader);
+    if (read238(p->member) && !slot<bool>(read238(p->member), 0x6c0))
+        return read238(p->member);
+    return nullptr;
 }
 
 
 // @func 0x001e45f0
-Character* sub_01e45f0(Pair238* p){
-    if(active238(p->leader))return read238(p->leader);
-    return active238(p->member)?read238(p->member):nullptr;
+Character* sub_01e45f0(Pair238* p)
+{
+    // Q14: resolve the handles in leader-first order, validating each
+    // before the state check and resolving the chosen participant again.
+    if (read238(p->leader) && sub_00a4b70(read238(p->leader)))
+        return read238(p->leader);
+    if (read238(p->member) && sub_00a4b70(read238(p->member)))
+        return read238(p->member);
+    return nullptr;
 }
 
 
@@ -200,9 +218,9 @@ void sub_01e49c0(Pair238* p,I32 a,I32 b,Unk_AiFrame frame){
 }
 
 
+// Q14: shifted flag written first, as in the original `or al, sil` [V 0x1e49e9].
 // @func 0x001e49e0
-// Q14: Order the bit operations to match register allocation.
-void sub_01e49e0(Pair238* p,bool flag){p->flags = (flag << 4) | (p->flags & 0xef);}
+void sub_01e49e0(Pair238* p,bool flag){p->flags=(flag<<4)|(p->flags&~16);}
 
 // @func 0x001e49f0
 void sub_01e49f0(Pair238* p){
@@ -216,7 +234,8 @@ void sub_01e49f0(Pair238* p){
 
 // @func 0x001e4a20
 void sub_01e4a20(Pair238* p,Unk_AiFrame frame){
-    p->frame44=frame.m_value;
+    // Q14: Copy the frame value independently for both destinations.
+    memcpy(&p->frame44, &frame.m_value, sizeof(p->frame44));
     p->frame48=frame.m_value;
 }
 
@@ -279,7 +298,10 @@ bool sub_01e4c10(Pair238* p,Character* n){
 // @func 0x001e4d20
 bool sub_01e4d20(Pair238* p,Character*){
     auto a=read238(p->leader),b=read238(p->member);
-    return (!a||!sub_00a4b70(a)||(p->flags&1))&&(!b||!sub_00a4b70(b)||(p->flags&2));
+    // Q14: Check the leader and member in order, exiting on the first missing flag.
+    if (a && sub_00a4b70(a) && !(p->flags & 1)) return false;
+    if (b && sub_00a4b70(b) && !(p->flags & 2)) return false;
+    return true;
 }
 
 
@@ -330,18 +352,23 @@ bool sub_01e50a0(Pair238* p){return p->flags&4;}
 bool sub_01e50b0(Pair238* p){return p->flags&8;}
 
 
+// Q14: in the second update the shifted flag is written first, as in the original
+// `or al, r14b` [V 0x1e51d0].  UNRESOLVED: the first update still gives `or cl, al` [V 0x1e5153].
 // @func 0x001e50c0
 void sub_01e50c0(Pair238* p,Character* n,bool flag){
     sub_01e32c0(p);
     if(read238(p->leader)==n)p->flags=(p->flags&~4)|(flag<<2);
-    if(read238(p->member)==n)p->flags=(p->flags&~8)|(flag<<3);
+    if(read238(p->member)==n)p->flags=(flag<<3)|(p->flags&~8);
 }
 
 
 // @func 0x001e51e0
 bool sub_01e51e0(Pair238* p){
     auto a=read238(p->leader),b=read238(p->member);
-    return (!a||!sub_00a4b70(a)||(p->flags&4))&&(!b||!sub_00a4b70(b)||(p->flags&8));
+    // Q14: Check the leader and member in order, exiting on the first missing flag.
+    if (a && sub_00a4b70(a) && !(p->flags & 4)) return false;
+    if (b && sub_00a4b70(b) && !(p->flags & 8)) return false;
+    return true;
 }
 
 
@@ -721,7 +748,10 @@ Character* sub_01f59b0(Group* g,const V* point){
     Character* found=nullptr;
     float best=__FLT_MAX__;
     for(U32 i=0;i<size;++i){
-        float d=square238(point->m-pos238(available[i]).m);
+        // Q14: Keep the position local and add the permuted pair first in the distance sum.
+        const auto position = pos238(available[i]);
+        const Vec delta = point->m - position.m;
+        float d = UnkV_Dot3P(delta, delta)[0];
         if(d<best){best=d;found=available[i];}
     }
     return found;

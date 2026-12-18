@@ -339,8 +339,9 @@ bool sub_0c82840(const Unk_Fiber* a, const Unk_Fiber* b)
 // Runs the fiber on the calling thread (sceFiberRun) until it returns control.
 void StartFiberExecution(const Unk_Fiber* pFiber)
 {
+    SceFiber* pNativeFiberContext = pFiber->field_00;
     U64 argOnReturn = 0;                                   // [rbp-8]
-    const int retval = sceFiberRun(pFiber->field_00, 0, &argOnReturn);
+    const int retval = sceFiberRun(pNativeFiberContext, 0, &argOnReturn);
     RECON_ASSERT(retval == SCE_OK, "retval == SCE_OK", s_file, "StartFiberExecution", 0x188);
 }
 
@@ -432,7 +433,8 @@ void RenameFiber(const Unk_Fiber* pFiber, const char* name)
     snprintf(suffix, 0x20, " (%u KiB)", (U32)(info.sizeContext >> 10));
 
     char newName[32];                                      // [rbp-0xe0]
-    snprintf(newName, 0x20, "%.*s%s", (int)(0x1f - strlen(suffix)), name, suffix);
+    // The precision goes to the varargs as the full 64-bit size_t difference (sub rcx, rax).
+    snprintf(newName, 0x20, "%.*s%s", 0x1f - strlen(suffix), name, suffix);
 
     retval = sceFiberRename(pNative, newName);
     RECON_ASSERT(retval == SCE_OK, "retval == SCE_OK", s_file, "RenameFiber", 0x1e6);

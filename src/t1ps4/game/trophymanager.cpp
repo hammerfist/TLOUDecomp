@@ -98,8 +98,9 @@ void Unk_TrophyMgr::sub_0030be0()
     if (!pTable)
         return;
     field_184 = 0;
+    I64 i = 0;   // Q14: index declared before the running maximum (register assignment)
     U32 maxId = 0;
-    for (I64 i = 0; i < pTable->m_count; i++) {
+    for (; i < pTable->m_count; i++) {
         const U32 id = (U32)pTable->m_entries[i].m_trophyId;
         if (id > maxId) {
             maxId = id;
@@ -425,7 +426,8 @@ void Unk_TrophyMgr::sub_0031c30()
     const int err = Unk_TrophyCheck(sceNpTrophyGetTrophyUnlockState(m_npContext, m_npHandle, &flags, &count),
                                     "sceNpTrophyGetTrophyUnlockState(m_npContext, m_npHandle, &flags, &count)");
     if (err == 0 && count != 0) {
-        for (int i = 0; i < count; i++)
+        // Q14: Promote the index before comparing it to the count.
+        for (int i = 0; size_t(i) < count; i++)
             m_unlocked[i] = (flags.m_bits[i >> 5] & (1u << (i & 31))) != 0;
     }
 }

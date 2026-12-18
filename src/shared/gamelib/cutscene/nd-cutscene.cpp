@@ -30,7 +30,8 @@
 #include "unk/startup.h"         // g_1524a70, PushAllocator, PopAllocator
 #include "unk/level.h"           // Unk_GameIface
 #include "unk/sfx-process.h"     // g_1622210, sub_0718fb0
-#include "unk/render.h"          // g_1512e98, sub_0a60830, sub_0a60c20
+#include "unk/render.h"          // sub_0a60830, sub_0a60c20
+#include "unk/ndlib-fx.h"        // g_179fe00 (the light manager; the GOT word 0x1512e98 points at it)
 #include "unk/profiling.h"       // g_1773ad0
 #include "unk/cutscene.h"
 #include "../../corelib/memory/allocator-heap.h"   // AllocatorHeap
@@ -144,8 +145,11 @@ I32 NdCutscene::vf_60(Unk_ProcessSpawnInfo* pInfo)
     }
     m_c8 = pSpawn->m_0c;
     m_13d = pSpawn->m_0d;
-    m_ctrlRec = pController->m_pHandle;
-    m_ctrlId = pController->field_8c;
+    // Handle of the controller: both words are read before either is stored [V 0x95685d].
+    Unk_ProcessHandleRec* pCtrlRec = pController->m_pHandle;
+    U32 ctrlId = pController->field_8c;
+    m_ctrlRec = pCtrlRec;
+    m_ctrlId = ctrlId;
     m_e0 = pSpawn->m_10;
     m_f0 = pSpawn->m_20;
     m_pSpawner = pSpawn->m_pSpawner;
@@ -209,7 +213,7 @@ void NdCutscene::sub_0956ad0()
     if (m_c8) {
         t = 0.0f;
     } else {
-        Process* pController = Unk_ProcessFromHandle(m_ctrlRec, m_ctrlId);
+        Process* pController = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&m_ctrlRec);
         t = pController ? Unk_CtrlStopTime(pController) : 0.0f;
     }
     sub_0957e50(t);
@@ -278,7 +282,7 @@ void NdCutscene::sub_0957120()
 // cutscene's attach points, then with m_numGenAttach points named sub_0be8750(0xf9918b05, i).
 void NdCutscene::SetupAttachSystem()
 {
-    Process* pController = Unk_ProcessFromHandle(m_ctrlRec, m_ctrlId);
+    Process* pController = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&m_ctrlRec);
     Unk_AttachSystem* pAttachSystem = (Unk_AttachSystem*)sub_07e05f0(pController);
     U32 numPointsRequired = m_pCutscene->m_numAttach + m_pCutscene->m_numGenAttach;
     RECON_ASSERTF(pAttachSystem->m_allocCount >= numPointsRequired,
@@ -307,7 +311,7 @@ void NdCutscene::sub_09575a0()
     PushAllocator((Unk_Allocator*)&heap, "", 0, "");
     if (m_pCutscene->m_pLights) {
         uint32_t out = 0;
-        sub_0a60830(g_1512e98 + 0x650, NULL, m_pCutscene->m_pLights, 1, NULL, &out);
+        sub_0a60830(g_179fe00 + 0x650, NULL, m_pCutscene->m_pLights, 1, NULL, &out);
     }
     PopAllocator();
 }
@@ -325,7 +329,7 @@ void NdCutscene::sub_0957df0()
 void NdCutscene::sub_0957e20()
 {
     if (m_pCutscene->m_pLights)
-        sub_0a60c20(g_1512e98 + 0x650, m_pCutscene->m_pLights);
+        sub_0a60c20(g_179fe00 + 0x650, m_pCutscene->m_pLights);
 }
 
 // @func 0x00957f90
@@ -357,26 +361,28 @@ void NdCutscene::sub_0957f90(Process* pActor, float t)
 void NdCutscene::sub_0958040(Process* pActor, const Unk_CsActorEntry* pEntry)
 {
     if (m_pClock->m_clipChanged) {
-        Process* pController = Unk_ProcessFromHandle(m_ctrlRec, m_ctrlId);
+        Process* pController = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&m_ctrlRec);
         const Unk_CsActorAnimInfo* pInfo = sub_0756f10(pController, pEntry->m_id);
         sub_09572f0(pActor, pEntry->m_clipAnims[m_pClock->m_clip], pInfo, false, m_pClock->m_clipFrac);
         return;
     }
-    Unk_ProcessHandleRec* targetRec = NULL;
+    // Q14: declaration and store order below follow the original's register and store order.
     U32 targetPid = 0;
+    Unk_ProcessHandleRec* targetRec = NULL;
     if (pActor) {
         targetRec = pActor->m_pHandle;
         targetPid = pActor->field_8c;
     }
     Unk_BoxedValue p0, p1, p2, p3, r;
-    *(float*)&p0.m_value = m_pClock->m_clipFrac;
+    float frac = m_pClock->m_clipFrac;
     p0.m_type = 6;
-    *(I32*)&p1.m_value = 0;
     p1.m_type = 2;
-    p2.m_value = 0;
     p2.m_type = 0;
-    p3.m_value = 0;
     p3.m_type = 0;
+    *(float*)&p0.m_value = frac;
+    *(I32*)&p1.m_value = 0;
+    p2.m_value = 0;
+    p3.m_value = 0;
     sub_0a71ca0(&r, NULL, 0, 0x8c87ce3f, targetRec, targetPid, &p0, &p1, &p2, &p3);
 }
 
@@ -425,7 +431,7 @@ void NdCutscene::sub_09581d0()
 // Attach system of the controller (sub_07e05f0).
 void* NdCutscene::sub_0958d30()
 {
-    return sub_07e05f0(Unk_ProcessFromHandle(m_ctrlRec, m_ctrlId));
+    return sub_07e05f0(Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&m_ctrlRec));
 }
 
 // @func 0x009592e0
@@ -592,27 +598,30 @@ void NdCutscene::Active::Update()
     pCs->sub_0956ad0();
     float overflow = pCs->m_pClock->m_overflow;
     pCs->vf_180();
-    Unk_ProcessHandleRec* senderRec = NULL;
+    // Q14: declaration and store order below follow the original's register and store order.
     U32 senderPid = 0;
+    Unk_ProcessHandleRec* senderRec = NULL;
     if (pCs) {
         senderRec = pCs->m_pHandle;
         senderPid = pCs->field_8c;
     }
     Unk_ProcessHandleRec* targetRec = NULL;
     U32 targetPid = 0;
-    if (Process* pController = Unk_ProcessFromHandle(pCs->m_ctrlRec, pCs->m_ctrlId)) {
+    if (Process* pController = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&pCs->m_ctrlRec)) {
         targetRec = pController->m_pHandle;
         targetPid = pController->field_8c;
     }
     Unk_BoxedValue p0, p1, p2, p3, r;
-    *(U32*)&p0.m_value = pCs->m_e0;
+    U32 e0 = pCs->m_e0;
     p0.m_type = 3;
-    *(float*)&p1.m_value = overflow;
     p1.m_type = 6;
-    *(float*)&p2.m_value = pCs->m_134;
+    *(float*)&p1.m_value = overflow;
+    *(U32*)&p0.m_value = e0;
+    float f134 = pCs->m_134;
     p2.m_type = 6;
-    p3.m_value = 0;
     p3.m_type = 0;
+    p3.m_value = 0;
+    *(float*)&p2.m_value = f134;
     sub_0a71ca0(&r, senderRec, senderPid, 0xcaa880ee, targetRec, targetPid, &p0, &p1, &p2, &p3);
 }
 

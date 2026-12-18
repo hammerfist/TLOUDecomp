@@ -1,6 +1,8 @@
 // t1ps4/src/game/net/net-event/net-event-weapon.cpp (TU 453, 0x429370..0x431b65, 138 functions).
 // Reconstructed by net8. Path and names from assertions including
 // NetEventEmitArrow and SendNetEventSpawnExplosion.
+// After push() the event allocation is written in the caller (its context sits below the
+// inlined push() context in the frame, e.g. 0x42d3ae/0x42d3c8), not through allocate().
 #include "unk/net-event-weapon.h"
 
 using namespace Unk_Event453;
@@ -391,7 +393,8 @@ void SendNetEventSpawnProjectileThrowable(Process* obj)
         log();
     sub_0a802f0(obj,id);
     push();
-    auto* event = allocate(0x60,16);
+    Unk_AllocContext ctx = {0x14};
+    void* event = ::operator new(0x60,&ctx,16);
     sub_042aae0(event,obj);
     broadcast(event);
     PopAllocator();
@@ -570,7 +573,8 @@ void SendNetEventEmitGrenade(Process* obj)
     }
     sub_0a802f0(obj,id);
     push();
-    auto* event = allocate(0x50,16);
+    Unk_AllocContext ctx = {0x14};
+    void* event = ::operator new(0x50,&ctx,16);
     sub_042b680(event,owner,obj);
     broadcast(event);
     PopAllocator();
@@ -774,8 +778,8 @@ void SendNetEventSpawnExplosion(Unk_BlastAttack* info,const void* source,U32 cou
     RECON_ASSERT(info,"pInfo",EVENT453_FILE,"SendNetEventSpawnExplosion",0x541);
     if (info) {
         push();
-        Unk_AllocContext allocationContext = {0x14};
-        auto* event = ::operator new(0x140, &allocationContext, 16);
+        Unk_AllocContext ctx = {0x14};
+        void* event = ::operator new(0x140,&ctx,16);
         sub_042be50(event,info,source,count,records);
         broadcast(event);
         PopAllocator();
@@ -852,8 +856,8 @@ void sub_042d390(Process* obj,float value)
 {
     if (obj) {
         push();
-        Unk_AllocContext allocationContext = {0x14};
-        auto* event = ::operator new(0x20, &allocationContext, 8);
+        Unk_AllocContext ctx = {0x14};
+        void* event = ::operator new(0x20,&ctx,8);
         sub_042d000(event,obj,value);
         broadcast(event,true);
         PopAllocator();
@@ -1205,7 +1209,8 @@ void* sub_042ee30(void* data,U8 index)
 {
     if (!data || index==31) return nullptr;
     void* list = at<void*>(data,0x210);
-    return list && index<at<U32>(list,16) ? at<U8*>(list,0x48)+index*0x120 : nullptr;
+    // Q14: Scale the body index at pointer width.
+    return list && index<at<U32>(list,16) ? at<U8*>(list,0x48)+size_t(index)*0x120 : nullptr;
 }
 
 // @func 0x0042ee70
@@ -1312,10 +1317,17 @@ void sub_042f700(Unk_NetAttack* attack,NetCharacter* character)
     if (auto* obj = resolve(data,8))
         if (target) {
             push();
-            auto* event = allocate(0x90,16);
+            Unk_AllocContext ctx = {0x14};
+            void* event = ::operator new(0x90,&ctx,16);
             sub_042e610(event,data,obj,target);
             sub_03f6e70(g_15d5d40,event);
-            if (g_151f734[0x20]) sub_042f690(event);
+            if (g_151f734[0x20]) {
+                // Q14: The local event path inlines the two optional player lookups.
+                if (at<U32>(event,0x14)&1) sub_03f1850(g_15d5d40,at<U32>(event,0x18));
+                if (at<U32>(event,0x14)&2) sub_03f1850(g_15d5d40,at<U32>(event,0x1c));
+                sub_03eb320(g_15d5d40,at<U32>(event,0x20));
+                log();
+            }
             release(event);
             PopAllocator();
         }
@@ -1586,7 +1598,8 @@ void sub_04307c0(U32 member)
 {
     log();
     push();
-    auto* event = allocate(0x418,8);
+    Unk_AllocContext ctx = {0x14};
+    void* event = ::operator new(0x418,&ctx,8);
     sub_0430420(event);
     sub_04306f0(event);
     sub_03f72e0(g_15d5d40,event,member);
@@ -1618,7 +1631,8 @@ void sub_0430930()
 {
     if (sub_0418770(g_15dee08)) {
         push();
-        auto* event = allocate(0x18,8);
+        Unk_AllocContext ctx = {0x14};
+        void* event = ::operator new(0x18,&ctx,8);
         sub_04308c0(event);
         broadcast(event,true);
         PopAllocator();
@@ -1694,7 +1708,8 @@ void sub_0430de0(void* event,const BoundFrame* source,U32 a,U32 b,Process* obj)
 void sub_0430e50(const BoundFrame* source,U32 a,U32 b,Process* obj)
 {
     push();
-    auto* event = allocate(0x90,16);
+    Unk_AllocContext ctx = {0x14};
+    void* event = ::operator new(0x90,&ctx,16);
     sub_0430a10(event);
     sub_0430de0(event,source,a,b,obj);
     broadcast(event);
@@ -1751,7 +1766,8 @@ void sub_0431180(Process* obj,U8 a,U8 b)
 {
     if (obj) {
         push();
-        auto* event = allocate(0x20,8);
+        Unk_AllocContext ctx = {0x14};
+        void* event = ::operator new(0x20,&ctx,8);
         sub_0430fd0(event,obj,a,b);
         broadcast(event);
         PopAllocator();
@@ -1822,7 +1838,8 @@ void sub_04313b0(void* event,Unk_NetEventConnection*)
 void sub_04315b0(Process* obj,Process* source)
 {
     push();
-    auto* event = allocate(0x30,8);
+    Unk_AllocContext ctx = {0x14};
+    void* event = ::operator new(0x30,&ctx,8);
     sub_04312a0(event,obj,source);
     broadcast(event);
     PopAllocator();
@@ -1837,7 +1854,8 @@ void sub_04316c0(Unk_NetPlayerTracker* t,U32 key,U32 level)
             if (at<U32>(at<void*>(list,8),i*24)==key) {
                 if (I32(i)>=0) {
                     push();
-                    auto* event = allocate(0x20,8);
+                    Unk_AllocContext ctx = {0x14};
+                    void* event = ::operator new(0x20,&ctx,8);
                     sub_04318c0(event,t,i,level);
                     broadcast(event,true);
                     PopAllocator();

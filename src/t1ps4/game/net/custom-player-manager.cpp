@@ -34,8 +34,13 @@ void sub_03e7320(void* p)
     at<I32>(p,0x22f8)=0;
     at<U8>(p,0x2300)=1;
     at<I32>(p,0x2304)=0;
-    memset((U8*)p+0x2338,0,3);
-    memset((U8*)p+0x2410,0,3);
+    // Q14: Initialize each flag in the two three-byte arrays separately.
+    at<U8>(p, 0x2338) = 0;
+    at<U8>(p, 0x2338 + 1) = 0;
+    at<U8>(p, 0x2338 + 2) = 0;
+    at<U8>(p, 0x2410) = 0;
+    at<U8>(p, 0x2410 + 1) = 0;
+    at<U8>(p, 0x2410 + 2) = 0;
     at<U64>(p,0x2414)=0xff;
     memset(p,0,0x22f0);
 }
@@ -84,12 +89,18 @@ I32 sub_03e8170(void* p,I32,I32 team)
 }
 
 // @func 0x003e7d40
-U32 sub_03e7d40(void*,I32 type) { return entry(type).id; }
+U32 sub_03e7d40(void*,I32 type) {
+    // Q14: Resolve the type table before indexing the selected entry.
+    const auto* table = types();
+    return table->m_items[type].id;
+}
 
 // @func 0x003e7d70
 U32 sub_03e7d70(void*,I32 type,I32 index)
 {
-    auto list=entry(type).groups[0];
+    // Q14: Resolve the type table before indexing the selected entry.
+    const auto* table = types();
+    auto list = table->m_items[type].groups[0];
     return list ? list->m_items[index] : 0;
 }
 
@@ -111,8 +122,10 @@ I32 GetRandomType(void*,I32 team)
 // @func 0x003e77f0
 const Unk_CustomPart* sub_03e77f0(void*,I32 type,I32* index)
 {
-    *index=0;
-    auto list=entry(type).groups[0];
+    // Q14: The random choice reloads the group pointer after drawing a number.
+    *index = 0;
+    auto* table = types();
+    const auto& list = table->m_items[type].groups[0];
     if (!list) return nullptr;
     *index=sub_0c6f800()%list->m_count;
     auto items=parts(list->m_items[*index]);
@@ -316,7 +329,9 @@ I32 sub_03e88b0(void* p,I32,I32 type)
 // @func 0x003ea330
 I32 sub_03ea330(void*,I32 type,U32 key)
 {
-    auto list=entry(type).groups[0];
+    // Q14: Resolve the type table before indexing the selected entry.
+    const auto* table = types();
+    auto list = table->m_items[type].groups[0];
     for (int i=0;i<list->m_count;i++)
         if (list->m_items[i]==key) return i;
     return 0;
@@ -483,11 +498,28 @@ void sub_03eac00(void* p)
     at<Desc>(p,0x2310)=sub_03e9fd0(p,0,type,team);
 }
 
+// Q14: Keep the team lookup and first-entry scan together for these flag setters.
+static inline I32 FirstCurrentTeamIndex()
+{
+    I32 team=teamId();
+    CHECK_TEAM("FirstEntryIndex",0x151);
+    auto table=types();
+    I32 index=0;
+    for (I32 i=0;i<table->m_count;i++) {
+        if (table->m_items[i].team==team) {
+            index=i;
+            break;
+        }
+    }
+    return index;
+}
+
 // @func 0x003eab30
 void sub_03eab30(void* p,U32 flag)
 {
+    // Q14: Scan the current team only for an enabled flag.
     if ((U8)flag) {
-        at<I32>(p,0x2308)=sub_03e9f30(p);
+        at<I32>(p,0x2308)=FirstCurrentTeamIndex();
         sub_03eac00(p);
     }
     at<U8>(p,0x2338)=flag;
@@ -496,15 +528,17 @@ void sub_03eab30(void* p,U32 flag)
 // @func 0x003eace0
 void sub_03eace0(void* p,U32 flag)
 {
-    if ((U8)flag) at<I32>(p,0x2308)=sub_03e9f30(p);
+    // Q14: Scan the current team only for an enabled flag.
+    if ((U8)flag) at<I32>(p,0x2308)=FirstCurrentTeamIndex();
     at<U8>(p,0x2339)=flag;
 }
 
 // @func 0x003eada0
 void sub_03eada0(void* p,int flag)
 {
+    // Q14: Scan the current team only for an enabled flag.
     if ((U8)flag) {
-        at<I32>(p,0x2308)=sub_03e9f30(p);
+        at<I32>(p,0x2308)=FirstCurrentTeamIndex();
         sub_03eac00(p);
     }
     at<U8>(p,0x233a)=flag;
@@ -517,7 +551,7 @@ void sub_03eae70(void* p)
     count=0;
     auto list=types();
     for (U32 i=0;i<(U32)list->m_count;i++)
-        if (list->m_items[i].team==teamId()) at<U8>(p,0x233b+count++)=i;
+        if (list->m_items[i].team==teamId()) ((U8*)p+0x233b)[count++]=i;
 }
 
 // @func 0x003eaf10

@@ -60,9 +60,10 @@ struct Unk_T1317ComputeCtx
 const char* sub_0b4c7d0(const uint32_t* pPacket)
 {
     const int op = (int)((*pPacket >> 8) & 0xff) - 0x10;
-    if ((uint32_t)op > 0x78)
-        return "Unknown Opcode";
-    return g_14f09c0[op];
+    // Q14: the in-range lookup is the fall-through path [V 0xb4c7e0].
+    if ((uint32_t)op <= 0x78)
+        return g_14f09c0[op];
+    return "Unknown Opcode";
 }
 
 // @func 0x00b4c800

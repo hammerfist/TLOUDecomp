@@ -69,8 +69,10 @@ struct Unk_SunShadowConsts
 };
 
 // .data of this TU [V 0xb9bb14, 0xb9c271..0xb9c2b5]: a 40.0 distance cap, then the settings
-// +0xf0 / +0x46c values seen last frame (-1 initially).  File statics: INFERRED.
-static float s_153b9e0 = 40.0f;
+// +0xf0 / +0x46c values seen last frame (-1 initially).  File statics: INFERRED.  The cap has
+// external linkage: the image reads it through a GOT load (lea after relaxation) and never folds
+// it [V 0xb9aa70, 0xb9bb14], while the two others are addressed directly.
+float g_153b9e0 = 40.0f;
 static float s_153b9e4 = -1.0f;
 static float s_153b9e8 = -1.0f;
 
@@ -141,7 +143,7 @@ float sub_0b9aa70(uint8_t* pShadow, const Unk_1a88070* pSettings)
 {
     (void)pShadow;
     const float f = *(const float*)((const uint8_t*)pSettings + 0xf0);
-    return (s_153b9e0 < f) ? s_153b9e0 : f;
+    return (g_153b9e0 < f) ? g_153b9e0 : f;
 }
 
 // @func 0x00b9aa90
@@ -475,7 +477,7 @@ void sub_0b9b630(uint8_t* pShadow, uint8_t* pConstsBuf, const Unk_Vec4f* pDir,
             pC->m_20[i][0] = pC->m_20[j][0];
             continue;
         }
-        const float cap = (s_153b9e0 < *(const float*)(pSet + 0xf0)) ? s_153b9e0 : *(const float*)(pSet + 0xf0);
+        const float cap = (g_153b9e0 < *(const float*)(pSet + 0xf0)) ? g_153b9e0 : *(const float*)(pSet + 0xf0);
         const bool beyond = p->m_01 ? (p->m_b4[i] > cap) : false;
         const float nearD = (i != 0) ? p->m_b4[i] : 0.0f;
         const float farD = p->m_b4[i + 1];
@@ -483,7 +485,7 @@ void sub_0b9b630(uint8_t* pShadow, uint8_t* pConstsBuf, const Unk_Vec4f* pDir,
         if (passes <= 0 || !((uint32_t)passes < (uint32_t)sub_0aebcd0((const Unk_RenderOptions*)g_181a770))) {
             float farArg = farD;
             if (beyond) {
-                const float c2 = (s_153b9e0 < *(const float*)(pSet + 0xf0)) ? s_153b9e0 : *(const float*)(pSet + 0xf0);
+                const float c2 = (g_153b9e0 < *(const float*)(pSet + 0xf0)) ? g_153b9e0 : *(const float*)(pSet + 0xf0);
                 farArg = (farD > c2) ? farD : c2;
             }
             const float a = *(const float*)(g_1a85e50 + 0x45c);
@@ -1001,7 +1003,9 @@ void sub_0b9ded0(uint8_t* p, Unk_1a88070* pSettings)
     (void)pSettings;
     Unk_VisProbeParams params;
     memset(&params, 0, sizeof(params));
-    ((Unk_VisBitsSet*)(p + 0x530))->CreateVisBits(1, &params, g_1526120[0x71] != 0);
+    // INFERRED: byte +0x71 of the options block is a bool ("Freeze visibility" menu item); it is
+    // passed on unconverted (movzx only, no compare) [V 0xb9defc].
+    ((Unk_VisBitsSet*)(p + 0x530))->CreateVisBits(1, &params, *(const bool*)&g_1526120[0x71]);
 }
 
 // @func 0x00b9df10

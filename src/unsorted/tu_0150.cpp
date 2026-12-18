@@ -46,7 +46,7 @@ void BehaviorInfectedCanvass::vf_50(Unk_Npc* n)
         Unk_Vec4 offset(_mm_setzero_ps());
         if (params.flags&1) {
             auto d=params.point.m-at<Unk_Vec4>(n,0x110).m;
-            offset.m=UnkV_NormalizeOr(d,UnkV_Dot3(d,d),_mm_setzero_ps())
+            offset.m=UnkV_NormalizeOr(d,UnkV_Dot3P(d,d),_mm_setzero_ps())   // Q14: swapped-pair dot (0x11db1b)
                      *_mm_set1_ps(params.radius)*UnkV_RecipNR(_mm_set1_ps(2.f));
         }
         float radius=params.radius;   // Q14: read before the map copies below, as the original loads it first

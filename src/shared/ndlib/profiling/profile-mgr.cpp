@@ -145,8 +145,8 @@ void AppendGpuCategory(void* pProfiler, const Unk_ProfileCategory* category)
 // @func 0x00a81ec0
 void sub_0a81ec0(void* pProfiler, const Unk_ProfileCategory* categories, uint32_t count)
 {
-    for (; count != 0; count--, categories++)
-        AppendGpuCategory(pProfiler, categories);
+    for (; count != 0; count--)
+        AppendGpuCategory(pProfiler, categories++);
 }
 
 // @func 0x00a82130
@@ -318,8 +318,12 @@ int32_t sub_0a82960() { return 0; }
 // @func 0x00a83bf0
 const char* sub_0a83bf0(int32_t code)
 {
-    if (code >= 0 && code < 3)
-        return g_14ee470[code];
+    // The table at 0x14ee470 is the compiler's lookup table for this switch.
+    switch (code) {
+    case 0: return "Job buffer too small";
+    case 1: return "Profile buffer too small for multiple frames";
+    case 2: return "Profile buffer too small for even one frame";
+    }
     return "Unknown error";
 }
 

@@ -4,6 +4,7 @@
 #include "unk/horse-control.h"
 
 using namespace Unk_HorseControl;
+extern U8 g_15f5110[];
 
 // @func 0x00662cf0
 Unk_ScriptValue sub_0662cf0(int argc, Unk_ScriptValue* argv, const void* self)
@@ -227,7 +228,7 @@ Unk_ScriptValue sub_06639a0(int argc,Unk_ScriptValue* argv,const void* self)
 // @func 0x00663a40
 Unk_ScriptValue sub_0663a40(int, Unk_ScriptValue*, const void*)
 {
-    U8* address = g_1512af0 + 0x1f8;
+    U8* address = g_15f5110 + 0x1f8;
     U8 initial = 1;
     sub_0bcb980(address, &initial);
     U8 value = 0;

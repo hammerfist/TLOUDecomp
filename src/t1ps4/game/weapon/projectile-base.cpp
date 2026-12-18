@@ -250,7 +250,8 @@ bool Unk_14d3658::vf_20(const Unk_CastHit* pHit)
         return true;
     if (!m_4c)
         return false;
-    Process* p = Unk_ProcessFromHandle(pHit->m_rec, pHit->m_pid);
+    // Q14: Check for a process record before reading the hit process ID.
+    Process* p = pHit->m_rec ? Unk_ProcessFromHandle(pHit->m_rec, pHit->m_pid) : nullptr;
     if (p == NULL)
         return false;
     return Unk_TypeRecordIsA(p->field_38, &g_1645530) || Unk_TypeRecordIsA(p->field_38, g_1575760);
@@ -402,11 +403,15 @@ const void* SelectDecalMaterial(U32 groupId)
         return pGroup->m_pItems;
 
     float sum = 0.0f;
-    for (U32 i = 0; i < pGroup->m_count; i++) {
-        const float prob = pGroup->m_pItems[i].m_prob;
-        RECON_ASSERTF(prob >= 0.0f, "prob >= 0.0f", PROJECTILE_BASE_FILE, "SelectDecalMaterial", 0x222,
-                      "Invalid decal material probability in decals.dc (%s)\n", "");
-        sum += prob;
+    // Q14: Skip empty groups, then test the count after accumulating each probability.
+    if (pGroup->m_count) {
+        U32 i = 0;
+        do {
+            const float prob = pGroup->m_pItems[i].m_prob;
+            RECON_ASSERTF(prob >= 0.0f, "prob >= 0.0f", PROJECTILE_BASE_FILE, "SelectDecalMaterial", 0x222,
+                          "Invalid decal material probability in decals.dc (%s)\n", "");
+            sum += prob;
+        } while (++i < pGroup->m_count);
     }
     const float r = sub_0c6f700() * sum;
     float acc = 0.0f;

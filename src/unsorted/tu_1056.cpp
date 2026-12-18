@@ -22,9 +22,11 @@ static const char* sessionError() {
 // @func 0x009b0580
 void sub_09b0580(Session* p,int state) {
     if (state==2 && p->state!=2) {
-        char text[128];
-        if (int err=sub_0c83620(client(p),2)) sub_01316e0(text,"Shutdown failed (%s)",sub_0c83410(err));
-        else if (int err=sub_0c83e40(client(p))) sub_01316e0(text,"DestroySocket failed (%s)",sub_0c83410(err));
+        // INFERRED: one message buffer object per failure, both live for the whole block (two
+        // frame slots, byte-aligned: not plain arrays, which would be 16-aligned).
+        struct { char m_text[128]; } shutdownText, destroyText;
+        if (int err=sub_0c83620(client(p),2)) sub_01316e0(shutdownText.m_text,"Shutdown failed (%s)",sub_0c83410(err));
+        else if (int err=sub_0c83e40(client(p))) sub_01316e0(destroyText.m_text,"DestroySocket failed (%s)",sub_0c83410(err));
     }
     p->state=state;
 }

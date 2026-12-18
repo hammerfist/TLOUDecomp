@@ -23,7 +23,7 @@
 
 void *operator new(size_t size);
 inline void *operator new(size_t, void *p) noexcept { return p; }
-void *sub_0017420(void);
+inline void *sub_0017420(void *queue);
 void *AllocRequest(void);
 void RequestNextDialog(void *, const ConversationHandle *, void *, const void *, uint32_t, void *);
 uint32_t sub_0015240(void *, const Unk_Conversation *, const uint32_t *, uint32_t, uint32_t *);
@@ -34,8 +34,8 @@ void OnSymbolImported(uint64_t, uint64_t, uint32_t nid, uint64_t, uint64_t symbo
     g_001565d98.field_104 = 1;
 
     const int32_t count = g_001565d98.field_100;
-    auto *slots = reinterpret_cast<uint64_t *>(g_001512a40 + 0x80);
-    for (int64_t i = 0; i < count; ++i) {
+    auto *slots = reinterpret_cast<uint64_t *>(g_001565d98.field_80);
+    for (int32_t i = 0; i < count; ++i) {
         const uint64_t entry = slots[i];
         if (entry != 0 && *reinterpret_cast<const uint32_t *>(entry) == nid) {
             slots[i] = symbol;
@@ -44,8 +44,8 @@ void OnSymbolImported(uint64_t, uint64_t, uint32_t nid, uint64_t, uint64_t symbo
     }
 
     if (count < 0x10) {
-        // The append goes straight into the global's slots (lea 0x1565d98), not through
-        // the relro base pointer the search loop reads (0x1512a40).
+        // The search loop's base is `add reg, [0x1512a40]`: an unrelaxed GOT load of
+        // g_001565d98 (the relro word holds 0x1565d98), so both paths use the same global.
         g_001565d98.field_80[count] = symbol;
         ++g_001565d98.field_100;
     } else {
@@ -64,12 +64,12 @@ void sub_0014820(uint64_t, uint64_t, uint32_t nid) {
     g_001565d98.field_104 = 1;
 
     const int32_t count = g_001565d98.field_100;
-    auto *slots = reinterpret_cast<uint64_t *>(g_001512a40 + 0x80);
+    auto *slots = reinterpret_cast<uint64_t *>(g_001565d98.field_80);
     for (int32_t i = 0; i < count; ++i) {
         const uint64_t entry = slots[i];
         if (entry != 0 && *reinterpret_cast<const uint32_t *>(entry) == nid) {
-            // The count is stored before the last slot is read, and that slot is read from the
-            // global directly (lea 0x1565d98), not through the base pointer.
+            // The count is stored before the last slot is read.  The loop base is an
+            // unrelaxed GOT load of g_001565d98 (relro word 0x1512a40).
             g_001565d98.field_100 = count - 1;
             slots[i] = g_001565d98.field_80[count - 1];
             return;
@@ -210,14 +210,14 @@ void RequestNextDialog(void *, const ConversationHandle *conversation, void *arg
         return;
     }
 
-    uint8_t *request = reinterpret_cast<uint8_t *>(sub_0017420());
+    uint8_t *request = reinterpret_cast<uint8_t *>(sub_0017420(g_001566e08));
     *reinterpret_cast<uint32_t *>(request) = 4;
     *reinterpret_cast<void **>(request + 8) =
         *reinterpret_cast<void **>(g_001622008 + 0x38);
     *reinterpret_cast<ConversationHandle *>(request + 0x10) = *conversation;
     *reinterpret_cast<void **>(request + 0x20) = arg2;
-    *reinterpret_cast<void **>(request + 0x30) = context;
     *reinterpret_cast<uint8_t *>(request + 0x38) = static_cast<uint8_t>(flags);
+    *reinterpret_cast<void **>(request + 0x30) = context;
     sub_0024380(request, facts);
     sub_0024560(g_001566e08, request);
 }
@@ -688,8 +688,8 @@ bool sub_00158b0(Unk_00158b0Array *array, const uint32_t *key) {
 int32_t sub_0015af0(const uint8_t *entry, const uint8_t *array) {
     const uint64_t count = *reinterpret_cast<const uint64_t *>(array + 0x10);
     const auto *entries = *reinterpret_cast<const uint8_t *const *>(array);
-    const uintptr_t end = reinterpret_cast<uintptr_t>(entries) + count * 0x18;
-    if (reinterpret_cast<uintptr_t>(entry) == end)
+    const uint8_t *end = entries + count * 0x18;
+    if (end == entry)
         return 0;
     return sub_0bed100(reinterpret_cast<const BoxedValue *>(entry + 8), 0);
 }
@@ -877,9 +877,8 @@ void *AllocRequest(void) {
                                          threadOwnerTag);
         }
         if (*reinterpret_cast<volatile uint64_t *>(lock) == static_cast<uint64_t>(owner)) {
-            auto *depth = reinterpret_cast<volatile uint32_t *>(lock + 0x10);
-            --*depth;
-            if (*depth == 0)
+            auto *depth = reinterpret_cast<uint32_t *>(const_cast<uint8_t *>(lock) + 0x10);
+            if (--*depth == 0)
                 __atomic_exchange_n(reinterpret_cast<volatile uint64_t *>(lock), 0,
                                     __ATOMIC_SEQ_CST);
         }
@@ -1041,7 +1040,11 @@ void sub_00173a0(void *manager, uint32_t flags, Unk_SpeakerSelector *selector,
 }
 
 // @func 0x00017420
-void *sub_0017420(void) {
+// `queue` is the VoxRequestQueue the request belongs to (AllocRequest, assert text); the
+// caller passes it in rdi and the body never reads it.  Inline (vox.h, assert text): a
+// linkonce copy keeps the unused argument at the call site.
+inline void *sub_0017420(void *queue) {
+    (void)queue;
     const uint8_t *requestConfig = g_001622008;
     const uint64_t threadOwnerTag = 0x4000000000000000ull;
     auto *lock = reinterpret_cast<volatile uint8_t *>(g_001567820);
@@ -1088,9 +1091,8 @@ void *sub_0017420(void) {
                                          threadOwnerTag);
         }
         if (*reinterpret_cast<volatile uint64_t *>(lock) == static_cast<uint64_t>(owner)) {
-            auto *depth = reinterpret_cast<volatile uint32_t *>(lock + 0x10);
-            --*depth;
-            if (*depth == 0)
+            auto *depth = reinterpret_cast<uint32_t *>(const_cast<uint8_t *>(lock) + 0x10);
+            if (--*depth == 0)
                 __atomic_exchange_n(reinterpret_cast<volatile uint64_t *>(lock), 0,
                                     __ATOMIC_SEQ_CST);
         }

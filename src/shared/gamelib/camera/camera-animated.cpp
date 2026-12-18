@@ -738,7 +738,8 @@ float sub_07404a0(const Unk_Vec4& v)
     float t = _mm_cvtss_f32(_mm_movehdup_ps(m));
     t = t > 0.0f ? t : 0.0f;
     t = t < 1.0f ? t : 1.0f;
-    return t * 75.0f + fov * (1.0f - t);
+    float s = 1.0f - t;
+    return t * 75.0f + fov * s;
 }
 
 // @func 0x00740520

@@ -85,7 +85,7 @@ Unk_Vec4 sub_095d030(void* pAttachSystem)
     __m128 sum = _mm_setzero_ps();
     float total = 0.0f;
     for (const Unk_HcomSegment* s = s_16e2cd0; s != s_16e2cd0 + 15; ++s) {
-        U8 index = 0xff;
+        Unk_AttachIndex index(0xff);
         if (sub_0a053b0(pAttachSystem, &index, s->m_joint)) {
             Locator loc = GetLocator(pAttachSystem, index);
             __m128 p = _mm_add_ps(UnkQ_Rotate(loc.m_rot.m, s->m_offset.m), loc.m_pos.m);

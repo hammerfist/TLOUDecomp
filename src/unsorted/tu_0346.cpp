@@ -49,8 +49,10 @@ ProbeFilter sub_02b83d0(void* p) {
     auto player=GetPlayer(indexAt(p,0xf0));
     if (player) {
         auto controller=ref(player,0x1138);
-        if ((controller && slot<bool>(controller,0x68)) ||
-            sub_0a7f180((Process*)player,0x6bbf0e20) || slot<bool>(player,0xb70))
+        // The 0x6bbf0e20 test is reached only with a controller [V 0x2b83fe].
+        if ((controller && (slot<bool>(controller,0x68) ||
+                            sub_0a7f180((Process*)player,0x6bbf0e20))) ||
+            slot<bool>(player,0xb70))
             return slot<ProbeFilter>(ref(player,0x1138),0x2d0);
     }
     return sub_02916c0(p);

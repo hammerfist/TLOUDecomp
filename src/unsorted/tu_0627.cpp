@@ -17,8 +17,21 @@ bool sub_06490d0() { return g_16005e4>0; }
 bool sub_0649410(Process* p,void* mode) {
     if (p->vf_e8((U32)(uintptr_t)mode)) {
         if (Unk_TypeRecordIsA(p->field_38,g_1622050)) {
-            Unk_BoxedValue out,zero={};
-            sub_0a71ca0(&out,nullptr,0,0xc3564d6e,p->m_pHandle,p->field_8c,&zero,&zero,&zero,&zero);
+            // Q14: read the recipient before setting up four separate invalid arguments.
+            // PushParam skips these, so only type and payload are initialized.
+            auto* receiver = p->m_pHandle;
+            const U32 receiverId = p->field_8c;
+            Unk_BoxedValue param0, param1, param2, param3, out;
+            param0.m_type = 0;
+            param0.m_value = 0;
+            param1.m_type = 0;
+            param1.m_value = 0;
+            param2.m_type = 0;
+            param2.m_value = 0;
+            param3.m_type = 0;
+            param3.m_value = 0;
+            sub_0a71ca0(&out, nullptr, 0, 0xc3564d6e, receiver, receiverId,
+                        &param0, &param1, &param2, &param3);
         }
         sub_0a7f5b0(p);
     }

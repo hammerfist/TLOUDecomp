@@ -359,7 +359,8 @@ int sub_0565b60(void* storage)
     if (flags&1) return 1;
     if (flags&4) return 2;
     if (flags&8) return 3;
-    return (flags & 0x1d) == 0x10 ? 5 : 0; // Q14: Test the complete flag mask after handling each higher-priority bit.
+    // The last test re-checks bits 0, 2 and 3 with bit 4 in one mask [V 0x565b81].
+    return ((flags&0x1d)==0x10) ? 5 : 0;
 }
 
 // @func 0x00565ba0

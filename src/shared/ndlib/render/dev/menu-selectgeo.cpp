@@ -286,9 +286,13 @@ bool sub_0ae3a90(Unk_DMenuItem* pItem, I32 msg)
 bool sub_0ae3d10(Unk_DMenuItem* pItem, I32 msg)
 {
     if (msg == 4) {
-        // UNRESOLVED: the original keeps this in an 8-byte stack slot ([rbp-8]); a wider type?
-        int32_t frame = g_1524a70.field_18->field_120.m_frame;
-        sub_0ae4290(&g_181a480, &frame);
+        // The original keeps the value in an 8-aligned slot ([rbp-8]): a small object.
+        struct {
+            int32_t  value;
+            uint32_t unk;   // UNRESOLVED: second word, never written or read here
+        } frame;
+        frame.value = g_1524a70.field_18->field_120.m_frame;
+        sub_0ae4290(&g_181a480, &frame.value);
     }
     return true;
 }

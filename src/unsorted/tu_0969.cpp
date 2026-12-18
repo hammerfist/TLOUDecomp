@@ -11,8 +11,9 @@ void sub_094f4d0(Unk_RopeContacts* c, const __m128* plane, const __m128* p, cons
     c->planes[c->count] = *plane;
     c->points[c->count] = *p;
     c->velocities[c->count] = *velocity;
-    c->bodies[c->count].m_id = h->m_id;
-    c->bodies[c->count].m_pBody = h->m_pBody;
+    RigidBodyHandle& body = c->bodies[c->count];
+    body.m_id = h->m_id;
+    body.m_pBody = h->m_pBody;
     ++c->count;
 }
 
@@ -98,7 +99,8 @@ inline __m128 Combine(__m128 a, __m128 b, __m128 p, float radius)
     if (_mm_movemask_ps(x) || _mm_movemask_ps(y))
         return UnkV_AllTrue(_mm_cmplt_ps(y,x)) ? a : b;
     __m128 v = a*x+b*y;
-    __m128 n = XYZ(v*UnkV_RsqrtNR(UnkV_Dot3(v,v)));
+    // Q14: the dot product adds the swapped pair second (vaddps x, t, swapped).
+    __m128 n = XYZ(v*UnkV_RsqrtNR(UnkV_Dot3P(v,v)));
     return _mm_blend_ps(n,_mm_setzero_ps()-UnkV_Dot3(Point(p-v),n)-r,8);
 }
 

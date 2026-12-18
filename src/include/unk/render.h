@@ -11,6 +11,7 @@
 #ifndef UNK_RENDER_H
 #define UNK_RENDER_H
 
+#include "unk/attach-index.h"   // g_115ae20
 #include <stddef.h>
 #include <stdint.h>
 
@@ -2420,7 +2421,7 @@ uint32_t sub_0b85550(Unk_PostBuffer* p, Unk_GfxDevice* pDevice, const Unk_AllocC
 uint32_t sub_0b85680(Unk_PostBuffer* p, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t size,
                      uint32_t a, uint32_t flags, uint8_t b, const void* pData);
 uint32_t sub_0b85760(Unk_PostBuffer* p, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t a,
-                     uint32_t b, uint8_t uavArg, const void* pData);
+                     uint32_t b, uint32_t uavArg, const void* pData);   // uavArg zero-extended by the callee [V 0xb857b9]
 void     sub_0b85830(Unk_PostBuffer* p);                                   // release, keep the heap slot
 void**   sub_0b85890(Unk_PostBuffer* p, Unk_GfxContext* pCtx);
 // The post-shading functions below take g_1a75f30 (render globals, U8[] in unk/ndlib-fx.h) as
@@ -2447,7 +2448,7 @@ uint32_t sub_0b3fae0(void** ppTex, Unk_GfxDevice* pDevice, const Unk_AllocContex
                      void* a, void* b);
 bool sub_0b402d0(void** ppObj, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const uint64_t* pDesc,
                      void* a);
-uint32_t sub_0b40af0(void** ppView, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips, uint32_t a);
+bool sub_0b40af0(void** ppView, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips, uint32_t a);
 // TU 1314 (src/unsorted/tu_1314.cpp) buffer wrappers into *ppBuf.  The single declaration of
 // sub_0b492c0, sub_0b493f0, sub_0b495f0, sub_0b496e0, sub_0b497f0 and sub_0b49900 (render-64
 // declaration fix; identical to the definitions).  Evidence [V abi + disasm]: the result is the
@@ -4538,12 +4539,7 @@ extern void* g_1a39230;       // fallback texture [I]
 extern uint64_t g_19b3a50;
 extern uint8_t  g_19b3a00[];   // passed to sub_0b398a0 by sub_0b39880 [V 0xb39883]; layout UNRESOLVED
 // TU 1313 globals (0x1a38da0..) [V accessors 0xb3a5f0..0xb3a940].
-extern void*    g_1a38da0;     // object whose first qword is the pool set (sub_0b3ae10 creates it)
-extern void*    g_1a38da8;     // returned by sub_0b3a610
-extern uint32_t g_1a38db0;     // video-out handle (sceVideoOutAdjustColor_ argument)
-extern void*    g_1a38db8;     // 0xc0 bytes, context 0x2e, created by sub_0b3a700
-extern void*    g_1a38dc0;     // 0x16800000 bytes, context 0xf, created by sub_0b3a740
-extern void*    g_1a38dc8;     // 0x3a8000 bytes, context 0xf, created by sub_0b3a790
+// g_1a38db8, g_1a38dc0, g_1a38dc8 are file-static in ndgi-orbis-device.cpp (rip-direct access).
 extern uint8_t  g_1a38dd0[0x10];
 extern uint8_t  g_1a38de0[0x10];
 extern void*    g_1a38df0[2];  // indexed by sub_0b3a800
@@ -6940,7 +6936,6 @@ void sub_0a9ea60(Unk_ListenMode* pThis, Unk_GfxContext* pCtx, Unk_GfxContext* pC
                  uint32_t screen, bool second);                                   // 0xa9ea60 [I roles]
 void sub_0abbea0(void* pDrawList);   // 0xabbea0 constructor of a 0x1490-byte draw list [I] (TU 1252)
 // 0xff "no attach point" byte [V 0xad1afd] (nd-attachable-object.cpp declares it locally too).
-extern const uint8_t g_115ae20;
 // material.cpp (TU 1329, render-4), called from particle-renderer.cpp sub_0b82830: true when the
 // technique description string m_04 contains needle.
 struct Unk_NgenStringTable;
@@ -8767,7 +8762,6 @@ public:
 };
 extern Unk_MeshAoRecord        g_1725830[512];   // records [V size: up to the count at 0x172a830]
 extern int32_t                 g_172a830;        // number of records
-extern Unk_MeshAoTableListener g_172a838;        // listener list head
 void              sub_09f4150();                                        // reset the listener list
 void              sub_09f4170(Unk_MeshAoTableListener* pListener);      // add a listener
 void              sub_09f41a0(Unk_MeshAoTableListener* pListener);      // remove it

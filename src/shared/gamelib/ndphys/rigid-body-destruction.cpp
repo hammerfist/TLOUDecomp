@@ -39,16 +39,24 @@ static inline U8 BodyByteF2(const Unk_RigidBodyData* pBody) { return *((const U8
 static inline U8& BodyByte104(Unk_RigidBodyData* pBody) { return *((U8*)pBody + 0x104); }
 static inline U8 HkMotionType(const Unk_HkRigidBody* pHk) { return *((const U8*)pHk + 0x15c); }
 
+// File-local view of *p (no other TU reads it): a 3-bit field in bits 4..6 of byte +0x0c, read
+// with 8-bit shift and mask [V 0x946150-0x946156].  INFERRED layout; bits 0..3 and 7 UNRESOLVED.
+struct Unk_946150Rec
+{
+    U8 pad_00[0x0c];
+    U8 m_0c_lo : 4;
+    U8 m_kind  : 3;
+};
+
 // @func 0x00946150
 // Two counts from bits 4..6 of byte +0x0c of *p (0: both g_1520a70; 1: n + 1, or g_1520a70 when
 // useGlobal, and 0; 2: n + 1 and 0; 3: n + 1 and g_1520a70; other kinds write nothing).  No
 // callers in the image; roles UNRESOLVED.
 void sub_0946150(const void* p, bool useGlobal, I32 n, I32* pOut0, I32* pOut1)
 {
-    switch ((*((const U8*)p + 0x0c) >> 4) & 7) {
+    switch (((const Unk_946150Rec*)p)->m_kind) {
     case 0:
-        *pOut1 = g_1520a70;
-        *pOut0 = g_1520a70;
+        *pOut0 = *pOut1 = g_1520a70;
         break;
     case 1:
         *pOut0 = useGlobal ? g_1520a70 : n + 1;

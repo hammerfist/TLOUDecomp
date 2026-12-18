@@ -74,8 +74,10 @@ ND_TU_STATIC_HELPERS(sub_0bf2c10, sub_0bf2cd0)
 // truncated).  No callers.
 int GetCellIndex(const float *p)
 {
-    int iX = (int)p[0];
-    int iZ = (int)p[2];
+    // Q14: load the complete unaligned point before truncating X and Z.
+    const __m128 point = _mm_loadu_ps(p);
+    int iX = _mm_cvttss_si32(point);
+    int iZ = _mm_cvttss_si32(_mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(point), 1)));
     return GetCellIndexXZ(iX, iZ);
 }
 

@@ -84,8 +84,7 @@ void sub_0220a30(Unk_SearchPathPlanner* p)
 // @func 0x00220ad0
 bool sub_0220ad0(const Unk_SearchPathPlanner* p)
 {
-    // Q14: Match the branch order at the return.
-    if (SP_CAT(I32, p, 0x8e0) > 0 && SP_CAT(U8, p, 0x1741))
+    if (SP_CAT(I32, p, 0x8e0) > 0 && SP_CAT(U8, p, 0x1741) != 0)
         return true;
     return false;
 }
@@ -365,7 +364,9 @@ float sub_0225b50(Planner*,const Path* path,const V* point)
 // @func 0x00225b80
 bool sub_0225b80(Planner*,Character* npc,bool skip)
 {
-    return !skip && !(at<float>(sub_00b8630(npc),0x80)>=__FLT_MAX__);
+    // Q14: The comparison loads FLT_MAX indirectly from the shared constant.
+    extern const float g_112f01c;   // [V] FLT_MAX
+    return !skip && !(at<float>(sub_00b8630(npc),0x80)>=g_112f01c);
 }
 
 

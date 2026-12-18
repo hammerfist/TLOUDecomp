@@ -195,7 +195,8 @@ void Unk_FallController::vf_30()
     height = yPos(m_pOwner);
     if (g_15f5110[0x44])
         sub_07fd5f0(collision(m_pOwner));
-    m_130 = m_128 = false;
+    m_130 = false;
+    m_128 = false;
 }
 
 // @func 0x004c2be0
@@ -204,7 +205,8 @@ void Unk_FallController::vf_38(float limit)
     auto* p = m_pOwner;
     Vec v = velocity(p);
     __m128 flat = _mm_blend_ps(v.m, _mm_setzero_ps(), 2);
-    __m128 length = UnkV_SafeSqrt(UnkV_Dot3(flat, flat));
+    // Q14: swapped-pair dot form (vaddps operand order, 0x4c2c0d).
+    __m128 length = UnkV_SafeSqrt(UnkV_Dot3P(flat, flat));
     if (_mm_cvtss_f32(length) > limit)
         flat = _mm_mul_ps(flat, _mm_mul_ps(_mm_set1_ps(limit), UnkV_RecipNR(length)));
     float y = v.m[1] < 0 ? v.m[1] : 0;
@@ -725,7 +727,7 @@ void sub_04c35b0(Unk_FallController* c, BoundFrame frame, bool clear)
         if (layer) {
             sub_09c6ed0(layer);
             at<uint8_t>(layer, 0x4e8) = 1;
-            sub_09f5120(layer, 1, 1, g_1520260 * 2);
+            sub_09f5120(layer, 1, g_1520260 * 2, 1);
             fadeLanding(layer, 0, g_1520260);
         } else {
             layer = sub_09f9540(control, 0xa79e226a, 1, 15);
@@ -733,7 +735,7 @@ void sub_04c35b0(Unk_FallController* c, BoundFrame frame, bool clear)
             at<void(*)()>(layer, 0x520) = sub_0a1bcc0;
             at<void(*)()>(layer, 0x528) = sub_0a1bd10;
             fadeLanding(layer, 1, 0);
-            sub_09f5120(layer, 1, 1, g_1520260 * 2);
+            sub_09f5120(layer, 1, g_1520260 * 2, 1);
         }
     }
     float y = yPos(c->m_pOwner);

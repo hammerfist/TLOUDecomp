@@ -88,7 +88,7 @@ static inline Unk_AiFrame Unk_FrameNever()
 // Latest of two stamps; ties keep the first operand. [V cmovg / cmovge order]
 static inline I32 Unk_FrameMax(I32 a, I32 b)
 {
-    return b <= a ? a : b;
+    return a < b ? b : a;   // Q14: this spelling gives the original cmov operand order (0x20d564)
 }
 
 // Noise slots: eight at +0xc0 (0x10 bytes each). [V 0x20ba50, 0x20bc70, 0x20a960]
@@ -136,6 +136,18 @@ static inline __m128 Unk_EntitySideDot(const Unk_AiEntity* pEntity)
     __m128 dir = UnkV_NormalizeOr(d, UnkV_Dot3(d, d), _mm_setzero_ps());
     __m128 side = Unk_Cross(dir, _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f));
     side = UnkV_NormalizeOr(side, UnkV_Dot3(side, side), _mm_setzero_ps());
+    return UnkV_Abs(UnkV_Dot3(side, EN_CAT(Unk_Vec4, pEntity, 0xb0).m));
+}
+// Q14: the same with the swapped-pair add order in both normalisations (0x20ca70).
+static inline __m128 Unk_EntitySideDotP(const Unk_AiEntity* pEntity)
+{
+    Process* p = Unk_ProcessFromHandleNoCheck(pEntity->field_10.m_pRec);
+    __m128 procPos = static_cast<NdLocatableObject*>(p)->m_boundFrame.m_loc.m_pos.m;
+    Unk_Vec4 likely = sub_020cc60(pEntity);
+    __m128 d = _mm_sub_ps(procPos, likely.m);
+    __m128 dir = UnkV_NormalizeOr(d, UnkV_Dot3P(d, d), _mm_setzero_ps());
+    __m128 side = Unk_Cross(dir, _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f));
+    side = UnkV_NormalizeOr(side, UnkV_Dot3P(side, side), _mm_setzero_ps());
     return UnkV_Abs(UnkV_Dot3(side, EN_CAT(Unk_Vec4, pEntity, 0xb0).m));
 }
 
@@ -257,9 +269,10 @@ Unk_AiFrame sub_020b3c0(const Unk_AiEntity* pEntity, I32 index)
         r = stamps[index];
         return r;
     }
+    // Q14: Use strict comparisons so tied stamps retain the accumulated frame.
     r.m_value = kFrameNever;
-    r.m_value = Unk_FrameMax(stamps[2].m_value, r.m_value);
-    r.m_value = Unk_FrameMax(stamps[1].m_value, r.m_value);
+    r.m_value = stamps[2].m_value > r.m_value ? stamps[2].m_value : r.m_value;
+    r.m_value = stamps[1].m_value > r.m_value ? stamps[1].m_value : r.m_value;
     return r;
 }
 
@@ -291,7 +304,8 @@ Unk_Vec4 sub_020b7e0(const Unk_AiEntity* pEntity, const Unk_Vec4& dir)
 Unk_AiEntity* sub_020b8f0(Character* pNpc, const Unk_Event* pEvent)
 {
     const Unk_BoxedValue& param = pEvent->m_numParams > 0 ? pEvent->m_params[0] : g_17697c0;
-    return GetEntityByGuid(Unk_NpcKnowledge(pNpc), (U32)param.m_value);
+    U32 guid = (U32)param.m_value;   // read before the knowledge pointer [V 0x20b907]
+    return GetEntityByGuid(Unk_NpcKnowledge(pNpc), guid);
 }
 
 // @func 0x0020ba50
@@ -521,7 +535,7 @@ Unk_AiFrame sub_020ca10(const Unk_AiEntity* pEntity, I32 index)
 // perpendicular of the direction from the likely position to the entity process's local position.
 Unk_Vec4 sub_020ca70(const Unk_AiEntity* pEntity)
 {
-    return Unk_Vec4(Unk_EntitySideDot(pEntity));
+    return Unk_Vec4(Unk_EntitySideDotP(pEntity));
 }
 
 // @func 0x0020cc60
@@ -531,9 +545,7 @@ Unk_Vec4 sub_020cc60(const Unk_AiEntity* pEntity)
 {
     RECON_ASSERT(EnBits(pEntity).m_likelyPositionValid, "m_likelyPositionValid", ENTITY_FILE,
                  "GetLikelyPositionPs", 0x896);
-    Unk_Vec4 pos = EN_CAT(Unk_Vec4, pEntity, 0x90);
-    EN_AT(Unk_Vec4, (Unk_AiEntity*)pEntity, 0xa0) = pos;
-    return pos;
+    return EN_AT(Unk_Vec4, (Unk_AiEntity*)pEntity, 0xa0) = EN_CAT(Unk_Vec4, pEntity, 0x90);
 }
 
 // @func 0x0020ccd0
@@ -618,8 +630,8 @@ bool sub_020d550(const Unk_AiEntity* pEntity)
 void sub_020d580(Unk_AiEntity* pEntity, bool b)
 {
     if (EnBits(pEntity).bit_15 != b) {
-        EnBits(pEntity).bit_15 = b;
         EN_AT(Unk_AiFrame, pEntity, 0x158) = sub_020ae90();
+        EnBits(pEntity).bit_15 = b;
         EnBits(pEntity).m_mask |= 0x80;
     }
 }
@@ -637,8 +649,11 @@ void sub_020d5d0(Unk_AiEntity* pEntity, Process* p)
     Unk_ProcessHandle& h = EN_AT(Unk_ProcessHandle, pEntity, 0x38);
     if (h.m_pRec != NULL && h.m_id != 0 && h.m_pRec->m_pProcess != NULL && h.m_pRec->m_pProcess->field_8c == h.m_id)
         return;
-    h.m_pRec = p->m_pHandle;
-    h.m_id = p->field_8c;
+    // both words are read before either store [V 0x20d62a]
+    auto pRec = p->m_pHandle;
+    U32 id = p->field_8c;
+    h.m_pRec = pRec;
+    h.m_id = id;
     EnBits(pEntity).m_hasGameObject = 1;
     if (!Unk_TypeRecordIsA(p->field_38, g_167af58))
         return;
@@ -713,12 +728,10 @@ bool sub_020ec20(const Unk_AiEntity* pEntity)
 // of +0x1fc is set) for a "never" stamp.
 void sub_020f240(Unk_AiEntity* pEntity, I32 index, Unk_AiFrame now, Unk_AiFrame stamp)
 {
-    if (stamp.m_value == kFrameNever) {
-        if (EnBits(pEntity).bit_09)
-            (&EN_AT(I32, pEntity, 0x5c))[index] = kFrameNever;
-        return;
-    }
-    (&EN_AT(I32, pEntity, 0x5c))[index] = now.m_value - stamp.m_value;
+    if (stamp.m_value != kFrameNever)
+        (&EN_AT(I32, pEntity, 0x5c))[index] = now.m_value - stamp.m_value;
+    else if (EnBits(pEntity).bit_09)
+        (&EN_AT(I32, pEntity, 0x5c))[index] = kFrameNever;
 }
 
 // @func 0x0020f270

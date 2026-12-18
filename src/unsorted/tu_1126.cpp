@@ -48,8 +48,10 @@ U32 sub_0a0c2a0(const void* p) { return ((const Unk_EffTagTable*)p)->id; }
 float sub_0a0c2b0(const void* p) { return ((const Unk_EffTagTable*)p)->frame; }
 static inline Unk_EffTag* findTag(const Unk_EffTagTable* table,U32 id)
 {
-    for (U32 i=0;i<table->count;++i)
-        if (sub_09d4600(table->tags+i)==id) return table->tags+i;
+    // The tag pointer is read once and stepped; the index is 64-bit [V 0xa0c2d4, 0xa0c2f3].
+    Unk_EffTag* tag=table->tags;
+    for (U64 i=0;i<table->count;++i,++tag)
+        if (sub_09d4600(tag)==id) return tag;
     return nullptr;
 }
 

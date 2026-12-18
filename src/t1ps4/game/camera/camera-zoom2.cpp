@@ -124,7 +124,7 @@ inline bool testPlayer(Character* player)
 
 inline Unk_NdMessageManager* messages(CameraControl* c)
 {
-    return (Unk_NdMessageManager*)(g_15ffd10 + c->m_screenIndex * 0x1d0);
+    return (Unk_NdMessageManager*)(g_15ffd10 + U64(c->m_screenIndex) * 0x1d0);
 }
 }
 
@@ -916,7 +916,8 @@ void sub_02a56f0(void* p,V* point) {
         if (sub_029c490(word(p,0xf0),&target,nullptr,nullptr)) *point=target;
     }
     sub_029fe60(p,*point);
-    if (!g_15f5110[0x211] && UnkV_Dot3(old.m,dir.m)[0]<sub_1085fb0(.26179939f,1,0)) dir=old;
+    // Q14: Dot3P reproduces the original's add operand order.
+    if (!g_15f5110[0x211] && UnkV_Dot3P(old.m,dir.m)[0]<sub_1085fb0(.26179939f,1,0)) dir=old;
     RECON_ASSERT(finite3(dir.m),"IsFinite(m_cameraDir3D)",kFile,"SetCameraToMaintainPoint",0x784);
 }
 

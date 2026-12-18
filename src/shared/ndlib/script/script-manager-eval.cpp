@@ -358,15 +358,18 @@ uint64_t sub_0bc4820(const Unk_DcMap *map, uint32_t key)
         return 0;
     int32_t lo = 0;
     int32_t hi = map->m_count - 1;
+    // Q14: Fetch both arrays before starting the binary search.
+    const auto keys = map->m_keys;
+    const auto values = map->m_values;
     while (lo <= hi) {
         const int32_t mid = (lo + hi) / 2;
-        const uint32_t k = map->m_keys[mid];
+        const uint32_t k = keys[mid];
         if (k < key)
             lo = mid + 1;
         else if (k > key)
             hi = mid - 1;
         else
-            return map->m_values[mid];
+            return values[mid];
     }
     return 0;
 }

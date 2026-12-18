@@ -95,14 +95,14 @@ void Unk_RiderCtrl::CtrlVf38()
     if (!base) return;
     auto simple=sub_09f9d20(ac,0xb759b8a4);
     if (sub_0667b60(h) && vf_c0()) {
-        if (simple) sub_09f5120((AnimLayer*)simple,1,0,1);
+        if (simple) sub_09f5120((AnimLayer*)simple, 0, 1, 1);
     } else {
         if (!simple) {
             simple=(Unk_AnimSimpleLayer*)sub_09f9c90(ac,0xb759b8a4);
             sub_09f5190((AnimLayer*)simple,0);
         }
         if (simple && !at<U32>(simple,0x84)) {
-            sub_09f5120((AnimLayer*)simple,1,.8f,.4f);
+            sub_09f5120((AnimLayer*)simple, .8f, .4f, 1);
             Unk_AnimSimplePlayParams p;
             p.m_08=.4f;
             sub_09e1050(simple,seat?0x7ae01fb6:0x3f41c20d,&p);
@@ -254,7 +254,7 @@ void Unk_RiderCtrl::vf_90()
     bool alt=sub_06685a0(h)==0x82e223e7;
     U32 pose=back?(alt?0xa4f83052:0xb3647708):(alt?0xcb9b0936:0xbb04724c);
     riderFade(layer,pose,0,.2f);
-    if (auto simple=sub_09f9d20(ac,0xb759b8a4)) sub_09f5120((AnimLayer*)simple,1,0,1);
+    if (auto simple=sub_09f9d20(ac,0xb759b8a4)) sub_09f5120((AnimLayer*)simple, 0, 1, 1);
 }
 
 // @func 0x0018e8d0
@@ -303,7 +303,8 @@ void Unk_RiderCtrl::vf_b0(U32 index)
 }
 
 // @func 0x0018ece0
-bool Unk_RiderCtrl::vf_b8() { return horse()!=nullptr; }
+// Q14: Check the horse handle before fetching its serial.
+bool Unk_RiderCtrl::vf_b8() { return (handle ? horse() : nullptr)!=nullptr; }
 
 // @func 0x0018ed70
 bool Unk_RiderCtrl::vf_c0() { return transition!=0; }

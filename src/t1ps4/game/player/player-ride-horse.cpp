@@ -540,11 +540,13 @@ U32 Unk_14bb070::vf_f0()
     U32 id = 0;
     if (pInst != NULL)
         id = pInst->sub_09e2b40();
-    if (pInst != NULL && (id == 0x8f5a0c5 || id == 0xb378770)) {
+    // Q14: Check phase 5 first when neither horse animation is active.
+    if (pInst == NULL || (id != 0x8f5a0c5 && id != 0xb378770)) {
+        if (m_138 == 5)
+            return 0;
+    } else {
         if (!(0.75f > pInst->sub_09e2e50()))
             return 0;
-    } else if (m_138 == 5) {
-        return 0;
     }
     const StringId32* pIds = m_164 != 0 ? m_170 : m_168;
     if (UNK_AT(I32, pHorse, 0x3e8) > 3)
@@ -738,7 +740,7 @@ void updateDuck(Character* p, Process* horse)
             layer = (Unk_AnimStateLayer*)sub_09f9540(anim,0x65ab6922,2,127);
             RECON_ASSERT(layer, "pDuckLayer", RIDE_HORSE_FILE, "Update", 0x166);
         }
-        sub_09f5120((AnimLayer*)layer,1,.8f,.4f);
+        sub_09f5120((AnimLayer*)layer, .8f, .4f, 1);
         if (!sub_09fbd50(layer)) {
             Unk_AnimFadeParams fade;
             fade.m_a0 = 0.f;

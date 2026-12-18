@@ -63,7 +63,10 @@ float sub_0975050(Character* p, const void* info)
 bool sub_0975430(Character* p, const void* info)
 {
     auto* settings = (U8*)sub_086a4d0(p);
-    if (*(const U32*)((const U8*)info + 0x10))
-        return true;
-    return !(__builtin_fabsf(sub_0975050(p, info)) >= *(float*)(settings + 8));
+    // Q14: Use a common result for the flag and the unordered distance comparison.
+    bool result = false;
+    if (*(const U32*)((const U8*)info + 0x10) ||
+        !(__builtin_fabsf(sub_0975050(p, info)) >= *(float*)(settings + 8)))
+        result = true;
+    return result;
 }

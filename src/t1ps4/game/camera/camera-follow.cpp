@@ -305,7 +305,7 @@ void CameraControlFollow::sub_02aa320()
     float change = field_835c - target;
     float temp = (field_8358 + 2.0f * change) * dt;
     field_8358 = (field_8358 - 2.0f * temp) * decay;
-    field_835c = target + (change + temp) * decay;
+    field_835c = target + decay * (change + temp);
 }
 
 // @func 0x002aa440
@@ -380,7 +380,10 @@ StringId32 CameraControlFollow::vf_2b0()
         return 0x25d7a833;
     if (field_8628 && !CallBoolSlot(GetPlayer(m_screenIndex), 0x3d0))
         return 0x5f3be7b9;
-    return (flag || tension) ? 0x666d61d5 : 0x4fb5ecb8;
+    // Q14: Return the tension setting before falling through to the default.
+    if (flag || tension)
+        return 0x666d61d5;
+    return 0x4fb5ecb8;
 }
 
 // @func 0x002ad1c0
@@ -516,6 +519,8 @@ inline U32& word(void* p,int n) { return at<U32>(p,n); }
 inline U8& flag(void* p,int n) { return at<U8>(p,n); }
 inline void*& ptr(void* p,int n) { return at<void*>(p,n); }
 inline float dot(__m128 a,__m128 b) { return UnkV_Dot3(a,b)[0]; }
+// Q14: same dot product with the original's add operand order at some call sites.
+inline float dotP(__m128 a,__m128 b) { return UnkV_Dot3P(a,b)[0]; }
 inline float length3(__m128 a) { return sqrtf(dot(a,a)); }
 inline __m128 unit(__m128 a,__m128 fallback=_mm_setzero_ps()) {
     return UnkV_NormalizeOr(a,UnkV_Dot3(a,a),fallback);
@@ -598,9 +603,11 @@ V sub_02aee90(C*,U8* list,int index,const V& a,const V& b,V& normal)
 // @func 0x002aff20
 bool sub_02aff20(C*,U8* list,int index)
 {
-    for (int i=0;i<3;i++)
-        if (fl(list+(index+i)*0xa0,0x90)<0) return true;
-    return false;
+    // Entries index, index+1 and index+2 (0xa0 bytes each); the original adds without overflow
+    // assumptions and sign-extends each sum (Q14: unsigned add, then the int cast).
+    return fl(list+(I64)index*0xa0,0x90)<0
+        || fl(list+(I64)(I32)(index+1u)*0xa0,0x90)<0
+        || fl(list+(I64)(I32)(index+2u)*0xa0,0x90)<0;
 }
 
 // @func 0x002b5510
@@ -685,7 +692,7 @@ float CameraControlFollow::vf_2e0()
     float base=sub_02a99c0();
     spring(fl(this,0x8580),fl(this,0x8584),base,dt(),10);
     auto a=vf_2f0();
-    return dot(a.m,vf_290().m)+fl(this,0x8580);
+    return dotP(a.m,vf_290().m)+fl(this,0x8580);
 }
 
 namespace {

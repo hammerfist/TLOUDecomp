@@ -54,23 +54,19 @@ __attribute__((used)) static void* RailVehicle_Factory(void* a, void* b)
 // @func 0x0065a030
 RailVehicle* sub_065a030(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    // Q14: Spell out the type check to match the return sequence.
-    if (Unk_TypeRecordIsA(p->field_38, &g_1600ee8))
-        return (RailVehicle*)p;
-    return NULL;
+    RailVehicle* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, &g_1600ee8))
+        pResult = (RailVehicle*)p;
+    return pResult;
 }
 
 // @func 0x0065a070
 const RailVehicle* sub_065a070(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    // Q14: Spell out the type check to match the return sequence.
-    if (Unk_TypeRecordIsA(p->field_38, &g_1600ee8))
-        return (const RailVehicle*)p;
-    return NULL;
+    const RailVehicle* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, &g_1600ee8))
+        pResult = (const RailVehicle*)p;
+    return pResult;
 }
 
 // @func 0x0065a0b0 sym=_ZN11RailVehicleC2Ev
@@ -98,9 +94,12 @@ RailVehicle::~RailVehicle()
 // Vehicle class id: spawner property 0x3e76fedd, default 0x39bad0f3 (inlined in Init).
 StringId32 RailVehicle::sub_065a9b0(const Unk_SpawnInfo_14ed1f0* pInfo)
 {
-    StringId32 def = 0x39bad0f3;
-    const Unk_EntityDbValue* v = sub_079ea80(((const EntitySpawner*)pInfo->field_58)->m_pProps, 0x3e76fedd);
-    return v ? sub_079eba0(v, &def) : 0x39bad0f3;
+    // UNRESOLVED: the type of the second word; the default id sits in an 8-byte slot [V 0x65a9bc].
+    struct { StringId32 id; U32 unk; } def;
+    const EntitySpawner* sp = (const EntitySpawner*)pInfo->field_58;
+    def.id = 0x39bad0f3;
+    const Unk_EntityDbValue* v = sub_079ea80(sp->m_pProps, 0x3e76fedd);
+    return v ? sub_079eba0(v, &def.id) : 0x39bad0f3;
 }
 
 // @func 0x0065aa00
@@ -413,9 +412,9 @@ U32 RailVehicle::vf_5d8(U64 a1)
     sub_09f8a20(control,0x7339d08c,1,0,2);
     sub_09f8a20(control,0xa778e922,1,1,2);
     auto layer=sub_09f9c90(control,0x7339d08c);
-    sub_09f5120(layer,1,1,0);
+    sub_09f5120(layer, 1, 0, 1);
     sub_09f9c90(control,0xa778e922);
-    sub_09f5120(layer,1,0,0);
+    sub_09f5120(layer, 0, 0, 1);
     return 0;
 }
 
@@ -492,7 +491,11 @@ void sub_065c350(RailVehicle* r)
     if (!sub_07dcc00(r)) {
         RECON_ASSERT_FAIL("GetAnimControl()",RAIL_VEHICLE_FILE,"Update","",0x37c);
     }
-    sub_07e0830(r,r->m_bit7 ? 2 : 3);
+    // Q14: Select the mode before calling the vehicle helper.
+    if (r->m_bit7)
+        sub_07e0830(r, 2);
+    else
+        sub_07e0830(r, 3);
     if (!r->m_bit8) sub_065c3f0(r);
     sub_065ca70(r);
     r->DebugDraw();
@@ -796,7 +799,7 @@ void sub_065c3f0(RailVehicle* r)
                     amount=(mode==3 ? -turn : turn)*g_15203a8;
                 }
             }
-            sub_09f5120((AnimLayer*)layer,1,amount,0);
+            sub_09f5120((AnimLayer*)layer, amount, 0, 1);
             at<int>(r,0x7fc)=mode;
         }
     }

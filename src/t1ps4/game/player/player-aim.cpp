@@ -101,8 +101,8 @@ void Unk_PlayerAim::vf_50() { elapsed = 0; sub_05132c0(0,0,0,0); }
 void Unk_PlayerAim::vf_60(const Unk_Vec4& point, const Unk_Vec4& dir, bool, bool b,
                          float a0, float a1, float a2, float a3)
 {
-    auto origin = vf_88();
-    vf_58(_mm_permute_ps(origin.m, 0x64), _mm_permute_ps(point.m, 0x64),
+    // vf_88 is called inside the argument list: the vf_58 slot is loaded before it.
+    vf_58(_mm_permute_ps(vf_88().m, 0x64), _mm_permute_ps(point.m, 0x64),
           _mm_permute_ps(dir.m, 0x64), true, b, a2, a3, a0, a1);
 }
 
@@ -221,12 +221,12 @@ void Unk_PlayerAim::SetLayerGoal(int i, U32 state, int priority, float weight)
         return;
     }
     if (layer) {
-        sub_09f5120((AnimLayer*)layer, 1, weight, 0);
+        sub_09f5120((AnimLayer*)layer, weight, 0, 1);
         return;
     }
     auto* created = sub_09f9540(anim, layers[i], 2, priority + 170);
     RECON_ASSERT(created, "pLayer", AIM_FILE, "SetLayerGoal", 586);
-    sub_09f5120(created, 1, weight, 0);
+    sub_09f5120(created, weight, 0, 1);
     Unk_AnimFadeParams fade;
     fade.m_a0 = fade.m_a4 = fade.m_a8 = 0;
     fade.m_c8 = 1;

@@ -17,7 +17,6 @@ void sub_0bcac50(void*,void*);
 void sub_0bca690(U32,float*,const float*,U32,const I32*,float);
 void sub_070d390(Unk_1622210*,I32,int8_t);
 bool sub_0bebb00(const Unk_TypeRecord*,U32);
-void sub_0a7b8e0(BoundFrame*);
 Process* sub_05d53b0(Process*);
 namespace {
 struct Probe {
@@ -40,8 +39,12 @@ template<class R,class... A> R slot(void* p,int n,A... args)
 Process* get(Unk_ProcessHandle h) {return Unk_ProcessFromHandle(h.m_pRec,h.m_id);}
 void assign(Unk_ProcessHandle& h,Process* p)
 {
-    h.m_pRec=p?p->m_pHandle:nullptr;
-    h.m_id=p?p->field_8c:0;
+    // Q14: built in a temporary and copied: both handle words are chosen first and stored
+    // once [V 0x6a3a2: xor eax; mov ecx, 0].
+    Unk_ProcessHandle t;
+    t.m_pRec=p?p->m_pHandle:nullptr;
+    t.m_id=p?p->field_8c:0;
+    h=t;
 }
 }
 
@@ -118,12 +121,14 @@ void sub_006a790(void* p)
 {
     auto s=(Probe*)p;
     auto mgr=sub_0748060(s->screen);
-    auto camera=(CameraControl*)get(s->camera);
+    auto camera=(CameraControl*)Unk_ProcessFromHandle(s->camera);
     sub_0bcac50((U8*)g_156a480+0x90,camera);
     if(camera) {
+        // Q14: the slot is fetched before the time is stored, as the image does.
+        auto blendOut=(void(*)(CameraControl*,const Unk_ProcessFrames&,I32))(*(void***)camera)[0x1c8/8];
         Unk_ProcessFrames frames;
         frames.m_value=300;
-        camera->vf_1c8(frames,3);
+        blendOut(camera,frames,3);
         sub_074a6b0(mgr);
     } else s->valid=false;
     assign(s->camera,nullptr);

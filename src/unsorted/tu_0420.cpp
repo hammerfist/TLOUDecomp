@@ -3,6 +3,20 @@
 #include "unk/tu_0420.h"
 using namespace Unk_CustomMenu;
 
+// Q14: Reset the texture fields in order, then copy tint and alpha together for the final paired store.
+static inline void plainIcon(Row* r, I32 kind)
+{
+    r->kind = kind;
+    r->texture = nullptr;
+    r->param = 0;
+    r->tableLo = r->tableHi = 0;
+    r->texIndex = ~0u;
+    r->extra = 0;
+    struct IconStyle { U32 tint; float alpha; };
+    const IconStyle style{~0u, 1.0f};
+    __builtin_memcpy(reinterpret_cast<U8*>(r) + __builtin_offsetof(Row, tint), &style, sizeof(style));
+}
+
 // @func 0x003e3480
 const char* sub_03e3480(U32 id)
 {
@@ -533,7 +547,7 @@ void sub_03e5b20(Row* r)
     auto& layer=Unk_Emblem::selected(g_1598730);
     if (r->op==9 && !layer.image && !layer.color) layer.color=7;
     if (r->op==4) {
-        icon(r,30);
+        plainIcon(r, 30);
         r->tint=sub_037ff70(g_1598730)|0xff000000;
     }
 }
@@ -633,15 +647,20 @@ void sub_03e5d50(Row* r)
 void sub_03e6440(Row* r)
 {
     if (r->op==4 && r->icon==0x3ba253e5 && sub_0406fa0(g_15dd3b0,screen(),5,-1,-1))
-        icon(r,50);
+        plainIcon(r, 50);
 }
 
 // @func 0x003e64c0
 void sub_03e64c0(Row* r)
 {
-    if (r->op==1 && (IsMeLateJoining() || at<I32>(g_15dee08,0x138)>=2)) r->text="";
-    else if (r->op==4 && r->icon==0x3ba253e5 && sub_0406fa0(g_15dd3b0,screen(),1,5,4))
-        icon(r,50);
+    switch (r->op) {
+    case 1:
+        if (IsMeLateJoining() || at<I32>(g_15dee08,0x138)>=2) r->text="";
+        break;
+    case 4:
+        if (r->icon==0x3ba253e5 && sub_0406fa0(g_15dd3b0,screen(),1,5,4)) icon(r,50);
+        break;
+    }
 }
 
 // @func 0x003e6570
@@ -657,5 +676,5 @@ void sub_03e6570(Row* r)
 void sub_03e6600(Row* r)
 {
     if (r->op==4 && r->icon==0x3ba253e5 && sub_0406fa0(g_15dd3b0,screen(),3,2,-1))
-        icon(r,50);
+        plainIcon(r, 50);
 }

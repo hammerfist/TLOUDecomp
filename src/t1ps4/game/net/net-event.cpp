@@ -501,7 +501,11 @@ bool sub_03d8c20(NetEventEvent* event, Unk_Event* source, U32 targetId)
     U32 pid = copy ? copy->field_8c : 0;
     event->field<Unk_ProcessHandleRec*>(0x18) = rec;
     event->field<U32>(0x20) = pid;
-    if (!rec || !pid || !rec->m_pProcess || rec->m_pProcess->field_8c != pid) {
+    // Q14: Handle a missing record before testing its process and ID.
+    if (!rec) {
+        NetEventLog();
+        return false;
+    } else if (!pid || !rec->m_pProcess || rec->m_pProcess->field_8c != pid) {
         NetEventLog();
         return false;
     }

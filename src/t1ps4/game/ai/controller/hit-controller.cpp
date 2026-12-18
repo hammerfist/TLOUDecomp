@@ -155,20 +155,32 @@ U32 sub_0163400(HC*,HitRequest* h) { return at<U8>(h,0x44)?0xb1cfbb99:at<U32>(h,
 // @func 0x00163ab0
 bool sub_0163ab0(HC*,HitRequest* h,HitRecord* entry)
 {
-    if (!h || !entry) return false;
-    auto* r=at<I32*>(entry,0x58);
-    auto value=at<U32>(h,0x4c);
-    return !r || ((r[0]<0 || value>=(U32)r[0]) && (r[1]<0 || value<=(U32)r[1]));
+    bool result=false;
+    if (h && entry) {
+        auto* r=at<I32*>(entry,0x58);
+        result=true;
+        if (r) {
+            if (r[0]>=0 && at<U32>(h,0x4c)<(U32)r[0]) return false;
+            if (r[1]>=0 && at<U32>(h,0x4c)>(U32)r[1]) return false;
+        }
+    }
+    return result;
 }
 
 
 // @func 0x00163af0
 bool sub_0163af0(HC*,HitRequest* h,HitRecord* entry)
 {
-    if (!h || !entry) return false;
-    auto* r=at<float*>(entry,0x60);
-    auto value=at<float>(h,0x50);
-    return !r || !((r[0]>=0 && value<r[0]) || (r[1]>=0 && value>r[1]));
+    bool result=false;
+    if (h && entry) {
+        auto* r=at<float*>(entry,0x60);
+        result=true;
+        if (r) {
+            if (r[0]>=0 && at<float>(h,0x50)<r[0]) return false;
+            if (r[1]>=0 && at<float>(h,0x50)>r[1]) return false;
+        }
+    }
+    return result;
 }
 
 
@@ -208,7 +220,7 @@ void Unk_HitController::vf_b8()
 {
     auto* ac=hitAnim(this);
     const U32 ids[]={0xf39e5c5f,0xa0e45840,0xdc01ed50,0xa9e90e01};
-    for (auto id:ids) if (auto* layer=sub_09fa9e0(ac,id)) sub_09f5120(layer,1,0,.1f);
+    for (auto id:ids) if (auto* layer=sub_09fa9e0(ac,id)) sub_09f5120(layer, 0, .1f, 1);
 }
 
 // @func 0x00167c80
@@ -310,7 +322,8 @@ void Unk_HitController::vf_168(const BoundFrame* ref)
     if (auto* p=GetCharacter()) aD8.sub_09c80f0(anim(p),0xfb0ce100,ref,false,false,0,.6f,.6f,2,2,0);
 }
 
-// Q14: Specialize on the constant argument to inline the helper.
+// Q14: the state id is a template argument so that each caller gets its own copy of the
+// body, as the originals do (0x16a6e0..0x16a8e0 each hold the full 114-byte body).
 template<U32 id>
 static void hitRequestState(HC* c)
 {
@@ -355,7 +368,7 @@ bool Unk_HitController::vf_1a0(U32 id,float target)
 {
     auto* ac=hitAnim(this);
     bool started=a78.FadeToAnim(ac,id,2,false,false,0,.1f);
-    sub_09f5120((AnimLayer*)sub_09f9d20(ac,0xdc01ed50),1,target,0);
+    sub_09f5120((AnimLayer*)sub_09f9d20(ac,0xdc01ed50), target, 0, 1);
     return started;
 }
 
@@ -413,7 +426,8 @@ U32 sub_0166070(HC* c)
     struct Phase { float end; U32 id; };
     if (at<void*>(c->active,0x48) && at<I32>(c->active,0x50)>0) {
         float t=c->a38.GetAnimPhase(ac);
-        auto* phases=at<Phase*>(c->active,0x48);
+        // Q14: Read the phase table through the active entry after checking its count.
+        Phase* const& phases = at<Phase*>(c->active, 0x48);
         for (U32 i=0;i<at<U32>(c->active,0x50);++i)
             if (phases[i].end>=t) return phases[i].id==0xf114b39d?c->field_124:phases[i].id;
     }
@@ -518,7 +532,7 @@ bool Unk_HitController::vf_c8()
         if (!sub_09f99e0(ac,clip)) return false;
         auto* layer=sub_09f9d20(ac,layerId);
         if (!layer) return false;
-        sub_09f5120((AnimLayer*)layer,1,1,0);
+        sub_09f5120((AnimLayer*)layer, 1, 0, 1);
         Unk_AnimSimplePlayParams params;
         params.m_89=1;
         return sub_09e1050(layer,clip,&params);
@@ -737,7 +751,7 @@ void Unk_HitController::UpdateStatus()
     if ((CtrlVf60() || a78.m_1c==1 || a98.m_1c==1) && !vf_d8()) start=at<I32>(sub_0a74fc0(),0x10);
     auto fade=[&](AnimAction& action,U32 id) {
         if (action.m_1c>=2) {
-            sub_09f5120((AnimLayer*)sub_09f9d20(ac,id),1,0,.1f);
+            sub_09f5120((AnimLayer*)sub_09f9d20(ac,id), 0, .1f, 1);
             action.Reset();
         }
     };
@@ -1335,7 +1349,7 @@ U32 Unk_HitController::CtrlVf88(void* context)
         }
     } else if (layer==1 || layer==2) {
         (layer==1?a58:a78).FadeToAnim(ac,at<U32>(record,0),2,false,false,0,.1f);
-        sub_09f5120((AnimLayer*)sub_09f9d20(ac,layer==1?0xa9e90e01:0xdc01ed50),1,1,0);
+        sub_09f5120((AnimLayer*)sub_09f9d20(ac,layer==1?0xa9e90e01:0xdc01ed50), 1, 0, 1);
     }
     field_10c=now(p);
     if (at<U8>(record,0x34)&0x10) sub_01632d0(this);

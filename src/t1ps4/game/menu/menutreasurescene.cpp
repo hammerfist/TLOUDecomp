@@ -419,7 +419,7 @@ void Unk_14a7f10::RegisterToFgDrawMgr(const char* pMeshName)
         sub_09f8630(pCtl, m_1690, m_1690->m_pSkelInfo, 10, 1);
         sub_09f8ad0(m_1690->m_10, 1);
         AnimLayer* pLayer = sub_09f9460(m_1690->m_10, 0x7339d08c, 1, 0);
-        sub_09f5120(pLayer, 1, 1.0f, 0.0f);
+        sub_09f5120(pLayer, 1.0f, 0.0f, 1);
     }
 
     Unk_FgGeometry* pGeo = (Unk_FgGeometry*)sub_09cb590((const Unk_MeshRes*)pMesh);

@@ -238,9 +238,8 @@ void sub_08a1c00(Unk_PlatformControl* self, Process* pRider)
 bool sub_08a1cd0(const Unk_PlatformControl* self)
 {
     bool any = false;
-    // Q14: Use this loop form to match the index and address calculation.
-    const auto meshCount = self->m_navMeshes.m_size;
-    for (U32 i = 0; i < meshCount; ++i) {
+    const U32 n = self->m_navMeshes.m_size;   // count read once (32-bit down-counting loop)
+    for (U32 i = 0; i < n; i++) {
         if (self->m_navMeshes.m_pData[i])
             any = true;
     }

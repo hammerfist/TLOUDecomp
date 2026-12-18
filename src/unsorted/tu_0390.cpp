@@ -48,8 +48,16 @@ void sub_0374570(Unk_PaletteEntry* e,uint32_t color)
 // @func 0x003746b0
 void sub_03746b0(Unk_PaletteEntry* e,uint32_t color)
 {
-    e->packed=color;
-    for (int i=0;i<4;i++) e->rgba[i]=((color>>(8*i))&255)*(1.f/255.f);
+    // Q14: Split the packed channels before normalizing the RGBA values.
+    e->packed = color;
+    const uint32_t a = color >> 24;
+    const uint32_t b = (color >> 16) & 255;
+    const uint32_t g = (color >> 8) & 255;
+    const uint32_t r = color & 255;
+    e->rgba[0] = r * (1.f / 255.f);
+    e->rgba[1] = g * (1.f / 255.f);
+    e->rgba[2] = b * (1.f / 255.f);
+    e->rgba[3] = a * (1.f / 255.f);
 }
 
 // @func 0x00374390

@@ -35,7 +35,9 @@ I32 NdMultiAttachable::vf_60(Unk_ProcessSpawnInfo* info)
     if (rc > 0)
         return rc;
     auto* args = (const U8*)info->field_28;
-    auto* parent = Unk_ProcessFromHandle(field_3e0, field_3e8);
+    // field_3e0/field_3e8 read as one handle: the id is loaded after the record test and each
+    // exit materialises its own NULL.
+    auto* parent = Unk_ProcessFromHandle(*reinterpret_cast<const Unk_ProcessHandle*>(&field_3e0));
     if (!sub_07ee710(this, parent, *(const char* const*)(args + 0x68)))
         return 0xcf60002;
     if (JointMap(this)) {

@@ -216,7 +216,8 @@ void sub_041fb10(U32 amount, I32 index)
 CarryObject* sub_041fd70(U32 member, U32 object)
 {
     if (auto* t = sub_03f1850(g_15d5d40,member)) {
-        auto* p = sub_03aded0(Unk_ProcessFromHandle(t->field_08,t->field_10));
+        // Q14: Test the record before loading its process ID.
+        auto* p = sub_03aded0((t->field_08 ? Unk_ProcessFromHandle(t->field_08,t->field_10) : nullptr));
         if (p) {
             auto* carry = Unk_NetVSlot<CarryObject*(*)(Process*)>(p,0x9a8)(p);
             if (carry)
@@ -383,8 +384,12 @@ void NetEventSpawnCarryObject::vf_20(Unk_NetEventConnection*)
 void sub_0420560(U32 a, U32 b)
 {
     Push();
-    Unk_AllocContext allocationContext = {0x14};
-    auto* event = new (&allocationContext, 16) NetEventSpawnCarryObject(a,b);
+    // Q14: the allocation context is this function's own local, below the inlined
+    // Push/Release contexts in the frame [V].
+    Unk_AllocContext context = {0x14};
+    // The allocation asks for 16-byte alignment [V 0x420598]; the header layout of
+    // NetEventSpawnCarryObject is only 8-aligned.  UNRESOLVED: the 16-aligned member.
+    auto* event = new (&context, 16) NetEventSpawnCarryObject(a,b);
     sub_03f6e70(g_15d5d40,event);
     event->vf_20(nullptr);
     Release(event);
@@ -540,7 +545,10 @@ void sub_0421570(CarryObject* object)
     frame->GetLocatorWs();
     frame->GetLocatorWs();
     Push();
-    auto* event = Create<NetEventCarryObjectStopMove>();
+    // The allocation is written here: its context sits below the inlined Push() context
+    // [V 0x4215c6].
+    Unk_AllocContext context = {0x14};
+    auto* event = new (&context, alignof(NetEventCarryObjectStopMove)) NetEventCarryObjectStopMove();
     event->m_14 = ((Process*)object)->field_a8;
     event->m_20 = *frame;
     sub_03f6e70(g_15d5d40,event);
@@ -707,8 +715,10 @@ void sub_0422170(U32 member)
 {
     Mark();
     Push();
-    Unk_AllocContext allocationContext = {0x14};
-    auto* event = new (&allocationContext, alignof(NetEventSyncCarryObjects)) NetEventSyncCarryObjects();
+    // Q14: the allocation context is this function's own local, below the inlined Push and
+    // Release contexts [V 0x4221b5 rbp-0x28 vs 0x4221a0 rbp-0x20].
+    Unk_AllocContext context = {0x14};
+    auto* event = new (&context, alignof(NetEventSyncCarryObjects)) NetEventSyncCarryObjects();
     sub_0421e90(event);
     sub_03f72e0(g_15d5d40,event,member);
     Release(event);
@@ -767,7 +777,8 @@ bool WalkFillCarryObjectStands(Process* p, void* data)
     RECON_ASSERT(pickup,"pPickup",CARRY_FILE,"WalkFillCarryObjectStands",0x364);
     auto& e = event->m_entries[event->m_14];
     e.m_00 = p->field_a8;
-    e.m_04 = pickup->m_locked;
+    // Q14: Copy the stored lock byte directly into the event flag.
+    memcpy(&e.m_04, &pickup->m_locked, sizeof(e.m_04));
     ++event->m_14;
     return true;
 }
@@ -777,8 +788,10 @@ void sub_04224a0(U32 member)
 {
     Mark();
     Push();
-    Unk_AllocContext allocationContext = {0x14};
-    auto* event = new (&allocationContext, alignof(NetEventSyncCarryObjectStands)) NetEventSyncCarryObjectStands();
+    // Q14: the allocation context is this function's own local, below the inlined
+    // Push/Release contexts in the frame [V].
+    Unk_AllocContext context = {0x14};
+    auto* event = new (&context, alignof(NetEventSyncCarryObjectStands)) NetEventSyncCarryObjectStands();
     sub_04223b0(event);
     sub_03f72e0(g_15d5d40,event,member);
     Release(event);

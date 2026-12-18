@@ -229,7 +229,7 @@ void SaveBuffer::Write(const void* data, uint32_t size)
 // Appends everything src has written after its header.  No callers in the image.
 void SaveBuffer::Write(const SaveBuffer& src)
 {
-    uint32_t size = src.m_cur - src.m_buffer - sizeof(Header);
+    uint32_t size = src.m_cur - sizeof(Header) - src.m_buffer;
     RECON_ASSERT(m_cur - m_buffer + size <= m_size, "m_cur-m_buffer+size <= m_size",
                  SAVEBUFFER_FILE, "Write", 0xe2);
     Write(src.m_buffer + sizeof(Header), size);

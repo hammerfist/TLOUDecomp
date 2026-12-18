@@ -394,7 +394,8 @@ void sub_0bbbd90(void *self)
 // Stack frames
 // ===========================================================================
 
-extern Unk_ScriptFramePool g_1a7ef00;   // frame pool (m_aFramePool name from Init's assert)
+// TU-owned (.bss): only this TU accesses it, always directly ([rip + g] loads).
+static Unk_ScriptFramePool g_1a7ef00;   // frame pool (m_aFramePool name from Init's assert)
 
 static_assert(sizeof(Unk_ScriptStackFrame) == 0x160, "frame size");
 static_assert(offsetof(Unk_ScriptManagerData, m_pNativeMap) == 0x188, "manager layout");
@@ -426,10 +427,13 @@ static inline Unk_ScriptStackFrame *AllocFrame()
     frame->m_pLambda = NULL;
     frame->m_pParent = NULL;
     frame->m_retReg = 0;
-    if (g_1a7ef00.m_used >= g_1a7ef00.m_peak)
-        g_1a7ef00.m_peak = g_1a7ef00.m_used + 1;
+    // Q14: the counters compare signed (jl on the old count): int arithmetic on the
+    // uint32_t fields.
+    const int32_t used = (int32_t)g_1a7ef00.m_used + 1;
+    g_1a7ef00.m_used = used;
+    if (used > (int32_t)g_1a7ef00.m_peak)
+        g_1a7ef00.m_peak = used;
     Unk_SpinLockRelease(&g_1a7ef00.m_lock.m_word);
-    ++g_1a7ef00.m_used;
     return frame;
 }
 
@@ -565,9 +569,9 @@ Unk_ScriptValue sub_0bbd9e0(const Unk_ScriptLambda *lambda, int argc, const Unk_
 {
     Unk_ScriptContinuation cont;
     cont.m_pFrame = NULL;
-    cont.m_status = 0;
     Unk_ScriptValue result;
     result.m_i64 = 0;
+    cont.m_status = 0;   // Q14: stored after the result, as the original orders the stores
     sub_0bbd5d0(&cont, &result, lambda, argc, argv);
     FreeFrameChain(cont.m_pFrame);
     return result;
@@ -1747,14 +1751,14 @@ void sub_0bc1740(Unk_ScriptLoadBatch *batch)
 void sub_0bc1770(void)
 {
     ScriptModule *buf[0x80];
-    ListArray<ScriptModule *> unloads;
-    unloads.m_size = 0;
+    ListArray<ScriptModule *> unloads{};   // zero-filled first: the original stores a zero qword
     unloads.m_allocSize = 0x80;
     unloads.m_data = buf;
     sub_0bc1800(&unloads, NULL, false);
-    for (uint32_t i = 0; i < unloads.m_size; ++i) {
-        sub_0bc71c0(unloads.m_data[i]);
-        sub_0bc7270(unloads.m_data[i]);
+    // Walked by pointer from m_data to m_data + m_size (the original's begin/end loop).
+    for (ScriptModule **it = unloads.m_data, **end = unloads.m_data + unloads.m_size; it != end; ++it) {
+        sub_0bc71c0(*it);
+        sub_0bc7270(*it);
     }
 }
 
@@ -1936,20 +1940,22 @@ void ScriptManagerUpdateJob(uint64_t arg)
     __atomic_sub_fetch(&g_1a7efc0, 1, __ATOMIC_SEQ_CST);
 }
 
-extern Unk_ScriptLoadBatch *g_1a7efa8;   // ScriptManagerUpdateJob arguments for 0x0bc2260
-extern bool                 g_1a7efb0;
+// ScriptManagerUpdateJob arguments for 0x0bc2260: batch at 0x1a7efa8, sleep flag at 0x1a7efb0
+// (+8), passed to the job by address.  TU-owned (.bss): written directly ([rip + g]).
+static Unk_ScriptUpdateJobArgs g_1a7efa8;
 
 // @func 0x00bc2260
 // Starts ScriptManagerUpdateJob asynchronously with the static argument block.
 void sub_0bc2260(Unk_JobHandle **outHandle, Unk_ScriptLoadBatch *batch, bool sleep)
 {
-    g_1a7efa8 = batch;
-    g_1a7efb0 = sleep;
+    g_1a7efa8.m_pBatch = batch;
+    g_1a7efa8.m_sleep = sleep;
     Unk_JobDesc desc;
     desc.field_00 = ScriptManagerUpdateJob;
     desc.field_08 = (uint64_t)&g_1a7efa8;
-    for (int i = 0; i < 5; ++i)
-        desc.field_10[i] = 0;
+    // INFERRED: field_10..field_38 cleared as one 0x30-byte block (two unaligned ymm zero
+    // stores over +0x10..+0x40), then field_38 set.
+    __builtin_memset(desc.field_10, 0, sizeof(desc.field_10) + sizeof(desc.field_38));
     desc.field_38 = 0x10;
     sub_0c6ad30(&desc, 1, outHandle, "", 0, "", 3, 0x3f);
 }
@@ -2072,9 +2078,10 @@ Unk_NamedId sub_0bc2900(const char *const *p)
 // $script::reload-module (registered name): reload with context 0x12.
 Unk_ScriptValue sub_0bc2930(int, Unk_ScriptValue *argv, const void *)
 {
+    uint32_t id = argv[0].m_u32;
     Unk_AllocContext ctx = { 0x12 };
     Unk_ScriptValue r;
-    r.m_i64 = sub_0bbf200(argv[0].m_u32, &ctx);
+    r.m_i64 = sub_0bbf200(id, &ctx);
     return r;
 }
 
@@ -2082,9 +2089,10 @@ Unk_ScriptValue sub_0bc2930(int, Unk_ScriptValue *argv, const void *)
 // $script::reload-demand-loaded: 0x0bbf670 with context 0x12.
 Unk_ScriptValue sub_0bc2960(int, Unk_ScriptValue *argv, const void *)
 {
+    const Unk_ScriptIdPtrArray *ids = (const Unk_ScriptIdPtrArray *)argv[0].m_ptr;
     Unk_AllocContext ctx = { 0x12 };
     Unk_ScriptValue r;
-    r.m_i64 = sub_0bbf670((const Unk_ScriptIdPtrArray *)argv[0].m_ptr, &ctx);
+    r.m_i64 = sub_0bbf670(ids, &ctx);
     return r;
 }
 
@@ -2293,7 +2301,7 @@ Unk_HashTable<uint32_t, Unk_ScriptModuleCollection *>::Insert(uint32_t, Unk_Scri
 extern Unk_ScriptNativeRecord g_1a7efe8, g_1a7f000, g_1a7f018, g_1a7f030, g_1a7f048, g_1a7f060;
 extern Unk_JobNameRecord      g_1a7ef88, g_1a7efd0;
 extern uint8_t                g_1a7ef70[];   // console command record ("dc")
-extern Unk_SpinLock           g_1a7ef50;     // lock next to the frame pool; not used in this TU
+static Unk_SpinLock           g_1a7ef50;     // lock next to the frame pool; TU-owned (xchg [rip + g])
 // Register console command; same prototype as unk/ndlib-io.h (rdx -> record +0x28,
 // rcx -> +0x30, r8b -> +0x38 [V 0x9adac8]).  This caller fills +0x30, not +0x28.
 typedef void (*Unk_CmdHandler)(void);

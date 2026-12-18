@@ -31,6 +31,8 @@ int32_t sub_084e320(const void* a, const void* b)
 // two work buffers.
 void sub_084f190(Unk_ExposureMapMgr* pMgr)
 {
+    // Q14: Declare the first allocation context up front to keep the counter clears separate.
+    Unk_AllocContext ctx0;
     for (int32_t i = 0; i < kMaxExposureMapEntries; i++)
         pMgr->m_entries[i].m_id = 0;
     pMgr->m_lastId = 0;
@@ -39,7 +41,6 @@ void sub_084f190(Unk_ExposureMapMgr* pMgr)
     pMgr->field_2084 = -1;
     pMgr->field_2020 = 0;
     pMgr->field_2024 = 0;
-    Unk_AllocContext ctx0;
     ctx0.field_00 = 0x39;
     pMgr->field_2048 = sub_0c81270(0x800, &ctx0, 0x80);
     Unk_AllocContext ctx1;
@@ -53,9 +54,11 @@ Unk_ExposureMapEntry* sub_084f6d0(Unk_ExposureMapMgr* pMgr, uint32_t id)
 {
     if (id == 0)
         return NULL;
-    for (int32_t i = 0; i < kMaxExposureMapEntries; i++) {
-        if (pMgr->m_entries[i].m_id == id)
-            return &pMgr->m_entries[i];
+    // Q14: Advance the entry pointer independently of the slot counter.
+    auto* entryIt = pMgr->m_entries;
+    for (int32_t i = 0; i < kMaxExposureMapEntries; ++i, ++entryIt) {
+        if (entryIt->m_id == id)
+            return entryIt;
     }
     return NULL;
 }

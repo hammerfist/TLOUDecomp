@@ -62,7 +62,8 @@ Vec sub_0455750(Unk_CatmullRom* spline, const Vec* pos)
     __m128 cross = _mm_sub_ps(_mm_mul_ps(t, _mm_set_ss(1)),
                                _mm_mul_ps(_mm_permute_ps(t, 9), _mm_setr_ps(0,1,0,0)));
     cross = _mm_permute_ps(cross, 9);
-    return _mm_sub_ps(_mm_setzero_ps(), UnkV_NormalizeOr(cross, UnkV_Dot3(cross,cross), _mm_set_ss(1)));
+    // Q14: swapped-pair dot form (vaddps operand order, 0x4557ef).
+    return _mm_sub_ps(_mm_setzero_ps(), UnkV_NormalizeOr(cross, UnkV_Dot3P(cross,cross), _mm_set_ss(1)));
 }
 
 // @func 0x00455860
@@ -236,7 +237,7 @@ void Unk_WallShimmy::Enter()
 // @func 0x00458c80
 void Unk_WallShimmy::Exit()
 {
-    sub_04ba4c0((Unk_AimSettings*)(g_1512e00 + size_t(0x50) * at<U32>(m_pOwner,0x27d4)));
+    sub_04ba4c0((Unk_AimSettings*)(g_15ea780 + size_t(0x50) * at<U32>(m_pOwner,0x27d4)));
 }
 
 // @func 0x004596d0
@@ -277,7 +278,8 @@ void sub_04582c0(void* move, Character* player)
 void sub_0458300(Unk_ShimmyAction*) {} // Complete destructor, single ret.
 
 // @func 0x00458310
-void sub_0458310(Unk_ShimmyAction* action) { delete action; }
+// Deleting destructor: the complete destructor is empty, so only the free remains [V 0x458310].
+void sub_0458310(Unk_ShimmyAction* action) { ::operator delete(action); }
 
 namespace {
 void fadeShimmy(Unk_AnimStateLayer* current, const BoundFrame& frame, float phase)

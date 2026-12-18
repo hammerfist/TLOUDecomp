@@ -196,18 +196,20 @@ static bool sub_027d150(Unk_DMenuItem* pItem, I32 msg)
 {
     if (msg != 4)
         return true;
-    StringId32 gestureId = StringToStringId(pItem->m_name, true);
+    // UNRESOLVED: the type of the second word; the gesture id sits in an 8-byte slot [V 0x27d17b].
+    struct { StringId32 value; U32 unk; } gestureId;
+    gestureId.value = StringToStringId(pItem->m_name, true);
     Unk_ProcessHandleOut handles[0x200];
     U32 n = sub_0a75ae0(sub_0a73e90(), handles, 0x200);
     I32 sent = 0;
     for (U32 i = 0; i < n; i++) {
         if (Process* p = Unk_ProcessFromHandle(handles[i].m_pRec, handles[i].m_id)) {
-            Unk_SendGestureEvent(*(Unk_ProcessHandleRec**)((U8*)p + 0x78), p->field_8c, gestureId);
+            Unk_SendGestureEvent(*(Unk_ProcessHandleRec**)((U8*)p + 0x78), p->field_8c, gestureId.value);
             sent++;
         }
     }
     if (sent == 0)
-        sub_0a7a750(&g_1769bb0, *(Process**)((U8*)&g_1769bb0 + 0xc8), sub_027d330, &gestureId);
+        sub_0a7a750(&g_1769bb0, *(Process**)((U8*)&g_1769bb0 + 0xc8), sub_027d330, &gestureId.value);
     return true;
 }
 

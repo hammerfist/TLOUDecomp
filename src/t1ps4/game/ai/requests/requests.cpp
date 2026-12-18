@@ -220,7 +220,7 @@ Unk_02383e0::Unk_02383e0(const Unk_Vec4& a, const Unk_Vec4& b)
 // Squared length (x, y, z) of m_20 greater than FLT_EPSILON (0x34000000).
 bool Unk_02383e0::sub_0238400() const
 {
-    return UnkV_AllTrue(_mm_cmplt_ps(_mm_set1_ps(1.1920928955078125e-07f), UnkV_Dot3(m_20.m, m_20.m)));
+    return UnkV_AllTrue(_mm_cmplt_ps(_mm_set1_ps(1.1920928955078125e-07f), UnkV_Dot3P(m_20.m, m_20.m)));   // Q14: swapped-pair add order
 }
 
 // @func 0x00238440

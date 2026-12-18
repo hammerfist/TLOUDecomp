@@ -27,7 +27,6 @@ inline void* operator new(size_t, void* p) noexcept { return p; }
 // ---- callees outside this TU (roles INFERRED) ----
 void  sub_0bedd70(const char* fmt, ...);                 // debug print
 extern float g_1520a00;                                  // 6.0 (data) [V]
-extern const Unk_BoxedValue* g_1512a38;                  // default event parameter
 
 static const char kFile[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/nd-buoyant-object.cpp";
@@ -67,19 +66,19 @@ static void* NdBuoyantObject_Factory(void* a, void* b)
 // INFERRED: checked downcast to NdBuoyantObject.
 NdBuoyantObject* sub_07ede40(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    if (Unk_TypeRecordIsA(p->field_38, &g_1647238)) return (NdBuoyantObject*)p; // Q14: Return the downcast directly on success.
-    return NULL;
+    NdBuoyantObject* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_1647238))
+        r = (NdBuoyantObject*)p;
+    return r;
 }
 
 // @func 0x007ede80
 const NdBuoyantObject* sub_07ede80(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    if (Unk_TypeRecordIsA(p->field_38, &g_1647238)) return (const NdBuoyantObject*)p; // Q14: Return the downcast directly on success.
-    return NULL;
+    const NdBuoyantObject* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_1647238))
+        r = (const NdBuoyantObject*)p;
+    return r;
 }
 
 // @func 0x007edec0
@@ -158,7 +157,7 @@ void NdBuoyantObject::vf_78(Unk_Event* pEvent)
         return;
     }
     const I32 n = pEvent->m_numParams;
-    const Unk_BoxedValue* v = n > 0 ? &pEvent->m_params[0] : g_1512a38;
+    const Unk_BoxedValue* v = n > 0 ? &pEvent->m_params[0] : &g_17697c0;   // relro slot 0x1512a38 holds &g_17697c0
     const U32 buoyancy = *(const U32*)&v->m_value;
     const StringId32 joint = (StringId32)pEvent->m_params[1].m_value;
     if (n >= 2 && joint) {
@@ -191,11 +190,11 @@ void NdBuoyantObject::vf_340()
 void NdBuoyantObject::Active::Update()
 {
     NdDrawableObject::Active::Update();
-    NdBuoyantObject* o = (NdBuoyantObject*)m_pOwner;
-    Unk_FloatCtrl* ctrl = o->field_418;
+    // The owner is re-read from m_pOwner for the count on every iteration [V 0x7ee401].
+    Unk_FloatCtrl* ctrl = ((NdBuoyantObject*)m_pOwner)->field_418;
     if (!ctrl)
         return;
-    for (U32 i = 0; i < *(U32*)((U8*)o->field_210 + 0x10); i++)
+    for (U32 i = 0; i < *(U32*)((U8*)((NdBuoyantObject*)m_pOwner)->field_210 + 0x10); i++)
         sub_08f4010(&ctrl[i]);
 }
 

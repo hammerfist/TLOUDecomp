@@ -361,8 +361,8 @@ void sub_0afda60(Unk_TextureCollectionSet* p)
     for (uint64_t i = 0; i < e->m_material->m_00; i++) {
         uint32_t n = counts[i];
         if (n) {
-            Unk_TextureCollection& c = e->m_collections[e->m_numTextureCollections];
             const Unk_NgenTechnique* technique = (const Unk_NgenTechnique*)e->m_material->m_08[i]->m_20;
+            Unk_TextureCollection& c = e->m_collections[e->m_numTextureCollections];
             c.m_technique = (uint32_t)i;
             c.m_numTextures = n;
             c.m_textures = new void*[n];
@@ -433,7 +433,8 @@ uint32_t sub_0afe000(Unk_MaterialTable* t, const char* name)
     Mt_Table* table = (Mt_Table*)t;
     int64_t n = table->m_numMaterials;
     for (int64_t i = 0; i < n; i++) {
-        const char* matName = Mt_GetName(table->m_aMaterial[i].m_material);
+        // Q14: Narrow the bounded index to match the material lookup.
+        const char* matName = Mt_GetName(table->m_aMaterial[static_cast<int>(i)].m_material);
         if (!matName)
             continue;
         uint32_t len = (uint32_t)strlen(name);

@@ -364,7 +364,8 @@ I32 sub_037fef0(void*,I32 layer) { return shapes(layer)->m_count; }
 I32 sub_037ff10(void*) { return palette()->m_count; }
 
 // @func 0x0037ff30
-U32 sub_037ff30(void*,I32 layer,I32 index) { return shapes(layer)->m_items[index].id; }
+// Q14: Zero-extend the shape index to match the unsigned offset.
+U32 sub_037ff30(void*,I32 layer,I32 index) { return shapes(layer)->m_items[static_cast<U32>(index)].id; }
 
 static U32 byteChannel(float f) { return (U8)(I64)(255.0f*f); }
 

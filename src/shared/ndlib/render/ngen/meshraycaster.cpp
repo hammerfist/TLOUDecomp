@@ -450,7 +450,9 @@ static inline uint8_t* GetSubMeshInstance(uint8_t* pMesh, int64_t iSubMesh)
 // (t > 0), with the level or foreground instance, mesh and sub-mesh that were hit.
 void sub_0b5b1e0(Unk_MeshRayCasterImpl* pImpl, Unk_MeshRayCast* pCast)
 {
-    (void)pImpl;
+    // Q14: dead read of the implementation; it keeps the argument the job entry passes in rdi.
+    const bool bInitialized = pImpl->m_initialized;
+    (void)bInitialized;
     RECON_ASSERT(pCast->m_pGpuDone, "raycast.m_pGpuDoneCounter", s_file, "HandleResults", 0x4d6);
     sub_0c6a740((Unk_JobHandle*)pCast->m_pGpuDone);
     pCast->m_pGpuDone = NULL;
@@ -1583,8 +1585,8 @@ void sub_0b5f550(Unk_MeshRayHit* arr, uint32_t n, Unk_MeshRayHitCompareFn cmp, i
                  uint32_t bufferSize)
 {
     int32_t ir = (int32_t)n - 1;
+    int32_t jstack = 0; // Q14: declared before l, matching the zeroing order
     int32_t l = 0;
-    int32_t jstack = 0;
     Unk_MeshRayHit a;
     for (;;) {
         if (ir - l < 7) {

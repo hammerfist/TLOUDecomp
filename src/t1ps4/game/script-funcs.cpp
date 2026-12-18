@@ -4,6 +4,11 @@ U32 g_156cc80,g_156cc84;
 
 using namespace Unk_PlayerNatives;
 
+// File-local overlay: some 4-byte locals whose address is passed on sit in 8-aligned slots
+// (0x846ca rbp-0x58; 0x820f0 id/default/duration), the stack placement of a class object, not of
+// a scalar.  INFERRED: a 4-byte wrapper; UNRESOLVED: the original types.
+struct Unk_ScriptWord { U32 m_value; };
+
 // $script::player-disable-meat-shield-struggle
 // @func 0x00077af0
 Unk_ScriptValue sub_0077af0(int argc,Unk_ScriptValue* argv,const void* self)
@@ -524,12 +529,13 @@ Unk_ScriptValue sub_00845c0(int argc,Unk_ScriptValue* argv,const void* self)
 Unk_ScriptValue sub_0084670(int argc,Unk_ScriptValue* argv,const void* self)
 {
     ScriptArgIterator it(argc,argv,self,2);
-    U32 id=it.NextStringId(g_1520710,g_1520714);
+    Unk_ScriptWord id;
+    id.m_value=it.NextStringId(g_1520710,g_1520714);
     auto* v=(float*)it.sub_0811b90(g_1520710,g_1520714);
-    if (v && id) {
+    if (v && id.m_value) {
         Unk_Vec4 pos=_mm_setr_ps(v[0],v[1],v[2],v[1]);
         Unk_Vec4 rot=_mm_setr_ps(0,0,0,1);
-        ((Unk_ListenMode*)g_178c858)->sub_0a9d6a0(pos,rot,&id);
+        ((Unk_ListenMode*)g_178c858)->sub_0a9d6a0(pos,rot,&id.m_value);
     }
     return Unk_SV(0);
 }
@@ -1195,7 +1201,13 @@ Unk_ScriptValue sub_00780b0(int argc,Unk_ScriptValue* argv,const void* self)
     U8 on=1;
     I32 onDuration=30;   // separate local per call [V 0x78116]
     sub_0bca420(0x06f08ee3,g_15f5110+0x135,&on,100,&onDuration,1);
-    timed(g_15f5110+0x44,0x42b39af3,1,0,30);
+    // Q14: timed(g_15f5110+0x44,0x42b39af3,1,0,30) written out; its locals sit below this
+    // function's own [V 0x78126..0x78157].
+    U8 initial=1;
+    sub_0bcb980(g_15f5110+0x44,&initial);
+    U8 v=0;
+    I32 d=30;
+    sub_0bca420(0x42b39af3,g_15f5110+0x44,&v,100,&d,1.0f);
     return Unk_SV(0);
 }
 
@@ -1246,9 +1258,11 @@ Unk_ScriptValue sub_0078340(int argc,Unk_ScriptValue* argv,const void* self)
 {
     ScriptArgIterator it(argc,argv,self,1);
     float value=it.NextFloat(1,g_1520714),zero=0;
-    I32 duration=30;
+    // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x783c2].
+    struct { I32 value; U32 unk; } duration;
     sub_0bcbaa0(&g_158a684,&zero);
-    sub_0bca690(0x96b50a91,&g_158a684,&value,100,&duration,1);
+    duration.value=30;
+    sub_0bca690(0x96b50a91,&g_158a684,&value,100,&duration.value,1);
     return Unk_SV(0);
 }
 
@@ -1461,13 +1475,18 @@ Unk_ScriptValue sub_0079200(int argc,Unk_ScriptValue* argv,const void* self)
 
 // $script::camera-aim-override-point
 
+// The world position is read through an inlined helper: its Locator temporary sits above the
+// argument iterator in the frame [V 0x7926c rbp-0x30, iterator rbp-0x60] (0x79220, 0x7db10, 0x80ec0,
+// 0x836e0).  INFERRED: file-local stand-in for that helper.
+static inline Unk_Vec4 PositionWs89(BoundFrame& f) { return f.GetLocatorWs().m_pos; }
+
 // @func 0x00079220
 Unk_ScriptValue sub_0079220(int argc,Unk_ScriptValue* argv,const void* self)
 {
     ScriptArgIterator it(argc,argv,self,1);
     auto p=(BoundFrame*)it.sub_0811b90(g_1520710,g_1520714);
     if (!p) return Unk_SV(0);
-    auto pos=p->GetLocatorWs().m_pos;
+    Unk_Vec4 pos=PositionWs89(*p);
     sub_028ca10(0,&pos);
     return Unk_SV(1);
 }
@@ -2004,7 +2023,7 @@ Unk_ScriptValue sub_007bb10(int argc,Unk_ScriptValue* argv,const void* self)
     int b=it.sub_08119f0(0,g_1520714);
     if (!p) return Unk_SV(0);
     if (f) {
-        auto pos=f->GetLocatorWs().m_pos;
+        Unk_Vec4 pos=PositionWs89(*f);
         sub_007b400(&it,p,&pos,nullptr,0,a,b,true);
     } else if (id) {
         auto target=sub_07eaa10(id);
@@ -2186,9 +2205,11 @@ Unk_ScriptValue sub_007c990(int argc,Unk_ScriptValue* argv,const void* self)
 {
     ScriptArgIterator it(argc,argv,self,1);
     float scale=it.NextFloat(1,g_1520714),initial=1;
-    I32 duration=30;
+    // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x7ca12].
+    struct { I32 value; U32 unk; } duration;
     sub_0bcbaa0(&g_151a42c,&initial);
-    sub_0bca690(0xd8ad7497,&g_151a42c,&scale,100,&duration,1);
+    duration.value=30;
+    sub_0bca690(0xd8ad7497,&g_151a42c,&scale,100,&duration.value,1);
     return Unk_SV(0);
 }
 
@@ -2481,7 +2502,7 @@ Unk_ScriptValue sub_007db10(int argc,Unk_ScriptValue* argv,const void* self)
     float level=it.NextFloat(1,g_1520714);
     float pan=it.NextFloat(0,g_1520714);
     if (!id or !f) return Unk_SV(0);
-    auto pos=f->GetLocatorWs().m_pos;
+    Unk_Vec4 pos=PositionWs89(*f);
     return Unk_SV(sub_007d620(id,nullptr,0,0,&pos,level,pan));
 }
 
@@ -2690,9 +2711,11 @@ Unk_ScriptValue sub_007e720(int argc,Unk_ScriptValue* argv,const void* self)
 {
     ScriptArgIterator it(argc,argv,self,2);
     float value=it.NextFloat(0,g_1520714);
-    I32 ticks=15;
+    // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x7e786].
+    struct { I32 value; U32 unk; } ticks;
     bool flag=it.sub_08119d0(false,g_1520714);
-    sub_0bc8410(0,160,&ticks,flag,value);
+    ticks.value=15;
+    sub_0bc8410(0,160,&ticks.value,flag,value);
     return Unk_SV(0);
 }
 
@@ -2703,9 +2726,11 @@ Unk_ScriptValue sub_007e7b0(int argc,Unk_ScriptValue* argv,const void* self)
 {
     ScriptArgIterator it(argc,argv,self,2);
     float value=it.NextFloat(0,g_1520714);
-    I32 ticks=15;
+    // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x7e816].
+    struct { I32 value; U32 unk; } ticks;
     bool flag=it.sub_08119d0(false,g_1520714);
-    sub_0bc8880(0,150,&ticks,flag,value);
+    ticks.value=15;
+    sub_0bc8880(0,150,&ticks.value,flag,value);
     return Unk_SV(0);
 }
 
@@ -3130,13 +3155,27 @@ Unk_ScriptValue sub_00808b0(int argc,Unk_ScriptValue* argv,const void* self)
 // @func 0x000809e0
 Unk_ScriptValue sub_00809e0(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    hud89(0x10,1);
-    hud89(0x12,0);
-    hud89(0x13,0);
+    // Q14: the six hud89() calls written out with a value and a duration slot each; the original
+    // keeps every pair in its own slot [V 0x80a2a, 0x80a58, 0x80aa0].
+    U8 v0=1;
+    I32 d0=30;
+    sub_0bca420(0x44a7360e,g_15ff120+0x10,&v0,100,&d0,1);
+    U8 v1=0;
+    I32 d1=30;
+    sub_0bca420(0x44a7360e,g_15ff120+0x12,&v1,100,&d1,1);
+    U8 v2=0;
+    I32 d2=30;
+    sub_0bca420(0x44a7360e,g_15ff120+0x13,&v2,100,&d2,1);
     if (at<U8>(g_156a488,0x2ea1)) return Unk_SV(0);
-    hud89(0x600,1);
-    hud89(0x602,0);
-    hud89(0x603,0);
+    U8 v3=1;
+    I32 d3=30;
+    sub_0bca420(0x44a7360e,g_15ff120+0x600,&v3,100,&d3,1);
+    U8 v4=0;
+    I32 d4=30;
+    sub_0bca420(0x44a7360e,g_15ff120+0x602,&v4,100,&d4,1);
+    U8 v5=0;
+    I32 d5=30;
+    sub_0bca420(0x44a7360e,g_15ff120+0x603,&v5,100,&d5,1);
     return Unk_SV(0);
 }
 
@@ -3167,8 +3206,10 @@ Unk_ScriptValue sub_0080bd0(int argc,Unk_ScriptValue* argv,const void* self)
 Unk_ScriptValue sub_0080be0(int argc,Unk_ScriptValue* argv,const void* self)
 {
     ScriptArgIterator it(argc,argv,self,1);
-    I32 ticks=I32(it.NextFloat(0,g_1520714)*300);
-    sub_0612880((Unk_GameHud*)g_15ff120,&ticks);
+    // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x80c37].
+    struct { I32 value; U32 unk; } ticks;
+    ticks.value=I32(it.NextFloat(0,g_1520714)*300);
+    sub_0612880((Unk_GameHud*)g_15ff120,&ticks.value);
     return Unk_SV(0);
 }
 
@@ -3243,7 +3284,7 @@ Unk_ScriptValue sub_0080ec0(int argc,Unk_ScriptValue* argv,const void* self)
     auto id=it.NextStringId(g_1520710,g_1520714);
     auto p=it.sub_0812890(g_1520710,g_1520714);
     if (!id or !p) return Unk_SV(0);
-    auto pos=frame(p).GetLocatorWs().m_pos;
+    Unk_Vec4 pos=PositionWs89(frame(p));
     sub_01d0bb0(id,&pos,p,0,1);
     return Unk_SV(0);
 }
@@ -3638,12 +3679,15 @@ Unk_ScriptValue sub_00820d0(int argc,Unk_ScriptValue* argv,const void* self)
 Unk_ScriptValue sub_00820f0(int argc,Unk_ScriptValue* argv,const void* self)
 {
     ScriptArgIterator it(argc,argv,self,1);
-    U32 id=it.NextStringId(g_1520710,g_1520714);
+    Unk_ScriptWord id;
+    id.m_value=it.NextStringId(g_1520710,g_1520714);
     auto dst=(U32*)(g_15f5110+0xc4);
-    U32 zero=0;
-    sub_0bcbce0(dst,&zero);
-    I32 duration=30;
-    sub_0bca830(0x4d95edb1,dst,&id,100,&duration,1);
+    Unk_ScriptWord zero;
+    zero.m_value=0;
+    sub_0bcbce0(dst,&zero.m_value);
+    Unk_ScriptWord duration;
+    duration.m_value=30;
+    sub_0bca830(0x4d95edb1,dst,&id.m_value,100,(const I32*)&duration.m_value,1);
     return Unk_SV(0);
 }
 
@@ -3946,7 +3990,7 @@ Unk_ScriptValue sub_00836e0(int argc,Unk_ScriptValue* argv,const void* self)
     ScriptArgIterator it(argc,argv,self,1);
     auto f=(BoundFrame*)it.sub_0811b90(g_1520710,g_1520714);
     if (!f) return Unk_SV(0);
-    auto pos=f->GetLocatorWs().m_pos;
+    Unk_Vec4 pos=PositionWs89(*f);
     sub_01d0bb0(0xc6fe7863,&pos,nullptr,0,1);
     return Unk_SV(0);
 }

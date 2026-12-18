@@ -78,8 +78,9 @@ void sub_0431e60(Unk_NetWorldEvent* p, Unk_BitStream* bs)
     bs->sub_0bff9c0(&p->at<U32>(0x14));
     p->at<U32>(0x18) = bs->sub_0bfe560(7);
     p->at<U32>(0x1c) = bs->sub_0bfe560(3);
+    // Q14: Index the event array using the full element stride.
     for (U32 i=0; i<p->at<U32>(0x1c); ++i)
-        bs->sub_0c008c0(&p->at<Unk_PosRot>(0x20+i*32));
+        bs->sub_0c008c0(reinterpret_cast<Unk_PosRot*>(reinterpret_cast<U8*>(p) + i * sizeof(Unk_PosRot) + 0x20));
     bs->sub_0bffa00(&p->at<float>(0x40));
 }
 
@@ -90,8 +91,9 @@ void sub_0431ef0(Unk_NetWorldEvent* p, Unk_BitStream* bs)
     bs->sub_0bfe4b0(p->at<U32>(0x18),7,true);
     RECON_ASSERT(p->at<U32>(0x1c)<8,"(m_numDamagePoints & (~0U << 3)) == 0",BREAK_FILE,"Write",117);
     bs->sub_0bfe4b0(p->at<U32>(0x1c),3,true);
+    // Q14: Index the event array using the full element stride.
     for (U32 i=0; i<p->at<U32>(0x1c); ++i)
-        bs->sub_0bffb90(&p->at<Unk_PosRot>(0x20+i*32));
+        bs->sub_0bffb90(reinterpret_cast<Unk_PosRot*>(reinterpret_cast<U8*>(p) + i * sizeof(Unk_PosRot) + 0x20));
     bs->sub_0bff020(p->at<float>(0x40));
 }
 
@@ -277,8 +279,9 @@ void sub_0432a30(Unk_NetWorldEvent* p, Unk_BitStream* bs)
     bs->sub_0c00d50(&p->at<U32>(0x18));
     bs->sub_0c00b40(&p->at<Unk_Vec4>(0x20));
     p->at<U32>(0x30) = bs->sub_0bfe560(3);
+    // Q14: Index the event array using the full element stride.
     for (U32 i=0; i<p->at<U32>(0x30); ++i)
-        bs->sub_0c00b40(&p->at<Unk_Vec4>(0x40+i*16));
+        bs->sub_0c00b40(reinterpret_cast<Unk_Vec4*>(reinterpret_cast<U8*>(p) + i * sizeof(Unk_Vec4) + 0x40));
     bs->sub_0bffa00(&p->at<float>(0x50));
 }
 

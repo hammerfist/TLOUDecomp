@@ -254,11 +254,12 @@ BoundFrame sub_0059740(const Unk_Vec4& pos,const Unk_Vec4& rot)
 }
 
 // @func 0x0005c800
-bool sub_005c800(void*,const void* list)
+// The id argument is compared as-is when list is NULL (its only caller passes 0 with a record).
+bool sub_005c800(U32 id,const void* list)
 {
-    if (!list) return false;
-    U32 id=sub_0a0c2a0((void*)list);
-    return id==0x297d2f10||id==0x68a84033;
+    if (list) id=sub_0a0c2a0((void*)list);
+    if (id==0x297d2f10||id==0x68a84033) return true;
+    return false;
 }
 
 // @func 0x0005d410
@@ -336,9 +337,11 @@ static const Unk_WeaponDef* heldDef63(Process* p)
 // @func 0x0005d3c0
 const char* sub_005d3c0(Effect63*,Process* p)
 {
+    const char* name="fist";
     auto* def=heldDef63(p);
-    auto* name=def?at63<const char*>(def,0x90):nullptr;
-    return name&&*name?name:"fist";
+    if (def && *at63<const char*>(def,0x90))
+        name=at63<const char*>(def,0x90);
+    return name;
 }
 
 // @func 0x0005d150

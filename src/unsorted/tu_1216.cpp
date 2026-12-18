@@ -61,7 +61,8 @@ static inline void Unk_CopyErrorMessage(char* dst, const char* src)
 
 static inline void Unk_SetFlag40000(Process* p, bool on)
 {
-    p->m_flags = (p->m_flags & 0xfffbffff) | ((U32)on << 18);
+    // Q14: the shifted bit is the left operand of the or (register order of the original).
+    p->m_flags = ((U32)on << 18) | (p->m_flags & 0xfffbffff);
 }
 
 class ProcessError : public Process
@@ -227,7 +228,7 @@ void ProcessError::ProcessUpdate()
         sub_0c85090(2, 0xffffffff);
     }
     if (m_timeout > 0.0f) {
-        m_timeout = m_timeout - GetProcessDeltaTime();
+        m_timeout -= GetProcessDeltaTime();
         if (0.0f >= m_timeout) {
             sub_0a7f5b0(this);
             return;

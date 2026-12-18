@@ -66,8 +66,8 @@ Process* resolve(void* h)
 {
     return Unk_ProcessFromHandleNoMark(at<Unk_ProcessHandleRec*>(h,0),at<U32>(h,8));
 }
-Unk_Result559 pointResult(Vec v) { return {1,nullptr,g_115ae20,v}; }
-Unk_Result559 emptyResult() { return {0,nullptr,g_115ae20,_mm_setzero_ps()}; }
+Unk_Result559 pointResult(Vec v) { return {1,nullptr,g_115ae20.m_value,v}; }
+Unk_Result559 emptyResult() { return {0,nullptr,g_115ae20.m_value,_mm_setzero_ps()}; }
 }
 
 // @func 0x00575230
@@ -206,7 +206,7 @@ void sub_0574d00(const Unk_Result559* result,void* dest,Character* p)
     if (result->type>2) return;
     auto handle = (U8*)dest+0x28;
     assign(handle,nullptr);
-    at<U8>(dest,0x38) = g_115ae20;
+    at<U8>(dest,0x38) = g_115ae20.m_value;
     at<I32>(dest,0x3c) = -1;
     __builtin_memset((U8*)dest+0x48,0,16);
     if (result->type==1) at<Unk_Vec4>(dest,0x10) = result->point;

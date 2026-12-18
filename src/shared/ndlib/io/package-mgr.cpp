@@ -266,10 +266,13 @@ uint32_t sub_0a510f0(void)
 // Adds a login listener at the head of the list.
 void sub_0a511a0(Unk_PackageMgr *mgr, Unk_PackageMgrListener *pNode)
 {
+    // The node's next pointer is first set to the node itself, then overwritten [V 0xa511a0];
+    // the head's old next node is relinked through the node's own prev pointer (reloaded).
+    pNode->m_next = pNode;
     pNode->m_next = mgr->m_listeners.m_next;
     pNode->m_prev = &mgr->m_listeners;
-    mgr->m_listeners.m_next->m_prev = pNode;
-    mgr->m_listeners.m_next = pNode;
+    pNode->m_next->m_prev = pNode;
+    pNode->m_prev->m_next = pNode;
 }
 
 // @func 0x00a511d0
@@ -277,8 +280,8 @@ void sub_0a511a0(Unk_PackageMgr *mgr, Unk_PackageMgrListener *pNode)
 void sub_0a511d0(Unk_PackageMgr *mgr, Unk_PackageMgrListener *pNode)
 {
     (void)mgr;
-    pNode->m_prev->m_next = pNode->m_next;
     pNode->m_next->m_prev = pNode->m_prev;
+    pNode->m_prev->m_next = pNode->m_next;
     pNode->m_next = NULL;
     pNode->m_prev = NULL;
 }
@@ -342,7 +345,7 @@ void sub_0a51400(Unk_PackageMgr *mgr, Unk_Package *pPackage)
 // True when the package is in the load queue.
 bool sub_0a51690(const Unk_PackageMgr *mgr, const Unk_Package *pPackage)
 {
-    for (int32_t i = 0; i < mgr->field_2678; i++)
+    for (uint32_t i = 0; i < (uint32_t)mgr->field_2678; i++)
         if (mgr->field_05a8[i] == pPackage)
             return true;
     return false;
@@ -352,7 +355,7 @@ bool sub_0a51690(const Unk_PackageMgr *mgr, const Unk_Package *pPackage)
 // True when the package is in the login queue.
 bool sub_0a516c0(const Unk_PackageMgr *mgr, const Unk_Package *pPackage)
 {
-    for (int32_t i = 0; i < mgr->field_267c; i++)
+    for (uint32_t i = 0; i < (uint32_t)mgr->field_267c; i++)
         if (mgr->field_1098[i] == pPackage)
             return true;
     return false;
@@ -1426,11 +1429,13 @@ void ReleaseLoadedVramPages(Unk_PackageMgr *mgr, void *const *pPages, uint32_t c
 {
     if (mgr->field_2d80->field_20 != 0)
         return;
+    // Q14: Use one base pointer for all slot lookups in this VRAM page release.
+    auto* entries = mgr->field_2798;
     for (; count != 0; count--, pPages++) {
         void **pSlot = NULL;
         for (uint32_t i = 0; i < Unk_PackageMgr::kMaxVramPages; i++) {
-            if (mgr->field_2798[i] == *pPages) {
-                pSlot = &mgr->field_2798[i];
+            if (entries[i] == *pPages) {
+                pSlot = &entries[i];
                 break;
             }
         }
@@ -1518,11 +1523,12 @@ void UpdateLoginPackage(Unk_PackageMgr *mgr)
     case kPackageStatusDoingLogin:
         UpdatePackage_Status_DoingLogin(mgr);
         break;
-    case kPackageStatusStalledByReplay:
-        pPackage->m_status = kPackageStatusLoaded;
+    // Q14: Handle loaded before replay-stalled packages so each branch clears the slot directly.
+    case kPackageStatusLoaded:
         mgr->field_2688 = NULL;
         break;
-    case kPackageStatusLoaded:
+    case kPackageStatusStalledByReplay:
+        pPackage->m_status = kPackageStatusLoaded;
         mgr->field_2688 = NULL;
         break;
     default:
@@ -1793,13 +1799,15 @@ float sub_0a57630(const Unk_PackageMgr *mgr)
 // Package whose name id (field_0c0) or file name id (field_144) is nameId.
 Unk_Package *sub_0a57760(Unk_PackageMgr *mgr, uint32_t nameId)
 {
+    Unk_Package *pFound = NULL;
     for (uint64_t i = 0; i < Unk_PackageMgr::kMaxPackageSlots; i++) {
-        Unk_Package *pPackage = &mgr->m_packages[i];
-        if (pPackage->m_status != kPackageStatusEmpty &&
-            (pPackage->field_144 == nameId || pPackage->field_0c0 == nameId))
-            return pPackage;
+        if (mgr->m_packages[i].m_status != kPackageStatusEmpty &&
+            (mgr->m_packages[i].field_144 == nameId || mgr->m_packages[i].field_0c0 == nameId)) {
+            pFound = &mgr->m_packages[i];
+            break;
+        }
     }
-    return NULL;
+    return pFound;
 }
 
 // @func 0x00a577b0
@@ -2435,8 +2443,8 @@ int sub_0a596c0(const Unk_Package *a, const Unk_Package *b)
 void sub_0a596d0(Unk_Package **arr, uint32_t n, Unk_PkgCompareFn cmp, int32_t *istack, uint32_t bufferSize)
 {
     int32_t ir = (int32_t)n - 1;
+    int32_t jstack = 0; // Q14: declared before l, matching the zeroing order
     int32_t l = 0;
-    int32_t jstack = 0;
     Unk_Package *t;
     for (;;) {
         if (ir - l < 7) {

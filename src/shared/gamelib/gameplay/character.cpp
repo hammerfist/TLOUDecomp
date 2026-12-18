@@ -31,6 +31,10 @@ class AnimLayer;
 #include "unk/msg.h"          // ScopedTempAllocator
 #include "unk/startup.h"      // g_1524a70, sub_0c84610, sub_0c84a70
 
+// 0x9f5120 (tu_1111), as declared in unk/anim-layer.h.
+class AnimLayer;
+void sub_09f5120(AnimLayer* pLayer, float target, float time, uint8_t mode);
+
 void* operator new(size_t size);
 void* operator new[](size_t size);
 void  operator delete(void* p) noexcept;
@@ -126,7 +130,6 @@ I32    sub_09fbc70(void* pLayer);
 void*  sub_09fbd30(void* pLayer);
 float  sub_09e2e50(void* pInst) __asm__("_ZNK21Unk_AnimStateInstance11sub_09e2e50Ev");
 void   sub_09c6e90(AnimLayer* pLayer, U8 a, float t);
-void   sub_09f5120(AnimLayer* pLayer, U8 b, float target, float time);
 void   sub_0933eb0(StringId32 id);
 float  GetProcessDeltaTime();
 
@@ -147,8 +150,14 @@ struct Unk_CharacterSnapshot
     U8      pad_00[8];
     void*   m_pTypeRecord;   // +0x08
     U8      pad_10[0x119];
-    U8      m_flags;         // +0x129 bits: 0 vf_668, 1 vf_6c0, 2 vf_6c8, 3 field_578 bit0,
-                             //        4 field_494 bit1, 5 IsRagdollPhysicalized
+    // +0x129: one byte of bitfields (each write reloads the byte: bitfield accesses alias).
+    U8      m_bit0 : 1;      // vf_668
+    U8      m_bit1 : 1;      // vf_6c0
+    U8      m_bit2 : 1;      // vf_6c8
+    U8      m_bit3 : 1;      // field_578 bit 0
+    U8      m_bit4 : 1;      // field_494 bit 1
+    U8      m_bit5 : 1;      // IsRagdollPhysicalized
+    U8      m_bits6 : 2;     // UNRESOLVED: not written here
     U8      pad_12a[2];
     I32     field_12c;       // +0x12c field_5b0
     Locator field_130;       // +0x130 vf_7f0
@@ -220,18 +229,20 @@ __attribute__((used)) static void* Character_TypeFactory(void* a, void* b)
 // INFERRED: checked cast to Character (type record g_1645530).
 void* sub_07be670(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_IsA(p->field_38, &g_1645530) ? p : NULL;
+    void* r = NULL;
+    if (p && Unk_IsA(p->field_38, &g_1645530))
+        r = p;
+    return r;
 }
 
 // @func 0x007be6b0
 // INFERRED: const twin of sub_07be670.
 const Process* sub_07be6b0(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_IsA(p->field_38, &g_1645530) ? p : NULL;
+    const Process* r = NULL;
+    if (p && Unk_IsA(p->field_38, &g_1645530))
+        r = p;
+    return r;
 }
 
 // @func 0x007be6f0
@@ -373,11 +384,11 @@ void Character::RefreshSnapshot(ProcessSnapshot* pSnapshot)
     if (pSnapshot == NULL || !Unk_IsA(pSnapshot->m_pTypeRecord, &g_1645630))
         return;
     Unk_CharacterSnapshot* s = (Unk_CharacterSnapshot*)pSnapshot;
-    s->m_flags = (s->m_flags & 0xfe) | (UNK_VCALL(bool, this, 0x668)(this) ? 1 : 0);
-    s->m_flags = (s->m_flags & 0xfd) | ((UNK_VCALL(bool, this, 0x6c0)(this) ? 1 : 0) << 1);
-    s->m_flags = (s->m_flags & 0xfb) | ((UNK_VCALL(bool, this, 0x6c8)(this) ? 1 : 0) << 2);
-    s->m_flags = (s->m_flags & 0xf7) | ((field_578 << 3) & 8);
-    s->m_flags = (s->m_flags & 0xef) | ((field_494 << 3) & 0x10);
+    s->m_bit0 = UNK_VCALL(bool, this, 0x668)(this);
+    s->m_bit1 = UNK_VCALL(bool, this, 0x6c0)(this);
+    s->m_bit2 = UNK_VCALL(bool, this, 0x6c8)(this);
+    s->m_bit3 = field_578;
+    s->m_bit4 = field_494 >> 1;
     bool phys;
     if (g_1525c90[1]) {
         phys = field_498 && UNK_AT(I32, field_498, 0x50) == 3;
@@ -386,7 +397,7 @@ void Character::RefreshSnapshot(ProcessSnapshot* pSnapshot)
     } else {
         phys = false;
     }
-    s->m_flags = (s->m_flags & 0xdf) | ((U8)phys << 5);
+    s->m_bit5 = phys;
     s->field_12c = field_5b0;
     s->field_130 = UNK_VCALL(Locator, this, 0x7f0)(this);
     s->field_154 = field_5b8;
@@ -400,9 +411,10 @@ void Character::RefreshSnapshot(ProcessSnapshot* pSnapshot)
 // INFERRED: checked cast of a snapshot to CharacterSnapshot (type record +0x08).
 ProcessSnapshot* sub_07bee30(ProcessSnapshot* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_IsA(p->m_pTypeRecord, &g_1645630) ? p : NULL;
+    ProcessSnapshot* r = NULL;
+    if (p && Unk_IsA(p->m_pTypeRecord, &g_1645630))
+        r = p;
+    return r;
 }
 
 // @func 0x007bee70
@@ -937,7 +949,7 @@ void sub_07c0020(float t, Character* self)
     if (l == NULL)
         return;
     self->field_47c = t;
-    sub_09f5120((AnimLayer*)l, 1, 0.0f, t);
+    sub_09f5120((AnimLayer*)l, 0.0f, t, 1);
 }
 
 // @func 0x007c00b0
@@ -1072,7 +1084,7 @@ void Character::vf_7a0()
             field_47c = -1.0f;
         } else if (l == NULL) {
             void* nl = sub_09fa290(ac, 0x4f0cff90, 1, 0x1f6, body + 0x98);
-            sub_09f5120((AnimLayer*)nl, 1, 1.0f, field_478);
+            sub_09f5120((AnimLayer*)nl, 1.0f, field_478, 1);
         }
     } else if (void* l = sub_09fa230(ac, 0x4f0cff90)) {
         sub_09c6e90((AnimLayer*)l, 1, 0.0f);
@@ -1277,7 +1289,12 @@ void Character::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
     RELOC(field_3e8);
     RELOC(field_470);
     if (Unk_HandleList* l = field_488) {
-        RELOC(l->m_data);
+        // Q14: stored through a pointer reference (not the uintptr_t RELOC), so the store may
+        // alias field_488 and the original reloads it afterwards.
+        Unk_ProcessHandle*& data = l->m_data;
+        uintptr_t v = (uintptr_t)data;
+        if (v < hi && v >= lo && v)
+            data = (Unk_ProcessHandle*)(v + delta);
     }
     RELOC(field_488);
     if (field_498) {
@@ -1456,7 +1473,7 @@ void sub_07c2580(float yaw, float pitch, Character* self)
 void sub_07c25a0(Character* self, const Unk_Vec4* pDir)
 {
     __m128 v = _mm_blend_ps(_mm_setzero_ps(), pDir->m, 0xd);
-    __m128 len2 = UnkV_Dot3(v, v);
+    __m128 len2 = UnkV_Dot3P(v, v); // Q14: swapped-pair add order
     self->field_590 = Unk_Vec4(_mm_mul_ps(v, UnkV_RsqrtNR(len2)));
 }
 
@@ -1568,9 +1585,10 @@ Unk_TypeRecord* sub_07c27b0()
 // INFERRED: checked cast to CharacterSnapshot (duplicate of sub_07bee30).
 ProcessSnapshot* sub_07c27c0(ProcessSnapshot* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_IsA(p->m_pTypeRecord, &g_1645630) ? p : NULL;
+    ProcessSnapshot* r = NULL;
+    if (p && Unk_IsA(p->m_pTypeRecord, &g_1645630))
+        r = p;
+    return r;
 }
 
 // @func 0x007c2800 sym=_ZN9Character6ActiveD2Ev

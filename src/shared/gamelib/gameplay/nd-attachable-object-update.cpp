@@ -175,7 +175,7 @@ I32 NdAttachableObject::vf_60(Unk_ProcessSpawnInfo* info)
         return (NdGameObject*)Unk_ProcessFromHandle(*(Unk_ProcessHandleRec* const*)(args + 0x40),
                                                     *(const U32*)(args + 0x48));
     };
-    sub_07d47f0(holder(), g_115ae20);
+    sub_07d47f0(holder(), g_115ae20.m_value);
     field_4d8 = nullptr;
     field_4e0 = 0;
     Locator& offset = *(Locator*)((U8*)this + 0x3f0);
@@ -190,14 +190,14 @@ I32 NdAttachableObject::vf_60(Unk_ProcessSpawnInfo* info)
     I32 result = NdDrawableObject::vf_60(info);
     if (result > 0)
         return result;
-    if (args[0x65] == g_115ae20) {
+    if (args[0x65] == g_115ae20.m_value) {
         U8 slot = sub_07d4ae0(*(const U32*)(args + 0x58));
         sub_07d47f0(holder(), slot);
     } else {
         auto* parent = holder();
         sub_07d47f0(parent, args[0x65]);
     }
-    field_54c = (field_54c & ~0xb) | (field_544 != g_115ae20) | (args[0x62] << 1);
+    field_54c = (field_54c & ~0xb) | (field_544 != g_115ae20.m_value) | (args[0x62] << 1);
     field_500 = 0;
     field_4d4 = *(const U32*)(sub_0a74fc0() + 0x10);
     field_54c &= ~0x20;
@@ -442,7 +442,7 @@ void sub_07d7030(NdAttachableObject::Active* state)
                     sub_09e01f0(inst, source->sub_09e2e50(), false);
                 }
             } else {
-                sub_09f5120((AnimLayer*)layer, 1, 0, 0.3f);
+                sub_09f5120((AnimLayer*)layer, 0, 0.3f, 1);
             }
         } else if (!(o->field_54c & 0x10)) {
             auto* inst = sub_09b5ef0(layer);

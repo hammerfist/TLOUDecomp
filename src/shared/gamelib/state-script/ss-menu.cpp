@@ -450,8 +450,11 @@ bool sub_076a590(Unk_DMenuItem* pItem, I32 msg)
         return false;
     if (!Unk_TypeRecordIsA(p->field_38, g_167af58))
         return false;
-    SS_MENU_MGR.m_pEmailRec = p->m_pHandle;
-    SS_MENU_MGR.m_emailPid = p->field_8c;
+    // Both handle words are read before either is stored.  [V]
+    Unk_ProcessHandleRec* pRec = p->m_pHandle;
+    U32 pid = p->field_8c;
+    SS_MENU_MGR.m_pEmailRec = pRec;
+    SS_MENU_MGR.m_emailPid = pid;
     return true;
 }
 

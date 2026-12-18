@@ -135,9 +135,16 @@ void sub_028fcb0(void*,void* probes,void* group)
     scalar(group,0x28)=1;
     scalar(group,0x2c)=0.99f;
     I32 mid=indexAt(group,4)/2;
-    float t=scalar(probes,(indexAt(group)+mid)*0x90+0x30);
+    float t=*(float*)((U8*)probes+(indexAt(group)+mid)*0x90+0x30);
     if (!(t>=0)) t=1;
-    if (auto* values=ref(group,0x30)) value(values,mid*16)=_mm_setr_ps(t,t,t,0);
+    if (auto* values=ref(group,0x30)) {
+        // Stored one component at a time (x, y, z = t, w = 0).
+        float* v=&scalar(values,mid*16);
+        v[0]=t;
+        v[1]=t;
+        v[2]=t;
+        v[3]=0;
+    }
     scalar(group,0x28)=t;
 }
 
@@ -149,25 +156,45 @@ void sub_0291040() {}
 I32 sub_0291330(void* p,void*,I32 def)
 {
     if (g_15f5110[0x253]) {
-        if (word(p,0x15c)==1) return 1;
-        if (word(p,0x15c)==2) return 0;
+        switch (word(p,0x15c)) {
+        case 1: return 1;
+        case 2: return 0;
+        }
     }
-    return g_15f5110[0x56] ? 1 : def;
+    if (g_15f5110[0x56])
+        def=1;
+    return def;
 }
 
 // @func 0x00291370
 void* sub_0291370(void* p)
 {
     auto* owner=control(p);
-    // Q14: Match the branch order at the return.
-    if (!(owner && (flag(owner,0x147)&2))) return nullptr;
-    return owner;
+    void* result=nullptr;
+    if (owner && (flag(owner,0x147)&2))
+        result=owner;
+    return result;
+}
+
+// Q14: UnkQ_InvRotate with both permutes of the first cross product taken first, v's first.
+static inline __m128 InvRotateB(__m128 q, __m128 v)
+{
+    __m128 vp = _mm_permute_ps(v, 9);
+    __m128 qp = _mm_permute_ps(q, 9);
+    __m128 a = _mm_mul_ps(v, qp);
+    __m128 t = _mm_sub_ps(a, _mm_mul_ps(q, vp));
+    __m128 u = _mm_permute_ps(t, 9);
+    __m128 c = _mm_mul_ps(q, t);
+    __m128 wu = _mm_mul_ps(UnkV_Splat3(q), u);
+    __m128 f = _mm_sub_ps(_mm_permute_ps(c, 9), _mm_mul_ps(q, _mm_permute_ps(u, 9)));
+    __m128 g = _mm_add_ps(wu, _mm_permute_ps(f, 9));
+    return _mm_add_ps(v, _mm_add_ps(g, g));
 }
 
 // @func 0x002917c0
 V sub_02917c0(void* p,const V& v)
 {
-    return UnkQ_InvRotate(value(p,0x3c0),v.m);
+    return InvRotateB(value(p,0x3c0),v.m);
 }
 
 // @func 0x00291830
@@ -187,14 +214,18 @@ void sub_02919f0(CameraControl* p)
 // @func 0x00291a20
 bool sub_0291a20(void* p)
 {
-    return flag(p,0x1c68) && sub_02f0ba0((const void*)g_158bf10) && g_158bf10[0xd8];
+    if (flag(p,0x1c68) && sub_02f0ba0((const void*)g_158bf10) && g_158bf10[0xd8])
+        return true;
+    return false;
 }
 
 // @func 0x002934a0
 void sub_02934a0(void* p)
 {
-    scalar(p,0x1c34)=g_179f820.field_08*0.5f;
-    scalar(p,0x1c38)=g_179f820.field_0c*0.5f;
+    const float half08=g_179f820.field_08*0.5f;
+    const float half0c=g_179f820.field_0c*0.5f;
+    scalar(p,0x1c34)=half08;
+    scalar(p,0x1c38)=half0c;
     memset(ptr(p,0x1c2c),0,8);
     flag(p,0x1c50)=0;
 }
@@ -269,7 +300,8 @@ void sub_029a8c0(void*) {}
 // @func 0x0029a8d0
 void sub_029a8d0(void* p)
 {
-    value(p,0x10)=value(p)=axisZ();
+    value(p,0x10)=axisZ();
+    value(p)=axisZ();
     word(p,0x20)=0;
     word(p,0x24)=0xc0000000;
     flag(p,0x28) = 0;
@@ -526,7 +558,7 @@ int sub_028ef40(void* p,void* probes,int i)
 {
     auto* player=resolve(p,0x10);
     Vec pos=value(p,0x40);
-    if (flag(p,0x94)!=g_115ae20 && !slot<bool>(player,0x3d8)) {
+    if (flag(p,0x94)!=g_115ae20.m_value && !slot<bool>(player,0x3d8)) {
         auto loc=GetLocator(sub_07e05f0(player),Unk_AttachIndex(flag(p,0x94)));
         float h=maximum(loc.m_pos.m[1],world(player)[1]+0.5f);
         pos[1]=scalar(p,0x98)=minimum(maximum(scalar(p,0x98),h-0.07f),h+0.07f);
@@ -681,7 +713,7 @@ int sub_028ea00(void* p,void* probes,int i,float radius)
     Vec base=world(player);
     if (slot<bool>(player,0x668)) base=lerp(base,_mm_blend_ps(sub_028f980(cam).m,base,2),0.3f);
     Vec head=slot<Locator>(player,0x258,0xb7483642u).m_pos.m;
-    if (flag(p,0x94)!=g_115ae20 && !slot<bool>(player,0x3d8)) {
+    if (flag(p,0x94)!=g_115ae20.m_value && !slot<bool>(player,0x3d8)) {
         auto loc=GetLocator(sub_07e05f0(player),Unk_AttachIndex(flag(p,0x94)));
         head[1]=maximum(loc.m_pos.m[1],world(player)[1]+0.5f);
     }
@@ -1621,20 +1653,25 @@ __attribute__((used)) static Unk_ScriptValue sub_029acc0(int argc, Unk_ScriptVal
     return Unk_SV(0);
 }
 
+// File-local overlay: the id, default and duration locals of 0x29ad10 and 0x29ae50 each sit in
+// an 8-aligned slot (rbp-0x48/-0x50/-0x58 [V 0x29ad62]), the stack placement of a class object,
+// not of a scalar.  INFERRED: a 4-byte wrapper; UNRESOLVED: the original types.
+struct Unk_StrafeSettingWord { U32 m_value; };
+
 // @func 0x0029ad10 sym=_ZL11sub_029ad10iP15Unk_ScriptValuePKv
 // Name: '$script::camera-set-push-pull-override' [string-evidence].  Timed value g_158a874
 // (key 0x7c2f7800, default 0, priority 100, 30 frames).
 __attribute__((used)) static Unk_ScriptValue sub_029ad10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    // Q14: Match the stack alignment of this argument.
-    alignas(8) U32 id = it.NextStringId(g_1520710, g_1520714);
-    // Q14: Match the stack alignment of this argument.
-    alignas(8) U32 def = 0;
-    sub_0bcbce0(&g_158a874, &def);
-    // Q14: Match the stack alignment of this argument.
-    alignas(8) I32 duration = 0x1e;
-    sub_0bca830(0x7c2f7800, &g_158a874, &id, 100, &duration, 1.0f);
+    Unk_StrafeSettingWord id;
+    id.m_value = it.NextStringId(g_1520710, g_1520714);
+    Unk_StrafeSettingWord def;
+    def.m_value = 0;
+    sub_0bcbce0(&g_158a874, &def.m_value);
+    Unk_StrafeSettingWord duration;
+    duration.m_value = 0x1e;
+    sub_0bca830(0x7c2f7800, &g_158a874, &id.m_value, 100, (const I32*)&duration.m_value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -1662,11 +1699,11 @@ __attribute__((used)) static Unk_ScriptValue sub_029ae00(int argc, Unk_ScriptVal
 __attribute__((used)) static Unk_ScriptValue sub_029ae50(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    // Q14: Match the stack alignment of this argument.
-    alignas(8) U32 id = it.NextStringId(g_1520710, g_1520714);
-    // Q14: Match the stack alignment of this argument.
-    alignas(8) I32 duration = 0x1e;
-    sub_0bca830(0x2a22de17, &g_158a870, &id, 100, &duration, 1.0f);
+    Unk_StrafeSettingWord id;
+    id.m_value = it.NextStringId(g_1520710, g_1520714);
+    Unk_StrafeSettingWord duration;
+    duration.m_value = 0x1e;
+    sub_0bca830(0x2a22de17, &g_158a870, &id.m_value, 100, (const I32*)&duration.m_value, 1.0f);
     return Unk_SV(0);
 }
 

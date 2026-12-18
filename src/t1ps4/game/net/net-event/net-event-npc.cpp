@@ -521,8 +521,9 @@ void sub_04289e0(Unk_NetWorldEvent* p, Unk_BitStream* bs)
     p->at<U32>(0x14) = bs->sub_0bfe560(13);
     bs->sub_0bff9c0(&p->at<U32>(0x18));
     for (U32 i=0; i<p->at<U32>(0x18); ++i) {
-        bs->sub_0c00d50(&p->at<U32>(0x1c+i*4));
-        bs->sub_0bffb70(&p->at<U32>(0x3c+i*4));
+        // Q14: Scale both 32-bit array offsets at pointer width.
+        bs->sub_0c00d50(&p->at<U32>(0x1c+i*sizeof(U32)));
+        bs->sub_0bffb70(&p->at<U32>(0x3c+i*sizeof(U32)));
     }
 }
 
@@ -532,8 +533,9 @@ void sub_0428a50(Unk_NetWorldEvent* p, Unk_BitStream* bs)
     bs->sub_0bfe4b0(p->at<U32>(0x14),13,true);
     bs->sub_0bfeb40(p->at<U32>(0x18));
     for (U32 i=0; i<p->at<U32>(0x18); ++i) {
-        bs->sub_0c00d40(p->at<U32>(0x1c+i*4));
-        bs->sub_0bff910(&p->at<I32>(0x3c+i*4));
+        // Q14: Scale both 32-bit array offsets at pointer width.
+        bs->sub_0c00d40(p->at<U32>(0x1c+i*sizeof(U32)));
+        bs->sub_0bff910(&p->at<I32>(0x3c+i*sizeof(U32)));
     }
 }
 
@@ -544,11 +546,12 @@ void sub_0428ac0(Unk_NetWorldEvent* p, Unk_NetEventConnection*)
     if (slot==-1)
         return;
     for (U32 i=0; i<p->at<U32>(0x18); ++i) {
-        U32 id = p->at<U32>(0x1c+i*4);
+        // Q14: Scale both 32-bit array offsets at pointer width.
+        U32 id = p->at<U32>(0x1c+i*sizeof(U32));
         if (id) {
             auto* npc = sub_0095ba0(sub_0a7a3d0(&g_1769bb0,id));
             if (npc)
-                ((I32*)((U8*)npc+0x4288))[slot] = p->at<I32>(0x3c+i*4);
+                ((I32*)((U8*)npc+0x4288))[slot] = p->at<I32>(0x3c+i*sizeof(U32));
         }
     }
 }

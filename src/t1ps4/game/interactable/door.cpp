@@ -208,7 +208,8 @@ void Door::vf_1f8()
     uint32_t size = 0;
     const uint8_t* pData = sub_06d0ec0(&g_16107e8, pSpawner, &size);
     if (pData && size == 6) {
-        __builtin_memcpy(&m_lockState, pData, 6);
+        // memmove: both loads precede both stores, as in the original.
+        __builtin_memmove(&m_lockState, pData, 6);
         field_418 = field_439;
     }
 }

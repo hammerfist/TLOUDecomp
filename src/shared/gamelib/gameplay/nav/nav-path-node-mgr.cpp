@@ -231,7 +231,8 @@ U16 Unk_NavPathNodeMgr::sub_08aaad0()
 void Unk_NavPathNodeMgr::sub_08aab50(U32 iNode)
 {
     if (iNode <= kMaxNodeIndex) {
-        m_usedNodes[iNode >> 6] &= ~(1ull << (iNode & 63));
+        const U64 i = iNode;   // 64-bit word index: (i >> 3) & 0x1ffffff8 [V]
+        m_usedNodes[i >> 6] &= ~(1ull << (i & 63));
         m_numNodes--;
     }
 }

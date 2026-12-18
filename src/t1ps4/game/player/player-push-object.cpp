@@ -2,8 +2,11 @@
 // t1ps4/src/game/player/player-push-object.cpp [V 0x4c5984].
 // Player::PushObject and Player::WeighDown registered at 0x4c7af0.
 #include "unk/player-push-object.h"
+#include "unk/assert.h"
 
 namespace {
+constexpr const char* kPushObjectFile =
+    "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-push-object.cpp";
 using Ctrl = Unk_PushCtrl;
 using Vec = Unk_Vec4;
 template<class T> T& at(void* p,size_t offset) { return *(T*)((U8*)p+offset); }
@@ -142,9 +145,19 @@ bool sub_04c51c0(Ctrl* c,const Vec* step,float change)
     return !(length>0.01f) && !(__builtin_fabsf(change)>0.005f) && at<float>(c,0x580)>0;
 }
 // @func 0x004c5300
-bool sub_04c5300(float length) { return length>0.01f; }
+bool sub_04c5300(float value)
+{
+    // Q14: validate the nonnegative input before the linear threshold test.
+    RECON_ASSERT(value >= 0.f, "value >= 0.f", kPushObjectFile, "IsLinearValid", 0x3a9);
+    return value > 0.01f;
+}
 // @func 0x004c5360
-bool sub_04c5360(float change) { return change>0.005f; }
+bool sub_04c5360(float value)
+{
+    // Q14: validate the nonnegative input before the rotation threshold test.
+    RECON_ASSERT(value >= 0.f, "value >= 0.f", kPushObjectFile, "IsRotationValid", 0x3af);
+    return value > 0.005f;
+}
 // @func 0x004c63b0
 bool sub_04c63b0(Ctrl* c,float value) { return at<float>(c,0x588)>value; }
 // @func 0x004c63c0
@@ -153,7 +166,11 @@ float sub_04c63c0(float angle) { return (angle-90)*0.4f/20; }
 float sub_04c63e0(float angle) { return (angle-90)*0.4f/20; }
 
 // @func 0x004c6a90
-void sub_04c6a90(Ctrl* c,void* visitor) { slot<void>(visitor,0,c->m_pOwner); }
+void sub_04c6a90(Ctrl* c,void* visitor)
+{
+    auto fn = (void(*)(void*,Character*))(*(void***)visitor)[0];
+    fn(visitor,c->m_pOwner);
+}
 // @func 0x004c6ab0
 U32 Unk_PushCtrl::vf_70()
 {
@@ -234,8 +251,10 @@ Unk_PushState::~Unk_PushState() {}
 // @func 0x004c7100
 void Unk_PushState::OnEvent(Unk_Event* event)
 {
-    if (at<U32>(event,0)==0x6a2005f0)
+    if (at<U32>(event,0)==0x6a2005f0) {
         signalled = true;
+        return;
+    }
     Unk_PlayerStateBase::OnEvent(event);
 }
 // @func 0x004c7340
@@ -392,7 +411,7 @@ void Unk_PushState::Enter()
     sub_028c780(at<U32>(p,0x27d4),&camera,0,&settings,swim ? NULL : params);
     at<U64>(p,0x1268) = 0;
     at<U32>(p,0x1270) = 0;
-    at<U8>(p,0x1278) = g_115ae20;
+    at<U8>(p,0x1278) = g_115ae20.m_value;
     at<I32>(p,0x127c) = -1;
     at<bool>(p,0x1260) = false;
     _mm_storeu_ps(&at<float>(p,0x1288),_mm_setzero_ps());

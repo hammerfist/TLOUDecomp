@@ -4,7 +4,6 @@
 #include "unk/ai-controller.h"
 using namespace Unk_BehaviorCtrl;
 #include "unk/behavior-params.h"
-extern U64 g_1512a68,g_1512be0,g_1512be8;
 extern U32 g_151a1c8;
 struct Unk_SearchCoordGroup;
 bool sub_01f5ad0(Unk_SearchCoordGroup*,Character*);
@@ -89,7 +88,7 @@ public:
     void sub_01192e0();
     void sub_0119490();
     void search(Unk_Npc*);
-    bool state(U64 id) { return m_fsm.m_pState && at<U64>(m_fsm.m_pState,0x10)==id; }
+    bool state(const Unk_FsmStateDesc* desc) { return m_fsm.m_pState && at<const Unk_FsmStateDesc*>(m_fsm.m_pState,0x10)==desc; }
     Params params;
     U8 flags;
     Unk_ProcessHandle target;
@@ -150,7 +149,7 @@ void BehaviorSearchRegroup::vf_60(Unk_Npc* n) {
     m_fsm.sub_0c02960();
     if (m_fsm.m_pState) slot<bool>(m_fsm.m_pState,0x30);
     auto group=at<Unk_SearchCoordGroup*>(n,0xeb8);
-    if (!state(g_1512a68) && !state(g_1512be0)) return;
+    if (!state(&g_1577770) && !state(&g_1577788)) return;
     Character* other=nullptr;
     if (!group || sub_01f5ad0(group,(Character*)n) || !sub_0118f30(n,params.center,&other)) return;
     bool around=sub_01f5ba0(group,(Character*)n);
@@ -162,7 +161,7 @@ void BehaviorSearchRegroup::vf_60(Unk_Npc* n) {
 // @func 0x00118f30
 bool BehaviorSearchRegroup::sub_0118f30(Unk_Npc* n,const Unk_Vec4& center,Character** out) {
     *out=nullptr;
-    if (state(g_1512be0) && m_pChildBehavior && (m_pChildBehavior->m_status&2)) return true;
+    if (state(&g_1577788) && m_pChildBehavior && (m_pChildBehavior->m_status&2)) return true;
     auto group=at<Unk_SearchCoordGroup*>(n,0xeb8);
     if (!group) return false;
     auto& frame=at<BoundFrame>(n,0xd0);
@@ -194,8 +193,15 @@ void BehaviorSearchRegroup::sub_0119280() { m_fsm.SetupNextState(&g_15777b8,null
 
 // @func 0x001192a0
 void BehaviorSearchRegroup::sub_01192a0(Process* other) {
-    target.m_pRec=other ? other->m_pHandle : nullptr;
-    target.m_id=other ? other->field_8c : 0;
+    // Q14: both handle words are chosen first and stored once [V 0x1192a0: xor eax; mov ecx, 0].
+    decltype(target.m_pRec) rec=nullptr;
+    U32 id=0;
+    if (other) {
+        rec=other->m_pHandle;
+        id=other->field_8c;
+    }
+    target.m_pRec=rec;
+    target.m_id=id;
     sub_01192e0();
 }
 
@@ -204,7 +210,7 @@ void BehaviorSearchRegroup::sub_01192e0() { m_fsm.SetupNextState(&g_15777a0,null
 
 // @func 0x00119300
 void BehaviorSearchRegroup::vf_30(Unk_BehaviorRunner*,void* event) {
-    if (at<U32>(event,0)!=0x3a42de3f || state(g_1512be8)) return;
+    if (at<U32>(event,0)!=0x3a42de3f || state(&g_15777a0)) return;
     auto& h=at<I16>(event,0x428)>0 ? at<Unk_ProcessHandle>(event,0x28) : at<Unk_ProcessHandle>(&g_17697c0,0);
     sub_01192a0(Unk_ProcessFromHandle(h.m_pRec,h.m_id));
 }
@@ -220,7 +226,8 @@ void BehaviorSearchRegroup::Idle::OnEnter() {
     auto b=(BehaviorSearchRegroup*)m_pSelf;
     b->flags|=1;
     b->started=now().m_value;
-    auto n=b->m_pNpc;
+    // Q14: Reload the behavior after reading the current time.
+    auto n=((BehaviorSearchRegroup*)m_pSelf)->m_pNpc;
     sub_0869fc0((Character*)n,-1);
     sub_0229e70(searchKnowledge(n),6,now());
 }
@@ -282,7 +289,13 @@ void BehaviorSearchRegroup::SearchAroundRegroup::OnExit() { ((BehaviorSearchRegr
 // @func 0x001198d0
 bool BehaviorSearchRegroup::SearchAroundRegroup::vf_30() {
     auto b=(BehaviorSearchRegroup*)m_pSelf;
-    if (!b->m_pChildBehavior || (b->m_pChildBehavior->m_status&2)) b->search(b->m_pNpc);
+    auto n=b->m_pNpc;
+    // The child's state is (status & 3), done when 2 or 3 [V 0x1198fb: and 2, or 1, cmp 3].
+    if (!b->m_pChildBehavior) b->search(n);
+    else {
+        const U32 state=b->m_pChildBehavior->m_status&3;
+        if (state==2 || state==3) b->search(n);
+    }
     return true;
 }
 
@@ -320,7 +333,11 @@ void BehaviorSearchRegroup::RegroupDone::OnExit() {
 bool BehaviorSearchRegroup::RegroupDone::vf_30() {
     auto b=(BehaviorSearchRegroup*)m_pSelf;
     auto n=b->m_pNpc;
-    if (b->m_pChildBehavior && !(b->m_pChildBehavior->m_status&2)) return true;
+    // 2-bit child status: 2 and 3 are the finished values (as finished() in skill-fsm.h) [V 0x119c7e].
+    if (b->m_pChildBehavior) {
+        U32 status=b->m_pChildBehavior->m_status&3;
+        if (!(status==2 || status==3)) return true;
+    }
     if (b->finished<0) b->finished=now().m_value;
     if (!(b->flags&16) && now().m_value-b->finished>150) {
         if (auto group=at<Unk_SearchCoordGroup*>(n,0xeb8)) {

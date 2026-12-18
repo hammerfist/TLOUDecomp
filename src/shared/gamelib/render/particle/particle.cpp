@@ -2243,8 +2243,10 @@ void ParticleManagerUpdateRenderJobEntryPoint(uint64_t arg)
 {
     const Unk_PartRenderJobArgs* pArgs = (const Unk_PartRenderJobArgs*)arg;
     Unk_ParticleMgr* m = pArgs->m_pMgr;
+    // Q14: Read the render job input before sampling the start time.
+    auto* input = pArgs->m_pInput;
     const uint64_t start = __rdtsc();
-    UpdateRender(m->m_pRenderer, pArgs->m_pInput, m->m_numViews, m->m_pSources);
+    UpdateRender(m->m_pRenderer, input, m->m_numViews, m->m_pSources);
     StoreRenderTime(m, start, 1000000.0f);
 }
 
@@ -2280,8 +2282,7 @@ void sub_08cd2e0(uint8_t* pParticleMgr, uint32_t numViews, Unk_RenderViewCtx* pV
     Unk_JobDesc desc;
     desc.field_00 = ParticleManagerUpdateRenderJobEntryPoint;
     desc.field_08 = (uint64_t)pArgs;
-    for (int i = 0; i < 5; ++i)
-        desc.field_10[i] = 0;
+    memset(desc.field_10, 0, 0x30);   // +0x10..+0x40, field_38 included (two 32-byte stores)
     desc.field_38 = 0x10;
     desc.field_10[0] = (uint64_t)InputCounter(pInput, 0x1e0);
     sub_0c6ad30(&desc, 1, NULL, "", 0, "", 3, 0x3f);
@@ -2371,8 +2372,12 @@ void sub_08cd630(void* pMgr)
         return;
     sub_0b83350(m->m_pEngine);
     sub_0b7fb50(m->m_pRenderer);
-    for (uint64_t off = 0xe0; off != 0x480e0; off += 0x120)
+    // Q14: start at the first pool offset and check for the end after each release.
+    uint64_t off = 0xe0;
+    do {
         sub_0b621d0((Unk_CBufferPool*)(m->m_pPools + off));
+        off += 0x120;
+    } while (off != 0x480e0);
     if (m->m_pPools != NULL)
         sub_0c81070(m->m_pPools);
 }
@@ -2580,7 +2585,8 @@ bool SpawnFields(Unk_ParticleMgr* m, Unk_PartDef* pDef, uint16_t slot)
         seed = m->m_seed;
     pFields[n].m_seed = seed;
     m->m_pSlotUse[slot] = 1;
-    m->m_slotMask[slot >> 6] |= (uint64_t)1 << (slot & 63);
+    // Q14: the word index is shifted as 64 bits (shr r15, 6).
+    m->m_slotMask[(uint64_t)slot >> 6] |= (uint64_t)1 << (slot & 63);
     uint16_t next = m->m_seed;
     if (*(const uint16_t*)(pRaw + 0x4a) == 0)
         next = (uint16_t)(next * 0x6255 + 0x3619);

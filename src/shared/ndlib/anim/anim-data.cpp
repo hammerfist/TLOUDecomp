@@ -353,8 +353,9 @@ struct Unk_AnimData68
 void Unk_AnimData68::Clear()
 {
     __builtin_memset(this, 0, sizeof(*this));
-    m_01 = true;
-    m_02 = true;
+    // Q14: Initialize the adjacent boolean flags together after clearing the record.
+    __builtin_memset(reinterpret_cast<uint8_t*>(this) + offsetof(Unk_AnimData68, m_01), 1,
+                     sizeof(m_01) + sizeof(m_02));
     m_08 = 0;
     m_04 = 0;
 }

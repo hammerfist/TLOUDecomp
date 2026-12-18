@@ -15,6 +15,12 @@
 #include "unk/gamelib-script.h"
 #include "unk/anim-layer.h"
 #include "../../corelib/memory/allocator-heap.h"
+// File-local: the original addresses it directly (mov [rip+g]), not through the GOT.
+static uint32_t g_16cca68;
+// File-local, as above [V 0x90fd24, 0x90fd85, 0x90f9f2]; the asserts name them
+// s_rigidBodyQuadTreeNodesUsed and s_quadTreeLLNodesUsed.
+static uint64_t g_16cca70;
+static uint32_t g_16cca78;
 
 #define RB_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/ndphys/rigid-body.cpp"
 
@@ -93,7 +99,7 @@ void AllocateHandles(RigidBody* pBody, uint32_t count)
             "pBody->m_bucket != RigidBody::kBucketInvalid", RB_FILE, "AllocateHandles", 0xd2);
         RECON_ASSERT(!Probes()[pBody->m_handleIndex].m_pHkBody,
             "g_rigidBodyProbeInfo[pBody->m_handleIndex].m_pHkBody == NULL", RB_FILE, "AllocateHandles", 0xd3);
-        uint16_t index = pBody->m_handleIndex;
+        uint64_t index = pBody->m_handleIndex;
         g_16ccb00[Field<uint8_t>(pBody, 0x57)][index >> 6] |= HandleMask(index);
         if (!--count)
             break;
@@ -365,12 +371,14 @@ static inline Unk_935JointList* JointList(const RigidBody* body)
 // @func 0x00907c10
 int32_t sub_0907c10(const RigidBody* body)
 {
-    if (BodyKind(body) == 2)
-        return Field<uint16_t>(body, 0xf4);
-    if (BodyKind(body) == 3)
-        return Entity(body) ? JointList(body)->joints[0].index : -1;
-    void* data = Field<void*>(body, 0xe8);
-    return data ? Field<int32_t>(data, 0x20) : -1;
+    // Q14: Keep the kind-2 return after handling the other body kinds.
+    if (BodyKind(body) != 2) {
+        if (BodyKind(body) == 3)
+            return Entity(body) ? JointList(body)->joints[0].index : -1;
+        void* data = Field<void*>(body, 0xe8);
+        return data ? Field<int32_t>(data, 0x20) : -1;
+    }
+    return Field<uint16_t>(body, 0xf4);
 }
 
 // @func 0x00907c70
@@ -718,7 +726,7 @@ void sub_090f040(RigidBody* body)
 // @func 0x0090f070
 bool sub_090f070(void* p)
 {
-    uint16_t index = static_cast<RigidBody*>(p)->m_handleIndex;
+    const uint64_t index = static_cast<RigidBody*>(p)->m_handleIndex;
     return index && (g_16cd700[index >> 6] & HandleMask(index));
 }
 
@@ -812,7 +820,7 @@ void GetRefTouched(RigidBody* body, RigidBody** touched, uint32_t* numRefTouched
         Unk_HkRigidBody* other = reinterpret_cast<Unk_HkRigidBody*>(
             Field<uintptr_t>(c, 0x28) ^ Field<uintptr_t>(c, 0x30) ^ reinterpret_cast<uintptr_t>(Entity(body)));
         RigidBody* next = NULL;
-        if (other && (Field<uint8_t>(other, 0x15c) | 1) != 5)
+        if (other && uint8_t(Field<uint8_t>(other, 0x15c) | 1) != 5)
             next = TaggedBody(other);
         bool contact = false;
         if (next && RefFlag(next)) {
@@ -846,13 +854,16 @@ void sub_0903d50(RigidBody* body)
     sub_090a7b0(body);
     if (!Entity(body))
         return;
-    RigidBody* lists[2][256];
+    RigidBody* listA[256];
+    RigidBody* listB[256];
     uint32_t count = 0;
-    GetRefTouched(body, lists[0], &count);
+    GetRefTouched(body, listA, &count);
     for (uint32_t pass = 0; count; ++pass) {
+        RigidBody** src = (pass & 1) == 0 ? listA : listB;
+        RigidBody** dst = (pass & 1) == 0 ? listB : listA;
         uint32_t next = 0;
         for (uint32_t i = 0; i < count; ++i)
-            GetRefTouched(lists[pass & 1][i], lists[(pass + 1) & 1], &next);
+            GetRefTouched(src[i], dst, &next);
         count = next;
     }
 }
@@ -908,7 +919,7 @@ static inline bool Moving(Unk_HkRigidBody* entity)
 // @func 0x00909ef0
 void sub_0909ef0(RigidBody* body, Unk_HkRigidBody* self, Unk_HkRigidBody* other, const void* point)
 {
-    if (!RefFlag(body) || (Field<uint8_t>(self, 0x15c) | 1) == 5)
+    if (!RefFlag(body) || uint8_t(Field<uint8_t>(self, 0x15c) | 1) == 5)
         return;
     if (Moving(other) && Field<float>(point, 0x1c) <= 0.01f) {
         sub_0903d50(body);
@@ -939,7 +950,7 @@ void sub_090a100(RigidBody* body, Unk_HkRigidBody*, Unk_HkRigidBody*, const Unk_
 void sub_090a120(RigidBody* body, Unk_HkRigidBody* self, Unk_HkRigidBody* other, const Unk_ContactCallbackInfo& info)
 {
     sub_0909ef0(body, self, other, Field<void*>(info.m_pEvent, 0x20));
-    if (!RefFlag(body) || (Field<uint8_t>(self, 0x15c) | 1) == 5) {
+    if (!RefFlag(body) || uint8_t(Field<uint8_t>(self, 0x15c) | 1) == 5) {
         if (void* listener = Listener(body))
             Slot<ContactFn>(listener, 0x18)(listener, body, self, other, info);
     }
@@ -1020,8 +1031,12 @@ bool sub_090b300(const RigidBody* body)
 {
     if (!sub_08e4250() || !Entity(body))
         return false;
-    uint8_t kind = Field<uint8_t>(Shape(body), 0xc);
-    return kind == 5 || kind == 8;
+    switch (Field<uint8_t>(Shape(body), 0xc)) {
+    case 5:
+    case 8:
+        return true;
+    }
+    return false;
 }
 
 // @func 0x0090bc20
@@ -1576,11 +1591,11 @@ void sub_090f660(Unk_CastNode* node)
 // @func 0x0090f680
 void sub_090f680(Unk_CastNode* node)
 {
-    float radius = node->width * 0.5f;
-    node->xmin = node->x - radius;
-    node->zmin = node->z - radius;
-    node->xmax = node->x + radius;
-    node->zmax = node->z + radius;
+    // Q14: Form each bound from its center and half the width in that operand order.
+    node->xmin = node->x - node->width * 0.5f;
+    node->zmin = node->z - node->width * 0.5f;
+    node->xmax = node->x + node->width * 0.5f;
+    node->zmax = node->z + node->width * 0.5f;
 }
 
 // This image has one cached node and one linked-list block, at
@@ -1946,7 +1961,7 @@ void sub_090f0e0(const uint32_t* buckets, uint32_t count)
 
 static inline uint32_t Filter(uint32_t group, uint32_t subGroup, uint16_t layer)
 {
-    return (group << 20) | (subGroup <= 127 ? subGroup << 6 : 0) | layer;
+    return (group << 20) | (subGroup > 127 ? 0 : subGroup << 6) | layer;
 }
 
 // @func 0x00904880
@@ -2329,7 +2344,7 @@ static inline void ReplayContact(RigidBody* body, Unk_HkRigidBody* self, Unk_HkR
 // @func 0x0090a1d0
 void sub_090a1d0(RigidBody* body, Unk_HkRigidBody* self, Unk_HkRigidBody* other, const Unk_ContactCallbackInfo& info)
 {
-    if (RefFlag(body) && (Field<uint8_t>(self, 0x15c) | 1) != 5 && Moving(other)) {
+    if (RefFlag(body) && uint8_t(Field<uint8_t>(self, 0x15c) | 1) != 5 && Moving(other)) {
         uint8_t* points = Field<uint8_t*>(info.m_pEvent, 0x18);
         uint32_t count = (Field<uint8_t*>(points, 0) - (points + 16)) / 0x30;
         for (uint32_t i = 0; i < count; ++i) {
@@ -2451,11 +2466,13 @@ void sub_090c780(RigidBody* body, const Unk_Vec4* origin, const Unk_Vec4* streng
 {
     if (!Entity(body) || (Data(body)->field_ac_16 != 3 && !sub_0947730(Data(body))))
         return;
-    Unk_Vec4 pos = *origin, point;
+    Unk_Vec4 point;
+    Unk_Vec4 pos = *origin;
     if (!sub_0929630(Entity(body), &pos, &point, radius->m[0]))
         return;
     __m128 delta = _mm_sub_ps(point.m, origin->m);
-    __m128 distance = UnkV_SafeSqrt(UnkV_Dot3(delta, delta));
+    // Q14: swapped-pair add order of the original's horizontal sum.
+    __m128 distance = UnkV_SafeSqrt(UnkV_Dot3P(delta, delta));
     __m128 scale = falloff ? _mm_max_ps(_mm_setzero_ps(), _mm_sub_ps(radius->m, distance)) : _mm_set1_ps(1.0f);
     if (scale[0] == 0.0f)
         return;
@@ -2753,12 +2770,12 @@ static inline void MakeDynamic(RigidBody* body, int32_t previous)
             "m_requestedQualityType <= HK_COLLIDABLE_QUALITY_MOVING || m_requestedQualityType == HK_COLLIDABLE_QUALITY_USER",
             RB_FILE, "ApplyMotionType", 0xeb3);
         Field<int16_t>(Entity(body), 0x280) = Data(body)->field_ac_18;
-        if ((Field<uint8_t>(Entity(body), 0x15c) | 1) != 5)
+        if (uint8_t(Field<uint8_t>(Entity(body), 0x15c) | 1) != 5)
             Field<int8_t>(Entity(body), 0x4a) = Data(body)->field_ac_18;
         Data(body)->field_ac_b5 = 0;
     }
     sub_0f6acc0(Entity(body), 1, 1, 0);
-    RECON_ASSERT((Field<uint8_t>(Entity(body), 0x15c) | 1) != 5,
+    RECON_ASSERT(uint8_t(Field<uint8_t>(Entity(body), 0x15c) | 1) != 5,
         "!m_pHkBody->isFixedOrKeyframed()", RB_FILE, "ApplyMotionType", 0xec1);
     if (Field<uint8_t>(&g_16982c0, 0x60c) && !(Field<uint8_t>(body, 0xaf) & 1) &&
         Field<uint8_t>(Entity(body), 0x4a) != 2) {

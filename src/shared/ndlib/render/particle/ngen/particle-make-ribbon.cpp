@@ -361,7 +361,8 @@ Unk_Vec4 CullJob::sub_0c5d900(Unk_Particle* pParts, uint32_t numSlots, uint32_t*
             __m128 p = _mm_loadu_ps(pPart->m_data);
             i += stride;
             __m128 d = _mm_sub_ps(p, prev);
-            len.m = _mm_add_ps(len.m, UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+            // Q14: swapped-pair sum order [V 0xc5d970]
+            len.m = _mm_add_ps(len.m, UnkV_SafeSqrt(UnkV_Dot3P(d, d)));
             prev = p;
         } while (i < numSlots);
     }

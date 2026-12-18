@@ -30,22 +30,26 @@ void sub_0ae52b0(int32_t* p)
 {
     p[0] = 5;
     p[3] = 0;
-    p[1] = 0;
-    p[2] = 0;
+    // Q14: the middle two words are cleared as one 8-byte block (a single qword store at +4).
+    __builtin_memset(&p[1], 0, 8);
 }
-
-// The post-processing pass mask of modes 1..6 [V rodata 0x1171350].
-static const uint32_t kT1278ModeMask[6] = { 1, 2, 4, 3, 7, 0x40 };
 
 // @func 0x00ae52d0
 // The pass mask of the post mode stored in the first dword of p (0 outside 1..6).  Callers
 // sub_0a86f60 and sub_0a8ecb0 (render-mgr.cpp, with g_15260e8).
 uint32_t sub_0ae52d0(const uint8_t* p)
 {
-    const uint32_t i = (uint32_t)(*(const int32_t*)p - 1);
-    if (i > 5)
-        return 0;
-    return kT1278ModeMask[(int32_t)i];
+    // The table at rodata 0x1171350 (1, 2, 4, 3, 7, 0x40) is the switch's lookup table: the
+    // index is the signed mode minus 1 (dec; cmp 5; ja; cdqe) [V].
+    switch (*(const int32_t*)p) {
+    case 1: return 1;
+    case 2: return 2;
+    case 3: return 4;
+    case 4: return 3;
+    case 5: return 7;
+    case 6: return 0x40;
+    default: return 0;
+    }
 }
 
 // @func 0x00ae52f0

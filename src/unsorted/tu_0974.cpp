@@ -13,7 +13,8 @@ static float clamp(float x, float limit)
 void sub_0955b60(Filter* f)
 {
     new (f) Filter;
-    f->velocity = f->value = {};
+    f->velocity = {};
+    f->value = {};
     f->initialized = false;
 }
 
@@ -167,7 +168,7 @@ void sub_09560b0(void* self, float dt)
 bool sub_09564e0(LookAt* c, const Pair* error)
 {
     float a = __builtin_fabsf(error->x), b = __builtin_fabsf(error->y);
-    return c->threshold > (a > b ? a : b);
+    return (a > b ? a : b) < c->threshold;
 }
 
 // @func 0x00956510

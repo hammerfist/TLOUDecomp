@@ -434,8 +434,11 @@ static inline float length3(__m128 v)
     return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(v, v)));
 }
 
+// Q14: `limitRadius` is a template argument so that each caller gets its own copy of the body, as the
+// originals do (0x5928c0 and 0x593850 each hold the full body).
+template<bool limitRadius>
 static inline bool projectEdge(Node* node, const EdgeInput* in, Candidate* out,
-                               const Unk_Vec4* context, float scale, bool limitRadius)
+                               const Unk_Vec4* context, float scale)
 {
     const Unk_FeatureEdgeRef& edge = in->edge;
     Unk_Vec4 up(_mm_setr_ps(0, 1, 0, 0));
@@ -487,7 +490,7 @@ void sub_05927c0(Node* node, intptr_t delta, uintptr_t lo, uintptr_t hi)
 // @func 0x005928c0
 bool sub_05928c0(Node* node, const EdgeInput* in, Candidate* out, const Unk_Vec4* context, float scale)
 {
-    return projectEdge(node, in, out, context, scale, true);
+    return projectEdge<true>(node, in, out, context, scale);
 }
 
 // @func 0x00592c70
@@ -538,7 +541,7 @@ void sub_0592f00(Node* node, intptr_t delta, uintptr_t lo, uintptr_t hi)
 // @func 0x00593000
 bool sub_0593000(Node* node, const Candidate* in, Candidate*, const Unk_Vec4*, float)
 {
-    return (at<uint32_t>(node, 0x28) & in->source->edge.GetFlags()) != 0;
+    return (in->source->edge.GetFlags() & at<uint32_t>(node, 0x28)) != 0;   // mask read after the call [V 0x593012]
 }
 
 // @func 0x00593020
@@ -637,7 +640,7 @@ void sub_05937d0(Node* node)
 // @func 0x00593850
 bool sub_0593850(Node* node, const EdgeInput* in, Candidate* out, const Unk_Vec4* context, float scale)
 {
-    return projectEdge(node, in, out, context, scale, false);
+    return projectEdge<false>(node, in, out, context, scale);
 }
 
 // @func 0x00593b60

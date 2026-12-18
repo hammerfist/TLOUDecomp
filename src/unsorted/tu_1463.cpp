@@ -166,11 +166,11 @@ float     g_1aa2d50;       // texture coordinate of corners 1 and 2
 // Half to float: exponent 0 (zero and denormals) gives a signed zero; no infinity / NaN case.
 float sub_0c53bc0(uint16_t h)
 {
+    // Q14: Test the half exponent separately from the sign and rebased magnitude.
+    const uint32_t exponent = h & 0x7c00;
+    uint32_t magnitude = (((uint32_t)h << 13) & 0x0fffe000u) + 0x38000000u;
     const uint32_t sign = ((uint32_t)h << 16) & 0x80000000u;
-    uint32_t bits = (((uint32_t)h << 13) & 0x0fffe000u) + 0x38000000u;
-    if ((h & 0x7c00) == 0)
-        bits = 0;
-    bits |= sign;
+    uint32_t bits = sign | (exponent ? magnitude : 0);
     float f;
     memcpy(&f, &bits, sizeof(f));
     return f;

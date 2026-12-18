@@ -325,7 +325,7 @@ public:
         U32 m_typeId;          // +0x00 [V] 0x51a93e62
         U8  field_04 : 3;      // +0x04 bits 0..2 cleared [V]
         U8  pad_04 : 5;
-        U8  pad_05[0xb];
+        U8  pad_05[3];         // size 8: the ctor 0x12c1e0 copies +0 and +4 only; 0x25ed40 clears one qword [V]
         Params();              // 0x12c1d0
     };
     BehaviorFollow(const void* pRawParams);   // 0x12c1e0

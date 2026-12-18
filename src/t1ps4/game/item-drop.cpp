@@ -209,9 +209,11 @@ bool sub_004d570(Process* p, void* pCtx)
     Unk_ProcessHandle* handles = c->m_handles;
     U32* pCount = c->m_pCount;
     if (EntitySpawner* sp = (EntitySpawner*)p->vf_138()) {
-        StringId32 def = 0;
+        // UNRESOLVED: the type of the second word; the default id sits in an 8-byte slot [V 0x4d59b].
+        struct { StringId32 id; U32 unk; } def;
+        def.id = 0;
         if (const Unk_EntityDbValue* v = sub_079ea80(sp->m_pProps, 0xa8866a1f)) {
-            StringId32 group = sub_079eba0(v, &def);
+            StringId32 group = sub_079eba0(v, &def.id);
             if (group != 0 && (*pGroupId == 0xe0692bd3 || *pGroupId == group)) {
                 U32 n = *pCount;
                 if (n <= 0x3f) {
@@ -241,6 +243,8 @@ struct Unk_HasItemCtx
     const StringId32* m_pItemId;
     void*             m_pInv;     // player +0x1088
     bool*             m_pFound;
+    void*             m_18;       // UNRESOLVED: never written here; the context takes 0x20 bytes of
+                                  // the frame [V 0x4d6bf]
 };
 
 // @func 0x0004d660
@@ -264,8 +268,14 @@ static bool sub_004d660(U32 id, void* pEntry, void* pCtx)
 // The inventory pInv (player +0x1088) has the weapon of itemId [I].
 bool sub_004d6b0(void* pInv, StringId32 itemId)
 {
+    // UNRESOLVED: the type of the second word; the id is copied to an 8-byte slot [V 0x4d6bc].
+    struct { StringId32 value; U32 unk; } id;
+    id.value = itemId;
     bool found = false;
-    Unk_HasItemCtx ctx = { &itemId, pInv, &found };
+    Unk_HasItemCtx ctx;
+    ctx.m_pItemId = &id.value;
+    ctx.m_pInv = pInv;
+    ctx.m_pFound = &found;
     sub_06bf030(sub_004d660, &ctx);
     return found;
 }

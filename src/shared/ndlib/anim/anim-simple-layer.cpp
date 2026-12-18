@@ -142,7 +142,7 @@ Unk_AnimSimpleLayer::Unk_AnimSimpleLayer(void* a, void* b, uint32_t numInstances
 // Full fade in, nothing playing.  (Inlined into the constructor.)
 void Unk_AnimSimpleLayer::Reset()
 {
-    sub_09f5120(this, 1, 1.0f, 0.0f);
+    sub_09f5120(this, 1.0f, 0.0f, 1);
     m_fade = 1.0f;
     m_2c = 1.0f;
     m_used[0] = 0;
@@ -214,7 +214,7 @@ bool sub_09e0f40(const Unk_AnimSimpleLayer* self, Locator* pOut)
 void Unk_AnimSimpleLayer::Setup(uint32_t a, uint32_t b)
 {
     AnimLayer::Setup(a, b);
-    sub_09f5120(this, 1, 1.0f, 0.0f);
+    sub_09f5120(this, 1.0f, 0.0f, 1);
     m_fade = 1.0f;
     m_2c = 1.0f;
     m_used[0] = 0;
@@ -312,7 +312,7 @@ bool sub_09e10a0(Unk_AnimSimpleLayer* self, Unk_9f99e0_Entry* pAnim, const Unk_A
     self->m_b5 = pParams->m_89;
     self->m_b0 = pParams->m_84;
     pInst->m_f8 = 0;
-    sub_09f5120(self, pParams->m_00, pParams->m_10, pParams->m_08);
+    sub_09f5120(self, pParams->m_10, pParams->m_08, pParams->m_00);
     return true;
 }
 

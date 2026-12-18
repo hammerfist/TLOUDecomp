@@ -42,7 +42,7 @@ Unk_AllocatorPool_14f47b0::Unk_AllocatorPool_14f47b0(const char* name)
     vf_10();
 }
 
-// @func 0x00c7f370
+// @func 0x00c7f370 sym=_ZN25Unk_AllocatorPool_14f47b0D2Ev
 // Destructor (D1/D2 folded): restore the vptr, destroy the member at +0x50,
 // tail-call the base destructor sub_0c7e2e0.
 Unk_AllocatorPool_14f47b0::~Unk_AllocatorPool_14f47b0()
@@ -133,9 +133,9 @@ void* Unk_AllocatorPool_14f47b0::vf_48(U32 size, U32 align, const char* file, in
 void Unk_AllocatorPool_14f47b0::vf_58(void* p, const char* file, int line, const char* func)
 {
     sub_0c7e520();
-    const U32 size = sub_0c789c0(&field_50, p);      // queried before the block is released
+    const U64 size = sub_0c789c0(&field_50, p);      // queried before the block is released; widened here [V 0xc7f65b]
     sub_0c78470(&field_50, p);
-    sub_0c7e3c0(p, file, line, func, (U64)size);     // mov r9,r15 (zero-extended)
+    sub_0c7e3c0(p, file, line, func, size);          // mov r9,r15
     sub_0c7e5e0();                                   // tail call
 }
 

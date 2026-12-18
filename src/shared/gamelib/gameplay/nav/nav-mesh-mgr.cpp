@@ -139,13 +139,14 @@ void sub_0899fa0(Unk_NavMeshMgr* pMgr, void (*pfn)(Unk_NavMesh*))
 // INFERRED: id -> mesh, also for a disabled mesh.
 Unk_NavMesh* sub_0899fb0(Unk_NavMeshMgr* pMgr, Unk_NavId id)
 {
-    U32 i = id.m_index;
-    if (i > 0x3ff)
-        return NULL;
-    Unk_NavMesh* pMesh = pMgr->m_entries[i].m_pMesh;
-    if (pMesh && IdBits(pMesh->m_id) == IdBits(id))
-        return pMesh;
-    return NULL;
+    U32 i = (U32)IdBits(id) & 0xffff;   // Q14: id.m_index, read from the id word (one movzx)
+    Unk_NavMesh* pResult = NULL;
+    if (i <= 0x3ff) {
+        Unk_NavMesh* pMesh = pMgr->m_entries[i].m_pMesh;
+        if (pMesh && IdBits(pMesh->m_id) == IdBits(id))
+            pResult = pMesh;
+    }
+    return pResult;
 }
 
 // @func 0x00899fe0
@@ -627,8 +628,9 @@ bool sub_089b240(Unk_NavMeshMgr* pMgr, Unk_NavMeshHandle hMesh, const Unk_Vec4& 
 // INFERRED: copies out the registered meshes (at most maxCount), returns the count.
 U32 sub_089b320(Unk_NavMeshMgr* pMgr, Unk_NavMesh** pOut, U32 maxCount)
 {
+    U64 i = 0; // Q14: declared before count, matching the zeroing order
     U32 count = 0;
-    for (U64 i = 0; i < Unk_NavMeshMgr::kMaxMeshes; i++) {
+    for (; i < Unk_NavMeshMgr::kMaxMeshes; i++) {
         if (count < maxCount) {
             if (Unk_NavMesh* pMesh = pMgr->m_entries[i].m_pMesh) {
                 pOut[count++] = pMesh;

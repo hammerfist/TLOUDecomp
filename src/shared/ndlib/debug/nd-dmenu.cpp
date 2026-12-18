@@ -160,7 +160,7 @@ Node* sub_0a28d90(Node*,int) { return nullptr; }
 Node* sub_0a28da0(Node* root,const char* name) {
     Unk_DMenuIter it;
     sub_0a32a70(&it,root);
-    for (Node* p=it.m_pCur;p;p=sub_0a32bd0(&it))
+    for (Node* p=it.m_pCur;p;sub_0a32bd0(&it),p=it.m_pCur)   // the advance's return value is not used [V 0xa28df2]
         if (p->m_name && strcmp(name,p->m_name)==0) return p;
     return nullptr;
 }
@@ -194,7 +194,9 @@ Node* sub_0a28e10(Node* root,const char* path) {
 
 // @func 0x00a28f70
 void sub_0a28f70(Node* p,const char* name) {
-    if (p->m_name && !(p->m_cfgFlags&1) && !strcmp(name,p->m_name)) p->vf_20();
+    // Q14: Evaluate the low configuration bit as a byte before comparing names.
+    const uint8_t canVisit = (p->m_cfgFlags & 1) == 0;
+    if (p->m_name && canVisit && !strcmp(name,p->m_name)) p->vf_20();
 }
 
 // @func 0x00a28fb0
@@ -334,6 +336,15 @@ static inline void init(Item* it,void** vt,int kind,U64 data) {
     at<int>(it,0x88)=kind;
     it->m_data=data;
 }
+// Q14: as init, with the vtable stored last; the derived-item constructors store it after
+// the fields (0xa296ad/0xa296b5).
+static inline void initVtLast(Item* it,void** vt,int kind,U64 data) {
+    at<int>(it,0x80)=0;
+    at<int>(it,0x84)=0;
+    at<int>(it,0x88)=kind;
+    it->m_data=data;
+    at<void**>(it,0)=vt+2;
+}
 static U32 fontHeight(int font) {
     if (!g_1a7bc10[font]) {
         Unk_AllocContext ctx={19};
@@ -370,7 +381,9 @@ void sub_0a29090(Item* it,I32 kind,const char* name,U64 data) {
 // @func 0x00a290f0
 void sub_0a290f0(Item* it,int mode) {
     int w=width(mode!=0,node(it)->m_name);
-    measure(it,w+44,fontHeight(mode!=0));
+    // Q14: Read the font height before adding the horizontal margin.
+    auto height=fontHeight(mode!=0);
+    measure(it,w+44,height);
 }
 
 // @func 0x00a291a0
@@ -413,11 +426,17 @@ void sub_0a29510(Item* it) {
     init(it,vt_14eba78,0,0);
 }
 
+// Node box at +0x40, copied whole (one 8-byte load) where the original reads it by value.
+// File-local overlay; field roles from boxX/boxY/boxW/boxH below.
+struct DMenuBox { I16 x; I16 y; U16 w; U16 h; };
+static DMenuBox nodeBox(void* p) { return at<DMenuBox>(p,0x40); }
+
 // @func 0x00a29590
 void sub_0a29590(Item* it,Unk_WindowContext* ctx,int,int y) {
     if (Node* p=node(it)->m_pParent) {
-        int x=at<I16>(p,0x40);
-        sub_0ac4e40(ctx,0xff808080,x+3,y+3,x+at<U16>(p,0x44)-4,y+3);
+        DMenuBox box=nodeBox(p);
+        int x=box.x;
+        sub_0ac4e40(ctx,0xff808080,x+3,y+3,box.w+x-4,y+3); // Q14: operand order of box.w+x
     }
 }
 
@@ -432,7 +451,7 @@ using LabelFn=const char*(*)(const Item*);
 // @func 0x00a29600
 void sub_0a29600(Item* it,LabelFn fn,U32 color,const char* text) {
     Component(it,"");
-    init(it,vt_14ebb18,0,U64(text));
+    initVtLast(it,vt_14ebb18,0,U64(text));
     at<LabelFn>(it,0x90)=fn;
     at<U32>(it,0x58)=color;
 }
@@ -440,7 +459,7 @@ void sub_0a29600(Item* it,LabelFn fn,U32 color,const char* text) {
 // @func 0x00a29670
 void sub_0a29670(Item* it,const char* text,U32 color,void* arg) {
     Component(it,text);
-    init(it,vt_14ebb18,0,U64(arg));
+    initVtLast(it,vt_14ebb18,0,U64(arg));
     at<LabelFn>(it,0x90)=nullptr;
     at<U32>(it,0x58)=color;
 }
@@ -452,7 +471,9 @@ static const char* dynamicLabel(Item* it) {
 // @func 0x00a296e0
 void sub_0a296e0(Item* it,int mode) {
     int w=width(mode!=0,dynamicLabel(it));
-    measure(it,w+44,fontHeight(mode!=0));
+    // Q14: Read the font height before adding the horizontal margin.
+    auto height=fontHeight(mode!=0);
+    measure(it,w+44,height);
 }
 
 // @func 0x00a297b0
@@ -464,9 +485,14 @@ void sub_0a297b0(Item* it,void* ctx,U32 x,U32 y) {
 // @func 0x00a29830
 void sub_0a29830(Item* it,const char* name,bool* value) {
     Component(it,name);
-    init(it,vt_14ebbb8,3,U64(value));
+    // init() written out: the data pointer is stored after the value is read (0xa2987b).
+    at<int>(it,0x80)=0;
+    at<int>(it,0x84)=0;
+    at<int>(it,0x88)=3;
+    at<void**>(it,0)=vt_14ebbb8+2;
     at<Callback>(it,0x90)=sub_0a298a0;
     at<bool>(it,0x98)=*value;
+    it->m_data=U64(value);
     at<int>(it,0x48)=0;
     at<int>(it,0x80)=1;
 }
@@ -475,7 +501,10 @@ void sub_0a29830(Item* it,const char* name,bool* value) {
 bool sub_0a298a0(Item* it,I32 msg) {
     bool& value=*(bool*)it->m_data;
     if (msg==4) value=!value;
-    else if (msg==6 && sub_0be7470(g_172e3b8)) value=sub_0be7bb0(g_172e3b8)!=0;
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7470(node)) value=sub_0be7bb0(node)!=0;
+    }
     else if (msg==7) sub_0a28a30(&g_172e1b0,value);
     return value;
 }
@@ -483,9 +512,14 @@ bool sub_0a298a0(Item* it,I32 msg) {
 // @func 0x00a29930
 void sub_0a29930(Item* it,const char* name,Callback cb,U64 data,U64 arg) {
     Component(it,name);
-    init(it,vt_14ebbb8,3,data);
+    // init() written out: the data word is stored after the item fields (0xa2997c).
+    at<int>(it,0x80)=0;
+    at<int>(it,0x84)=0;
+    at<int>(it,0x88)=3;
+    at<void**>(it,0)=vt_14ebbb8+2;
     at<Callback>(it,0x90)=cb;
     at<bool>(it,0x98)=false;
+    it->m_data=data;
     at<U32>(it,0x48)=arg;
     at<int>(it,0x80)=1;
 }
@@ -559,7 +593,10 @@ struct Choice1158 { const char* text; int value; };
 I32 sub_0a29e90(Item* it,I32 msg,I32 next,I32) {
     I32& value=*(I32*)it->m_data;
     if (msg==4) value=next;
-    else if (msg==6 && sub_0be7470(g_172e3b8)) value=sub_0be7bb0(g_172e3b8);
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7470(node)) value=sub_0be7bb0(node);
+    }
     else if (msg==7) sub_0a28a30(&g_172e1b0,value);
     return value;
 }
@@ -567,24 +604,38 @@ I32 sub_0a29e90(Item* it,I32 msg,I32 next,I32) {
 // @func 0x00a29d30
 void sub_0a29d30(Item* it,const char* name,const void* choices,Callback cb,U64 data,U32 arg,U64 step) {
     Component(it,name);
-    init(it,vt_14ebcf8,4,data);
+    // init() written out: the data word is stored after the item fields (0xa29dad).
+    at<int>(it,0x80)=0;
+    at<int>(it,0x84)=0;
+    at<int>(it,0x88)=4;
+    at<void**>(it,0)=vt_14ebcf8+2;
     at<Callback>(it,0x90)=cb;
     at<U64>(it,0x98)=step;
     memset((U8*)it+0xa0,0,20);
     at<const void*>(it,0xb8)=choices;
+    it->m_data=data;
     at<U32>(it,0x48)=arg;
 }
 
 // @func 0x00a29dd0
 void sub_0a29dd0(Item* it,const char* name,int* value,EnumName fn,U32 count,IntFn cb,EnumStep step) {
     Component(it,name);
-    init(it,vt_14ebcf8,4,U64(value));
-    at<IntFn>(it,0x90)=cb?cb:static_cast<IntFn>(sub_0a29e90);
-    at<EnumStep>(it,0x98)=step;
+    // init() written out, in the original store order (0xa29dfd..0xa29e6d): the callback
+    // is stored, then replaced by the default when NULL.
+    at<int>(it,0x80)=0;
+    at<int>(it,0x84)=0;
+    at<int>(it,0x88)=4;
+    at<void**>(it,0)=vt_14ebcf8+2;
+    at<int>(it,0xac)=0;
+    at<int>(it,0xb0)=0;
+    it->m_data=U64(value);
     at<EnumName>(it,0xa0)=fn;
-    at<U32>(it,0xa8)=count;
-    at<int>(it,0xac)=at<int>(it,0xb0)=0;
     at<void*>(it,0xb8)=nullptr;
+    at<U32>(it,0xa8)=count;
+    at<IntFn>(it,0x90)=cb;
+    at<EnumStep>(it,0x98)=step;
+    if (!cb)
+        at<IntFn>(it,0x90)=static_cast<IntFn>(sub_0a29e90);
 }
 
 // @func 0x00a29f10
@@ -760,10 +811,9 @@ void sub_0a2ac90(Ramp1158<int>* r) { r->start=0; r->step=0; }
 
 // @func 0x00a2aca0
 void sub_0a2aca0(Ramp1158<int>* r,int step,int base,const int* frame) {
-    // Q14: Store the ramp fields in the original order.
-    r->step = step;
-    r->base = base;
-    r->start = *frame;
+    r->step=step;
+    r->base=base;
+    r->start=*frame;
 }
 
 // @func 0x00a2acb0
@@ -779,10 +829,9 @@ void sub_0a2ad10(Ramp1158<float>* r) { r->start=0; r->step=0.f; }
 
 // @func 0x00a2ad20
 void sub_0a2ad20(Ramp1158<float>* r,float step,float base,const int* frame) {
-    // Q14: Store the ramp fields in the original order.
-    r->step = step;
-    r->base = base;
-    r->start = *frame;
+    r->step=step;
+    r->base=base;
+    r->start=*frame;
 }
 
 // @func 0x00a2ad30
@@ -796,7 +845,7 @@ float sub_0a2ad30(Ramp1158<float>* r,const int* frame) {
 // @func 0x00a2ad90
 void sub_0a2ad90(Item* it,int kind,const char* name,int digits,const char* fmt) {
     Component(it,name);
-    init(it,vt_14ebd98,kind,0);
+    initVtLast(it,vt_14ebd98,kind,0);
     at<bool>(it,0x8c)=false;
     at<U8>(it,0x8d)=digits;
     at<const char*>(it,0x90)=fmt;
@@ -920,7 +969,10 @@ void sub_0a2ba30(Item* it,const char* name,float* value,const Unk_DMenuFloatPair
 float sub_0a2bbd0(Item* it,I32 msg,float next) {
     float& value=*(float*)it->m_data;
     if (msg==4) value=next;
-    else if (msg==6 && sub_0be7a40(g_172e3b8)) value=float(sub_0be7d00(g_172e3b8));
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7a40(node)) value=float(sub_0be7d00(node));
+    }
     else if (msg==7) sub_0a28840(&g_172e1b0,value);
     return value;
 }
@@ -1065,7 +1117,7 @@ void sub_0a2c730(Item* it,const char* prefix) {
 // @func 0x00a2c830
 void sub_0a2c830(Item* it,const char* name,Callback cb,U64 data,U64 flag) {
     Component(it,name);
-    init(it,vt_14ebf78,5,data);
+    initVtLast(it,vt_14ebf78,5,data);
     at<Callback>(it,0x90)=cb;
     at<int>(it,0x98)=0;
     at<bool>(it,0x9c)=false;
@@ -1158,7 +1210,7 @@ void sub_0a2cd40(Item* it,int msg) {
 // @func 0x00a2cdc0
 void sub_0a2cdc0(Item* it,const char* name,Menu* sub,Callback cb,U64 data) {
     Component(it,name);
-    init(it,vt_14ec158,0,data);
+    initVtLast(it,vt_14ec158,0,data);
     at<Callback>(it,0x90)=cb;
     it->m_pSubMenu=sub;
     at<int>(it,0x80)=1;
@@ -1237,7 +1289,7 @@ static Item*& first(Menu* m) { return at<Item*>(m,0x98); }
 Item* sub_0a2d410(Menu* menu,int index) {
     if (index<0) return nullptr;
     Item* it=first(menu);
-    while (it && index-->0) it=nextItem(it);
+    for (;index>0 && it;--index) it=nextItem(it);
     return it;
 }
 
@@ -1285,7 +1337,9 @@ Menu* sub_0a2d830(Item* it,int i) { return i==0?it->m_pSubMenu:nullptr; }
 // @func 0x00a2d840
 void sub_0a2d840(Item* it,const char* name) {
     Node* n=node(it);
-    if (n->m_name && !(n->m_cfgFlags&1) && !strcmp(name,n->m_name)) call<void>(it,0x20);
+    // Q14: Evaluate the low configuration bit as a byte before comparing names.
+    const uint8_t canVisit = (n->m_cfgFlags & 1) == 0;
+    if (n->m_name && canVisit && !strcmp(name,n->m_name)) call<void>(it,0x20);
     if (it->m_pSubMenu) call<void>(it->m_pSubMenu,0x30,name);
 }
 
@@ -1308,7 +1362,8 @@ void sub_0a2d8a0(Item* it) {
 void sub_0a2d900(Menu* m,const char* name,U64 a,U64 b) {
     Component(item(m),name);
     at<void**>(m,0)=vt_14ec1f8+2;
-    at<int>(m,0x80)=at<int>(m,0x84)=0;
+    at<int>(m,0x80)=0;
+    at<int>(m,0x84)=0;
     at<bool>(m,0x88)=true;
     at<int>(m,0x8c)=b;
     at<int>(m,0x90)=a;
@@ -1357,9 +1412,16 @@ void sub_0a2dc50(Menu* m,Item* it) {
 
 // @func 0x00a2dd20
 void sub_0a2dd20(Menu* m,Item* it,Item* after) {
-    Item*& link=after?nextItem(after):first(m);
-    nextItem(it)=link;
-    link=it;
+    // The old link is read and replaced before the item's own next pointer is set.
+    Item* old;
+    if (after) {
+        old=nextItem(after);
+        nextItem(after)=it;
+    } else {
+        old=first(m);
+        first(m)=it;
+    }
+    nextItem(it)=old;
     at<Menu*>(it,0x30)=m;
     sub_0a2dc50(m,it);
 }
@@ -1375,7 +1437,13 @@ void sub_0a2db80(Menu* m,Item* it) {
 }
 
 // @func 0x00a2dc80
-void sub_0a2dc80(Menu* m,Item* it) { sub_0a2dd20(m,it,nullptr); }
+// Prepend: the item's links are set before the head is replaced.
+void sub_0a2dc80(Menu* m,Item* it) {
+    nextItem(it)=first(m);
+    at<Menu*>(it,0x30)=m;
+    first(m)=it;
+    sub_0a2dc50(m,it);
+}
 
 // @func 0x00a2dcc0
 // Append.  Links the item after the tail first and only then clears its next pointer
@@ -1467,7 +1535,9 @@ Item* sub_0a2e120(Menu* m,int i) { return sub_0a2d410(m,i); }
 // @func 0x00a2e160
 void sub_0a2e160(Menu* m,const char* name) {
     Node* n=node(m);
-    if (n->m_name && !(n->m_cfgFlags&1) && !strcmp(name,n->m_name)) n->vf_20();
+    // Q14: Evaluate the low configuration bit as a byte before comparing names.
+    const uint8_t canVisit = (n->m_cfgFlags & 1) == 0;
+    if (n->m_name && canVisit && !strcmp(name,n->m_name)) n->vf_20();
     for (Item* it=first(m);it;it=nextItem(it)) call<void>(it,0x30,name);
 }
 
@@ -1500,7 +1570,8 @@ int sub_0a2e5c0(Menu* m,Item* target) {
     for (Item* p=first(m);p;p=nextItem(p),++i) if (p==target) return i;
     return -1;
 }
-static bool selectIndex(Menu* m,int index) {
+// The index type follows each caller: int in the step loops (jge), U32 in sub_0a2f2a0 (jae).
+template<typename T> static bool selectIndex(Menu* m,T index) {
     at<int>(m,0x80)=index;
     if (index<at<int>(m,0xa0)) at<int>(m,0xa0)=index;
     at<bool>(m,0x88)=true;
@@ -1544,7 +1615,8 @@ U32 sub_0a2f3d0(Menu* m) { return at<U32>(m,0x80); }
 // @func 0x00a2f3e0
 Item* sub_0a2f3e0(Menu* m) {
     Item* parent=at<Item*>(m,0x30);
-    return parent && call<bool>(parent,0x40)?parent:nullptr;
+    if (!parent || !call<bool>(parent,0x40)) parent=nullptr;
+    return parent;
 }
 
 // @func 0x00a2f410
@@ -1564,7 +1636,8 @@ void sub_0a2f440(void* host,const char* name,U64 mode,U64 flags) {
     at<bool>(host,0xa9)=true;
     memset((U8*)host+0xac,0,21);  // Overlapping clears end at +0xc0 inclusive.
     at<int>(host,0xc4)=mode;
-    at<int>(host,0x2d0)=at<int>(host,0x2d4)=0;
+    at<int>(host,0x2d0)=0;
+    at<int>(host,0x2d4)=0;
 }
 static void destroyRoot(U8* host) {
     if (rootMenu(host)) {
@@ -1632,14 +1705,16 @@ void sub_0a30440(Node* n) {
 Menu* sub_0a304b0(U8* host,int index) {
     if (index<0) return nullptr;
     Menu* m=rootMenu(host);
-    while (m && index-->0) m=nextMenu(m);
+    for (;index>0 && m;--index) m=nextMenu(m);
     return m;
 }
 
 // @func 0x00a304f0
 void sub_0a304f0(U8* host,const char* name) {
     Node* n=node(host);
-    if (n->m_name && !(n->m_cfgFlags&1) && !strcmp(name,n->m_name)) n->vf_20();
+    // Q14: Evaluate the low configuration bit as a byte before comparing names.
+    const uint8_t canVisit = (n->m_cfgFlags & 1) == 0;
+    if (n->m_name && canVisit && !strcmp(name,n->m_name)) n->vf_20();
     for (Menu* m=rootMenu(host);m;m=nextMenu(m)) call<void>(m,0x30,name);
 }
 
@@ -1711,8 +1786,8 @@ void sub_0a31570(Unk_1568970* mgr,bool flag) {
 // @func 0x00a31720
 bool sub_0a31720(Item*,int msg) {
     auto mgr=(Unk_1568970*)g_1524a70.field_20;
-    bool& flag=at<bool>(mgr,8);
-    if (msg==4) { flag=!flag; sub_0a30870(mgr,flag); }
+    bool flag=at<bool>(mgr,8);
+    if (msg==4) { flag=!flag; at<bool>(mgr,8)=flag; sub_0a30870(mgr,flag); }
     return flag;
 }
 
@@ -1733,26 +1808,39 @@ bool sub_0a317c0(Item* it,int msg) {
 bool sub_0a317e0(Item* it,int msg) {
     int& value=*(int*)it->m_data;
     if (msg==4) value=!value;
-    else if (msg==6 && sub_0be7470(g_172e3b8)) value=sub_0be7bb0(g_172e3b8)!=0;
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7470(node)) value=sub_0be7bb0(node)!=0;
+    }
     else if (msg==7) sub_0a28a30(&g_172e1b0,value!=0);
     return value!=0;
 }
 
 // @func 0x00a31880
 bool sub_0a31880(Item* it,int msg) {
-    U8* value=(U8*)it->m_data;
+    bool* value=(bool*)it->m_data;   // returned as loaded, without a 0/1 test [V 0xa3190a]
     if (msg==4) *value^=1;
-    else if (msg==6 && sub_0be7470(g_172e3b8)) {
-        *value=sub_0be7bb0(g_172e3b8)!=0;
-        sub_0bcb980(value,value);
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7470(node)) *value=sub_0be7bb0(node)!=0;
     } else if (msg==7) sub_0a28a30(&g_172e1b0,*value);
+    sub_0bcb980((U8*)value,(U8*)value);   // on every message [V 0xa318ff]
     return *value;
 }
 template<class T> static bool bitMessage(T& word,T mask,int msg) {
     bool value=(word&mask)!=0;
-    if (msg==4 || (msg==6 && sub_0be7470(g_172e3b8) && (sub_0be7bb0(g_172e3b8)!=0)!=value)) {
+    if (msg==4) {
         value=!value;
         word^=mask;
+    } else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7470(node)) {
+            bool loaded=sub_0be7bb0(node)!=0;
+            if (loaded!=value) {
+                value=loaded;
+                word^=mask;
+            }
+        }
     } else if (msg==7) sub_0a28a30(&g_172e1b0,value);
     return value;
 }
@@ -1774,10 +1862,11 @@ bool sub_0a31b00(Item* it,int msg) { return bitMessage(*(U32*)it->m_data,at<U32>
 static bool radioMessage(Item* it,int msg,bool updateDefault) {
     U32& value=*(U32*)it->m_data;
     if (msg==4) value=at<U32>(it,0x48);
-    else if (msg==6 && sub_0be7470(g_172e3b8)) {
-        value=sub_0be7bb0(g_172e3b8);
-        if (updateDefault) sub_0bcba40((int*)&value,(int*)&value);
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7470(node)) value=sub_0be7bb0(node);
     } else if (msg==7) sub_0a28a30(&g_172e1b0,value);
+    if (updateDefault) sub_0bcba40((int*)&value,(int*)&value);   // on every message [V 0xa31d03]
     return value==at<U32>(it,0x48);
 }
 
@@ -1792,7 +1881,10 @@ int sub_0a31d30(Item* it,int msg,int next) {
     int& value=*(int*)it->m_data;
     int mask=at<int>(it,0x48);
     if (msg==4) value=(value&~mask)|(next&mask);
-    else if (msg==6 && sub_0be7470(g_172e3b8)) value=(value&~mask)|(sub_0be7bb0(g_172e3b8)&mask);
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7470(node)) value=(value&~mask)|(sub_0be7bb0(node)&mask);
+    }
     else if (msg==7) sub_0a28a30(&g_172e1b0,value);
     return value&mask;
 }
@@ -1801,7 +1893,10 @@ int sub_0a31d30(Item* it,int msg,int next) {
 double sub_0a31de0(Item* it,int msg,double next) {
     double& value=*(double*)it->m_data;
     if (msg==4) value=next;
-    else if (msg==6 && sub_0be7a40(g_172e3b8)) value=sub_0be7d00(g_172e3b8);
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7a40(node)) value=sub_0be7d00(node);
+    }
     else if (msg==7) sub_0a28840(&g_172e1b0,value);
     return value;
 }
@@ -1961,7 +2056,8 @@ void sub_0a2e9f0(Menu* m,Win* ctx,int x,int y) {
 bool sub_0a2e990(Menu* m,Win* ctx,int x,int y,bool force) {
     bool update=force||at<bool>(m,0x88);
     if (update) sub_0a2e840(m,ctx,x,y);
-    sub_0a2e9f0(m,ctx,boxX(m),boxY(m));
+    DMenuBox box=nodeBox(m);
+    sub_0a2e9f0(m,ctx,box.x,box.y);
     return update;
 }
 

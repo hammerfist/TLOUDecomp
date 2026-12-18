@@ -369,7 +369,7 @@ uint32_t RelocatableHeap::sub_0987fe0()
 {
     uint32_t total = 0;
     for (RelocatableHeapRecord* p = &m_head; p != &m_tail; p = p->m_pNext)
-        total += p->sub_0989c40();
+        total += (uint32_t)p->sub_0989c40();
     return total;
 }
 

@@ -77,7 +77,14 @@ static inline const Clock *Unk_GetClock(int32_t idx)
     return reinterpret_cast<const Clock *>(reinterpret_cast<const uint8_t *>(g_1524a70.field_18) + 0x48) + idx;
 }
 static inline float Unk_ClockNow(int32_t idx)      { return (float)Unk_GetClock(idx)->m_frame / 300.0f; }
-static inline float Unk_ClockPrevNow(int32_t idx)  { return (float)Unk_GetClock(idx)->field_2c / 300.0f; }
+// INFERRED: file-local view of the same block as a Clock array at +0x48 (Unk_1524a70_18 lays the
+// clocks out as separate fields).  Q14: the auto-repeat tests (0xa47160, 0xa47960) index the array
+// through this view, which keeps the +0x48 in the load displacement [V 0xa471d6, 0xa47a5b].
+struct Unk_ClockArrayView { U8 pad_00[0x48]; Clock m_clocks[1]; };
+static inline float Unk_ClockPrevNow(int32_t idx)
+{
+    return (float)reinterpret_cast<const Unk_ClockArrayView *>(g_1524a70.field_18)->m_clocks[idx].field_2c / 300.0f;
+}
 static inline const uint8_t *Unk_Game()            { return reinterpret_cast<const uint8_t *>(g_1524a70.field_00); }
 
 // Index of a single-bit mask (bits 0..21), or -1.  Inlined in the original.
@@ -294,9 +301,8 @@ bool sub_0a44910(const Unk_Joypad *pad)
 // or the setting is removed when the pad clock is not 1 and field_90 is paused.
 void sub_0a44aa0(Unk_Joypad *pad, bool value, uint32_t priority)
 {
-    uint8_t v = value;
     if (priority == 0) {
-        sub_0bcb980(&pad->m_suspended, &v);
+        sub_0bcb980(&pad->m_suspended, (const uint8_t *)&value);
         return;
     }
     if (pad->m_clockIndex != 1 && g_1524a70.field_18->field_90.m_deltaTime == 0.0f) {
@@ -304,7 +310,7 @@ void sub_0a44aa0(Unk_Joypad *pad, bool value, uint32_t priority)
         return;
     }
     int32_t duration = 0x1e;
-    sub_0bca420(kSuspendSetting, &pad->m_suspended, &v, priority, &duration, 1.0f);
+    sub_0bca420(kSuspendSetting, &pad->m_suspended, (const uint8_t *)&value, priority, &duration, 1.0f);
 }
 
 static inline bool Unk_StickTest(const Unk_Joypad *pad, const Unk_JoypadCommand *cmd)
@@ -630,8 +636,9 @@ float sub_0a45cb0(const Unk_Joypad *pad)
 // @func 0x00a45ce0
 void sub_0a45ce0(Unk_Joypad *pad, uint64_t mask, float time)
 {
-    for (int b = 0; b < kNumTimedButtons; b++)
-        if (mask & (1ull << b))
+    uint64_t bit = 1;
+    for (int b = 0; b < kNumTimedButtons; b++, bit <<= 1)
+        if (mask & bit)
             pad->m_pressTime[b] = time;
 }
 
@@ -948,8 +955,9 @@ void sub_0a46ff0(Unk_Joypad *pad, float time)
 {
     uint64_t pressed = pad->m_pressed;
     pad->m_disabled &= ~pressed;
-    for (int b = 0; b < kNumTimedButtons; b++)
-        if (pressed & (1ull << b))
+    uint64_t mask = 1;
+    for (uint64_t b = 0; b < kNumTimedButtons; b++, mask <<= 1)
+        if (pressed & mask)
             pad->m_pressTime[b] = time;
 }
 
@@ -1094,7 +1102,11 @@ static inline bool Unk_KeyTest(const uint64_t *set, int32_t key)
     case 0x85: bits[2] = 0x18;   break;   // INFERRED: either ctrl
     case 0x88: bits[2] = 0xc0;   break;   // INFERRED: either alt
     case 0x8d: bits[2] = 0x1800; break;
-    default:   bits[key >> 6] |= 1ull << (key & 63); break;
+    default: {
+        const uint64_t bit = key;   // 64-bit index: movsxd, then shr
+        bits[bit >> 6] |= 1ull << (bit & 63);
+        break;
+    }
     }
     uint64_t n = __builtin_popcountll(bits[0] & set[0]) + __builtin_popcountll(bits[1] & set[1])
                + __builtin_popcountll(bits[2] & set[2]) + __builtin_popcountll(bits[3] & set[3]);
@@ -1251,8 +1263,10 @@ int32_t Unk_Keyboard::sub_0a47aa0(int32_t key, uint64_t *bits) const
         if (bits) bits[2] |= 0x1800;
         return 0x8c;
     default:
-        if (bits)
-            bits[key >> 6] |= 1ull << (key & 63);
+        if (bits) {
+            const uint64_t bit = (uint64_t)(int64_t)key;   // INFERRED: bit index widened to 64 bits
+            bits[bit >> 6] |= 1ull << (bit & 63);
+        }
         return key;
     }
 }

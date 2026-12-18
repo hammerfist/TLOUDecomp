@@ -211,7 +211,6 @@ bool AnimSnapshotNodeAnimation::vf_98(Snap*) {return entry && (entry->field_28->
 bool AnimSnapshotNodeAnimation::HasLoopingAnim(Snap*)
 {
     auto* e=sub_09d7100(key.m_a,key.m_b,key.m_name,true);
-    // Q14: Match the branch order at the return.
     if (e && (e->field_24&1)) return true;
     return false;
 }

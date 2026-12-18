@@ -176,10 +176,9 @@ Unk_SsSignalId sub_076dd10(Unk_SsSignals *p)
 Unk_SsSignalId sub_076ddd0(const void *pTrack)
 {
     const U8 *p18 = *(const U8 *const *)((const U8 *)pTrack + 0x18);
-    Unk_SsSignalId id;
-    id.m_name = g_15205e0;
-    id.m_sid = 0x111b579e;
-    id.m_index = *(const I16 *)(p18 + 4);
+    const I32 index = *(const I16 *)(p18 + 4);
+    Unk_SsSignalId id(g_15205e0, 0x111b579e);
+    id.m_index = index;
     id.m_hasIndex = true;
     return id;
 }
@@ -188,28 +187,24 @@ Unk_SsSignalId sub_076ddd0(const void *pTrack)
 bool sub_076de00(Unk_SsSignals *p, StringId32 sid)
 {
     Unk_SpinLockAcquire(&p->m_lock);
-    Unk_SsSignalId key;
-    key.m_name = "<unknown>";
-    key.m_sid = sid;
-    key.m_index = 0;
-    key.m_hasIndex = false;
+    // Q14: build the unindexed key directly and test the end of the set while still locked.
+    Unk_SsSignalId key("<unknown>", sid);
     Unk_SsSignalId *found = sub_076e080(&p->m_raised, &key);
-    __sync_lock_test_and_set(&p->m_lock, (I64)0);
-    return found != &p->m_raised.m_ids[p->m_raised.m_count];
+    const bool raised = found != &p->m_raised.m_ids[p->m_raised.m_count];
+    Unk_SpinLockRelease(&p->m_lock);
+    return raised;
 }
 
 // @func 0x0076dec0
 bool sub_076dec0(Unk_SsSignals *p, StringId32 sid)
 {
     Unk_SpinLockAcquire(&p->m_lock);
-    Unk_SsSignalId key;
-    key.m_name = "<unknown>";
-    key.m_sid = sid;
-    key.m_index = 0;
-    key.m_hasIndex = false;
+    // Q14: build the unindexed key directly and test the end of the set while still locked.
+    Unk_SsSignalId key("<unknown>", sid);
     Unk_SsSignalId *found = sub_076e080(&p->m_raisedOnce, &key);
-    __sync_lock_test_and_set(&p->m_lock, (I64)0);
-    return found != &p->m_raisedOnce.m_ids[p->m_raisedOnce.m_count];
+    const bool raised = found != &p->m_raisedOnce.m_ids[p->m_raisedOnce.m_count];
+    Unk_SpinLockRelease(&p->m_lock);
+    return raised;
 }
 
 // @func 0x0076df80

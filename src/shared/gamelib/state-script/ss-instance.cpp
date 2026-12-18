@@ -152,9 +152,21 @@ static inline SsInstance* Unk_SsInstanceOf(Process* p)
 {
     if (p == NULL || (p->m_flags & 2))
         return NULL;
-    Unk_BoxedValue e0 = {0, 0, 0}, e1 = {0, 0, 0}, e2 = {0, 0, 0}, e3 = {0, 0, 0};
-    Unk_BoxedValue r;
-    sub_0a71ca0(&r, NULL, 0, kMsgGetSsInstance, p->m_pHandle, p->field_8c, &e0, &e1, &e2, &e3);
+    // Q14: reserve the reply before four distinct argument slots.
+    // Invalid arguments initialize just the type and payload.
+    auto* receiver = p->m_pHandle;
+    const U32 receiverId = p->field_8c;
+    Unk_BoxedValue r, param0, param1, param2, param3;
+    param0.m_type = 0;
+    param0.m_value = 0;
+    param1.m_type = 0;
+    param1.m_value = 0;
+    param2.m_type = 0;
+    param2.m_value = 0;
+    param3.m_type = 0;
+    param3.m_value = 0;
+    sub_0a71ca0(&r, nullptr, 0, kMsgGetSsInstance, receiver, receiverId,
+                &param0, &param1, &param2, &param3);
     return r.m_type ? (SsInstance*)((BoxedValue*)&r)->GetPointer() : NULL;
 }
 
@@ -577,17 +589,22 @@ void Deserialize(SsInstance* self, Unk_BitStream* pStream)
     pStream->sub_0bffad0((uint8_t*)&h, 0x100);
     if (h.m_varBytes > 0)
         pStream->sub_0bffad0(self->m_pVarData, h.m_varBytes);
-    for (U32 i = 0; i < h.m_numSlots; ++i) {
-        Unk_SsInstanceSlotSave r;
-        pStream->sub_0bffad0((uint8_t*)&r, 0x80);
-        Unk_SsInstSlot& slot = self->m_slots[i];
-        slot.m_kind = r.field_00;
-        slot.m_key = r.field_04;
-        *(U32*)&slot.m_value = r.field_08;   // low half only
-        slot.m_name = "<unknown>";
-        slot.m_sid = r.m_sid;
-        slot.m_index = 0;
-        slot.m_indexed = false;
+    // Q14: Walk the slots with a wide index, reading the ID before setting the fallback name.
+    if (h.m_numSlots) {
+        uint64_t i = 0;
+        do {
+            Unk_SsInstanceSlotSave r;
+            pStream->sub_0bffad0((uint8_t*)&r, 0x80);
+            Unk_SsInstSlot& slot = self->m_slots[i];
+            slot.m_kind = r.field_00;
+            slot.m_key = r.field_04;
+            __builtin_memcpy(&slot.m_value, &r.field_08, sizeof(r.field_08));   // low half only
+            const auto id = r.m_sid;
+            slot.m_name = "<unknown>";
+            slot.m_sid = id;
+            slot.m_index = 0;
+            slot.m_indexed = false;
+        } while (++i < h.m_numSlots);
     }
     self->m_stateId = h.m_stateId;
     self->field_40 = h.m_startFrame;
@@ -656,9 +673,10 @@ void sub_07643d0(SsInstance* self)
 // INFERRED: checked cast to SsProcess (type record g_163b198).
 Process* sub_0764630(Process* p)
 {
-    // Q14: Spell out the type check to match the return sequence.
-    if (!p || !Unk_TypeRecordIsA(p->field_38, g_163b198)) return NULL;
-    return p;
+    Process* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, g_163b198))
+        r = p;
+    return r;
 }
 
 // @func 0x00764670
@@ -667,13 +685,15 @@ Process* sub_0764630(Process* p)
 void sub_0764670(SsInstance* self)
 {
     sub_0764980(self, 0, false);
-    if (Process* owner = Unk_SsOwner(self)) {
+    // Q14: Check the owner record on each lookup before reading its process ID.
+    auto ownerOf = [self]() { return self->m_pOwnerRec ? Unk_SsOwner(self) : nullptr; };
+    if (Process* owner = ownerOf()) {
         if (Process* go = Unk_SsGameObject(owner)) {
             ((U8*)go)[0x42] &= 0x5f;
             return;
         }
     }
-    sub_0a7f5b0(Unk_SsOwner(self));
+    sub_0a7f5b0(ownerOf());
 }
 
 StringId32 sub_076f610(const StateScript* s);         // state-script.cpp: m_nameId
@@ -877,11 +897,11 @@ bool sub_0764f70(StringId32 objectId, StringId32 key)
 // (ss-context.cpp GetScriptInstance, inlined).
 SsInstance* sub_0764fe0(StringId32 userId)
 {
-    if (userId != 0 && userId != 0xffb75566) {
-        Process* p = sub_0a7a3d0(&g_1769bb0, userId);
-        return Unk_SsInstanceOf(p);
-    }
-    return sub_07624b0(sub_0761c10(), -1);
+    // Q14: resolve zero and self through the current context before the process lookup.
+    if (userId == 0 || userId == 0xffb75566)
+        return sub_07624b0(sub_0761c10(), -1);
+    Process* p = sub_0a7a3d0(&g_1769bb0, userId);
+    return Unk_SsInstanceOf(p);
 }
 
 // Spawner tag value (0x79ea80) or NULL.
@@ -1391,7 +1411,7 @@ bool sub_0766750(SsInstance* self, StringId32 name, bool* pOut)
     const Unk_SsVarDecl* e = Unk_SsFindInstVar(self, name);
     if (e == NULL || self->m_pVarData == NULL || e->m_type != kSsTypeBool)
         return false;
-    *pOut = *(const bool*)(self->m_pVarData + e->m_offset);
+    *pOut = *(const U8*)(self->m_pVarData + e->m_offset) != 0;
     return true;
 }
 
@@ -1774,8 +1794,12 @@ void sub_07684a0(SsInstance* self, Unk_Event* pEvent, bool immediate)
             StateScript* s = Unk_SsScript(self);
             if (s == NULL || !sub_076f7c0(s, msg)) {
                 s = Unk_SsScript(self);
-                if (s && sub_076f750(s, msg))
-                    sub_0768400(self, pEvent);
+                if (s && sub_076f750(s, msg)) {
+                    // Q14: The deferred path inlines the owner check and queue submission.
+                    Process* owner = Unk_SsOwner(self);
+                    if (owner)
+                        sub_0a72240(&g_176fdb0, pEvent, owner->m_pHandle, owner->field_8c);
+                }
                 return;
             }
         }
@@ -1789,7 +1813,7 @@ void sub_0777220(Unk_SsManager* pMgr, I32 index);   // ss-manager.cpp: ++field_4
 // INFERRED: set flag 0x4 and count it in the manager ('$script::joypad-command-active?').
 void sub_0768600(SsInstance* self, bool value, I32 index)
 {
-    *(U8*)&self->m_flags = (U8)((*(U8*)&self->m_flags & 0xfb) | (value << 2));
+    *(U8*)&self->m_flags = (U8)((value << 2) | (*(U8*)&self->m_flags & 0xfb));
     sub_0777220(&g_1642b90, index);
 }
 
@@ -2190,6 +2214,15 @@ I32 SsProcess::vf_60(Unk_ProcessSpawnInfo* pInfo)
     return rc;
 }
 
+// File-local: the default name that vf_68 passes by address sits in an 8-byte stack slot
+// (rbp-0x30, with rbp-0x2c unused), so it is an 8-byte object; only its first dword is set.
+// UNRESOLVED: the type of that object and its second dword (never touched here).
+struct SsProcess_NameArg
+{
+    StringId32 m_default;
+    U32        m_unk04;
+};
+
 // @func 0x007699b0
 // Init: SsInstance Init (0x763720) with the watch array from spawn info +0x28; on
 // success the process update kind (0x200000) and options bit 7 -> 0x800000, then
@@ -2209,12 +2242,14 @@ I32 SsProcess::vf_68(Unk_ProcessSpawnInfo* pInfo)
             if (s->m_pOptions)
                 b = (Unk_SsScript(&m_inst)->m_pOptions->m_flags >> 7) & 1;
         }
-        m_flags = (m_flags & 0xff5fffff) + 0x200000 + ((U32)b << 23);
+        // Q14: operand order gives the original lea [flags + bit + 0x200000].
+        m_flags = ((U32)b << 23) + (m_flags & 0xff5fffff) + 0x200000;
     }
     if (rc == 0xcf60004) {
-        StringId32 def = *(const StringId32*)(info + 0x3c);
+        SsProcess_NameArg def;
+        def.m_default = *(const StringId32*)(info + 0x3c);
         typedef StringId32 (*Fn)(Unk_ProcessSpawnInfo*, StringId32, const StringId32*);
-        (*(Fn*)(*(U8**)pInfo + 0x20))(pInfo, 0x45c51f9f, &def);   // name for the message (DevKitOnly)
+        (*(Fn*)(*(U8**)pInfo + 0x20))(pInfo, 0x45c51f9f, &def.m_default);   // name for the message (DevKitOnly)
         sub_0a7f2f0(this, "state script \"%s\" missing/error", "");
         return 0xcf60007;
     }
@@ -2328,9 +2363,10 @@ static void* SsProcess_TypeFactory(void* a, void* b)
 // INFERRED: checked cast to SsProcess (identical to 0x764630).
 Process* sub_0769f00(Process* p)
 {
-    // Q14: Spell out the type check to match the return sequence.
-    if (!p || !Unk_TypeRecordIsA(p->field_38, g_163b198)) return NULL;
-    return p;
+    Process* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, g_163b198))
+        r = p;
+    return r;
 }
 
 // @func 0x00769f40

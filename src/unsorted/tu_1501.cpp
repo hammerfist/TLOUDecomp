@@ -373,7 +373,7 @@ AllocationTracker::AllocationTracker(const char *name, uint32_t maxEntries)
     PopAllocator();
 }
 
-// @func 0x00c75c40
+// @func 0x00c75c40 sym=_ZN17AllocationTrackerD1Ev
 // Destructor (D1): frees the record array and the bit array with operator delete[]
 // (sub_0c81070) under allocator context 8.  The hash table block is not freed.
 AllocationTracker::~AllocationTracker()

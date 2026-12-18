@@ -32,5 +32,7 @@ void sub_0471a50(NdGameObject* p, I32 value)
     U32 v = (U32)value;
     if (value == -1)
         v = (U32)(sub_0c6f700() * 100.0f + 0.0f);
-    UNK_AT(float, sub_09fa7a0(sub_07dcc00(p)), 0x1c) = (float)v;
+    // Q14: Resolve the destination before converting the input to float.
+    auto& dest = UNK_AT(float, sub_09fa7a0(sub_07dcc00(p)), 0x1c);
+    dest = (float)v;
 }

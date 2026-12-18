@@ -271,7 +271,7 @@ void ProcessWeapon::Active::Update()
 
     U8 index = 0xff;
     sub_0a053b0(sub_07e05f0(w), &index, 0x38bcbb1f);
-    if (index != g_115ae20)
+    if (index != g_115ae20.m_value)
     {
         Unk_AttachSystem* pAttach = (Unk_AttachSystem*)sub_07e05f0(w);
         const U8 point = index;
@@ -573,7 +573,7 @@ void sub_067cac0(void* p)
 
 // @func 0x0067cad0
 // In state 0xff44a856.
-U32 ProcessWeapon::vf_498()
+bool ProcessWeapon::vf_498()
 {
     return sub_0a7f180(this, 0xff44a856);
 }
@@ -734,9 +734,10 @@ static inline void Unk_RelocatePtr(T*& p, I64 delta, uintptr_t lo, uintptr_t hi)
 void ProcessWeapon::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
 {
     ProcessWeaponBase::vf_10(delta, lo, hi);
-    if (m_pFlameBalls)
+    if (m_pFlameBalls) {
         m_pFlameBalls->sub_067d1a0(delta, lo, hi);
-    Unk_RelocatePtr(m_pFlameBalls, delta, lo, hi);
+        Unk_RelocatePtr(m_pFlameBalls, delta, lo, hi);
+    }
 }
 
 // @func 0x0067d1a0
@@ -1237,7 +1238,7 @@ void ProcessWeapon::vf_348()
         return;
     const Locator magazine = sub_067f370(true);
     const I32 joint = m_magazineJoint;
-    Unk_AnimJointSqt sqt;
+    Unk_AnimJointSqt sqt;   // frame order: sqt above own [V 0x67fa2a, 0x67fa41]
     const Locator own = m_boundFrame.GetLocatorWs();
     sub_09dd2d0(pJoints, &sqt, joint, &magazine, &own);
     sub_09f7160(pJoints, m_magazineJoint, (const Unk_AnimJointXform*)&sqt);
@@ -1408,7 +1409,10 @@ void Unk_FlameBalls::sub_0681c10(const Unk_FlameBall* ball) {
 
 // @func 0x00681c70
 bool ProcessWeapon_vf_6c8(ProcessWeapon* w) {
-    return w->Ammo()<(sub_06c0f30(w)==0xbae7bafd ? 50 : 1);
+    // Q14: Compare the loaded ammo count with each class-specific threshold.
+    const U32 id = sub_06c0f30(w);
+    const auto ammo = w->Ammo();
+    return id == 0xbae7bafd ? ammo < 50 : ammo <= 0;
 }
 
 // @func 0x006825c0
@@ -1511,7 +1515,7 @@ I32 sub_06850c0(const Unk_AmmoDropList* list) {
 void Unk_FlameBalls::sub_0685670() { m_numTargets=0; }
 
 // @func 0x00685880
-I32 ProcessWeapon::vf_770() { return m_attachIndex==g_115ae20 ? m_flags&1 : 2; }
+I32 ProcessWeapon::vf_770() { return m_attachIndex==g_115ae20.m_value ? m_flags&1 : 2; }
 
 // @func 0x006858b0 sym=_ZN13ProcessWeapon6ActiveD1Ev
 // @func 0x006858c0 sym=_ZN13ProcessWeapon6ActiveD0Ev
@@ -1660,8 +1664,11 @@ bool ProcessWeapon::sub_0684ba0(Process* player) {
     if (m_flags&4) return true;
     if (player) return g_15f5110[0x39] && !sub_037cd90();
     auto holder=Unk_HolderOf(this);
-    return holder && Unk_TypeRecordIsA(holder->field_38,(Unk_TypeRecord*)g_167af58) &&
-        (Unk_At<U8>(holder,0x494)&2);
+    // Q14: Use a common false return for a missing holder, failed type test or clear flag.
+    if (holder && Unk_TypeRecordIsA(holder->field_38,(Unk_TypeRecord*)g_167af58)) {
+        if (Unk_At<U8>(holder,0x494)&2) return true;
+    }
+    return false;
 }
 
 // @func 0x00684c90

@@ -245,19 +245,13 @@ bool sub_0a86a90(Unk_177f750* pMgr)
     if (!sub_0b3ae90(*Rm_Opt(0x70e), pOut))
         return false;
 
-    uint32_t mode;
     if (sub_0b28670())
     {
-        mode = 4;
         *(uint32_t*)Rm_Opt(0xf0) = 4;
         *Rm_Opt(0x7d0) = 1;
         *Rm_Opt(0x21d) = 0;
     }
-    else
-    {
-        mode = *(uint32_t*)Rm_Opt(0xf0);
-    }
-    sub_0ab0600(&g_179f820, mode);
+    sub_0ab0600(&g_179f820, *(uint32_t*)Rm_Opt(0xf0));
     uint32_t width = g_179f820.field_08;
     uint32_t height = g_179f820.field_0c;
     Unk_GfxDevice* pDevice = (Unk_GfxDevice*)sub_0b3a610();
@@ -268,8 +262,13 @@ bool sub_0a86a90(Unk_177f750* pMgr)
         return false;
 
     InitMgr();
-    int32_t id = -1;
-    g_1a7b960.sub_0ba2510(&id, 0x100);
+    // The original keeps the id in an 8-aligned slot ([rbp-0x38]): a small object.
+    struct {
+        int32_t  value;
+        uint32_t unk;   // UNRESOLVED: second word, never written or read here
+    } id;
+    id.value = -1;
+    g_1a7b960.sub_0ba2510(&id.value, 0x100);
     sub_0b49990(pDevice);
     sub_0b49ac0(pDevice);
     sub_0b49c00(pDevice);
@@ -1727,7 +1726,11 @@ void sub_0a95080(Rm_RenderJobPool* pPool, const Rm_RenderJobParams* pInit, void*
                  const Rm_ShadowLightList* pList, void* const* ppArg, bool below, uint32_t limit)
 {
     uint32_t n = 0;
-    for (uint64_t i = 0; i < pList->m_count; i++)
+    // Q14: Handle an empty list first, then test the light count after each iteration.
+    uint64_t i = 0;
+    if (i >= pList->m_count)
+        return;
+    do
     {
         const Rm_ShadowLight* pLight = pList->m_lights ? pList->m_lights[i] : NULL;
         uint16_t type = (pLight->m_flags >> 4) & 7;
@@ -1759,7 +1762,8 @@ void sub_0a95080(Rm_RenderJobPool* pPool, const Rm_RenderJobParams* pInit, void*
             }
             n += 6;
         }
-    }
+        ++i;
+    } while (i < pList->m_count);
 }
 
 // @func 0x00a89520
@@ -4596,9 +4600,9 @@ void sub_0a96dc0(Unk_177f750* pMgr, Rm_AddLightsFn pfnAddLights, void* a, void* 
 // ends, closes and submits the context.  Caller sub_0a97520.
 void sub_0a97420()
 {
+    void* const frame = (void*)GetCurrentFrameNumber();   // Q14: read before the context is built
     Unk_AllocContext ctx = { 0x32 };
-    Unk_GfxContext* pCtx = sub_0b4ab00(0x80000, (void*)"AfterPostDebugDraw", 0xffffffff,
-                                       (void*)GetCurrentFrameNumber(), &ctx);
+    Unk_GfxContext* pCtx = sub_0b4ab00(0x80000, (void*)"AfterPostDebugDraw", 0xffffffff, frame, &ctx);
     sub_0b2b930(pCtx, 0);
     {
         Unk_WindowContext win0(0, NULL);
@@ -4631,9 +4635,9 @@ void sub_0a97520(Unk_177f750* pMgr)
         sub_0ac4db0(&win0);
         sub_0ac4db0(&win1);
     }
+    void* const frame = (void*)GetCurrentFrameNumber();   // Q14: read before the context is built
     Unk_AllocContext ctx = { 0x32 };
-    Unk_GfxContext* pCtx = sub_0b4ab00(0, (void*)"Screenshot", 0xffffffff,
-                                       (void*)GetCurrentFrameNumber(), &ctx);
+    Unk_GfxContext* pCtx = sub_0b4ab00(0, (void*)"Screenshot", 0xffffffff, frame, &ctx);
     sub_0b2b930(pCtx, 0);
     sub_0b2f840(pCtx, 0, NULL, NULL, -1);
     if (g_1a7b960.m_13)

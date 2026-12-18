@@ -1,6 +1,9 @@
 // t1ps4/src/game/net/flow.cpp, TU 409. Offsets and slot signatures inferred
 // from the retail callers. Empty callbacks correspond to standalone RET bodies.
 #include "unk/net-flow.h"
+// File-local: the original addresses it directly (mov [rip+g]), not through the GOT.
+static U8 g_15c23ec;
+static float g_15c2480;
 
 using namespace Unk_Flow;
 
@@ -302,8 +305,13 @@ void sub_03b36e0()
 // @func 0x003b42a0
 bool sub_03b42a0()
 {
-    return (at<U8>(sub_09b0ec0(g_1524a70.field_00),0x1cc)&8) &&
-           !sub_006ef60(g_156aed8,5) && !sub_006ef60(g_156aed8,6);
+    // Q14: Keep the two state checks inside the flag test.
+    if (at<U8>(sub_09b0ec0(g_1524a70.field_00),0x1cc)&8) {
+        if (sub_006ef60(g_156aed8,5) || sub_006ef60(g_156aed8,6))
+            return false;
+        return true;
+    }
+    return false;
 }
 
 // @func 0x003b42f0
@@ -714,7 +722,8 @@ void sub_03b2b40()
         return;
     sub_0c84610(2);
     sub_0c84640("Net Clock = %f\n",at<I32>(g_15c2aa0,0x10)/300.0f);
-    alignas(16) U8 temp[0x60];
+    // Window context: 0x58 bytes (its constructor 0xac4b90 writes up to +0x50), 8-aligned.
+    U64 temp[11];
     sub_0ac4b90(temp,0,0);
     sub_09aa170(g_15c2618,temp);
     sub_0ac4d90(temp);
@@ -801,10 +810,11 @@ void sub_03b5cc0(const I32* state)
 void sub_03b5d50(I32* state)
 {
     sub_03c8190(state);
-    if (*state==5)
-        at<U8>(state,0x11) = 0;
-    else
+    // Q14: Handle the general transition before the state 5 flag clear.
+    if (*state != 5)
         sub_03b5c80(state);
+    else
+        at<U8>(state,0x11) = 0;
 }
 
 // @func 0x003b6490

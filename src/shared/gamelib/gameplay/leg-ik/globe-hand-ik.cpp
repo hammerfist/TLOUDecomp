@@ -86,7 +86,7 @@ void GlobeHandIk::vf_20()
 #define UNK_PUSH_OUT_OF_GLOBE(member, req)                                                      \
     {                                                                                           \
         __m128 d = _mm_sub_ps(sub_0a17480(member, member->m_joints[3])->m, sphere);              \
-        __m128 lenSq = UnkV_Dot3(d, d);                                                         \
+        __m128 lenSq = UnkV_Dot3P(d, d); /* Q14: swapped-pair add order */                      \
         __m128 r = UnkV_RsqrtNR(lenSq);                                                         \
         __m128 len = UnkV_SafeSqrt(lenSq);                                                      \
         if (_mm_cvtss_f32(radius) > _mm_cvtss_f32(len)) {                                       \
@@ -99,7 +99,7 @@ void GlobeHandIk::vf_20()
 
 // @func 0x009666c0
 // INFERRED: per-frame update: pushes both hands out of the globe.  MISMATCH: vmovups vs
-// vmovaps and one commuted vaddps (compiler differences).  The character's bound
+// vmovaps (compiler difference).  The character's bound
 // frame (+0xd0) locator is fetched but unused.
 void GlobeHandIk::vf_28(U8* pCharacter, void* pArg, bool flag)
 {

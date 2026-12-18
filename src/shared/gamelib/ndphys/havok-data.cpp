@@ -510,16 +510,14 @@ bool sub_08f9a40(const Level* pLevel)
 
 static inline void AssignConstraintEntity(void* constraint,int bodyIndex,Unk_HavokProtoCollection* pColl)
 {
-    Unk_HkRigidBody* body;
     if ((uint32_t)bodyIndex < pColl->m_numPieces)
-        body = pColl->field_28[bodyIndex]->field_30->m_pRoot;
+        sub_0f5eff0(constraint,0,pColl->field_28[bodyIndex]->field_30->m_pRoot);
     else {
         RECON_ASSERT(bodyIndex - pColl->m_numPieces < pColl->m_numBreakableBodies,
                      "bodyIndex - pColl->m_numPieces < pColl->m_numBreakableBodies",
                      HAVOK_DATA_FILE,"AssignConstraintEntity",0x5a2);
-        body = pColl->field_38[bodyIndex-pColl->m_numPieces]->m_pRoot->field_30;
+        sub_0f5eff0(constraint,0,pColl->field_38[bodyIndex-pColl->m_numPieces]->m_pRoot->field_30);
     }
-    sub_0f5eff0(constraint,0,body);
 }
 
 // @func 0x008f9290
@@ -778,15 +776,16 @@ void sub_08f88a0(Unk_HavokBreakableShape* shape,uint32_t key,uint64_t value,uint
     auto* p=(Unk_HkReferencedObject*)sub_0e3afc0(props,0xf0001013);
     if (!p) {
         p=NewDataProperty(32,vt_014e7ba0);
-        DataAt<uint64_t>(p,16)=0;
-        DataAt<uint64_t>(p,24)=0x8000000000000000ull;
+        DataAt<void*>(p,16)=NULL;
+        DataAt<int32_t>(p,24)=0;
+        DataAt<uint32_t>(p,28)=0x80000000u;
         sub_0e3ac50(props,0xf0001013,p);
         p->sub_0e26d90();
     }
     auto* array=(uint8_t*)p+16;
     if (sub_0e3aac0(array,key)) {
-        if (value==fallback) sub_0e3aaf0(array,key);
-        else sub_0e3ab60(array,key,value);
+        if (value!=fallback) sub_0e3ab60(array,key,value);
+        else sub_0e3aaf0(array,key);
     } else if (value!=fallback) sub_0e3abf0(array,key,value);
 }
 

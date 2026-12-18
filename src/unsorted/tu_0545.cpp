@@ -87,20 +87,23 @@ void Unk_14bddc0::vf_40()
     if (!firstBody(m_pOwner))
         return;
     auto* layer = sub_09fa100(sub_07dcc00(m_pOwner), 0x4f0cff90);
-    if (!layer || !(weight(layer) > 0.001f)) {
+    bool blending = layer && weight(layer) > 0.001f;
+    if (!blending) {
         void* body = **(void***)((U8*)m_pOwner->field_210 + 0x78);
         __m128 step = field<__m128>(ragdoll(body), 0x100);
-        __m128 len = UnkV_SafeSqrt(UnkV_Dot3(step, step));
+        // Q14: the original adds the swapped pair as `vaddps x, swapped, t`.
+        __m128 len = UnkV_SafeSqrt(UnkV_Dot3P(step, step));
         if (_mm_cvtss_f32(len) > 0.001f) {
-            __m128 limit = _mm_set1_ps(GetProcessDeltaTime() * 0.8f);
+            __m128 limit = _mm_mul_ps(_mm_set1_ps(GetProcessDeltaTime()), _mm_set1_ps(0.8f));
             step = _mm_mul_ps(step, _mm_mul_ps(_mm_min_ps(limit, len), UnkV_RecipNR(len)));
         }
         Character* p = m_pOwner;
-        p->sub_07cde20(Unk_Vec4(_mm_add_ps(step, p->m_boundFrame.GetLocatorWs().m_pos.m)));
-        if (active(m_pOwner) && requested && !pending) {
-            FadeOutRagdollPower(g_15202b8, m_pOwner);
-            fadeStart = now();
-        }
+        __m128 pos = p->m_boundFrame.GetLocatorWs().m_pos.m;
+        p->sub_07cde20(Unk_Vec4(_mm_add_ps(step, pos)));
+    }
+    if (active(m_pOwner) && !blending && requested && !pending) {
+        FadeOutRagdollPower(g_15202b8, m_pOwner);
+        fadeStart = now();
     }
     if (active(m_pOwner)) {
         if (IsRagdollPhysicalized(m_pOwner))

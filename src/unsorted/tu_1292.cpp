@@ -101,14 +101,15 @@ void sub_0afac50(Unk_T1292Geometry* self)
 
     PrepareBinary(&self->m_00);
 
-    uint8_t flags[2];   // [V word at -0x88, both bytes 0]: last argument of the mesh build
-    flags[0] = 0;
-    flags[1] = 0;
+    // INFERRED: a two-byte object, not a byte array: the original gives it an 8-aligned slot.
+    struct { uint8_t m_0, m_1; } flags;   // [V word at -0x88, both bytes 0]: last argument of the mesh build
+    flags.m_0 = 0;
+    flags.m_1 = 0;
 
     sub_0b54af0(self->m_10, sub_0b3a610(), false, (Unk_GeoMatSource*)self->m_00, self->m_28,
                 self->m_30, self->m_18);
     sub_0b55150(self->m_08, sub_0b3a610(), (Unk_GeoMeshSource*)self->m_00, self->m_28, self->m_10,
-                flags);
+                &flags);
     if (self->m_18 != NULL)
         sub_0afe130(self->m_18, self->m_10, 0);
 

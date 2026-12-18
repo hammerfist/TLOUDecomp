@@ -70,26 +70,41 @@ I32 sub_037ae10(void* p)
     return 0;
 }
 
-static void scheduleInvites(const U8* source,int start,int stride)
+// Q14: each source uses a fixed start and stride while copying 20-byte invites.
+template<int Start, int Stride>
+static inline void scheduleInvites(const U8* source)
 {
     if (!at<U8>(&g_151c030,0xc8) || !g_151c030.field_18) sub_037ae10(&g_151c030);
-    broadcast(0xe94b3de2);
+    // Q14: the broadcast has four distinct invalid arguments. Only the
+    // type and payload are initialized in each box.
+    Unk_BoxedValue a, b, c, d;
+    a.m_type = 0;
+    a.m_value = 0;
+    b.m_type = 0;
+    b.m_value = 0;
+    c.m_type = 0;
+    c.m_value = 0;
+    d.m_type = 0;
+    d.m_value = 0;
+    sub_0777390(&g_1642b90, 0xe94b3de2, &a, &b, &c, &d);
     Unk_AllocContext context={0x14};
     U8* p=(U8*)sub_0c81270(0x358,&context,16);
+    // Q14: snapshot the source count before initializing the handler.
+    const U32 count = at<U32>(source, 4);
     at<void**>(p,0)=vt_14afeb8+2;
     for (int i=0;i<16;i++) memset(p+0x150+32*i,0,25);
     at<U32>(p,0x350)=0;
-    U32 count=at<U32>(source,4);
     at<U32>(p,8)=count;
-    for (size_t i=0;i<count;i++) memcpy(p+12+20*i,source+start+stride*i,20);
+    for (U32 i = 0; i < count; ++i)
+        memcpy(p + 12 + 20ull * i, source + Start + U64(Stride) * i, 20);
     AddUpdateHandler(g_1598288,(Unk_NetUpdateHandler*)p);
 }
 
 // @func 0x0037b710
-void sub_037b710() { scheduleInvites((U8*)&g_16f7634,8,20); }
+void sub_037b710() { scheduleInvites<8, 20>((U8*)&g_16f7634); }
 
 // @func 0x0037b960
-void sub_037b960() { scheduleInvites((U8*)&g_16f76d0,16,32); }
+void sub_037b960() { scheduleInvites<16, 32>((U8*)&g_16f76d0); }
 
 static U32 memberKey(Member* m,char* text)
 {
@@ -270,7 +285,10 @@ void sub_037c4c0(U64 id)
 void sub_037c570(U64 id)
 {
     auto host=g_151c030.sub_099ff80();
-    if (host) sub_03d8760(host->field_f0,0x103,&id,8);
+    if (host) {
+        U64 v=id;
+        sub_03d8760(host->field_f0,0x103,&v,8);
+    }
 }
 
 // @func 0x0037c5b0
@@ -336,7 +354,10 @@ I32 sub_037c740(I32 index,bool* rejected,bool* complete)
 void sub_037c880(U32 value)
 {
     auto host=g_151c030.sub_099ff80();
-    if (host) sub_03d8760(host->field_f0,0x10d,&value,1);
+    if (host) {
+        U8 v=U8(value);
+        sub_03d8760(host->field_f0,0x10d,&v,1);
+    }
 }
 
 // The retail vtables include constant and empty callbacks.

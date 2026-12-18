@@ -178,6 +178,7 @@ Unk_Vec4 sub_0a6c600(const RigidBody* body)
         return _mm_setzero_ps();
     sub_08e4320();
     Unk_HkRigidBody* e = Entity(body);
+    __m128 r;   // [V 0xa6c66c] frame order: r above velocity above position
     __m128 velocity = ReadAt<__m128>(e, 0x230);
     __m128 position = e->field_1a0;
     sub_08e43c0();
@@ -185,7 +186,6 @@ Unk_Vec4 sub_0a6c600(const RigidBody* body)
     const Unk_HavokWorldSpace& ws = g_16982c0.m_ws;
     sub_0e24c70(&velocity, &ws.m_qTrans.m_rotation, &velocity);
     velocity = _mm_add_ps(velocity, ws.field_60);
-    __m128 r;
     sub_0e24c70(&r, &ws.m_qTrans.m_rotation, &position);
     __m128 w = ws.field_70;
     __m128 cross = _mm_sub_ps(_mm_mul_ps(_mm_permute_ps(w, 0xc9), _mm_permute_ps(r, 0xd2)),

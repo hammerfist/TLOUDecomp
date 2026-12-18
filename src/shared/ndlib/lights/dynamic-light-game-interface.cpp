@@ -226,7 +226,8 @@ bool GameDynamicLightMgr::sub_0a67e10(const DynamicGameLight* pLight)
             continue;
         const __m128 a = sub_0a67c10(pOther).m_pos.m;
         const __m128 d = _mm_sub_ps(a, sub_0a67c10(pOther).m_pos.m);
-        if (0.0001f > _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(d, d)))) {
+        // Q14: swapped-pair add order of the original's horizontal sum.
+        if (0.0001f > _mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(d, d)))) {
             sub_0c84610(2);
             sub_0c84640("WARNING!!! Duplicate lights. Probably a bug.\n");
             return false;

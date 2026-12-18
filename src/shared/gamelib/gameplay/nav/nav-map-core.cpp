@@ -80,8 +80,9 @@ void NavMap::sub_08ab6f0(const Unk_Vec4& center)
 // bytes cleared).
 void NavMap::sub_08ab780()
 {
+    uint8_t* pSecond = pad_0000 + 0x1c40;   // Q14: address taken before the first call (lea before it)
     memset(pad_0000, 0xff, 0x1c40);
-    memset(pad_0000 + 0x1c40, 0, 0xe20);
+    memset(pSecond, 0, 0xe20);
 }
 
 // @func 0x008ab7c0
@@ -89,17 +90,13 @@ void NavMap::sub_08ab780()
 bool NavMap::sub_08ab7c0(const Unk_Vec4& pos, int32_t* pX, int32_t* pZ) const
 {
     const __m128 l = ToLocal(this, pos);
-    bool ok = false;
     const int32_t iZ = (int32_t)Lane2(l);
-    if ((uint32_t)iZ <= 169) {
-        const int32_t iX = (int32_t)Lane0(l);
-        if ((uint32_t)iX <= 169) {
-            ok = true;
-            *pX = iX;
-            *pZ = iZ;
-        }
-    }
-    return ok;
+    const int32_t iX = (int32_t)Lane0(l);
+    if ((uint32_t)iZ > 169 || (uint32_t)iX > 169)
+        return false;
+    *pX = iX;
+    *pZ = iZ;
+    return true;
 }
 
 // @func 0x008ab800
@@ -130,15 +127,12 @@ bool NavMap::sub_08ab8a0(const Unk_Vec4& pos, int32_t* pCell) const
 {
     const __m128 l = ToLocal(this, pos);
     const int32_t iZ = (int32_t)Lane2(l);
-    bool ok = false;
-    if ((uint32_t)iZ <= 169) {
-        const int32_t iX = (int32_t)Lane0(l);
-        if ((uint32_t)iX <= 169) {
-            *pCell = iZ * kBitmap2dXDim + iX;
-            ok = true;
-        }
+    const int32_t iX = (int32_t)Lane0(l);
+    if ((uint32_t)iZ <= 169 && (uint32_t)iX <= 169) {
+        *pCell = iZ * kBitmap2dXDim + iX;
+        return true;
     }
-    return ok;
+    return false;
 }
 
 // @func 0x008ab9d0
@@ -201,23 +195,26 @@ int32_t Unk_CellOpenList<R>::Pop()
     R result = -1;
     if (m_count == 0)
         return result;
+    // Q14: Retain the cost array for the search and replacement of the selected cell.
+    float* costs = m_pCosts;
     float best = 3.40282347e+38f;
     int32_t iBest = -1;
     for (int64_t k = (int64_t)m_count - 1; k >= 0; k--) {
-        if (m_pCosts[k] < best) {
-            best = m_pCosts[k];
+        if (costs[k] < best) {
+            best = costs[k];
             iBest = (int32_t)k;
         }
     }
     if (iBest < 0)
         return result;
     const uint32_t last = m_count - 1u;
-    const uint16_t lastCell = m_pCells[last];
+    // Q14: Read the selected cell before the last cell fills its slot.
     result = (int16_t)m_pCells[iBest];
+    const uint16_t lastCell = m_pCells[last];
     m_pCells[iBest] = lastCell;
-    m_pCosts[iBest] = m_pCosts[last];
+    costs[iBest] = costs[last];
     m_pSlotOf[lastCell] = (uint16_t)iBest;
-    m_pCosts[last] = 3.40282347e+38f;
+    costs[last] = 3.40282347e+38f;
     m_count--;
     return result;
 }
@@ -336,8 +333,10 @@ void sub_08abd20(const NavMap* map, const Unk_Bitmap2d* bits, Unk_Bitmap2dRay* r
 // @func 0x0008abe00
 bool sub_08abe00(const NavMap* map, const Unk_Bitmap2d* bits, const Unk_Vec4& pos, int* cell, float radius)
 {
-    Unk_Vec4 range = _mm_set1_ps(radius*map->m_invCellSize);
-    return sub_0bf6370(bits,false,ToLocal(map,pos),range,cell);
+    const __m128 scale = _mm_set1_ps(map->m_invCellSize);
+    Unk_Vec4 local = _mm_mul_ps(_mm_sub_ps(pos.m, map->m_origin.m), scale);
+    Unk_Vec4 range = _mm_mul_ps(_mm_set1_ps(radius), scale);
+    return sub_0bf6370(bits,false,local,range,cell);
 }
 
 // @func 0x0008abe60
@@ -356,8 +355,10 @@ bool NavMap::sub_08abe60(const uint64_t* grid, const Unk_Vec4& pos, Unk_Vec4* ou
 // @func 0x0008abf70
 bool sub_08abf70(const NavMap* map, const Unk_Bitmap2d* bits, const Unk_Vec4& pos, int* cell, float radius)
 {
-    Unk_Vec4 range = _mm_set1_ps(radius*map->m_invCellSize);
-    return sub_0bf6370(bits,true,ToLocal(map,pos),range,cell);
+    const __m128 scale = _mm_set1_ps(map->m_invCellSize);
+    Unk_Vec4 local = _mm_mul_ps(_mm_sub_ps(pos.m, map->m_origin.m), scale);
+    Unk_Vec4 range = _mm_mul_ps(_mm_set1_ps(radius), scale);
+    return sub_0bf6370(bits,true,local,range,cell);
 }
 
 // @func 0x0008abfd0

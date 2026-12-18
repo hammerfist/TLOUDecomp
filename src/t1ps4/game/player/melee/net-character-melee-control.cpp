@@ -141,7 +141,8 @@ Unk_ProcessHandle Unk_14c7450::vf_58()
 // @func 0x005fb270
 Process* Unk_14c7450::vf_60()
 {
-    return Unk_ProcessFromHandle(m_hChar.m_pRec, m_hChar.m_id);
+    // Q14: Test the record before loading its process ID.
+    return (m_hChar.m_pRec ? Unk_ProcessFromHandle(m_hChar.m_pRec, m_hChar.m_id) : nullptr);
 }
 
 // @func 0x005fb300
@@ -311,7 +312,7 @@ void Unk_14c7450::Start(void* a, uint8_t b, void* c, uint32_t d, float f)
     }
     uint8_t mode = rec[0x18];
     vf_50();
-    sub_09f5120((AnimLayer*)layer, 1, 1, 0);
+    sub_09f5120((AnimLayer*)layer, 1, 0, 1);
     sub_09ce110(layer, 0xff);
 
     Unk_AnimFadeParams params;

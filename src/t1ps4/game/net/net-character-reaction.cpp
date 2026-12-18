@@ -13,6 +13,10 @@
 #include "unk/bound-frame.h"   // BoundFrame
 #include "unk/process.h"
 
+// 0x9f5120 (tu_1111), as declared in unk/anim-layer.h.
+class AnimLayer;
+void sub_09f5120(AnimLayer* pLayer, float target, float time, uint8_t mode);
+
 #define NET_CHARACTER_REACTION_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/net/net-character-reaction.cpp"
 
 static const StringId32 kPartialLayer   = 0xb63345d6;
@@ -27,7 +31,6 @@ U8*   sub_09fa7a0(void* pAnimControl);                                      // s
 void* sub_09fa100(void* pAnimControl, StringId32 layer);                    // find layer
 void* sub_09f9540(void* pAnimControl, StringId32 layer, I32 blendMode, U32 priority);   // create layer
 void  sub_09fb640(void* pAnimControl, StringId32 layer, I32 a, float fadeTime);         // fade layer out [I]
-void  sub_09f5120(float target, float time, void* pLayer, bool b);         // fade layer weight [I]
 U32   sub_09cd890(void* pLayer);                                            // current state id [I]
 void* sub_09fbd50(void* pLayer);                                            // current instance
 float sub_09e2e50(void* pInstance);                                         // phase of the instance [I]
@@ -208,7 +211,7 @@ void Unk_NetCharacterReaction::StartAdditivePartialReaction(StringId32 anim, flo
             return;
         }
     }
-    sub_09f5120(blend, 0.1f, pLayer, true);
+    sub_09f5120((AnimLayer*)pLayer, blend, 0.1f, true);
     Unk_FadeParams params;
     params.m_fadeIn = 0.1f;
     params.m_blendTime = 0.1f;
@@ -235,7 +238,7 @@ void Unk_NetCharacterReaction::StartKnockDown(U32 arg)
         }
     }
     *(U32*)(sub_09fa7b0(pAc) + 0x60) = arg;
-    sub_09f5120(1.0f, 0.1f, pLayer, true);
+    sub_09f5120((AnimLayer*)pLayer, 1.0f, 0.1f, true);
     Unk_FadeParams params;
     params.m_fadeIn = 0.1f;
     params.m_blendTime = 0.1f;

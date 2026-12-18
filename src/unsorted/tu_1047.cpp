@@ -15,8 +15,9 @@ int sub_09abf50(size_t n) {
         printf("Memory already malloc'd (%s:%d)","initMemoryBlock",17);
         return 3;
     }
-    g_16fa8f8.data=malloc(n);
-    if (!g_16fa8f8.data) {
+    void* p=malloc(n);
+    g_16fa8f8.data=p;
+    if (!p) {
         g_16fa8f8.size=0;
         printf("Memory could not be malloc'd (%s:%d)","initMemoryBlock",28);
         return 3;

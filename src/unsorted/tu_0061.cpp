@@ -3,12 +3,12 @@
 #include "unk/game-object.h"
 #include "unk/corelib-memory.h"
 #include "unk/assert.h"
+#include "unk/save.h"
 #include "../shared/corelib/job/job-system.h"
 #include <string.h>
 
 extern U8 g_1575e50[],g_158d680[],g_15dee08[],g_151f734[],g_15198f8[];
 extern U8 g_164a780[],g_1642b90[],g_15d5d40[],g_1565d90[],g_15eed78[];
-extern U32 g_1647ac4;
 extern Unk_TypeRecord g_1645530,g_156ab30;
 inline void* operator new(size_t,void* p) noexcept {return p;}
 extern void *vt_147a238[],*vt_147d3a0[];
@@ -31,7 +31,6 @@ bool sub_03b42f0();
 I32 sub_00727f0(void*) __asm__("_ZN11Unk_15198f811sub_00727f0Ev");
 Unk_TaskGraph* sub_0834ea0(void*,U32);
 Unk_TaskNode* sub_0835960(void*,bool);
-void sub_0810ac0(U32*) asm("_Z11sub_0810ac0v");
 void sub_0777420(Unk_SsManager*,Unk_Event*);
 NdGameObject* sub_04ab0c0(I32);
 bool sub_04aad00(I32,BoundFrame*);
@@ -42,11 +41,11 @@ void sub_0033770(void*) __asm__("_ZN11Unk_1474dd0C2Ev");
 void sub_0032dc0(void*) __asm__("_ZN11Unk_1474d20C2Ev");
 bool sub_0bebb00(const Unk_TypeRecord*,U32);
 void sub_06490e0(I32);
-void sub_03fdd00();
+void sub_03fdd00(void*);
 void sub_03fdd10(void*,void*);
 Character* GetPlayer(I32);
 void sub_06d0c30(Unk_SerialSaveData*,const Level*);
-void sub_0839740(void*,U32);
+void sub_0839740(void*,U32,U8);
 U8 sub_0062b50(I32);
 void sub_0017b10(void*,U32);
 void ResetStats(void*,I32,U32);
@@ -72,7 +71,7 @@ Unk_SpawnInfo_14ed1f0* sub_0056690(void*,void* def,void*,void*,void* arena,const
     cursor=mem+0x90;
     RECON_ASSERT(cursor<=at<uintptr_t>(arena,16),"m_current <= m_last","../../shared/src\\ndlib/memory/arena.h","AllocateLocal",42);
     auto info=new((void*)mem) Unk_SpawnInfo_14ed1f0(*source);
-    info->Init(0xb95beddb);
+    if (info) info->Init(0xb95beddb);
     return info;
 }
 
@@ -169,7 +168,7 @@ bool sub_0056b50(void* p)
 }
 
 // @func 0x00056be0
-bool sub_0056be0() { U32 id; sub_0810ac0(&id); return id==g_1647ac4; }
+bool sub_0056be0() { return sub_0810ac0().m_value==g_1647ac4.m_value; }
 
 // @func 0x00056c10
 bool sub_0056c10(void* p)
@@ -343,7 +342,8 @@ I32 sub_0057230(void* p)
 }
 
 // @func 0x00057310
-void sub_0057310() { if (g_15dee08[0x32]) sub_03fdd00(); }
+// rdi = g_15d5d40 is passed to the empty sub_03fdd00.
+void sub_0057310() { if (g_15dee08[0x32]) sub_03fdd00(g_15d5d40); }
 
 // @func 0x00057330
 void sub_0057330(void*,void* obj) { if (g_15dee08[0x32]) sub_03fdd10(g_15d5d40,obj); }
@@ -355,7 +355,9 @@ void sub_0057350(void*,const Level* level)
 }
 
 // @func 0x00057390
-void sub_0057390(void*,void* a,U32 b,U8) { sub_0839740(a,b); }
+// The fourth argument is forwarded zero-extended from its low byte (movzx eax, cl): a wider
+// value passed to a byte parameter of sub_0839740.  INFERRED: U32 here, U8 there.
+void sub_0057390(void*,void* a,U32 b,U32 c) { sub_0839740(a,b,c); }
 
 // @func 0x000573a0
 U8 sub_00573a0(void*,I32 index) { return sub_0062b50(index); }
@@ -368,7 +370,8 @@ bool sub_00573d0(void*,void* record)
 {
     if (sub_0314600(g_158d680)) return false;
     auto id=at<U32>(record,8);
-    return id==0xa5a63e9b || id==0xf2c86c22;
+    if (id==0xa5a63e9b || id==0xf2c86c22) return true;
+    return false;
 }
 
 // @func 0x00057410

@@ -35,14 +35,7 @@ void sub_00ff410(void* p,const V* goal,U32 id,float a,float b)
 // @func 0x000ff570
 Process* sub_00ff570(void* p)
 {
-    auto h=at<Unk_ProcessHandle>(p,0);
-    auto proc=Unk_ProcessFromHandle(h.m_pRec,h.m_id);
-    if(proc){
-        _mm_lfence();
-        at<U8>(proc,0x46)=1;
-        _mm_sfence();
-    }
-    return proc;
+    return Unk_ProcessFromHandle(at<Unk_ProcessHandle>(p,0));
 }
 
 // @func 0x000ff430
@@ -56,10 +49,14 @@ V sub_00ff430(void* p,U32 mode)
 // @func 0x000ff4f0
 void sub_00ff4f0(void* p,U32 user,U32 id,float a,float b)
 {
-    auto proc=user?(Process*)sub_07dbfd0(sub_0a7a3d0(&g_1769bb0,user)):nullptr;
+    Process* proc = nullptr;
+    if (user) proc = (Process*)sub_07dbfd0(sub_0a7a3d0(&g_1769bb0,user));
+    // Q14: Resolve the complete process handle before writing either field.
+    auto* record = proc ? proc->m_pHandle : nullptr;
+    const U32 processId = proc ? proc->field_8c : 0;
     auto& h=at<Unk_ProcessHandle>(p,0);
-    h.m_pRec=proc?proc->m_pHandle:nullptr;
-    h.m_id=proc?proc->field_8c:0;
+    h.m_pRec = record;
+    h.m_id = processId;
     at<U32>(p,0x20)=id;
     at<float>(p,0x24)=a;
     at<float>(p,0x28)=b;
@@ -119,7 +116,12 @@ void sub_00ff8e0(){}
 void sub_00ff8f0(){}
 
 // @func 0x000ff900
-V sub_00ff900(const V* a,const V* b){return V(norm(a->m+b->m));}
+V sub_00ff900(const V* a,const V* b)
+{
+    // Q14: swapped-pair dot form (vaddps operand order, 0xff923).
+    Vec d=b->m+a->m;   // Q14: b is loaded first (vaddps xmm0,[rsi] after [rdx]) [V 0xff90b].
+    return V(UnkV_NormalizeOr(d,UnkV_Dot3P(d,d),_mm_setzero_ps()));
+}
 
 // @func 0x000ff980
 V sub_00ff980(const V* a,const V* b){return V(_mm_min_ps(_mm_max_ps(a->m+b->m,zero()),fill(1.1f)));}

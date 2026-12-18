@@ -84,7 +84,8 @@ I32 Unk_1566198::sub_001bec0(U32 numValues, I32 numFactions)
     const I32 result = (I32)Initialize(numValues);
     if (result > 0)
         return result;
-    m_numFactions = numFactions <= 32 ? numFactions : 32;
+    // Q14: Use a strict comparison so a count equal to the limit selects the limit.
+    m_numFactions = numFactions < 32 ? numFactions : 32;
     memset(m_factionLevels, 0, sizeof(m_factionLevels));
     return 0;
 }
@@ -162,7 +163,9 @@ void Unk_1566198::vf_50()
 // @func 0x0001c300
 void Unk_1566198::sub_001c300(I32 faction, float value)
 {
-    if (faction >= 0 && m_initialized && faction < m_numFactions &&
+    // Q14: Keep the initialization flag as a byte in the faction range test.
+    const uint8_t initialized = m_initialized != 0;
+    if (faction >= 0 && initialized && faction < m_numFactions &&
         m_factionLevels[faction] != value) {
         m_factionLevels[faction] = value;
         m_44 = true;

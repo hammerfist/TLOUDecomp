@@ -164,8 +164,14 @@ void sub_085b500(Unk_SearchMap* pMap)
 // sub_084dac0 on every level; then byte +0x04 = false, byte +0x05 = true.
 void sub_085bcc0(Unk_SearchMap* pMap)
 {
-    for (int32_t i = 0; i < pMap->m_numLevels; i++)
-        sub_085c5b0(pMap, i)->sub_084dac0();
+    // Q14: Guard the first level, then reload the level count after each update.
+    int32_t i = 0;
+    if (i < pMap->m_numLevels) {
+        do {
+            sub_085c5b0(pMap, i)->sub_084dac0();
+            ++i;
+        } while (i < pMap->m_numLevels);
+    }
     pMap->field_04 = 0x100;
 }
 
@@ -205,7 +211,9 @@ void sub_085bf10(Unk_SearchMap* pMap)
         RECON_ASSERT(IsFinite(single), "IsFinite(single)", SEARCH_MAP_FILE, "ValidateSum", 0x1ea);
         sum += single;
     }
-    if (sum != 0.0f && (sum < 30.0f || sum > 10000.0f))
+    // Q14: Group the two range checks before applying the zero exception.
+    const int outOfRange = sum < 30.0f || sum > 10000.0f;
+    if (sum != 0.0f && outOfRange)
         RECON_TRAP();
 }
 
@@ -393,15 +401,18 @@ Unk_Vec4 sub_085cb40(const Unk_SearchMap* pMap, const Unk_SearchMapRegionBasicIn
 // @func 0x0085cb90
 int32_t FindNavMeshLevelId(const Unk_SearchMap* pMap, const Unk_NavMesh* pNavMesh)
 {
+    int32_t id = -1;
     if (pNavMesh) {
         for (int32_t i = 0; i < pMap->m_numLevels; i++) {
-            if (sub_085e510(&pMap->m_levels[i], pNavMesh))
-                return i;
+            if (sub_085e510(&pMap->m_levels[i], pNavMesh)) {
+                id = i;
+                break;
+            }
         }
-        return -1;
+    } else {
+        RECON_ASSERT_FAIL("pNavMesh != NULL", SEARCH_MAP_FILE, "FindNavMeshLevelId", "", 0x1d0);
     }
-    RECON_ASSERT_FAIL("pNavMesh != NULL", SEARCH_MAP_FILE, "FindNavMeshLevelId", "", 0x1d0);
-    return -1;
+    return id;
 }
 
 // @func 0x0085cc40

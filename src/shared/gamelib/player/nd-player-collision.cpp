@@ -52,6 +52,12 @@ static inline __m128 Unk_Length(__m128 v)
     return UnkV_SafeSqrt(UnkV_Dot3(v, v));
 }
 
+// Q14: the same length with the swapped-pair add order of the velocity setters.
+static inline __m128 Unk_LengthP(__m128 v)
+{
+    return UnkV_SafeSqrt(UnkV_Dot3P(v, v));
+}
+
 static inline double Unk_X(__m128 v) { return _mm_cvtss_f32(v); }
 static inline double Unk_Y(__m128 v) { return _mm_cvtss_f32(_mm_movehdup_ps(v)); }
 static inline double Unk_Z(__m128 v) { return _mm_cvtss_f32(_mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(v), 1))); }
@@ -150,10 +156,10 @@ void SetVelocityFromDelta(Unk_NdPlayerCollision* self, const Unk_Vec4& delta)
     if (GetProcessDeltaTime() > 0.0001f) {
         const __m128 dt = _mm_set1_ps(GetProcessDeltaTime());
         self->m_velocity = _mm_mul_ps(UnkV_RecipNR(dt), delta.m);
-        RECON_ASSERT(IsFinite3(self->m_velocity.m) && IsFiniteV(Unk_Length(self->m_velocity.m)),
+        RECON_ASSERT(IsFinite3(self->m_velocity.m) && IsFiniteV(Unk_LengthP(self->m_velocity.m)),
                      "IsFinite(m_velocity) && IsFinite(Length(m_velocity))", ND_PLAYER_COLLISION_FILE,
                      "SetVelocityFromDelta", 0x5c);
-        RECON_ASSERT(_mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(self->m_velocity.m, self->m_velocity.m))) < 1e14f,
+        RECON_ASSERT(_mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(self->m_velocity.m, self->m_velocity.m))) < 1e14f,
                      "LengthSqr(m_velocity) < Sqr(1e7f)", ND_PLAYER_COLLISION_FILE,
                      "SetVelocityFromDelta", 0x5d);
     } else {
@@ -166,10 +172,10 @@ void SetVelocityFromDelta(Unk_NdPlayerCollision* self, const Unk_Vec4& delta)
 void SetVelocity(Unk_NdPlayerCollision* self, const Unk_Vec4& vel)
 {
     self->m_velocity = vel;
-    RECON_ASSERT(IsFinite3(self->m_velocity.m) && IsFiniteV(Unk_Length(self->m_velocity.m)),
+    RECON_ASSERT(IsFinite3(self->m_velocity.m) && IsFiniteV(Unk_LengthP(self->m_velocity.m)),
                  "IsFinite(m_velocity) && IsFinite(Length(m_velocity))", ND_PLAYER_COLLISION_FILE,
                  "SetVelocity", 0x68);
-    RECON_ASSERT(_mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(self->m_velocity.m, self->m_velocity.m))) < 1e14f,
+    RECON_ASSERT(_mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(self->m_velocity.m, self->m_velocity.m))) < 1e14f,
                  "LengthSqr(m_velocity) < Sqr(1e7f)", ND_PLAYER_COLLISION_FILE, "SetVelocity", 0x69);
 }
 
@@ -180,11 +186,11 @@ void SetVelocity(Unk_NdPlayerCollision* self, const Unk_Vec4& vel)
 void Unk_NdPlayerCollision::sub_07f5580(const Unk_Vec4& pos, const Unk_Vec4& rot)
 {
     NdLocatableObject* pOwner =
-        static_cast<NdLocatableObject*>(Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id));
+        static_cast<NdLocatableObject*>(Unk_ProcessFromHandle(m_hOwner));
     const Unk_Vec4 newPos(_mm_sub_ps(_mm_sub_ps(pos.m, m_90.m),
                                      UnkQ_Rotate(pOwner->m_boundFrame.GetLocatorWs().m_rot.m, m_a0.m)));
     pOwner->sub_07cde20(newPos);
-    pOwner = static_cast<NdLocatableObject*>(Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id));
+    pOwner = static_cast<NdLocatableObject*>(Unk_ProcessFromHandle(m_hOwner));
     const __m128 q = rot.m;
     const Unk_Vec4 newRot(UnkV_NormalizeOr(q, UnkV_Dot4(q, q), _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f)));
     pOwner->sub_07cded0(newRot);
@@ -195,7 +201,7 @@ void Unk_NdPlayerCollision::sub_07f5580(const Unk_Vec4& pos, const Unk_Vec4& rot
 void Unk_NdPlayerCollision::sub_07f57c0(const Unk_Vec4& pos)
 {
     NdLocatableObject* pOwner =
-        static_cast<NdLocatableObject*>(Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id));
+        static_cast<NdLocatableObject*>(Unk_ProcessFromHandle(m_hOwner));
     const Unk_Vec4 newPos(_mm_sub_ps(_mm_sub_ps(pos.m, m_90.m),
                                      UnkQ_Rotate(pOwner->m_boundFrame.GetLocatorWs().m_rot.m, m_a0.m)));
     pOwner->sub_07cde20(newPos);
@@ -206,7 +212,7 @@ void Unk_NdPlayerCollision::sub_07f57c0(const Unk_Vec4& pos)
 void Unk_NdPlayerCollision::sub_07f5900(const Unk_Vec4& rot)
 {
     NdLocatableObject* pOwner =
-        static_cast<NdLocatableObject*>(Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id));
+        static_cast<NdLocatableObject*>(Unk_ProcessFromHandle(m_hOwner));
     const __m128 q = rot.m;
     const Unk_Vec4 newRot(UnkV_NormalizeOr(q, UnkV_Dot4(q, q), _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f)));
     pOwner->sub_07cded0(newRot);
@@ -232,7 +238,7 @@ void Unk_NdPlayerCollision::sub_07f5a20(const Unk_Vec4& pos, const Unk_Vec4& dir
 // No callers.  World rotation of the owner's bound frame (owner not NULL-checked).
 Unk_Vec4 Unk_NdPlayerCollision::sub_07f5a90() const
 {
-    Process* p = Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    Process* p = Unk_ProcessFromHandle(m_hOwner);
     return static_cast<NdLocatableObject*>(p)->m_boundFrame.GetLocatorWs().m_rot;
 }
 
@@ -242,7 +248,7 @@ Unk_Vec4 Unk_NdPlayerCollision::sub_07f5a90() const
 Unk_Vec4 Unk_NdPlayerCollision::sub_07f5b40() const
 {
     BoundFrame& frame =
-        static_cast<NdLocatableObject*>(Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id))->m_boundFrame;
+        static_cast<NdLocatableObject*>(Unk_ProcessFromHandle(m_hOwner))->m_boundFrame;
     const __m128 base = _mm_add_ps(frame.GetLocatorWs().m_pos.m, m_90.m);
     return _mm_add_ps(base, UnkQ_Rotate(frame.GetLocatorWs().m_rot.m, m_a0.m));
 }
@@ -253,7 +259,7 @@ void Unk_NdPlayerCollision::sub_07f5e70(const Unk_Vec4& delta, const Unk_Vec4& r
 {
     m_162 = false;
     const Unk_Vec4 pos = sub_07f8d60(delta);
-    Process* p = Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    Process* p = Unk_ProcessFromHandle(m_hOwner);
     const Locator loc = static_cast<NdLocatableObject*>(p)->m_boundFrame.GetLocatorWs();
     const Unk_Vec4 newRot(UnkQ_Mul(loc.m_rot.m, rot.m));
     sub_07f5580(pos, newRot);
@@ -358,7 +364,7 @@ float Unk_NdPlayerCollision::sub_07fb2e0() const
 // identity to m_d0 (b) or m_c0 by m_154.  Otherwise (0, identity).
 Locator Unk_NdPlayerCollision::sub_07fb320(bool b) const
 {
-    if (Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id) != NULL) {
+    if (Unk_ProcessFromHandle(m_hOwner) != NULL) {
         const Unk_Vec4 target = b ? m_d0 : m_c0;
         const __m128 dt = _mm_set1_ps(g_1524a70.field_18->field_90.m_deltaTime);
         const __m128 pos = _mm_blend_ps(_mm_mul_ps(dt, m_b0.m), _mm_setzero_ps(), 8);
@@ -519,7 +525,7 @@ bool Unk_NdPlayerCollision::sub_07fd770() const
 void Unk_NdPlayerCollision::vf_a0()
 {
     const float dt = GetProcessDeltaTime();
-    Process* p = Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    Process* p = Unk_ProcessFromHandle(m_hOwner);
     const Unk_Vec4 com = sub_095d030(sub_07e05f0(p));
     m_f0 = _mm_mul_ps(_mm_sub_ps(com.m, m_e0.m), UnkV_RecipNR(_mm_set1_ps(dt)));
     m_e0 = com;
@@ -662,7 +668,7 @@ using Vec = Unk_Vec4;
 
 static NdLocatableObject* Owner(const Collision* c)
 {
-    return static_cast<NdLocatableObject*>(Unk_ProcessFromHandle(c->m_hOwner.m_pRec,c->m_hOwner.m_id));
+    return static_cast<NdLocatableObject*>(Unk_ProcessFromHandle(c->m_hOwner));
 }
 static __m128 UnitOr(__m128 v, __m128 fallback)
 {
@@ -1077,7 +1083,7 @@ bool FallingGroundCheckGather(Unk_NdPlayerCollision* c)
     auto handle = Handle(hit.record,hit.pid);
     if (hit.surface&0x200000) QuerySurface(c,handle,true);
     if (hit.surface&0x1000) {
-        auto p = Unk_ProcessFromHandle(handle.m_pRec,handle.m_id);
+        auto p = Unk_ProcessFromHandle(handle);
         c->m_h1a0 = p ? Handle(p->m_pHandle,p->field_8c):Unk_ProcessHandle{};
         c->pad_165[0] = 1;
         return true;
@@ -1158,7 +1164,7 @@ void Unk_NdPlayerCollision::vf_40()
     float distance = vf_18() ? 1.5f:.6f;
     if (!sub_0a7f280(owner) && owner->vf_b0().m_value<60) distance = 10;
     TraceParent(owner);
-    auto ignore = Unk_ProcessFromHandle(m_h140.m_pRec,m_h140.m_id);
+    auto ignore = Unk_ProcessFromHandle(m_h140);
     Unk_ProbeFilter28 filter = {0x10001a};
     if (ignore) {
         filter.field_10 = ignore->m_pHandle;
@@ -1187,9 +1193,9 @@ void Unk_NdPlayerCollision::vf_48()
                  ND_PLAYER_COLLISION_FILE,"GatherUpdateOnExternal",0x262);
     float t = sub_092a3a0(job,&hit);
     auto h = Handle(hit.record,hit.pid);
-    if (Unk_ProcessFromHandle(h.m_pRec,h.m_id)!=sub_07fbf60()) m_161 = false;
+    if (Unk_ProcessFromHandle(h)!=sub_07fbf60()) m_161 = false;
     if (hit.surface&0x200000) return;
-    auto obj = static_cast<NdGameObject*>(Unk_ProcessFromHandle(h.m_pRec,h.m_id));
+    auto obj = static_cast<NdGameObject*>(Unk_ProcessFromHandle(h));
     if (obj && !uint8_t(obj->vf_588())) {
         vf_20(owner);
         return;

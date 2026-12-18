@@ -96,7 +96,8 @@ void Unk_PlayerTaunt::OnEvent(Unk_Event* pEvent)
     }
     Process* pPlayer = m_pOwner;
     const Unk_BoxedValue* pParam = pEvent->m_numParams > 0 ? &pEvent->m_params[0] : &g_17697c0;
-    Unk_TauntMove(pPlayer)->vf_58(*(const U32*)pParam);
+    U32 id = *(const U32*)pParam;   // read before the move object is fetched [V 0x48a07e]
+    Unk_TauntMove(pPlayer)->vf_58(id);
     Unk_TauntMove(pPlayer)->vf_38();
 }
 
@@ -124,7 +125,7 @@ void Unk_PlayerTaunt::Update()
 {
     Character* pPlayer = (Character*)m_pOwner;
     const bool menu = sub_0314600(g_158d680);
-    const bool net = g_15dee08[0x32] != 0;
+    const U8 net = g_15dee08[0x32];
     const float seconds = (float)(I32)(UNK_AT(U32, sub_0a74fc0(), 0x10) - m_enterFrame) / 300.0f;
     if (menu && net) {
         if (seconds > 0.5f && !Unk_TauntMove(pPlayer)->vf_50()) {
@@ -143,9 +144,10 @@ void Unk_PlayerTaunt::Update()
             return;
         }
     }
-    const uint64_t params = 0;
+    const U32 id = UNK_AT(U32, pPlayer, 0x27d4);
     void* const pCamera = &g_158a780;
-    sub_028c780(UNK_AT(U32, pPlayer, 0x27d4), &pCamera, 0, &params, NULL);
+    const uint64_t params = 0;
+    sub_028c780(id, &pCamera, 0, &params, NULL);
     sub_054ca70(this);
 }
 

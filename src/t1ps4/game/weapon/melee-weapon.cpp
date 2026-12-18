@@ -127,7 +127,8 @@ U32 sub_06c97c0(MeleeWeapon* p) { return at<U32>(p->sub_06c10b0(),0); }
 // @func 0x006c97d0
 I32 sub_06c97d0(MeleeWeapon* p)
 {
-    return p->field_710 ? p->field_86c+at<U32>(p->sub_06c10b0(),4) : 0;
+    // Q14: Read the weapon field after resolving the entry.
+    return p->field_710 ? at<U32>(p->sub_06c10b0(),4)+p->field_86c : 0;
 }
 
 // @func 0x006c9dd0
@@ -137,7 +138,11 @@ void MeleeWeapon::vf_348() { NdAttachableObject::vf_348(); }
 void sub_06c9de0(MeleeWeapon* p,U32 amount)
 {
     if (p->field_868) {
-        p->field_868=p->field_868>amount ? p->field_868-amount : 0;
+        if (p->field_868>amount) {
+            p->field_868-=amount;
+            return;
+        }
+        p->field_868=0;
         return;
     }
     if (p->field_864<amount) {
@@ -148,9 +153,10 @@ void sub_06c9de0(MeleeWeapon* p,U32 amount)
         p->SetNetPowerWeaponCanRepurchase();
     }
 }
-// Q14: Specialize on the constant argument to inline the helper.
+// Q14: `allow` is a template argument so that each caller gets its own copy of the body, as
+// the originals do (0x6c9e30 and 0x6c9f90 each hold a full 340-byte body).
 template<bool allow>
-static void updateBooster(MeleeWeapon* p)
+static inline void updateBooster(MeleeWeapon* p)
 {
     if (!Unk_NetIsNetGame()) return;
     auto owner=p->sub_06c65f0();
@@ -265,9 +271,16 @@ void MeleeWeapon::vf_730(U16 mask,U32 bonus)
     field_710=mask;
     if (mask) {
         field_86c=bonus;
-        field_868=field_86c+at<U32>(sub_06c10b0(),4);
-    } else field_868=0;
-    sub_06c0c50(mask!=0);
+        // Q14: Read back the bonus after the call and pass the enable flag from each branch.
+        auto data=sub_06c10b0();
+        field_868=at<U32>(data,4)+field_86c;
+        sub_06c0c50(true);
+    } else {
+        // The zero-mask path clears both words with one 64-bit store.
+        field_868=0;
+        field_86c=0;
+        sub_06c0c50(false);
+    }
 }
 
 // @func 0x006cb6c0
@@ -457,7 +470,7 @@ bool sub_06cb100(Unk_16107a8* ref,Unk_Vec4* out)
         auto sys=holder?sub_07e3df0(holder):nullptr;
         int joint=at<I32>(obj,0x548);
         U8 index=at<U8>(obj,0x544);
-        if (!sys || joint==-1 || index==g_115ae20) pose=obj->m_boundFrame.GetLocatorWs();
+        if (!sys || joint==-1 || index==g_115ae20.m_value) pose=obj->m_boundFrame.GetLocatorWs();
         else {
             auto x=sub_09f6c50((Unk_AnimDataSub28*)sub_09f88d0(sub_07dcc00(obj)),joint);
             auto inv=UnkQ_Conj(x->m_rot.m);

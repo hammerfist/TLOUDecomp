@@ -29,9 +29,14 @@ void AnimLayer::Setup(uint32_t a, uint32_t b)
 {
     m_20=a;
     m_24=b;
-    m_fade=m_2c=m_30=m_38=0;
+    // Q14: statement order chosen to reproduce the store order (+0x3d first, +0x3c and
+    // +0x3d not merged) [V 0x9c6dfe].
+    m_3d=0;
+    m_fade=m_2c=m_30=0;
     m_34=1;
-    m_3c=m_3d=m_3e=0;
+    m_38=0;
+    m_3c=0;
+    m_3e=0;
 }
 
 // @func 0x009c6e20
@@ -52,7 +57,7 @@ bool sub_09c6e60(const AnimLayer* p) { return p->m_fade==0 && p->m_fade==p->m_2c
 // @func 0x009c6e90
 void sub_09c6e90(AnimLayer* p,uint8_t mode,float time)
 {
-    sub_09f5120(p,mode,0,time);
+    sub_09f5120(p, 0, time, mode);
     p->m_3d=1;
 }
 

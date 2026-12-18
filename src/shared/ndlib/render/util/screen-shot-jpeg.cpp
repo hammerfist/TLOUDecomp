@@ -29,17 +29,10 @@ static const char s_file[] =
 // @func 0x00bb87f0 sym=_ZL11sub_0bb87f0PKcibS0_z
 ND_TU_STATIC_HELPERS(sub_0bb8730, sub_0bb87f0)
 
-// Free of a block from allocator context 8; the same sequence as
-// Unk_ScreenShotBuffer::DisposeBuffer (screen-shot.cpp) [V 0xbb8b0c..0xbb8b3b].
-static inline void FreeContext8(uint8_t* p)
-{
-    sub_0c7cfe0("", 0, "");
-    Unk_AllocContext context;
-    context.field_00 = 8;
-    sub_0c7e290(&context);
-    if (p != NULL)
-        sub_0c81070(p);
-}
+// Both functions end with the free of a block from allocator context 8, the same sequence as
+// Unk_ScreenShotBuffer::DisposeBuffer (screen-shot.cpp) [V 0xbb8b0c..0xbb8b3b].  It is written
+// out in place: its context follows each function's own locals in the frame (rbp-0x140 /
+// rbp-0x30), where an inlined helper's local would come first.
 
 // @func 0x00bb8910
 void ScreenShotAct::DumpFrameJpeg(const char* dir, const char* name, const Unk_ScreenShotBuffer* pBuffer,
@@ -65,10 +58,10 @@ void ScreenShotAct::DumpFrameJpeg(const char* dir, const char* name, const Unk_S
     Unk_AllocContext context;
     context.field_00 = 8;
     uint8_t* const pOut = new (&context) uint8_t[size];
+    int32_t fh;   // function scope: its slot (rbp-0x13c) lies between context and the free's context
     if (sub_0c508c0(pBuffer->m_width, pBuffer->m_height, pBuffer->m_stride, pBuffer->m_pBuffer, 2,
                     outputSize.m_w, outputSize.m_h, pOut, &size))
     {
-        int32_t fh;
         if (g_1743038.sub_0a489b0(path, &fh, 0x241, 0) > 0)
         {
             sub_0c84610(6);
@@ -85,7 +78,12 @@ void ScreenShotAct::DumpFrameJpeg(const char* dir, const char* name, const Unk_S
         sub_0c84610(6);
         sub_0c84a70("ERROR WRITING JPEG SCREENSHOT!\n");
     }
-    FreeContext8(pOut);
+    sub_0c7cfe0("", 0, "");
+    Unk_AllocContext freeContext;
+    freeContext.field_00 = 8;
+    sub_0c7e290(&freeContext);
+    if (pOut != NULL)
+        sub_0c81070(pOut);
 }
 
 // @func 0x00bb8b60
@@ -113,7 +111,12 @@ void ScreenShotAct::DumpFrameJpegToTasker(const Unk_ScreenShotBuffer* pBuffer, u
         sub_0c84610(6);
         sub_0c84a70("ERROR WRITING JPEG SCREENSHOT!\n");
     }
-    FreeContext8(pOut);
+    sub_0c7cfe0("", 0, "");
+    Unk_AllocContext freeContext;
+    freeContext.field_00 = 8;
+    sub_0c7e290(&freeContext);
+    if (pOut != NULL)
+        sub_0c81070(pOut);
 }
 
 // @func 0x00bb8cd0

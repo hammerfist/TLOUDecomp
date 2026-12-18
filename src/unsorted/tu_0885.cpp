@@ -6,9 +6,18 @@ using namespace NavPackDetail;
 
 // @func 0x0008842c0 sym=_ZN17ProcessNavBlockerC2Ev
 ProcessNavBlocker::ProcessNavBlocker()
-    : mesh{}, poly{}, width(0), depth(0), blocker(nullptr)
 {
+    // Each id is cleared index, poly, unique, in this store order [V 0x8842e0].
+    mesh.m_id.m_index = 0;
+    mesh.m_id.m_iPoly = 0;
+    mesh.m_id.m_unique = 0;
+    poly.m_index = 0;
+    poly.m_iPoly = 0;
+    poly.m_unique = 0;
     mode = (mode & ~7) | 4;
+    width = 0;
+    depth = 0;
+    blocker = nullptr;
 }
 
 // @func 0x000884340 sym=_ZN17ProcessNavBlockerD2Ev

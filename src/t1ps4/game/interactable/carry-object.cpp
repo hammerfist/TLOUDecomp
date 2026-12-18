@@ -174,13 +174,19 @@ static inline StringId32 Unk_HandPointId(CarryObject* p)
 // @func 0x002c1ad0
 CarryObject* sub_02c1ad0(Process* p)
 {
-    return Unk_ToCarryObject(p);
+    CarryObject* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, g_158b818))
+        pResult = (CarryObject*)p;
+    return pResult;
 }
 
 // @func 0x002c1b10
 const CarryObject* sub_02c1b10(const Process* p)
 {
-    return Unk_ToCarryObject(p);
+    const CarryObject* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, g_158b818))
+        pResult = (const CarryObject*)p;
+    return pResult;
 }
 
 // @func 0x002c1b50
@@ -257,7 +263,10 @@ Process* CarryObject::sub_02c1f90()
 {
     if (field_668) {
         Unk_NetPlayerTracker* pTracker = sub_03f1850(g_15d5d40, field_668);
-        return pTracker ? Unk_ProcessFromHandle(pTracker->field_08, pTracker->field_10) : NULL;
+        // Q14: Check the tracker and its record before reading the process ID.
+        if (!pTracker || !pTracker->field_08)
+            return NULL;
+        return Unk_ProcessFromHandle(pTracker->field_08, pTracker->field_10);
     }
     Process* p = Unk_FromPair(field_670);
     if (p)
@@ -1749,7 +1758,16 @@ bool CarryObject::sub_02c8480(NdLocatableObject* pFrom, const Unk_Vec4* pTo)
 U32 CarryObject::sub_02c85a0()
 {
     EntitySpawner* pSpawner = Unk_SpawnerOf(this);
-    return pSpawner ? Unk_PropertyId(pSpawner, 0x1d50437f) : 0;
+    U32 result = 0;
+    if (pSpawner) {
+        // The default sits in an 8-byte slot at rbp-0x10 [V 0x2c85d4].  UNRESOLVED: its type.
+        struct { StringId32 id; U32 unk; } def;
+        def.id = 0;
+        const Unk_EntityDbValue* v = sub_079ea80(pSpawner->m_pProps, 0x1d50437f);
+        if (v)
+            result = sub_079eba0(v, &def.id);
+    }
+    return result;
 }
 
 // @func 0x002c8610
@@ -1768,10 +1786,11 @@ static bool sub_02c8610(Process* pProcess, void* pData)
     const U32 userId = pProcess->field_a8;
     if (!sub_0411a30(&g_15deb40, userId, pTracker->vf_00(), 0))
         return true;
-    const U32 icon = *(const U32*)(pStand + 0x414);
     const U32 id = pProcess->field_a8;
+    const U32 icon = *(const U32*)(pStand + 0x414);
     void* pHud = Unk_Hud(pArgs->m_screen);
-    const Unk_Vec4 pos = ((NdLocatableObject*)pProcess)->m_boundFrame.GetLocatorWs().m_pos;
+    const Locator loc = ((NdLocatableObject*)pProcess)->m_boundFrame.GetLocatorWs();
+    const Unk_Vec4 pos = loc.m_pos;
     sub_06127b0(pHud, id, icon, &pos, 0, 0, -1.0f);
     return true;
 }
@@ -1996,9 +2015,12 @@ void CarryObject::vf_78(Unk_Event* pEvent)
 // Float property 0x4d180379 of the spawner, 0 without it.
 float CarryObject::sub_02c9430()
 {
-    EntitySpawner* pSpawner = Unk_SpawnerOf(this);
-    if (!pSpawner)
-        return 0.0f;
+    EntitySpawner* pSpawner = (EntitySpawner*)vf_138();
+    if (!pSpawner) {
+        pSpawner = sub_07a0730(g_1524a70.field_48, field_608);
+        if (!pSpawner)
+            return 0.0f;
+    }
     const float def = 0.0f;
     const Unk_EntityDbValue* v = sub_079ea80(pSpawner->m_pProps, 0x4d180379);
     return v ? sub_079ebe0(v, &def) : 0.0f;
@@ -2427,7 +2449,7 @@ bool CarryObject::vf_480(U64)
 }
 
 // @func 0x002ca5a0
-U32 CarryObject::vf_588()
+bool CarryObject::vf_588()
 {
     return Unk_IsLadderOrPlank(this) ? !m_f21 : false;
 }
@@ -2808,7 +2830,8 @@ bool CarryObject::PhysicsMove::vf_38()
     if (Unk_FrameCounter(p) - field_114 < 0x96)
         return false;
     const Unk_Vec4 vel = sub_0909b20((RigidBody*)p->m_body);
-    return !(_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(vel.m, vel.m))) > 1.0f);
+    // Q14: Dot3P reproduces the original's add operand order.
+    return !(_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(vel.m, vel.m))) > 1.0f);
 }
 
 // @func 0x002cb920 sym=_ZN11CarryObject7NetMoveD1Ev
@@ -2825,7 +2848,9 @@ void CarryObject::NetMove::OnEvent(Unk_Event* pEvent)
         if (pEvent->m_numParams == 3) {
             const float t = Unk_ParamF32(pEvent, 0);
             BoundFrame frame(*Unk_ParamFrame(pEvent, 1));
-            ((Unk_NetSimpleSnapshot*)p->field_570)->vf_00(frame, Unk_ParamU32(pEvent, 2), t);
+            // Q14: Read the third event parameter before fetching the snapshot receiver.
+            const auto value = Unk_ParamU32(pEvent, 2);
+            ((Unk_NetSimpleSnapshot*)p->field_570)->vf_00(frame, value, t);
         }
     } else if (pEvent->m_message == 0x58d035eb) {
         if (pEvent->m_numParams == 1) {
@@ -3107,8 +3132,8 @@ void CarryObject::ProbeForPlaceAcrossGap::OnEvent(Unk_Event* pEvent)
 void CarryObject::ProbeForPlaceAcrossGap::Enter()
 {
     Active::Enter();
-    field_114 = 0;
     CarryObject* p = Owner();
+    field_114 = 0;
     Unk_ClearProbe(&p->field_bd0, 0);
     p->m_f9 = 0;
 }

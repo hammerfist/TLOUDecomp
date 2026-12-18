@@ -86,6 +86,24 @@ static inline float Unk_HSum3f(__m128 m)
     return _mm_cvtss_f32(UnkV_HSum3(m));
 }
 
+// Q14: the same two helpers with the swapped-pair add order, for the callers whose final vaddps
+// has its operands commuted.
+static inline float Unk_LengthP(__m128 d)
+{
+    return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(d, d)));
+}
+
+static inline float Unk_HSum3fP(__m128 m)
+{
+    return _mm_cvtss_f32(UnkV_HSum3P(m));
+}
+
+static inline float Unk_AngleDegP(__m128 a, __m128 b)
+{
+    __m128 c = _mm_max_ps(_mm_min_ps(UnkV_Dot3P(a, b), _mm_set1_ps(1.0f)), _mm_set1_ps(-1.0f));
+    return acosf(_mm_cvtss_f32(c)) * 57.29578f;
+}
+
 // The flags byte at +0 of the path context's +0x20 object.
 static inline U8 Unk_CtxFlags(const Unk_SpPathCtx* ctx)
 {
@@ -207,7 +225,7 @@ float Unk_SpcDistToNpc::CalcCost(const Unk_SearchPost* pPost, void* pCtx)
 {
     const Unk_SpNodeCtx* ctx = (const Unk_SpNodeCtx*)pCtx;
     Locator loc = ctx->m_pNpc->m_boundFrame.GetLocatorWs();
-    return sub_0866810(Curve(), Unk_Length(_mm_sub_ps(loc.m_pos.m, pPost->m_pos.m)));
+    return sub_0866810(Curve(), Unk_LengthP(_mm_sub_ps(loc.m_pos.m, pPost->m_pos.m)));
 }
 
 // ---------------------------------------------------------------------------
@@ -263,7 +281,7 @@ float Unk_SpcPathLen::CalcCost(const Unk_SearchPost* pPost, void* pCtx)
         I32 frame = Unk_PlannerLastPostFrame(pPlanner);
         if (frame > 0 && Unk_CurrentFrame() - frame <= 0x2327) {
             __m128 d = _mm_sub_ps(Unk_PlannerLastPost(pPlanner)->m_pos.m, pPost->m_pos.m);
-            bonus = Unk_HSum3f(_mm_mul_ps(d, d)) < 1.0f ? 20.0f : 0.0f;
+            bonus = Unk_HSum3fP(_mm_mul_ps(d, d)) < 1.0f ? 20.0f : 0.0f;
         }
     }
     return cost + bonus;
@@ -352,13 +370,13 @@ float Unk_SpcRoughD::CalcCost(const Unk_SearchPost* pPost, void* pCtx)
     if (Unk_CurrentFrame() - pSk->field_40 > 0xbb8)
         return 0.0f;
     __m128 move = _mm_sub_ps(pSk->field_30.m, pSk->field_10.m);
-    __m128 lenSq = UnkV_HSum3(_mm_mul_ps(move, move));
+    __m128 lenSq = UnkV_HSum3P(_mm_mul_ps(move, move));   // Q14: swapped-pair add order (all three sums)
     if (_mm_cvtss_f32(lenSq) < 5.0f)
         return 0.0f;
     __m128 dirA = UnkV_NormalizeOr(move, UnkV_Splat0(lenSq), _mm_setzero_ps());
     __m128 span = _mm_sub_ps(pPath->m_points[(U32)(GetWaypointCount(pPath) - 1)].m, pPath->m_points[0].m);
-    __m128 dirB = UnkV_NormalizeOr(span, UnkV_Dot3(span, span), _mm_setzero_ps());
-    float angle = Unk_AngleDeg(dirA, dirB);
+    __m128 dirB = UnkV_NormalizeOr(span, UnkV_Dot3P(span, span), _mm_setzero_ps());
+    float angle = Unk_AngleDegP(dirA, dirB);
     return sub_0866810(Curve(), angle);
 }
 
@@ -383,7 +401,7 @@ float Unk_SpcLos::CalcCost(const Unk_SearchPost* pPost, void* pCtx)
         return 0.0f;
     Locator loc = ctx->m_pNpc->m_boundFrame.GetLocatorWs();
     __m128 d = _mm_sub_ps(pPost->m_pos.m, loc.m_pos.m);
-    return (Unk_HSum3f(_mm_mul_ps(d, d)) < 16.0f ? 20.0f : 0.0f) + m_params.m_value;
+    return (Unk_HSum3fP(_mm_mul_ps(d, d)) < 16.0f ? 20.0f : 0.0f) + m_params.m_value;
 }
 
 // ---------------------------------------------------------------------------
@@ -590,7 +608,7 @@ float Unk_SpcSmPointProb::CalcCost(const Unk_SearchPost* pPost, void* pCtx)
                 float age = (float)(Unk_CurrentFrame() - frame) / 300.0f;
                 if (age <= 10.0f) {
                     result = (10.0f - age) / 10.0f;
-                    float dist = Unk_Length(_mm_sub_ps(pPost->m_pos.m, pMap->field_10.m));
+                    float dist = Unk_LengthP(_mm_sub_ps(pPost->m_pos.m, pMap->field_10.m));
                     result = sub_0866810(Curve(), dist) * m_params.m_scale * result;
                 }
             }
@@ -669,7 +687,7 @@ float Unk_SpcDTgtDist::CalcCost(const Unk_SearchPost* pPost, void* pCtx)
     const Unk_PathWaypoints* pPath = ctx->m_pPath;
     __m128 target = loc.m_pos.m;
     __m128 d = _mm_sub_ps(pPath->m_points[(U32)(GetWaypointCount(pPath) - 1)].m, target);
-    return sub_0866810(Curve(), Unk_Length(d));
+    return sub_0866810(Curve(), Unk_LengthP(d));
 }
 
 // ---------------------------------------------------------------------------

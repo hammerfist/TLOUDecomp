@@ -96,11 +96,11 @@ void *Unk_MoviePlayer::sub_083cf50(void *arg)
     Unk_MoviePlayer *self = (Unk_MoviePlayer *)arg;
     InitializeThreadAllocStack();
     while (self->m_state != kState_StoppingPlayback && !self->m_quit) {
-        if (self->m_state == 3 || self->m_state == 5) {
+        if (self->m_state != 3 && self->m_state != 5) {
+            sub_0c823f0(1);
+        } else {
             self->sub_083cff0();
             self->sub_083d1a0();
-        } else {
-            sub_0c823f0(1);
         }
     }
     self->sub_083d970();
@@ -548,18 +548,19 @@ void sub_083e3f0(Unk_MoviePlayer *self, bool skipEnd, bool stopSound)
 {
     sub_0c6a530(false);
     sub_0af1c30(&g_181dc20, false);
-    g_16970f0[0xf79] = 1;
+    // Q14: two independent stores, written in the order that gives the original's registers.
     g_1a94480[0x548c] = 0;
+    g_16970f0[0xf79] = 1;
     _mm_storeu_ps((float *)g_17aa720, _mm_setzero_ps());
     *(uint32_t *)&g_181a770[0x2c] = *(const uint32_t *)&g_181a770[0x28];
     __rdtsc();
     self->sub_083e560();
     if (self->m_movieDcId == 0xfb34f4 && !skipEnd) {
+        Unk_AllocContext ctx;
         char path[0x100];
         const char *pIface = (const char *)g_1524a70.field_00;
         sprintf(path, "%s/build/%s/boot1/%s.%s", pIface + 0xd18, pIface + 0x1558, "nd-credits-additional-ps4",
                 "tga");
-        Unk_AllocContext ctx;
         ctx.field_00 = 0x2e;
         PushAllocator(&ctx, "", 0, "");
         Unk_LoadedTexture *pTex = sub_0b00810(g_1820740, (Unk_GfxDevice *)sub_0b3a610(), path, false, 0);

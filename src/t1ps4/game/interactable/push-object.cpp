@@ -42,19 +42,19 @@ Unk_StateRecord g_158bb78;   // PushObject "Active", priority 6 (registered by 0
 // @func 0x002da010
 PushObject* sub_02da010(Process* p)
 {
-    if (!p)
-        return NULL;
-    if (Unk_TypeRecordIsA(p->field_38, &g_158bae8)) return (PushObject*)p; // Q14: Return the downcast directly on success.
-    return NULL;
+    PushObject* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, &g_158bae8))
+        pResult = (PushObject*)p;
+    return pResult;
 }
 
 // @func 0x002da050
 const PushObject* sub_02da050(const Process* p)
 {
-    if (!p)
-        return NULL;
-    if (Unk_TypeRecordIsA(p->field_38, &g_158bae8)) return (const PushObject*)p; // Q14: Return the downcast directly on success.
-    return NULL;
+    const PushObject* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, &g_158bae8))
+        pResult = (const PushObject*)p;
+    return pResult;
 }
 
 // @func 0x002da720
@@ -106,10 +106,14 @@ Locator PushObject::sub_02dad80(StringId32 jointId)
 void PushObject::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
 {
     m_interactCtrl.vf_18(delta, lo, hi);
-    if (field_6e8)
-        sub_08f3fe0((Unk_FloatCtrl*)field_6e8, delta, lo, hi);
-    char* q = (char*)field_6e8;
-    if (q < (char*)hi && q >= (char*)lo && q)
+    // Q14: Reload the controller after relocation and compare its byte address with the bounds.
+    auto* controller=(Unk_FloatCtrl*)field_6e8;
+    char* q = (char*)controller;
+    if (controller) {
+        sub_08f3fe0(controller, delta, lo, hi);
+        q = (char*)field_6e8;
+    }
+    if (q >= (char*)lo && q && q < (char*)hi)
         field_6e8 = q + delta;
     NdSimpleObject::vf_10(delta, lo, hi);
 }
@@ -203,8 +207,9 @@ void PushObject::vf_520(U64 a1, U64 a2)
 {
     const Unk_Vec4* pA = (const Unk_Vec4*)a1;
     const Unk_Vec4* pB = (const Unk_Vec4*)a2;
-    if (_mm_cvtss_f32(UnkV_Dot3(pA->m, pA->m)) > 0.01f &&
-        _mm_cvtss_f32(UnkV_Dot3(pB->m, pB->m)) > 0.01f && sub_02e1220(false))
+    // Q14: Dot3P reproduces the original's add operand order.
+    if (_mm_cvtss_f32(UnkV_Dot3P(pA->m, pA->m)) > 0.01f &&
+        _mm_cvtss_f32(UnkV_Dot3P(pB->m, pB->m)) > 0.01f && sub_02e1220(false))
         sub_0909b90(sub_02e1220(false), pA, pB);
 }
 
@@ -412,7 +417,8 @@ bool PushObject::IsPlatformAligned(const Unk_Vec4* direction,float threshold)
     if (field_6fc-3<2) return false;
     RECON_ASSERT(threshold>=0 && threshold<.5f,"threshold >= 0.f && threshold < 0.5f",
                  PUSH_OBJECT_FILE,"IsPlatformAligned",0x5a2);
-    float d=fabsf(dot(axisZ(world(this).m_rot.m),direction->m));
+    // Q14: Dot3P reproduces the original's add operand order.
+    float d=fabsf(x(UnkV_Dot3P(axisZ(world(this).m_rot.m),direction->m)));
     return d>1-threshold || d<threshold;
 }
 
@@ -433,7 +439,7 @@ void* PushObject::sub_02dcdc0()
     if (!(at<U8>(this,0x145)&0x20)) return nullptr;
     auto* list=ptr(this,0x278);
     if (!list) return nullptr;
-    for (U32 i=0;i<64;i++) { // Q14: Match index extension for this fixed-size array.
+    for (U32 i=0;i<64;i++) {
         auto* p=resolve(list,0x18+16*i);
         if (p && Unk_TypeRecordIsA(p->field_38,(Unk_TypeRecord*)g_156feb0)) return p;
     }

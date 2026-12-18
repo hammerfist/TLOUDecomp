@@ -11,7 +11,6 @@ U32 sub_069f740(U32,U32);
 U32 sub_0907650(const RigidBody*);
 void sub_0032b70(void*,const void*);
 void sub_003c7e0(Unk_NetAttack*);
-void sub_0a7b8e0(BoundFrame*);
 inline void* operator new(size_t,void* p) noexcept {return p;}
 extern void* const g_1476240[];
 
@@ -161,7 +160,8 @@ RigidBody* sub_003bad0(void* owner,U32 id)
 {
     if(owner && id)
         for(U32 i=0;i<field<U32>(owner,0x10);i++) {
-            auto body=(RigidBody*)(field<U8*>(owner,0x48)+i*0x120);
+            // Q14: Scale the index at pointer width for the array lookup.
+            auto body=(RigidBody*)(field<U8*>(owner,0x48)+i*0x120ll);
             if(sub_0907650(body)==id) return body;
         }
     return nullptr;

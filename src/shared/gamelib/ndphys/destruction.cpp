@@ -54,8 +54,10 @@ void sub_0910410(const Unk_HkBreakableShape* shape, int32_t* count, int32_t* ext
 // @func 0x009104d0
 void sub_09104d0(const Unk_HkBreakableShape* shape, int32_t* count)
 {
-    if (!shape->m_numChildren)
+    if (!shape->m_numChildren) {
         ++*count;
+        return;
+    }
     for (int32_t i = 0; i < shape->m_numChildren; ++i)
         sub_09104d0(shape->m_children[i].m_pShape, count);
 }
@@ -452,8 +454,7 @@ void sub_0914b70(void* p)
 // @func 0x00914bb0
 uint32_t sub_0914bb0(void*, void*, const uint8_t* v)
 {
-    // Q14: Order the bit operations to match register allocation.
-    return 2u | ((0xe0ull & (1ull << (v[0x4c] & 63))) == 0);
+    return 2u | !((1ull << v[0x4c]) & 0xe0);
 }
 
 static inline Unk_HkRigidBody* Entity936(const Unk_HkBreakableBody* body)

@@ -176,7 +176,8 @@ public:
     I32       sub_07aae60(I32 serial) const;
 
     Unk_PropEntry* Begin() const { return m_pData; }
-    Unk_PropEntry* End() const   { return m_pData + m_size; }
+    // Q14: the size is loaded before the data pointer wherever End() is re-read (0x7a8eb0).
+    Unk_PropEntry* End() const   { return m_size + m_pData; }
     bool IsFull() const          { return m_size == m_allocSize; }     // 'm_storedProps.IsFull()' [N]
     void PushBack(const Unk_PropEntry& e)                              // list-array.h line 0xc4 [N]
     {
@@ -227,7 +228,6 @@ struct Unk_ScopedProcessWriteLock
 };
 void*  sub_07e0050(Process* pObj);                    // nd-game-object.cpp: draw control (+0x148)
 void   sub_0acf9a0(void* pDrawControl, U32 id, I32 index);   // draw-control.cpp [I]
-extern const U8 g_115ae20;                                   // 0xff: "no slot" [V]
 void*  sub_07e3df0(NdGameObject* pObj);
 void*  sub_07dea90(Process* pObj);
 void   sub_0ad0350(void* pDrawControl, I32 index);    // TU ~1300: per-mesh flag, -1 = all [I]
@@ -486,20 +486,20 @@ void Unk_PropControl::sub_07a8670(intptr_t delta, uintptr_t lo, uintptr_t hi)
 // @func 0x007a8690
 StringId32 Unk_PropControl::vf_18(const Unk_SpawnInfo_14ed1f0* pInfo)
 {
-    StringId32 id = 0;
     EntitySpawner* pSpawner = (EntitySpawner*)pInfo->field_58;
-    if (pSpawner && pSpawner->m_pProps)
+    if (pSpawner)
     {
-        const char* def = NULL;
-        const Unk_EntityDbValue* v = sub_079ea80(pSpawner->m_pProps, 0x2a34f70a);
-        if (v)
+        if (const Unk_EntityDbTable* pProps = pSpawner->m_pProps)
         {
-            const char* s = sub_079ebd0(v, &def);
-            if (s)
-                id = StringToStringId(s, true);
+            const char* def = NULL;
+            if (const Unk_EntityDbValue* v = sub_079ea80(pProps, 0x2a34f70a))
+            {
+                if (const char* s = sub_079ebd0(v, &def))
+                    return StringToStringId(s, true);
+            }
         }
     }
-    return id;
+    return 0;
 }
 
 // @func 0x007a86f0
@@ -545,8 +545,7 @@ void Unk_PropControl::sub_07a8840()
                 continue;
             }
             p->m_flags = (p->m_flags & ~0x40000u) | (ownerBit << 18);
-            e->m_hProp.m_pRec = p->m_pHandle;
-            e->m_hProp.m_id = p->field_8c;
+            e->m_hProp = Unk_HandleOf(p);
         }
         e = next;
     }
@@ -563,7 +562,7 @@ Process* Unk_PropControl::SpawnPropFromDefinition(const Unk_PropDef* pDef)
     memset(&args, 0, sizeof(args));   // INFERRED: the original leaves the padding uninitialised
     args.m_loc.m_pos.m = _mm_setzero_ps();
     args.m_loc.m_rot.m = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
-    args.m_slot = g_115ae20;
+    args.m_slot = g_115ae20.m_value;
     args.m_ownerId = m_ownerId;
     args.m_pOwnerRec = m_pOwnerRec;
     args.m_id = vf_10(StringToStringId(pDef->m_name, true));
@@ -644,8 +643,7 @@ void Unk_PropControl::sub_07a8d80(StringId32 nameId)
             {
                 if (Process* p = SpawnPropFromDefinition(e->m_pDef))
                 {
-                    e->m_hProp.m_pRec = p->m_pHandle;
-                    e->m_hProp.m_id = p->field_8c;
+                    e->m_hProp = Unk_HandleOf(p);
                 }
             }
             return;
@@ -660,8 +658,7 @@ void Unk_PropControl::sub_07a8e50(Unk_PropEntry* e)
     {
         if (Process* p = SpawnPropFromDefinition(e->m_pDef))
         {
-            e->m_hProp.m_pRec = p->m_pHandle;
-            e->m_hProp.m_id = p->field_8c;
+            e->m_hProp = Unk_HandleOf(p);
         }
     }
 }
@@ -920,8 +917,9 @@ bool Unk_PropControl::vf_20(U32 type)
 // @func 0x007aa380
 static void sub_07aa380(NdGameObject* pSelf, void* unused, ...)
 {
-    char buf[0x400];
+    // Q14: Declare the argument list first to match the stack layout.
     va_list args;
+    char buf[0x400];
     va_start(args, unused);
     vsprintf(buf, "Telling JointedBody @ 0x%.8X to ignore %d props\n", args);
     va_end(args);
@@ -1107,7 +1105,6 @@ I32 Unk_PropControl::sub_07aae40(I32 index) const
 I32 Unk_PropControl::sub_07aae60(I32 serial) const
 {
     I32 i = 0;
-    // Q14: Use this loop form to match the index and address calculation.
     for (Unk_PropEntry* e = Begin(); e != End(); ++i, ++e)
     {
         if (e->m_serial == serial)
@@ -1143,7 +1140,7 @@ Process* Unk_PropControl::vf_28(const Unk_PropDef* pDef, const Unk_PropSpawnArgs
         args.field_5c = pArgs->field_5c;
         args.field_60 = pArgs->field_60;
         __builtin_memset(args.pad_61, 0, sizeof(args.pad_61));
-        args.m_slot = g_115ae20;
+        args.m_slot = g_115ae20.m_value;
         args.field_68 = pDef->field_68;
         args.field_70 = 0;
         args.field_74 = 0;

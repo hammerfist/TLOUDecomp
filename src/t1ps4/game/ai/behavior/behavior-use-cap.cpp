@@ -137,7 +137,8 @@ BehaviorUseCap::BehaviorUseCap(const void* pRawParams)
 void sub_0128580(Unk_Npc* pNpc, Unk_ActionPack* pAp, U32 priority)
 {
     if (NdGameObject* pObj = sub_07dbfd0(sub_08789f0(pAp))) {
-        Unk_Vec4 pos = pAp->m_frame.GetLocatorWs().m_pos;
+        Locator loc = pAp->m_frame.GetLocatorWs();
+        Unk_Vec4 pos = loc.m_pos;
         NdInteractControl* pCtrl = (NdInteractControl*)pObj->vf_1e8();
         pos = pCtrl->vf_80(pObj, &pos);
         Unk_LookAimAtPoint mode(pos, false);
@@ -443,8 +444,9 @@ bool BehaviorUseCap::WaitingToPlayInPlace::vf_30()
     }
     if (!pSelf->field_f4 && sub_086b7c0(Unk_NpcAsCharacter(pNpc)) == 3) {
         Unk_NavMoveParams params;
+        U32 useArg = pSelf->m_params.field_08;   // Q14: read before the block is built [V 0x128ee2]
         params.m_00 = 0.0f;
-        params.m_04 = pSelf->m_params.field_08;
+        params.m_04 = useArg;
         params.m_08 = 0;
         params.m_0c = 0;
         params.m_10 = 0;

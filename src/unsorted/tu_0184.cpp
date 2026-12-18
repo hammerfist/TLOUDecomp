@@ -85,7 +85,8 @@ void sub_016b9f0(Traversal* c,TraversalActionPack* p,U32 id)
 {
     c->sub_01629b0();
     c->m_state=7;
-    ((Unk_AnimCtrl40*)sub_09f9630(anim(c->GetCharacter())))->field_fc=c->m_flags0?0xcb9918bf:0x812b8345;
+    auto* info=(Unk_AnimCtrl40*)sub_09f9630(anim(c->GetCharacter()));
+    info->field_fc=!c->m_flags0?0x812b8345:0xcb9918bf;
     auto ref=c->sub_0160160(p,id);
     c->sub_01622e0(p,id,&ref,0x91eff8b1,2,nullptr,nullptr,false);
     c->sub_01622c0(p,false);

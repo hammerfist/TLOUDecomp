@@ -54,14 +54,16 @@ void sub_0c6f010(Unk_Cylinder *self, const Unk_Vec4 &p)
 // Places the top at p: centre = p - up * halfHeight.
 void sub_0c6f030(Unk_Cylinder *self, const Unk_Vec4 &p)
 {
-    self->center.m = _mm_sub_ps(p.m, _mm_mul_ps(_mm_set1_ps(self->halfHeight), Up()));
+    const __m128 offset = _mm_mul_ps(_mm_set1_ps(self->halfHeight), Up());
+    self->center.m = _mm_sub_ps(p.m, offset);
 }
 
 // @func 0x00c6f050
 // Bottom point: centre - up * halfHeight.
 Unk_Vec4 sub_0c6f050(const Unk_Cylinder &c)
 {
-    return Unk_Vec4(_mm_sub_ps(c.center.m, _mm_mul_ps(_mm_set1_ps(c.halfHeight), Up())));
+    const __m128 offset = _mm_mul_ps(_mm_set1_ps(c.halfHeight), Up());
+    return Unk_Vec4(_mm_sub_ps(c.center.m, offset));
 }
 
 // @func 0x00c6f070

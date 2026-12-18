@@ -47,8 +47,12 @@ void sub_04fcf80(void* self, Character* player, const Vec* dir, float speed)
     field<bool>(self, 0x398) = false;
     Vec initial = *dir;
     sub_0537430(at(self, 0x10), player, initial, speed);
+    // The slot is loaded before the vector argument is copied (call through a register).
+    const auto apply = reinterpret_cast<void (*)(void*, Character*, Vec*, float)>(
+        (*static_cast<void***>(self))[0x40 / 8]);
+    const float weight = field<float>(self, 0x90);
     Vec result = field<Vec>(self, 0x80);
-    slot<void>(self, 0x40, player, &result, field<float>(self, 0x90));
+    apply(self, player, &result, weight);
     field<bool>(self, 0x390) = true;
     field<BoundFrame>(self, 0x330) = field<BoundFrame>(player, 0xd0);
 }
@@ -341,7 +345,7 @@ void sub_04fe470(Unk_PlayerStateBase* self)
     sub_0445c60(at(self, 0x24), player);
     slot<void>(field<void*>(player, 0x1190), 0xe0);
     player_carry::save(field<Unk_ProcessHandle>(player, 0x1268), NULL);
-    field<uint8_t>(player, 0x1278) = g_115ae20;
+    field<uint8_t>(player, 0x1278) = g_115ae20.m_value;
     field<int32_t>(player, 0x127c) = -1;
     field<bool>(player, 0x1260) = false;
     _mm_storeu_ps((float*)at(player, 0x1288), _mm_setzero_ps());
@@ -377,7 +381,11 @@ void sub_04fe5b0(void* self, int64_t delta, uintptr_t lo, uintptr_t hi)
 // @func 0x004fe5d0
 void sub_04fe5d0(void* self)
 {
-    slot<void>(field<void*>(field<void*>(self, 8), 0x10b0), g_15f5110[0x2f4] ? 0x58 : 0x98, 0.2f);
+    void* move = field<void*>(field<void*>(self, 8), 0x10b0);
+    if (g_15f5110[0x2f4])
+        slot<void>(move, 0x58, 0.2f);
+    else
+        slot<void>(move, 0x98, 0.2f);
 }
 
 // @func 0x004fe610
@@ -1265,11 +1273,8 @@ bool sub_05015d0(void* self)
 {
     void* owner = field<void*>(self, 0x118);
     void* target = field<void*>(owner, 0x2640);
-    // Q14: Match the branch order at the return.
-    if (!target) return false;
-    using Check = bool (*)(void*, void*);
-    auto check = field<Check>(field<void*>(target, 0), 0x40);
-    return check(target, field<void*>(owner, 0x2530));
+    using Query = bool (*)(void*, void*);
+    return target && (*static_cast<Query**>(target))[0x40 / 8](target, field<void*>(owner, 0x2530));
 }
 
 // @func 0x00501600
@@ -1431,7 +1436,8 @@ void sub_0501b70(void* self)
     field<bool>(self, 0x130) = false;
     Character* player = field<Character*>(self, 0x118);
     if (!(field<uint8_t>(player, 0x40) & 4)) {
-        uint8_t value = sub_0472b10(at(player, 0x2528))[0x9b];
+        // Q14: Promote the byte to the destination width before fetching the control.
+        uint32_t value = sub_0472b10(at(player, 0x2528))[0x9b];
         void* control = sub_07dcc00(field<Character*>(self, 0x118));
         field<uint32_t>(sub_09fa7a0(control), 0x18) = value;
     }
@@ -2312,7 +2318,7 @@ void sub_0505ac0(Character* player)
             field<void*>(created, 0x520) = g_1512c00;
             field<void*>(created, 0x528) = g_1512c10;
         }
-        sub_09f5120(created, 1, 1.0f, 0.2f);
+        sub_09f5120(created, 1.0f, 0.2f, 1);
         return;
     }
     field<bool>(layer, 0x4e8) = true;
@@ -2324,7 +2330,7 @@ void sub_0505ac0(Character* player)
     params.m_hasApRef = 0;
     params.m_c9_9 = 0;
     sub_09cd0d0(layer, 0x64815209, &params);
-    sub_09f5120(layer, 1, 1.0f, 0.2f);
+    sub_09f5120(layer, 1.0f, 0.2f, 1);
 }
 
 // @func 0x00505ca0

@@ -27,11 +27,12 @@ bool sub_072d9a0(const void* bank,I16 index) {
 }
 
 static inline U32 step729(U32* s) {
-    U64 sum=0x7dd4ffc7ull*s[3]+0x5d4ull*s[2]+0x6f0ull*s[1]+0x13fbull*s[0]+s[4];
-    s[4]=sum>>32;
+    // Q14: Accumulate the carry with the first product before the other taps.
+    U64 sum = s[4] + 0x7dd4ffc7ull*s[3] + 0x5d4ull*s[2] + 0x6f0ull*s[1] + 0x13fbull*s[0];
     s[3]=s[2];
     s[2]=s[1];
     s[1]=s[0];
+    s[4]=sum>>32;
     return s[0]=sum;
 }
 
@@ -59,8 +60,11 @@ void sub_072dbd0(BankManager729* m) { memset(m,0,sizeof(*m)); }
 static struct Init729 {
     Init729() {
         memset(&g_162c0a0,0,sizeof g_162c0a0);
-        const U32 seed[]={3564182914u,2316329965u,466907400u,3118929912u,0x5bdc4053u};
-        memcpy(g_162cd70,seed,sizeof seed);
+        g_162cd70[4]=0x5bdc4053u;   // Q14: the last word is stored first, as in the original
+        g_162cd70[0]=3564182914u;
+        g_162cd70[1]=2316329965u;
+        g_162cd70[2]=466907400u;
+        g_162cd70[3]=3118929912u;
         __atomic_exchange_n(&g_162cd90,0,__ATOMIC_SEQ_CST);
     }
 } init729;
@@ -246,23 +250,45 @@ static I32 sum729(BankManager729* m,U32* total,SizeNode729* root) {
     return m->error=0;
 }
 
+// Q14: Keep the current node on the left of the parent comparison.
+static SizeNode729* nextSize729(SizeNode729* n) {
+    if (n->right) return first729(n->right);
+    while (n->parent && n == n->parent->right) n = n->parent;
+    return n->parent;
+}
+
+// Q14: Read the tree root after the output and readiness checks.
+static I32 sumRoot729(BankManager729* m,U32* total,U32 index) {
+    if (total) *total=0;
+    if (!m->ready) return m->error=-2;
+    I32 result = -3;
+    if (total) {
+        U32 sum = 0;
+        for (auto* p = first729(m->roots[index]); p; p = nextSize729(p))
+            sum += p->key.size;
+        *total = sum;
+        result = 0;
+    }
+    return m->error = result;
+}
+
 // @func 0x007330a0
-I32 sub_07330a0(BankManager729* m,U32* total) { return sum729(m,total,m->roots[0]); }
+I32 sub_07330a0(BankManager729* m,U32* total) { return sumRoot729(m,total,0); }
 
 // @func 0x00733130
-I32 sub_0733130(BankManager729* m,U32* total) { return sum729(m,total,m->roots[1]); }
+I32 sub_0733130(BankManager729* m,U32* total) { return sumRoot729(m,total,1); }
 
 // @func 0x007331c0
-I32 sub_07331c0(BankManager729* m,U32* total) { return sum729(m,total,m->roots[2]); }
+I32 sub_07331c0(BankManager729* m,U32* total) { return sumRoot729(m,total,2); }
 
 // @func 0x007333b0
-I32 sub_07333b0(BankManager729* m,U32* total) { return sum729(m,total,m->roots[0]); }
+I32 sub_07333b0(BankManager729* m,U32* total) { return sumRoot729(m,total,0); }
 
 // @func 0x00733440
-I32 sub_0733440(BankManager729* m,U32* total) { return sum729(m,total,m->roots[1]); }
+I32 sub_0733440(BankManager729* m,U32* total) { return sumRoot729(m,total,1); }
 
 // @func 0x007334d0
-I32 sub_07334d0(BankManager729* m,U32* total) { return sum729(m,total,m->roots[2]); }
+I32 sub_07334d0(BankManager729* m,U32* total) { return sumRoot729(m,total,2); }
 
 template<class Node> static void rotate729(Node*& root,Node* child) {
     auto* parent=child->parent;
@@ -435,7 +461,11 @@ I32 sub_07327e0(BankManager729* m,Info729* out,U64 address) {
 I32 sub_07328e0(BankManager729* m,Info729* out) {
     if (out) memset(out,0,sizeof *out);
     if (!m->ready) return m->error=-2;
-    if (!m->active) return -10;
+    if (!m->active) {
+        // Q14: Clear the result status explicitly when no bank is available.
+        if (out) out->status = 0;
+        return -10;
+    }
     return sub_072ea30(m,nullptr,sub_0732320(m,out,m->active));
 }
 
@@ -832,7 +862,7 @@ I32 sub_0730e10(BankManager729* m,U64* ticket,const char* name) {
 
 // @func 0x007355d0
 U64 sub_07355d0(const char* name) {
-    U64 ticket=0;
+    U64 ticket;
     sub_0730e10(&g_162c0a0,&ticket,name);
     return ticket;
 }

@@ -153,7 +153,8 @@ static inline void Unk_ApplySplineTag(const Unk_CatmullRomData* pData, StringId3
 // Chord length |p3 - p0| (splatted).
 Unk_Vec4 sub_077f480(const Unk_Vec4* p)
 {
-    return Unk_Distance(p[0].m, p[3].m);
+    __m128 d = _mm_sub_ps(p[3].m, p[0].m);
+    return UnkV_SafeSqrt(UnkV_Dot3P(d, d));   // Q14: swapped-pair add order
 }
 
 // @func 0x0077f4f0

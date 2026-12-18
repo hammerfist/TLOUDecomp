@@ -354,10 +354,12 @@ void Unk_14ba6f0::vf_b0()
 // Kills the arc's particle when it is still alive (same sequence as bow-aim-control.cpp 0x51d420).
 void Unk_14ba6f0::vf_b8()
 {
+    void* const p   = m_arc.m_000;
+    const U32   gen = m_arc.m_008;
     Unk_ParticleRef ref;
-    ref.m_p   = m_arc.m_000;
-    ref.m_gen = m_arc.m_008;
-    if (ref.m_p && ref.m_gen) {
+    ref.m_p   = p;
+    ref.m_gen = gen;
+    if (p && gen) {
         const U32* pSlot = *(const U32**)ref.m_p;
         if (pSlot && *pSlot == ref.m_gen)
             sub_08ce0a0(g_16970f0, &ref, false);
@@ -383,8 +385,9 @@ void Unk_PlayerThrowObject::Enter()
     UNK_VCALL(void, p11b0, 0xa8)(p11b0);
 
     Process* pOwner = m_pOwner;
+    const I32 cameraId = UNK_AT(I32, pOwner, 0x27d4);
     const Unk_CameraConfig* pConfig = &g_158a780;
-    CameraControl* pCamera = sub_028c7d0(UNK_AT(I32, pOwner, 0x27d4), &pConfig);
+    CameraControl* pCamera = sub_028c7d0(cameraId, &pConfig);
     if (pCamera != NULL && pCamera->field_30 == 0x32b86952) {
         void* p = UNK_AT(void*, pOwner, 0x11b0);
         UNK_AT(float, pCamera, 0x208) = UNK_VCALL(bool, p, 0x30)(p) ? 20.0f : 10000.0f;
@@ -400,8 +403,9 @@ void Unk_PlayerThrowObject::Exit()
     Process* pPlayer = m_pOwner;
     void* p11b0 = UNK_AT(void*, pPlayer, 0x11b0);
     UNK_VCALL(void, p11b0, 0xb0)(p11b0);
+    const I32 cameraId = UNK_AT(I32, pPlayer, 0x27d4);
     const Unk_CameraConfig* pConfig = &g_158a780;
-    CameraControl* pCamera = sub_028c7d0(UNK_AT(I32, pPlayer, 0x27d4), &pConfig);
+    CameraControl* pCamera = sub_028c7d0(cameraId, &pConfig);
     if (pCamera != NULL && pCamera->field_30 == 0x32b86952)
         UNK_AT(float, pCamera, 0x208) = 10000.0f;
 }
@@ -416,8 +420,9 @@ void Unk_PlayerThrowObject::Update()
     UNK_VCALL(void, p11b0, 0x50)(p11b0);
 
     Process* pOwner = m_pOwner;
+    const I32 cameraId = UNK_AT(I32, pOwner, 0x27d4);
     const Unk_CameraConfig* pConfig = &g_158a780;
-    CameraControl* pCamera = sub_028c7d0(UNK_AT(I32, pOwner, 0x27d4), &pConfig);
+    CameraControl* pCamera = sub_028c7d0(cameraId, &pConfig);
     if (pCamera != NULL && pCamera->field_30 == 0x32b86952) {
         void* p = UNK_AT(void*, pOwner, 0x11b0);
         UNK_AT(float, pCamera, 0x208) = UNK_VCALL(bool, p, 0x30)(p) ? 20.0f : 10000.0f;
@@ -498,8 +503,7 @@ static bool ThrowTypeTest(Process* p)
 bool sub_04be400(Process* p)
 {
     for (U32 i = 0; i < g_15ea830; ++i) {
-        const Unk_ProcessHandle& h = g_15ea840[i];
-        if (Unk_ProcessFromHandle(h) != p)
+        if (Unk_ProcessFromHandle(g_15ea840[i]) != p)
             continue;
         if (!UNK_VCALL(bool, p, 0x1d0)(p))
             return false;
@@ -737,7 +741,10 @@ static void NotifyThrowTarget(Unk_14ba6f0* c)
                 p ? p->field_8c : 0, args, args+1, args+2, args+3);
 }
 
-static bool StartThrow(Unk_14ba6f0* c, bool alt)
+// Q14: `alt` is a template argument so that each caller gets its own copy of the body, as the
+// originals do (0x4baa20 and 0x4bb360 each hold the full body).
+template<bool alt>
+static bool StartThrow(Unk_14ba6f0* c)
 {
     if (alt)
         g_15f3d20 = 0;
@@ -794,10 +801,10 @@ static bool StartThrow(Unk_14ba6f0* c, bool alt)
 }
 
 // @func 0x004baa20
-bool Unk_14ba6f0::vf_40() { return StartThrow(this, false); }
+bool Unk_14ba6f0::vf_40() { return StartThrow<false>(this); }
 
 // @func 0x004bb360
-bool Unk_14ba6f0::vf_48() { return StartThrow(this, true); }
+bool Unk_14ba6f0::vf_48() { return StartThrow<true>(this); }
 
 
 

@@ -401,7 +401,7 @@ I32 PlayerBase::vf_60(Unk_ProcessSpawnInfo* pSpawnInfo)
     field_6f0 = new Unk_14eb448(this);
     sub_07dcc00(this);   // result not used
     AnimLayer* pLayer = sub_09fa6b0(sub_07dcc00(this), 0x3553a206, 1, 0xd, field_6f0);
-    sub_09f5120(pLayer, 1, 1.0f, 0.0f);
+    sub_09f5120(pLayer, 1.0f, 0.0f, 1);
     return rc;
 }
 
@@ -782,7 +782,8 @@ float sub_04695b0(Character* p, Unk_NetPlayerTracker* t)
         if (sub_0381bf0(pOwn, t, 1) > 0.0f)
             f = 1.0f;
     }
-    float speed = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(p->field_230.m, p->field_230.m)));
+    // Q14: swapped-pair add order of the dot product.
+    float speed = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(p->field_230.m, p->field_230.m)));
     return 0.1f < speed ? 1.0f : f;
 }
 
@@ -1001,9 +1002,10 @@ void PlayerBase::vf_980(Unk_ExposureMapObserver* pOut, Unk_NavMeshHandle hMesh)
     pOut->field_28 = 0.0f;
     pOut->field_2c = 50.0f;
     Locator loc = m_boundFrame.GetLocatorWs();
+    const __m128 pos = _mm_add_ps(loc.m_pos.m, _mm_setr_ps(0.0f, 1.7f, 0.0f, 1.7f));
     pOut->m_rot = loc.m_rot;
     pOut->m_hMesh = hMesh;
-    pOut->m_pos = _mm_add_ps(loc.m_pos.m, _mm_setr_ps(0.0f, 1.7f, 0.0f, 1.7f));
+    pOut->m_pos = pos;
 }
 
 // @func 0x0046a6a0
@@ -1027,9 +1029,8 @@ bool PlayerBase::vf_6c8()
     if (!pDown)
         return false;
     bool down = pDown->vf_28();
-    if (!pHealth || down)
-        return false;
-    return pHealth->vf_28();
+    bool ok = pHealth && !down;
+    return ok ? pHealth->vf_28() : false;
 }
 
 // Slot +0x6c0: both health controllers are empty (a missing one counts as empty).
@@ -1633,7 +1634,8 @@ bool PlayerBase::sub_046c600(U32 slot) const
 // @func 0x0046c6b0
 bool PlayerBase::sub_046c6b0(U32 slot) const
 {
-    I32 armor = ArmorOfSlot(slot);
+    // Q14: Slot 1 selects armor 0, slot 0 selects armor 1, and other slots have no armor.
+    const I32 armor = slot == 1 ? 0 : slot == 0 ? 1 : -1;
     if (armor == -1)
         return false;
     return m_hasArmor[armor];
@@ -1780,9 +1782,12 @@ U32 PlayerBase::vf_210()
 // @func 0x0046ce20
 void PlayerBase::sub_046ce20()
 {
-    __m128 d = _mm_sub_ps(m_boundFrame.GetLocatorWs().m_pos.m, field_fc0.m);
-    if (_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d))) > 4.0f) {
-        field_fc0 = m_boundFrame.GetLocatorWs().m_pos;
+    // INFERRED: a position helper; its inlined locators share one frame slot [V 0x46ceb7].
+    auto positionWs = [](BoundFrame& bf) { return bf.GetLocatorWs().m_pos; };
+    __m128 d = _mm_sub_ps(positionWs(m_boundFrame).m, field_fc0.m);
+    // Q14: swapped-pair add order of the dot product.
+    if (_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(d, d))) > 4.0f) {
+        field_fc0 = positionWs(m_boundFrame);
         field_fd0.m_frame = field_b0->m_frame;
     }
 }
@@ -2066,7 +2071,8 @@ bool PlayerBase::vf_9c0(I32 slot)
 {
     if (!m_isCustomPlayer)
         return false;
-    I32 armor = ArmorOfSlot(slot);
+    // Q14: Slot 1 selects armor 0, slot 0 selects armor 1, and other slots have no armor.
+    const I32 armor = slot == 1 ? 0 : slot == 0 ? 1 : -1;
     if (armor == -1)
         return false;
     m_hasArmor[armor] = false;
@@ -2078,7 +2084,8 @@ bool PlayerBase::vf_9c0(I32 slot)
 // @func 0x0046ddd0
 float PlayerBase::vf_9c8(I32 slot)
 {
-    I32 armor = ArmorOfSlot(slot);
+    // Q14: Slot 1 selects armor 0, slot 0 selects armor 1, and other slots have no armor.
+    I32 armor = slot == 1 ? 0 : slot == 0 ? 1 : -1;
     if (armor == -1)
         return 0.0f;
     const Unk_PlayerArmor* aArmor = (const Unk_PlayerArmor*)vf_8f0();
@@ -2219,8 +2226,10 @@ struct Unk_AttackHit
 
 // Gives every hit on a limb's rigid body to a Dismemberment member; true when one of the calls was.  The
 // attack kind 0x6c1ec28e is excluded.  (The same code twice in the original, with different members.)
-static inline bool HitLimbs(PlayerBase* p, const Unk_NetAttack* pAttack,
-                            bool (Unk_PlayerDismemberment::*pfnHit)(const Unk_DismembermentHit*))
+// Q14: the member is a template argument so that each caller gets its own copy of the body, as the
+// originals do (0x46e430 and 0x46e630 each hold the full 501-byte body).
+template<bool (Unk_PlayerDismemberment::*pfnHit)(const Unk_DismembermentHit*)>
+static inline bool HitLimbs(PlayerBase* p, const Unk_NetAttack* pAttack)
 {
     if (pAttack->m_sourceWeaponId == 0x6c1ec28e)
         return false;
@@ -2259,13 +2268,13 @@ static inline bool HitLimbs(PlayerBase* p, const Unk_NetAttack* pAttack,
 // @func 0x0046e430
 bool PlayerBase::sub_046e430(const Unk_NetAttack* pAttack)
 {
-    return HitLimbs(this, pAttack, &Unk_PlayerDismemberment::sub_01ad100);
+    return HitLimbs<&Unk_PlayerDismemberment::sub_01ad100>(this, pAttack);
 }
 
 // @func 0x0046e630
 bool PlayerBase::sub_046e630(const Unk_NetAttack* pAttack)
 {
-    return HitLimbs(this, pAttack, &Unk_PlayerDismemberment::sub_01adc90);
+    return HitLimbs<&Unk_PlayerDismemberment::sub_01adc90>(this, pAttack);
 }
 
 // INFERRED inline: whether mesh i is to be shown: a mesh of the custom look with its hidden byte set only when
@@ -2388,21 +2397,19 @@ static void* PlayerBase_TypeFactory()
 // @func 0x0046ef40
 Character* sub_046ef40(Process* p)
 {
-    if (!p)
-        return NULL;
-    // Q14: Spell out the type check to match the return sequence.
-    if (Unk_TypeRecordIsA(p->field_38, g_15dfea8)) return (Character*)p;
-    return NULL;
+    Character* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, g_15dfea8))
+        pResult = (Character*)p;
+    return pResult;
 }
 
 // @func 0x0046ef80
 const PlayerBase* sub_046ef80(const Process* p)
 {
-    if (!p)
-        return NULL;
-    // Q14: Spell out the type check to match the return sequence.
-    if (Unk_TypeRecordIsA(p->field_38, g_15dfea8)) return (const PlayerBase*)p;
-    return NULL;
+    const PlayerBase* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, g_15dfea8))
+        pResult = (const PlayerBase*)p;
+    return pResult;
 }
 
 // Static initialiser of the TU: four words (0x15dfd60..0x15dfd6c), the mesh id 0x15dfd70, the empty swap

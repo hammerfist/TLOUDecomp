@@ -163,14 +163,18 @@ void sub_07bbc50(Unk_LegRaycaster* self)
         RecordProcessAccess(p, "", 0, "");
     if (*(const I32*)(*(const U8* const*)((const U8*)p + 0xb0) + 0x1c) <= 0)
         return;
-    for (U32 k = 0; k < 2; k++) {
-        U8* hit = LegHit(self, k);
-        if (!hit[0])
-            continue;
-        BoundFrame* f = (BoundFrame*)(hit + 0x10);
-        // INFERRED: a zero offset is added to the position before it is written back.
-        Unk_Vec4 pos(_mm_add_ps(_mm_setzero_ps(), f->GetLocatorWs().m_pos.m));
-        f->sub_0a7c000(pos);
+    // The two feet are written out: each position is a temporary with its own stack slot,
+    // while the two locators share one.
+    // INFERRED: a zero offset is added to the position before it is written back.
+    if (LegHit(self, 0)[0]) {
+        BoundFrame* f = (BoundFrame*)(LegHit(self, 0) + 0x10);
+        Locator loc = f->GetLocatorWs();
+        f->sub_0a7c000(Unk_Vec4(_mm_add_ps(_mm_setzero_ps(), loc.m_pos.m)));
+    }
+    if (LegHit(self, 1)[0]) {
+        BoundFrame* f = (BoundFrame*)(LegHit(self, 1) + 0x10);
+        Locator loc = f->GetLocatorWs();
+        f->sub_0a7c000(Unk_Vec4(_mm_add_ps(_mm_setzero_ps(), loc.m_pos.m)));
     }
 }
 

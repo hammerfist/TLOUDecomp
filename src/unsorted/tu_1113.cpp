@@ -129,12 +129,9 @@ float sub_09f6a90(const Cache* c,uint32_t i) { return ((float*)c->m_18)[i]; }
 // @func 0x009f6af0
 uint32_t sub_09f6af0(const Cache* c,uint32_t i)
 {
-    // Q14: Match the branch order at the return.
-    auto* sk = (const uint8_t*)c->m_00;
-    auto* table = sk + *(const uint32_t*)(sk + 0x4c);
-    if (uint32_t(i) >= count(c,0x20)) return 0;
-    auto* ids = (const uint32_t*)(table + *(const uint32_t*)(table + 0xc));
-    return ids[uint32_t(i)];
+    // The table offset is read before the bounds test [V 0x9f6af5].
+    auto* table=(const uint8_t*)c->m_00+*(const uint32_t*)((const uint8_t*)c->m_00+0x4c);
+    return i<count(c,0x20) ? *((const uint32_t*)(table+*(const uint32_t*)(table+0xc))+i) : 0;
 }
 
 // @func 0x009f6aa0
@@ -159,18 +156,15 @@ float sub_09f6b30(void* p,int32_t i)
 int32_t sub_09f6ba0(void* p,int32_t i)
 {
     auto* c=(Cache*)p;
-    // Q14: Match the branch order at the return.
-    auto* sk = (const uint8_t*)c->m_00;
-    auto* table = sk + *(const uint32_t*)(sk + 0x4c);
-    if (uint32_t(i) >= count(c,0x22)) return 0;
-    auto* ids = (const int32_t*)(table + *(const uint32_t*)(table + 0x10));
-    return ids[uint32_t(i)];
+    // The table offset is read before the bounds test; the index is zero-extended [V 0x9f6ba5].
+    auto* table=(const uint8_t*)c->m_00+*(const uint32_t*)((const uint8_t*)c->m_00+0x4c);
+    return uint32_t(i)<count(c,0x22) ? *((const int32_t*)(table+*(const uint32_t*)(table+0x10))+uint32_t(i)) : 0;
 }
 
 // @func 0x009f6b50
 float sub_09f6b50(Cache* c,uint32_t key)
 {
-    for (int i=0;i<count(c,0x22);++i)
+    for (uint32_t i=0;i<count(c,0x22);++i)
         if (uint32_t(sub_09f6ba0(c,i))==key) return ((float*)c->m_20)[i];
     return 0;
 }
@@ -216,7 +210,8 @@ Xform sub_09f6c60(const Cache* c,uint32_t i)
 
 static inline void bindMatrix(const Cache* c,Unk_Mat44* out,uint32_t i)
 {
-    auto* r=(const __m128*)sub_09bb0c0(skel(c))+3*i;
+    // Q14: Widen the unsigned bone index before computing the three-row stride.
+    auto* r = (const __m128*)sub_09bb0c0(skel(c)) + 3 * static_cast<size_t>(i);
     __m128 x=r[0],y=r[1],z=r[2],w=unitW();
     _MM_TRANSPOSE4_PS(x,y,z,w);
     out->row[0]=x;
@@ -251,9 +246,10 @@ void sub_09f6ee0(void* p,Unk_Mat44* out,int32_t i)
 V sub_09f7040(const Unk_Mat44* m)
 {
     auto x=m->row[0].m,y=m->row[1].m,z=m->row[2].m;
-    auto a=UnkV_SafeSqrt(UnkV_Dot3(x,x));
-    auto b=UnkV_SafeSqrt(UnkV_Dot3(y,y));
-    auto c=UnkV_SafeSqrt(UnkV_Dot3(z,z));
+    // Q14: dot products add the swapped pair second (vaddps x, t, swapped).
+    auto a=UnkV_SafeSqrt(UnkV_Dot3P(x,x));
+    auto b=UnkV_SafeSqrt(UnkV_Dot3P(y,y));
+    auto c=UnkV_SafeSqrt(UnkV_Dot3P(z,z));
     return V(_mm_unpackhi_ps(_mm_unpackhi_ps(a,c),b));
 }
 

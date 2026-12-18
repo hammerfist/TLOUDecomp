@@ -318,7 +318,8 @@ Unk_ScriptValue sub_0a6fc00(int argc, Unk_ScriptValue* argv, const void* self)
 
 // event-arg-vector / -point / -string: one parameter type each; the messages
 // reuse the event-arg-bound-frame strings (as compiled).
-static inline void* Unk_EventArgTyped(ScriptArgIterator& it, U32 type, const char* wrongTypeMsg)
+template<U32 type>
+static inline void* Unk_EventArgTyped(ScriptArgIterator& it, const char* wrongTypeMsg)
 {
     I32 idx = it.sub_08119f0(-1, g_1520714);
     Unk_Event* ev = it.sub_0813170(g_1520710);
@@ -330,7 +331,8 @@ static inline void* Unk_EventArgTyped(ScriptArgIterator& it, U32 type, const cha
         return NULL;
     }
     const Unk_BoxedValue& p = ev->m_params[idx];
-    if (p.m_type - 2 < 4) {
+    // Q14: Test the four non-pointer tags explicitly for the unsigned range check.
+    if (p.m_type == 2 || p.m_type == 3 || p.m_type == 4 || p.m_type == 5) {
         it.sub_08118f0("event-arg-bound-frame: Event arg %d should be a pointer\n", idx);
         return NULL;
     }
@@ -346,7 +348,8 @@ Unk_ScriptValue sub_0a6fd10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Unk_ScriptValue v;
-    v.m_ptr = Unk_EventArgTyped(it, 11, "event-arg-bound-frame: Event arg %d was not vector type\n");
+    // Q14: Specialize the event argument check for this tag.
+    v.m_ptr = Unk_EventArgTyped<11>(it, "event-arg-bound-frame: Event arg %d was not vector type\n");
     return v;
 }
 
@@ -356,7 +359,8 @@ Unk_ScriptValue sub_0a6fe00(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Unk_ScriptValue v;
-    v.m_ptr = Unk_EventArgTyped(it, 10, "event-arg-bound-frame: Event arg %d was not point type\n");
+    // Q14: Specialize the event argument check for this tag.
+    v.m_ptr = Unk_EventArgTyped<10>(it, "event-arg-bound-frame: Event arg %d was not point type\n");
     return v;
 }
 
@@ -366,7 +370,8 @@ Unk_ScriptValue sub_0a6fef0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Unk_ScriptValue v;
-    v.m_ptr = Unk_EventArgTyped(it, 7, "event-arg-bound-frame: Event arg %d was not string type\n");
+    // Q14: Specialize the event argument check for this tag.
+    v.m_ptr = Unk_EventArgTyped<7>(it, "event-arg-bound-frame: Event arg %d was not string type\n");
     return v;
 }
 
@@ -374,22 +379,18 @@ Unk_ScriptValue sub_0a6fef0(int argc, Unk_ScriptValue* argv, const void* self)
 // event-return-*: store the response of the event being handled by the current
 // state script.  Only events listed under :return-events may return a value.
 // ===========================================================================
-static inline void Unk_EventReturn(ScriptArgIterator& it, const Unk_BoxedValue& v, bool valid)
+static inline bool Unk_CheckEventReturn(ScriptArgIterator& it)
 {
     void* inst = sub_07624b0(sub_0761c10(), -1);
     Unk_Event* ev = it.sub_0813170(g_1520710);
     if (!inst || !ev)
-        return;
+        return false;
     if (!sub_0768110(inst, ev->m_message)) {
         it.sub_08118f0("%s: Event '%s' not listed under :return-events in ss-options -- return value will be incorrect!\n",
                        it.sub_0811900(), "");
-        return;
+        return false;
     }
-    void* group = sub_0762560(sub_0761c10(), -1);
-    if (!group)
-        return;
-    if (valid && it.sub_0813170(g_1520710))
-        sub_0774bb0(group, &v);
+    return true;
 }
 
 // $script::event-return-symbol (type 3, a zero id is not stored)
@@ -398,10 +399,16 @@ Unk_ScriptValue sub_0a6ffe0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 sym = it.NextStringId(g_1520710, g_1520714);
-    Unk_BoxedValue v;
-    *(U32*)&v.m_value = sym;
-    v.m_type = 3;
-    Unk_EventReturn(it, v, sym != 0);
+    // Q14: Reload the event before testing the symbol ID and boxing a nonzero result.
+    if (!Unk_CheckEventReturn(it))
+        return Unk_SV(0);
+    void* group = sub_0762560(sub_0761c10(), -1);
+    if (group && it.sub_0813170(g_1520710) && sym != 0) {
+        Unk_BoxedValue v;
+        v.m_type = 3;
+        *(U32*)&v.m_value = sym;
+        sub_0774bb0(group, &v);
+    }
     return Unk_SV(0);
 }
 
@@ -411,10 +418,16 @@ Unk_ScriptValue sub_0a70100(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float f = it.NextFloat(0.0f, g_1520714);
-    Unk_BoxedValue v;
-    *(float*)&v.m_value = f;
-    v.m_type = 6;
-    Unk_EventReturn(it, v, true);
+    // Q14: Box the result only after the group and event checks.
+    if (!Unk_CheckEventReturn(it))
+        return Unk_SV(0);
+    void* group = sub_0762560(sub_0761c10(), -1);
+    if (group && it.sub_0813170(g_1520710)) {
+        Unk_BoxedValue v;
+        v.m_type = 6;
+        *(float*)&v.m_value = f;
+        sub_0774bb0(group, &v);
+    }
     return Unk_SV(0);
 }
 
@@ -424,10 +437,16 @@ Unk_ScriptValue sub_0a70220(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 i = it.sub_08119f0(0, g_1520714);
-    Unk_BoxedValue v;
-    *(I32*)&v.m_value = i;
-    v.m_type = 2;
-    Unk_EventReturn(it, v, true);
+    // Q14: Box the result only after the group and event checks.
+    if (!Unk_CheckEventReturn(it))
+        return Unk_SV(0);
+    void* group = sub_0762560(sub_0761c10(), -1);
+    if (group && it.sub_0813170(g_1520710)) {
+        Unk_BoxedValue v;
+        v.m_type = 2;
+        *(I32*)&v.m_value = i;
+        sub_0774bb0(group, &v);
+    }
     return Unk_SV(0);
 }
 
@@ -437,10 +456,16 @@ Unk_ScriptValue sub_0a70330(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     U32 u = it.sub_0811a10(0, g_1520714);
-    Unk_BoxedValue v;
-    *(U32*)&v.m_value = u;
-    v.m_type = 3;
-    Unk_EventReturn(it, v, true);
+    // Q14: Box the result only after the group and event checks.
+    if (!Unk_CheckEventReturn(it))
+        return Unk_SV(0);
+    void* group = sub_0762560(sub_0761c10(), -1);
+    if (group && it.sub_0813170(g_1520710)) {
+        Unk_BoxedValue v;
+        v.m_type = 3;
+        *(U32*)&v.m_value = u;
+        sub_0774bb0(group, &v);
+    }
     return Unk_SV(0);
 }
 
@@ -450,10 +475,16 @@ Unk_ScriptValue sub_0a70440(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     bool b = it.sub_08119d0(false, g_1520714);
-    Unk_BoxedValue v;
-    *(bool*)&v.m_value = b;
-    v.m_type = 1;
-    Unk_EventReturn(it, v, true);
+    // Q14: Box the result only after the group and event checks.
+    if (!Unk_CheckEventReturn(it))
+        return Unk_SV(0);
+    void* group = sub_0762560(sub_0761c10(), -1);
+    if (group && it.sub_0813170(g_1520710)) {
+        Unk_BoxedValue v;
+        v.m_type = 1;
+        *(bool*)&v.m_value = b;
+        sub_0774bb0(group, &v);
+    }
     return Unk_SV(0);
 }
 
@@ -468,13 +499,10 @@ Unk_ScriptValue sub_0a70550(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
     Unk_Event* ev = it.sub_0813170(g_1520710);
-    U64 r = 0;
-    if (id && ev) {
-        Process* s = Unk_EventSender(ev);
-        if (s && s->field_a8 == id)
-            r = 1;
-    }
-    return Unk_SV(r);
+    // Q14: Resolve the sender conditionally and share one zero return for all failures.
+    Process* s = id && ev ? Unk_EventSender(ev) : nullptr;
+    if (s && s->field_a8 == id) return Unk_SV(1);
+    return Unk_SV(0);
 }
 
 // $script::event-sender-is-type?: compares the sender's type id (+0x30).
@@ -484,13 +512,10 @@ Unk_ScriptValue sub_0a70650(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 type = it.NextStringId(g_1520710, g_1520714);
     Unk_Event* ev = it.sub_0813170(g_1520710);
-    U64 r = 0;
-    if (type && ev) {
-        Process* s = Unk_EventSender(ev);
-        if (s && s->field_30 == type)
-            r = 1;
-    }
-    return Unk_SV(r);
+    // Q14: Resolve the sender conditionally and share one zero return for all failures.
+    Process* s = type && ev ? Unk_EventSender(ev) : nullptr;
+    if (s && s->field_30 == type) return Unk_SV(1);
+    return Unk_SV(0);
 }
 
 // $script::event-sender: the sender's user id; outside an event, the region

@@ -34,9 +34,10 @@ static inline bool Unk_StateCacheEnabled()
 // Pointer inside a memory area (start, size in MiB).
 static inline bool Unk_IsInArea(const Unk_MemoryArea_8018* pArea, const void* p)
 {
-    const uint8_t* const start = sub_0c7ba60(pArea);
+    // Q14: Compare the lower address before computing the byte limit in pointer width.
+    uintptr_t const start = (uintptr_t)sub_0c7ba60(pArea);
     const uint32_t sizeMB = sub_0c7bfc0(pArea);
-    return (const uint8_t*)p >= start && (const uint8_t*)p < start + ((uint64_t)sizeMB << 20);
+    return (uintptr_t)p >= start && (uintptr_t)p < start + ((uint64_t)sizeMB << 20);
 }
 
 // IsGarlicPtr [N assert text]: inside one of the two memory areas sub_0c7d240 / sub_0c7d270.
@@ -254,10 +255,16 @@ void SetVsTextures(Unk_GfxContext* pCtx, uint32_t startSlot, uint32_t numTexture
     if (Unk_StateCacheEnabled() && memcmp(pCached, phTexture, numTextures * sizeof(void*)) == 0)
         return;
     sub_0b321b0(pCtx, startSlot, numTextures, phTexture);
+    // Q14: Walk the handles with a cursor, preserving the base for the cache copy.
     void* const p = pCtx->m_e8c0;
-    for (uint32_t i = 0; i < numTextures; ++i) {
-        if (phTexture[i])
-            sub_0b43d00(&phTexture[i], p);
+    void* const* texture = phTexture;
+    if (numTextures) {
+        uint32_t left = numTextures;
+        do {
+            if (*texture)
+                sub_0b43d00(texture, p);
+            ++texture;
+        } while (--left);
     }
     memcpy(pCached, phTexture, numTextures * sizeof(void*));
 }
@@ -276,10 +283,16 @@ void SetPsTextures(Unk_GfxContext* pCtx, uint32_t startSlot, uint32_t numTexture
     if (Unk_StateCacheEnabled() && memcmp(pCached, phTexture, numTextures * sizeof(void*)) == 0)
         return;
     sub_0b321d0(pCtx, startSlot, numTextures, phTexture);
+    // Q14: Walk the handles with a cursor, preserving the base for the cache copy.
     void* const p = pCtx->m_e8c0;
-    for (uint32_t i = 0; i < numTextures; ++i) {
-        if (phTexture[i])
-            sub_0b43d00(&phTexture[i], p);
+    void* const* texture = phTexture;
+    if (numTextures) {
+        uint32_t left = numTextures;
+        do {
+            if (*texture)
+                sub_0b43d00(texture, p);
+            ++texture;
+        } while (--left);
     }
     memcpy(pCached, phTexture, numTextures * sizeof(void*));
 }

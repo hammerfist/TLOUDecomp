@@ -101,10 +101,9 @@ void Unk_NetAnimState::sub_04079a0(Unk_BitStream* bs)
     bs->sub_0bff920(&field_81);
     bs->sub_0bff920(&field_82);
     bs->sub_0bff920(&field_83);
-    const U32 bits = bs->sub_0bfe560(2);
-    field_84 = bits;
+    field_84 = bs->sub_0bfe560(2);
     field_88 = 0.0f;
-    if ((bits & 3) == 0)
+    if (field_84 == 0)
         bs->sub_0bffa00(&field_88);
 }
 

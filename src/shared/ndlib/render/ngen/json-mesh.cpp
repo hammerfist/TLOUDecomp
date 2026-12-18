@@ -1613,9 +1613,11 @@ const char* Unk_Jm14f3338::vf_18(int32_t count)
 // @func 0x00c302c0 sym=_ZN13Unk_Jm14f333812ArrayElementEiiPK13Unk_JsonValue
 const char* Unk_Jm14f3338::ArrayElement(int32_t index, int type, const Unk_JsonValue* value)
 {
-    if (type != kJmInteger && type != kJmFloat)
+    float f;
+    if (type == kJmInteger || type == kJmFloat)
+        f = type == kJmInteger ? (float)value->vu.integer_value : (float)value->vu.float_value;
+    else
         return "Strided stream elements must be integer or float";
-    float f = type == kJmInteger ? (float)value->vu.integer_value : (float)value->vu.float_value;
     size_t at = (size_t)(int64_t)index * sizeof(float);
     if (at >= m_20)
         return "Too many elements in stream";
@@ -1666,13 +1668,15 @@ const char* Unk_JmStreamParser::vf_30(const char*, Unk_JmParser* parser)
 {
     if (parser != &m_468)
         return NULL;
+    int64_t size;
     if (m_348 > 0) {
-        m_468.m_20 = (int64_t)m_348 * sizeof(float);
+        size = (int64_t)m_348 * sizeof(float);
     } else {
         if (!m_350)
             return "Shouldn't happen";
-        m_468.m_20 = m_330.m_02 * (int64_t)*m_350;
+        size = m_330.m_02 * (int64_t)*m_350;
     }
+    m_468.m_20 = size;
     return NULL;
 }
 
@@ -2472,8 +2476,9 @@ const char* Unk_Jm14f36a0::ArrayElement(int32_t index, int type, const Unk_JsonV
 {
     if (type != kJmString)
         return "Expected string value";
+    const char* name = sub_0bfdd60(value->vu.str.value, "", 0, "");
     Unk_GeoNameRef* ref = &m_18->m_18[index];
-    ref->m_00 = sub_0bfdd60(value->vu.str.value, "", 0, "");
+    ref->m_00 = name;
     ref->m_08 = -1;
     return NULL;
 }
@@ -2679,10 +2684,11 @@ const char* Unk_Jm14f37d8::ArrayElement(int32_t index, int type, const Unk_JsonV
 {
     if (index > 15)
         return "Vector has too many elements";
-    if (type == kJmFloat)
-        m_18[index] = (float)value->vu.float_value;
-    else if (type == kJmInteger)
+    // Q14: tests written in the reverse of the order the original compares them.
+    if (type == kJmInteger)
         m_18[index] = (float)value->vu.integer_value;
+    else if (type == kJmFloat)
+        m_18[index] = (float)value->vu.float_value;
     else
         return "Expected floating point or integer value";
     return NULL;
@@ -2721,10 +2727,11 @@ const char* Unk_Jm14f3810::ArrayElement(int32_t index, int type, const Unk_JsonV
 {
     if (type != kJmFloat)
         return "Expected floating point value";
+    const double v = value->vu.float_value;
     RECON_ASSERT(m_18->m_38, "m_pInstance->m_pBones", JSON_MESH_FILE, "ArrayElement", 0xb91);
     if (m_18->m_24 * 12 <= index)
         return "Too many values in bone table";
-    m_18->m_38[index] = (float)value->vu.float_value;
+    m_18->m_38[index] = (float)v;
     return NULL;
 }
 
@@ -3837,8 +3844,9 @@ public:
 // The copied name is not freed (original).
 Unk_JmResult Unk_Jm14f3fc8::vf_10(char* name)
 {
-    if (m_10)
-        *m_10 = StringToStringId(name, true);
+    uint32_t* pTarget = m_10;
+    if (pTarget)
+        *pTarget = StringToStringId(name, true);
     return sub_0c28f90();
 }
 
@@ -3895,10 +3903,11 @@ const char* Unk_Jm14f3db0::ArrayElement(int32_t index, int type, const Unk_JsonV
 {
     if (index > 3)
         return "Vector has too many elements";
-    if (type == kJmFloat)
-        m_18[index] = (float)value->vu.float_value;
-    else if (type == kJmInteger)
+    // Q14: tests written in the reverse of the order the original compares them.
+    if (type == kJmInteger)
         m_18[index] = (float)value->vu.integer_value;
+    else if (type == kJmFloat)
+        m_18[index] = (float)value->vu.float_value;
     else
         return "Expected floating point or integer value";
     return NULL;
@@ -3953,7 +3962,10 @@ template class Unk_JmObjArray<Unk_Jm14f3f70>;
 const char* Unk_Jm14f3f30::vf_10()
 {
     Unk_JmFxCBuffer* cb = m_20;
-    cb->m_00 = cb->m_08 > 0 ? new Unk_JmFxConstant[cb->m_08] : NULL;
+    if (cb->m_08 > 0)
+        cb->m_00 = new Unk_JmFxConstant[cb->m_08];
+    else
+        cb->m_00 = NULL;
     return NULL;
 }
 
@@ -4030,7 +4042,10 @@ template class Unk_JmObjArray<Unk_Jm14f3ed8>;
 const char* Unk_Jm14f3e98::vf_10()
 {
     Unk_JmFxStage* stage = m_20;
-    stage->m_20 = stage->m_08 != 0 ? new Unk_JmFxCBuffer[stage->m_08] : NULL;
+    if (stage->m_08 != 0)
+        stage->m_20 = new Unk_JmFxCBuffer[stage->m_08];
+    else
+        stage->m_20 = NULL;
     return NULL;
 }
 
@@ -4132,7 +4147,10 @@ template class Unk_JmObjArray<Unk_Jm14f4030>;
 const char* Unk_Jm14f3ff0::vf_10()
 {
     Unk_JmFxStage* stage = m_20;
-    stage->m_10 = stage->m_00 > 0 ? new Unk_JmFxSampler[stage->m_00] : NULL;
+    if (stage->m_00 > 0)
+        stage->m_10 = new Unk_JmFxSampler[stage->m_00];
+    else
+        stage->m_10 = NULL;
     return NULL;
 }
 
@@ -4203,7 +4221,10 @@ template class Unk_JmObjArray<Unk_Jm14f40f0>;
 const char* Unk_Jm14f40b0::vf_10()
 {
     Unk_JmFxStage* stage = m_20;
-    stage->m_18 = stage->m_04 > 0 ? new Unk_JmFxTexBinding[stage->m_04] : NULL;
+    if (stage->m_04 > 0)
+        stage->m_18 = new Unk_JmFxTexBinding[stage->m_04];
+    else
+        stage->m_18 = NULL;
     return NULL;
 }
 

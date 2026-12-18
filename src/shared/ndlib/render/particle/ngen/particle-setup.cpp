@@ -476,6 +476,14 @@ void SetupJob::Prepare4()
 {
 }
 
+// UNRESOLVED: input read 0x10 bytes before entry v (see GlobalParams).
+static inline void* Unk_SortParams(const GlobalParams* pGParams, uint64_t v)
+{
+    void* pParams;
+    __builtin_memcpy(&pParams, (const char*)&pGParams->m_entries[v] - 0x10, sizeof(pParams));
+    return pParams;
+}
+
 // @func 0x00c3def0
 // Type 4: one sort job per view (counter 11).
 void SetupJob::Run4()
@@ -484,9 +492,8 @@ void SetupJob::Run4()
     Unk_JobHandle* pCounter = sub_0b83b40(m_gparams, 11, numViews);
     Unk_JobArray* pArray = sub_0b83b70(m_gparams, 10, numViews + 1);
     for (uint64_t v = 0; v < numViews; ++v) {
-        // UNRESOLVED: input read 0x10 bytes before entry v (see GlobalParams).
-        void* pParams = *(void**)((char*)&m_gparams->m_entries[v] - 0x10);
-        Unk_SortJob* pJob = new Unk_SortJob(m_gparams, pParams);
+        // Q14: Read the view input as a constructor argument, after job allocation.
+        Unk_SortJob* pJob = new Unk_SortJob(m_gparams, Unk_SortParams(m_gparams, v));
         Unk_JobDesc desc;
         Unk_InitJobDesc(&desc, SortJobEntryPoint, pJob, pCounter);
         sub_0c6abd0(pArray, &desc, 1);

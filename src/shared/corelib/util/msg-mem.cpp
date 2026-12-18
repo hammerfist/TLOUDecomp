@@ -178,11 +178,10 @@ void Unk_MsgMemRing_14f5020::vf_20(const char *str)
 // Indentation: writes "  " depth times.
 void Unk_MsgMemRing_14f5020::vf_38(int depth)
 {
-    if (vf_50() && depth > 0) {
-        do {
-            vf_20("  ");
-        } while (--depth);
-    }
+    if (!vf_50())
+        return;
+    for (int i = 0; i < depth; i++)
+        vf_20("  ");
 }
 
 // @func 0x00c85480

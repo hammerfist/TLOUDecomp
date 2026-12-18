@@ -33,6 +33,15 @@ inline bool mode(Swim* s, int index)
     const auto* flags = sub_04a0fd0(player(s));
     return flags && flags[index];
 }
+// Q14: the same test written as an if-statement; some callers in the original
+// branch to the result (mov al,1 / jne) instead of materialising it with setne.
+inline bool modeIf(Swim* s, int index)
+{
+    const auto* flags = sub_04a0fd0(player(s));
+    if (flags && flags[index])
+        return true;
+    return false;
+}
 inline uint32_t stateId(Swim* s)
 {
     return sub_09cd890(sub_09fad80(sub_07dcc00(player(s))));
@@ -64,8 +73,8 @@ void sub_0477810(Character* p, float value)
 void* sub_04789d0(bool flag)
 {
     void* p = ::operator new(0xd0);
-    at<void**>(p, 0) = vt_014b7a90 + 2;
     at<bool>(p, 8) = flag;
+    at<void**>(p, 0) = vt_014b7a90 + 2;
     at<uint32_t>(p, 0x70) = 0;
     at<uint64_t>(p, 0xc0) = 0;
     memset(&at<uint8_t>(p, 0x20), 0, 0x30);
@@ -272,7 +281,10 @@ void sub_047bd10(Swim* s)
 Unk_MoveAction* sub_047fb40(Swim* s)
 {
     auto* first = s->move.sub_07f4f20(0, false);
-    return first && first->m_id == 0 ? first : nullptr;
+    // Q14: Start with a null result and assign it only for action zero.
+    Unk_MoveAction* result = nullptr;
+    if (first && first->m_id == 0) result = first;
+    return result;
 }
 
 // @func 0x0047d200
@@ -523,7 +535,9 @@ bool sub_047e500(Swim* s)
 // @func 0x0047e510
 const void* sub_047e510(Swim*)
 {
-    return LookupPointer(g_15dee08[0x32] ? 0x268f2c2a : 0xbb9ed00b);
+    if (g_15dee08[0x32])
+        return LookupPointer(0x268f2c2a);
+    return LookupPointer(0xbb9ed00b);
 }
 
 // @func 0x0047e540
@@ -678,13 +692,13 @@ bool sub_047eda0(Swim* s)
 // @func 0x0047edf0
 bool sub_047edf0(Swim* s)
 {
-    return mode(s, 0xb);
+    return modeIf(s, 0xb);
 }
 
 // @func 0x0047ee20
 bool sub_047ee20(Swim* s)
 {
-    return mode(s, 0xc);
+    return modeIf(s, 0xc);
 }
 
 // @func 0x0047ee50
@@ -745,7 +759,7 @@ bool sub_047f000(Swim* s)
 // @func 0x0047f030
 bool sub_047f030(Swim* s)
 {
-    return mode(s, 0x10) || mode(s, 0x11);
+    return modeIf(s, 0x10) || modeIf(s, 0x11);
 }
 
 // @func 0x0047f080
@@ -979,25 +993,47 @@ static inline void sendEvent(Process* p, uint32_t msg)
                 &a, &b, &c, &d);
 }
 
-static inline void notifyPlayers(uint32_t msg)
+static inline void sendEvent(Process* p, uint32_t msg,
+                             Unk_BoxedValue& a, Unk_BoxedValue& b,
+                             Unk_BoxedValue& c, Unk_BoxedValue& d, Unk_BoxedValue& out)
 {
+    auto* handle = p ? p->m_pHandle : nullptr;
+    auto id = p ? p->field_8c : 0;
+    // Q14: Clear the four argument types before their values, leaving m_extra untouched.
+    a.m_type = 0;
+    b.m_type = 0;
+    c.m_type = 0;
+    d.m_type = 0;
+    a.m_value = 0;
+    b.m_value = 0;
+    c.m_value = 0;
+    d.m_value = 0;
+    sub_0a71ca0(&out, nullptr, 0, msg, handle, id, &a, &b, &c, &d);
+}
+
+// Q14: Each event has a constant message ID and shares the result between players.
+template<uint32_t msg>
+static inline void notifyPlayers()
+{
+    Unk_BoxedValue a0, b0, c0, d0, out;
+    Unk_BoxedValue a1, b1, c1, d1;
     if (sub_04ab0c0(0))
-        sendEvent(sub_04ab0c0(0), msg);
+        sendEvent(sub_04ab0c0(0), msg, a0, b0, c0, d0, out);
     if (sub_04ab0c0(1))
-        sendEvent(sub_04ab0c0(1), msg);
+        sendEvent(sub_04ab0c0(1), msg, a1, b1, c1, d1, out);
 }
 
 // @func 0x00478a60
-void sub_0478a60() { notifyPlayers(0xe25ac4d1); }
+void sub_0478a60() { notifyPlayers<0xe25ac4d1>(); }
 
 // @func 0x00478be0
-void sub_0478be0() { notifyPlayers(0x71252693); }
+void sub_0478be0() { notifyPlayers<0x71252693>(); }
 
 // @func 0x00478d60
-void sub_0478d60() { notifyPlayers(0x958e1bc0); }
+void sub_0478d60() { notifyPlayers<0x958e1bc0>(); }
 
 // @func 0x00478ee0
-void sub_0478ee0() { notifyPlayers(0x06f1f982); }
+void sub_0478ee0() { notifyPlayers<0x06f1f982>(); }
 
 // @func 0x00479280
 void SetInitialVelocity(void* obj, Character* p)
@@ -1531,7 +1567,7 @@ void AttachCarryObject(Swim* s, Process* object)
         params.m_hasApRef = 0;
         params.m_c9_9 = 0;
         sub_09cd0d0(reinterpret_cast<Unk_AnimStateLayer*>(layer), 0x3a84174a, &params);
-        sub_09f5120(layer, 1, 1.0f, 0.4f);
+        sub_09f5120(layer, 1.0f, 0.4f, 1);
     }
 }
 

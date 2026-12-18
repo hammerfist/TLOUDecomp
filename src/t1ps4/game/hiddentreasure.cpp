@@ -64,7 +64,7 @@ public:
     void vf_158() override;
     U64 vf_1e8() override;
     U32 vf_468() override;
-    U32 vf_498() override;
+    bool vf_498() override;
     U32 vf_638() override;
     void vf_680() override;
     Unk_PickupInteractControl* vf_6a0() override;
@@ -142,7 +142,7 @@ U64 HiddenTreasure::vf_1e8() { return U64(m_pInteractCtrl); }
 U32 HiddenTreasure::vf_468() { return 0; }
 
 // @func 0x0003a8a0
-U32 HiddenTreasure::vf_498() { return field_424_2; }
+bool HiddenTreasure::vf_498() { return field_424_2; }
 
 // @func 0x0003a8b0
 U32 HiddenTreasure::vf_638() { return 0; }
@@ -163,10 +163,12 @@ const HiddenTreasure* sub_003a030(const Process* p)
 }
 
 // @func 0x0003a5a0
-// Q14: Spell out the type check to match the return sequence.
 HiddenTreasure* sub_003a5a0(Process* p)
 {
-    return p && Unk_TypeRecordIsA(p->field_38, &g_1568ca8) ? (HiddenTreasure*)p : nullptr;
+    HiddenTreasure* result=nullptr;
+    if (p && Unk_TypeRecordIsA(p->field_38,&g_1568ca8))
+        result=(HiddenTreasure*)p;
+    return result;
 }
 #define TREASURE_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/hiddentreasure.cpp"
 
@@ -319,8 +321,8 @@ void HiddenTreasure::Active::Update()
         I32(at34<U32>(g_156a480,0x250)-U32(self->startTick))/300.0f>60.0f) {
         sub_041da90((Process*)GetPlayer(0),self->field_a8,-1.0f);
         g_15deb40.RemoveNetInteractable(self->field_a8,true);
-        sub_07e8f60(self);
     }
+    sub_07e8f60(self);
     if (!self->falling || !at34<void*>(self,0x210)) return;
     float y=at34<BoundFrame>(self,0xd0).GetLocatorWs().m_pos.m[1];
     auto frame=sub_0796fb0((EntitySpawner*)self->vf_138());
@@ -372,11 +374,12 @@ void HiddenTreasure::Frozen::Update() { sub_07e8f60((NdGameObject*)m_pOwner); }
 // @func 0x0003a360
 void HiddenTreasure::Frozen::Exit()
 {
-    auto& physics=at34<Composite939*>(m_pOwner,0x210);
-    if (!physics || !at34<U32>(physics,0x10)) return;
-    sub_091dd60(physics,8);
-    sub_091c500(physics,3);
-    sub_090bda0(at34<RigidBody*>(physics,0x48),Unk_Vec4(_mm_setr_ps(0,-0.1f,0,-0.1f)),
+    // The owner and its physics pointer are re-read for every use.
+    auto physics=[this]() { return at34<Composite939*>(m_pOwner,0x210); };
+    if (!physics() || !at34<U32>(physics(),0x10)) return;
+    sub_091dd60(physics(),8);
+    sub_091c500(physics(),3);
+    sub_090bda0(at34<RigidBody*>(physics(),0x48),Unk_Vec4(_mm_setr_ps(0,-0.1f,0,-0.1f)),
                 Unk_Vec4(_mm_setzero_ps()));
     ((HiddenTreasure*)m_pOwner)->falling=true;
 }

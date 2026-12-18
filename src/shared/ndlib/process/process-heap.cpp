@@ -29,7 +29,7 @@ struct Unk_RelocHeapBlock
     U64                 field_18;
     U32                 m_size;     // +0x20 [V] relocation range size
 };
-U32   sub_0989c40(Unk_RelocHeapBlock* pBlock);   // 0x989c40 block size [I]
+U64   sub_0989c40(Unk_RelocHeapBlock* pBlock);   // 0x989c40 block size [I] (returns 64 bits: RelocatableHeapRecord::sub_0989c40)
 void* sub_0989c80(Unk_RelocHeapBlock* pBlock);   // 0x989c80 block memory [I]
 U32   sub_09889a0();                             // 0x9889a0 signature value [I]
 void  sub_0a72cb0(void* heap, void* msgOutput, int mode, int flags);   // tu_1206.cpp (empty dump)
@@ -91,7 +91,7 @@ void ProcessHeap::ScanForProcessDroppings()
         return;
     Unk_RelocHeapBlock* pBlock = &m_head;
     do {
-        const U32 size = sub_0989c40(pBlock);
+        const U32 size = (U32)sub_0989c40(pBlock);
         if (size) {
             void* pMem = sub_0989c80(pBlock);
             void* pBad = ScanAlignedMemoryForBadSignature(pMem, size, sub_09889a0());

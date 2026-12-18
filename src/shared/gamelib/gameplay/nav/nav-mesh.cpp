@@ -143,6 +143,13 @@ void sub_0884020(Unk_NavPoly* self, Unk_ActionPack* pActionPack, ptrdiff_t delta
 // ---------------------------------------------------------------------------------------
 // Adjacency.
 
+// Q14: the adjacent id is read through a by-index accessor; the original keeps the 32-bit index
+// and zero-extends it in the loop instead of walking a pointer [V 0x8840e0].
+static inline uint32_t AdjacentId(const Unk_NavPoly* self, uint32_t i)
+{
+    return self->m_adjacent[i];
+}
+
 // @func 0x00884080 sym=_Z14IsAdjacentPolyPK11Unk_NavPolyj
 // Name: IsAdjacentPoly [string-evidence: assert function name, expression
 // 'polyId != NavPoly::kNoAdjacent'].
@@ -151,7 +158,7 @@ bool IsAdjacentPoly(const Unk_NavPoly* self, uint32_t polyId)
     RECON_ASSERT(polyId != kNoAdjacent, "polyId != NavPoly::kNoAdjacent", NAV_MESH_FILE,
                  "IsAdjacentPoly", 0xa3);
     for (uint32_t i = 0; i < self->m_numAdjacent; i++)
-        if (self->m_adjacent[i] == polyId)
+        if (AdjacentId(self, i) == polyId)
             return true;
     return false;
 }

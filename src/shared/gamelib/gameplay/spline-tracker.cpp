@@ -662,18 +662,20 @@ float Unk_SplineTracker::DetermineDistancePastTransferPoint_m(const Unk_SplineTr
     const Unk_CatmullRom* s = Unk_ResolveSpline(m_spline);
     if (!s)
         return -1.0f;
-    if (t->m_mode == 2)
-        return d - sub_0785ea0(s);
-    if (t->m_mode != 1)
-        return -1.0f;
-    const float past = d - t->m_point;
-    if (!sub_0785810(s))
-        return past;
-    const float len = sub_0785ea0(s);
-    const float distancePast_m = past < 0.0f ? past + len : past;
-    RECON_ASSERT(distancePast_m >= 0.0f, "distancePast_m >= 0.0f", SPLINE_TRACKER_FILE,
-                 "DetermineDistancePastTransferPoint_m", 0x170);
-    return len * 0.25f < distancePast_m ? distancePast_m - len : distancePast_m;
+    // Q14: Leave the direct return last to match the branch order.
+    if (t->m_mode != 2) {
+        if (t->m_mode != 1)
+            return -1.0f;
+        const float past = d - t->m_point;
+        if (!sub_0785810(s))
+            return past;
+        const float len = sub_0785ea0(s);
+        const float distancePast_m = past < 0.0f ? past + len : past;
+        RECON_ASSERT(distancePast_m >= 0.0f, "distancePast_m >= 0.0f", SPLINE_TRACKER_FILE,
+                     "DetermineDistancePastTransferPoint_m", 0x170);
+        return len * 0.25f < distancePast_m ? distancePast_m - len : distancePast_m;
+    }
+    return d - sub_0785ea0(s);
 }
 
 // @func 0x007c6380
@@ -1449,6 +1451,26 @@ static Unk_ScriptValue sub_07c8c70(int argc, Unk_ScriptValue* argv, const void* 
     return Unk_SV(0);
 }
 
+// INFERRED: inlined helper (its locator sits above the iterator in the frame): index of
+// the control point nearest the frame's world position.
+static inline I32 ClosestPointIndex(const Unk_CatmullRomData* pData, BoundFrame* pFrame)
+{
+    I32 idx = 0;
+    if (pData->field_28 != 0) {
+        float minD = FLT_MAX;
+        for (U64 i = 0; i < pData->field_28; i++) {
+            Locator loc = pFrame->GetLocatorWs();
+            const __m128 d = _mm_sub_ps(loc.m_pos.m, pData->m_points[i].m);
+            // Q14: swapped-pair add order.
+            const float d2 = _mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(d, d)));
+            if (minD > d2)
+                idx = (I32)i;
+            minD = d2 < minD ? d2 : minD;
+        }
+    }
+    return idx;
+}
+
 // @func 0x007c8d90 sym=_ZL11sub_07c8d90iP15Unk_ScriptValuePKv
 // Name: '$script::get-closest-spline-index' [string-evidence].  (spline, bound-frame) ->
 // index of the nearest control point (the frame's world locator is recomputed per point).
@@ -1464,19 +1486,7 @@ static Unk_ScriptValue sub_07c8d90(int argc, Unk_ScriptValue* argv, const void* 
             it.sub_08118f0("get-spline-point: Invalid spline data for spline '%s'\n", sub_0784d80(pSpline));
             best = 0;
         } else {
-            I32 idx = 0;
-            if (pData->field_28 != 0) {
-                float minD = FLT_MAX;
-                for (U64 i = 0; i < pData->field_28; i++) {
-                    Locator loc = pFrame->GetLocatorWs();
-                    const __m128 d = _mm_sub_ps(loc.m_pos.m, pData->m_points[i].m);
-                    const float d2 = _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(d, d)));
-                    if (minD > d2)
-                        idx = (I32)i;
-                    minD = d2 < minD ? d2 : minD;
-                }
-            }
-            best = idx;
+            best = ClosestPointIndex(pData, pFrame);
         }
     }
     return Unk_SV((U64)best);

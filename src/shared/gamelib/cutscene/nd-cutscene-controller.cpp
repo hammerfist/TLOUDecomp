@@ -128,17 +128,19 @@ static void* NdCutsceneController_Factory(void* a, void* b)
 // @func 0x00755730
 Process* sub_0755730(Process* p)
 {
-    // Q14: Spell out the type check to match the return sequence.
-    if (!p || !Unk_TypeRecordIsA(p->field_38, &g_163a3f8)) return NULL;
-    return p;
+    Process* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_163a3f8))
+        r = p;
+    return r;
 }
 
 // @func 0x00755770
 const Process* sub_0755770(const Process* p)
 {
-    // Q14: Spell out the type check to match the return sequence.
-    if (!p || !Unk_TypeRecordIsA(p->field_38, &g_163a3f8)) return NULL;
-    return p;
+    const Process* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_163a3f8))
+        r = p;
+    return r;
 }
 
 // @func 0x007557b0
@@ -241,8 +243,9 @@ void NdCutsceneController::CacheCutsceneFrameCounts()
         const Unk_Cutscene* pCutsceneData = sub_075cfb0(m_entries[i]->m_id);
         RECON_ASSERT(pCutsceneData, "pCutsceneData", ND_CUTSCENE_CONTROLLER_FILE,
                      "CacheCutsceneFrameCounts", 0x96);
-        m_frameCounts[i] = pCutsceneData->m_20;
-        m_totalFrames += pCutsceneData->m_20;
+        const I32 frames = pCutsceneData->m_20;   // read once [V 0x755b30]
+        m_frameCounts[i] = frames;
+        m_totalFrames += frames;
     }
 }
 
@@ -526,7 +529,7 @@ void NdCutsceneController::Idle::OnEvent(Unk_Event* pEvent)
     NdCutsceneController* o = (NdCutsceneController*)m_pOwner;
     switch (pEvent->m_message) {
     case 0xc02fc362: {
-        Process* pLoader = sub_0959d90(Unk_ProcessFromHandle(pEvent->m_senderRec, pEvent->m_senderPid));
+        Process* pLoader = sub_0959d90(Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&pEvent->m_senderRec));   // handle form [V]
         if (pLoader == NULL || sub_095a2f0(pLoader) != o->m_sequenceId)
             return;
         const I32 index = sub_0becf70(Unk_AsBoxed(Unk_CsEventParam(pEvent, 0)), -1);

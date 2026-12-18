@@ -115,10 +115,10 @@ void sub_07373b0(List* l)
 // @func 0x007374b0
 void sub_07374b0(List* l)
 {
-    U32 n=l->m_numAnimations;
+    U64 n=U32(l->m_numAnimations);   // zero-extended count [V mov ebx; cmp rbx,2]
     if (n<2) return;
     ScopedTempAllocator temp("",0,"");
-    U32 size=n*sizeof(Source);
+    U64 size=n*sizeof(Source);
     sub_0737bb0(l->m_sources,n,sub_0737530,(I32*)operator new[](size),size);
 }
 

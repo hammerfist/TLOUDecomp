@@ -106,6 +106,9 @@ void Unk_FgListFilter::Filter(Unk_FgInstanceList* pOut, uint32_t a, uint32_t b, 
     {
         Unk_FgInstance* pInst = m_items[i];
         if (((const uint8_t*)pInst)[0x199] & 0x10)
-            pOut->m_items[pOut->m_count++] = pInst;
+        {
+            pOut->m_items[pOut->m_count] = pInst;   // [V 0xad4018] count bumped after the store
+            pOut->m_count++;
+        }
     }
 }

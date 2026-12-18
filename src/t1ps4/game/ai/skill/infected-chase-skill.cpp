@@ -328,12 +328,18 @@ void sub_0258c00(InfectedChaseSkill* skill) { transition(skill,g_1587c78); }
 // @func 0x00258c20
 void sub_0258c20(InfectedChaseSkill* skill) { transition(skill,g_1587c60); }
 
+// File-local: the window sits in an 8-aligned slot (rbp-0x20 [V 0x258ca0]; also rbp-0x68 in
+// canCharge), the placement of a class object.  INFERRED: a 4-byte wrapper; UNRESOLVED: the
+// original type.
+struct Unk_ChaseWindow { I32 m_value; };
+
 // @func 0x00258c40
 bool InfectedChaseSkill::canMelee(const I32* period)
 {
     if (!at<void*>(m_pOwner,0x1000) || !current()) return false;
-    I32 window=max300(*period);
-    return tracking(&window);
+    Unk_ChaseWindow window;
+    window.m_value=max300(*period);
+    return tracking(&window.m_value);
 }
 
 // @func 0x00258cc0

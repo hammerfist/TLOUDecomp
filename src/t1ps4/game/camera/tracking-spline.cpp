@@ -28,7 +28,8 @@ static const int32_t kMaxNumPoints = 0x100;
 // Length of a vector, splatted (Dot3, then x * rsqrt(x) masked below FLT_MIN).
 static inline __m128 Unk_Length(__m128 v)
 {
-    return UnkV_SafeSqrt(UnkV_Dot3(v, v));
+    // Q14: Dot3P reproduces the original's add operand order.
+    return UnkV_SafeSqrt(UnkV_Dot3P(v, v));
 }
 
 static int32_t g_158adac;   // .bss 0x158adac: next path id [V 0x2b5a53]

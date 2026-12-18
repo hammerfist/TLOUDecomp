@@ -98,13 +98,16 @@ Unk_Vec4 sub_0b12740(Unk_Vec4 a, Unk_Vec4 b, Unk_Vec4 plane)
 {
     __m128 va = a.m;
     __m128 vb = b.m;
-    __m128 c = _mm_sub_ps(_mm_mul_ps(vb, _mm_permute_ps(va, 9)), _mm_mul_ps(_mm_permute_ps(vb, 9), va));
+    __m128 bs = _mm_permute_ps(vb, 9);
+    __m128 as = _mm_permute_ps(va, 9);
+    __m128 c = _mm_sub_ps(_mm_mul_ps(vb, as), _mm_mul_ps(bs, va));
     c = _mm_blend_ps(c, _mm_setzero_ps(), 8);
     c = _mm_permute_ps(c, 0xc9);
     __m128 len2 = UnkV_Splat0(UnkV_HSum3(_mm_mul_ps(c, c)));
     __m128 n = _mm_blend_ps(_mm_mul_ps(c, UnkV_RsqrtNR(len2)), _mm_setzero_ps(), 8);
     __m128 p = plane.m;
-    __m128 angle = _mm_set1_ps(acosf(_mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(p, n)))));
+    // Q14: swapped-pair sum order [V 0xb127ee].
+    __m128 angle = _mm_set1_ps(acosf(_mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(p, n)))));
     __m128 side = _mm_add_ps(UnkV_Splat3(p), UnkV_Splat0(UnkV_HSum3(_mm_mul_ps(p, va))));
     if (_mm_movemask_ps(side))
         angle = _mm_sub_ps(_mm_set1_ps(6.2831855f), angle);

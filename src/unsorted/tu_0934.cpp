@@ -42,10 +42,14 @@ void sub_09027c0(__m128* lo, __m128* hi, const __m128* positions, const __m128* 
 {
     *lo = *positions;
     *hi = *positions;
-    for (uint32_t i = 0; i < count; ++i) {
-        __m128 p = positions[i], end = p+*dt*velocities[i];
-        *lo = _mm_min_ps(_mm_min_ps(*lo,p),end);
-        *hi = _mm_max_ps(_mm_max_ps(*hi,p),end);
+    // Q14: load the timestep once after the nonempty check, before either output changes again.
+    if (count) {
+        const __m128 step = *dt;
+        for (uint32_t i = 0; i < count; ++i) {
+            __m128 p = positions[i], end = p+step*velocities[i];
+            *lo = _mm_min_ps(_mm_min_ps(*lo,p),end);
+            *hi = _mm_max_ps(_mm_max_ps(*hi,p),end);
+        }
     }
     __m128 pad = _mm_permute_ps(*padding,0xfb);
     *lo -= pad;

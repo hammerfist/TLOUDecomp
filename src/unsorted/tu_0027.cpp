@@ -55,12 +55,12 @@ void sub_0033920(void* ptr)
     State& s=state(ptr);
     s.field00=0;
     s.buying=0;
-    s.changing=0;
-    s.preset=0;
     s.bought=false;
+    s.changing=0;
     s.changed=false;
     for (auto& mask:s.owned) mask=0;
     for (auto& value:s.selected) value=-1;
+    s.preset=0;
 }
 
 // @func 0x00033970
@@ -93,8 +93,10 @@ bool sub_0033e00(void*,const Condition* rule)
             if (sub_00571c0(g_156a488,U32(i),U8(1))) return true;
         return false;
     case 3: return overrideFlag();
-    case 4: return overrideFlag() && sub_006ef60(g_156aed8,rule->index);
-    case 5: return ((U8*)&g_15686f0)[0x58+rule->index]!=0;
+    case 4:
+        if (overrideFlag() && sub_006ef60(g_156aed8,rule->index)) return true;
+        return false;
+    case 5: return *((U8*)&g_15686f0+0x58+rule->index)!=0;
     default: return true;
     }
 }

@@ -124,7 +124,9 @@ void CreateMutex(const Unk_MutexDesc* pDesc, Unk_Mutex* pMutex)
     // UNRESOLVED: SDK names of the protocol values 0 / 2.
     scePthreadMutexattrSetprotocol(&attr, (type != 4) ? 2 : 0);   // result ignored
 
-    const char* const name = (pDesc->field_04[0] != 0) ? pDesc->field_04 : NULL;
+    const char* name = NULL;
+    if (pDesc->field_04[0] != 0)
+        name = pDesc->field_04;
     int err = scePthreadMutexInit(&pMutex->field_00, &attr, name);
     RECON_ASSERTF(err == SCE_OK, "err == SCE_OK", s_file, "CreateMutex", 0x70,
                   "err was 0x%08X", err);

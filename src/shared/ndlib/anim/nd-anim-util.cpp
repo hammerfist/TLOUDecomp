@@ -112,11 +112,12 @@ const Unk_AnimSortedEntry* sub_09dbfd0(const Unk_AnimSortedTable* pTable, uint32
 // @func 0x009dc050
 uint32_t sub_09dc050(uint32_t a, uint32_t b)
 {
+    uint32_t result = 0;
     if (LookupPointerOrDefault(a, NULL))
-        return a;
-    if (LookupPointerOrDefault(b, NULL))
-        return b;
-    return 0;
+        result = a;
+    else if (LookupPointerOrDefault(b, NULL))
+        result = b;
+    return result;
 }
 
 // Frame of a clip at a phase (field_2c * 30 * field_28 * phase); -1 without a clip or for a
@@ -253,6 +254,7 @@ bool sub_09dc5f0(uint32_t skelId, const Unk_9f99e0_Entry* pAnim, uint32_t channe
 {
     if (pAnim == NULL || pOut == NULL)
         return false;
+    Unk_AnimJointSqt sqt;
     Unk_AnimChannelRequest req;
     req.m_pAnim = (Unk_9f99e0_Entry*)pAnim;
     req.m_channel = channelId;
@@ -260,10 +262,8 @@ bool sub_09dc5f0(uint32_t skelId, const Unk_9f99e0_Entry* pAnim, uint32_t channe
     req.field_20 = b20;
     req.field_21 = b21;
     req.field_18 = f18;
-    Unk_AnimJointSqt sqt;
     bool ok = sub_09f3640(skelId, &req, &sqt);
-    pOut->m_pos = sqt.m_trans;
-    pOut->m_rot = sqt.m_rot;
+    *pOut = Locator(sqt.m_trans.m, sqt.m_rot.m);
     return ok;
 }
 
@@ -300,6 +300,7 @@ bool sub_09dc710(void* pAnimControl, uint32_t animId, uint32_t channelId, void* 
 {
     if (pOut == NULL)
         return false;
+    Unk_AnimChannelRequest req;   // Q14: declared here for the original frame order (req above sqt)
     Unk_AnimJointSqt sqt;
     sqt.m_scale = _mm_setr_ps(1.0f, 1.0f, 1.0f, 1.0f);
     sqt.m_rot = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
@@ -308,7 +309,6 @@ bool sub_09dc710(void* pAnimControl, uint32_t animId, uint32_t channelId, void* 
     if (animId != 0 && channelId != 0) {
         Unk_9f99e0_Entry* pAnim = sub_09f99e0(pAnimControl, animId);
         if (pAnim != NULL) {
-            Unk_AnimChannelRequest req;
             req.m_pAnim = pAnim;
             req.m_channel = channelId;
             req.m_phase = phase;
@@ -482,9 +482,12 @@ void sub_09dd2d0(const Unk_AnimDataSub28* pJoints, Unk_AnimJointSqt* pOut, int32
 int16_t sub_09de540(const void* pTable, uint32_t count, uint32_t id)
 {
     const uint8_t* p = (const uint8_t*)pTable;
-    for (size_t i = 0; i < count; ++i, p += 0x10) {
-        if (*(const uint32_t*)p == id)
-            return (int16_t)i;
+    // Q14: the empty-table test is written out; the original tests the count before the loop set-up.
+    if (count != 0) {
+        for (size_t i = 0; i < count; ++i, p += 0x10) {
+            if (*(const uint32_t*)p == id)
+                return (int16_t)i;
+        }
     }
     return -1;
 }
@@ -602,7 +605,7 @@ bool Unk_14eb030::vf_18(const Unk_AnimStateInstance* pInst, float* pOut) const
 // @func 0x009dfdb0
 float Unk_14eb030::vf_20(const float& a, const float& b, float f0, float f1, float f2) const
 {
-    float w;
+    float w = 0.0f;
     switch (m_mode) {
     case 0:
         w = f0;
@@ -612,9 +615,6 @@ float Unk_14eb030::vf_20(const float& a, const float& b, float f0, float f1, flo
         break;
     case 2:
         w = f2;
-        break;
-    default:
-        w = 0.0f;
         break;
     }
     return (1.0f - w) * a + w * b;

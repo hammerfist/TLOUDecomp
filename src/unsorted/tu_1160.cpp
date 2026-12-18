@@ -24,8 +24,9 @@ Unk_DMenuNode* sub_0a32ab0(Unk_DMenuIter* it) {
     if (!it->m_pCur || it->m_depth==16) return nullptr;
     auto child=it->m_pCur->vf_28(0);
     if (child) {
+        const auto depth=++it->m_depth;
         it->m_pCur=child;
-        it->m_index[++it->m_depth]=0;
+        it->m_index[depth]=0;
     }
     return child;
 }

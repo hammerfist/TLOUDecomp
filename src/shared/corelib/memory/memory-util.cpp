@@ -48,6 +48,9 @@ void sub_0c76d00(void* pMem, uint64_t pattern, uint64_t size)
     }
 }
 
+// Last bad block found by ScanAlignedMemoryForBadSignature; written rip-relative [V 0xc76f17].
+static void* g_1aa4e50;
+
 // @func 0x00c76d90
 // Name evidence: assert function string 'ScanAlignedMemoryForBadSignature'
 // (lines 0x54, 0x55).  Returns the first 128-byte block containing a qword

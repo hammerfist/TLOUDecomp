@@ -51,7 +51,8 @@ static float targetOffset(Unk_AiEntity* e) {
     return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Splat0(sq)+UnkV_Splat2(sq)));
 }
 static void failHide(BehaviorCover* b,Unk_Npc* n) {
-    auto pos=at<BoundFrame>(n,0xd0).GetLocatorWs().m_pos;
+    Locator loc=at<BoundFrame>(n,0xd0).GetLocatorWs();
+    auto pos=loc.m_pos;
     sub_06d1f90(n,&pos,4);
     b->sub_010dd90(0xbeeadf0d);
 }

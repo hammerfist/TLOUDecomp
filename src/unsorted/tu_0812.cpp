@@ -86,17 +86,18 @@ void sub_07d16c0(const void* pCtx, Unk_MoveCandidate* pCand, U32 n)
 {
     (void)pCtx;
     for (; n; n--, pCand++) {
+        // Q14: Preserve the other rejection bits when setting the distance flag.
         const U32 rej = pCand->m_reject;
         if (rej)
             continue;
         const float a = *(const float*)(pCand->m_pInfo + 0x30);
         if (a >= 0.0f && a * a > pCand->m_distSq) {
-            *(U8*)&pCand->m_reject = (U8)(rej | 4);
+            *(U8*)&pCand->m_reject |= 4;
             continue;
         }
         const float b = *(const float*)(pCand->m_pInfo + 0x34);
         if (b >= 0.0f && pCand->m_distSq > b * b)
-            *(U8*)&pCand->m_reject = (U8)(rej | 4);
+            *(U8*)&pCand->m_reject |= 4;
     }
 }
 
@@ -140,7 +141,8 @@ void sub_07d2070(const U8* pCtx, bool inside, const U8* pTarget, Unk_MoveCandida
         if (rej)
             continue;
         const __m128 d = _mm_sub_ps(pCand->field_b0.m, target);
-        const bool within = UnkV_AllTrue(_mm_cmplt_ps(UnkV_Dot3(d, d), rSq));
+        // Q14: dot products add the swapped pair second (vaddps x, t, swapped).
+        const bool within = UnkV_AllTrue(_mm_cmplt_ps(UnkV_Dot3P(d, d), rSq));
         if (within == inside)
             *(U8*)&pCand->m_reject = (U8)(rej | 1);
     }
@@ -174,7 +176,8 @@ bool sub_07d2350(const U8* pCtx, const Unk_MoveCandidate* pCand)
     if (0.0f > lim)
         return true;
     const __m128 v = pCand->field_d0.m;
-    const __m128 dir = UnkV_NormalizeOr(v, UnkV_Dot3(v, v), _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
+    // Q14: dot products add the swapped pair second (vaddps x, t, swapped).
+    const __m128 dir = UnkV_NormalizeOr(v, UnkV_Dot3P(v, v), _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
     const __m128 m = _mm_mul_ps(dir, ((const Unk_Vec4*)(pCtx + 0xc0))->m);
     return _mm_cvtss_f32(_mm_add_ps(UnkV_Splat0(m), UnkV_Splat2(m))) >= lim;
 }
@@ -198,11 +201,10 @@ void sub_07d37c0(Unk_MoveCandidate* p)
     memset(p, 0, sizeof(*p));
 }
 
-extern const Unk_Vec4 g_1120560;
 // @func 0x007d3810
 // INFERRED: constructor of the 0xe4-byte request record used with the candidates:
 // frame (second BoundFrame constructor), then defaults (+0x80 = 3, +0x88 constant
-// vector g_1120560, +0x9c = 0.25f).
+// vector (0, 0, FLT_MAX, 0) from the constant pool at 0x1120560, +0x9c = 0.25f).
 void sub_07d3810(U8* p)
 {
     sub_0a7b8e0((BoundFrame*)p);
@@ -210,7 +212,7 @@ void sub_07d3810(U8* p)
     *(Unk_Vec4*)(p + 0x70) = _mm_setzero_ps();
     *(U32*)(p + 0x80) = 3;
     *(U32*)(p + 0x84) = 0;
-    *(Unk_Vec4*)(p + 0x88) = g_1120560;
+    *(Unk_Vec4*)(p + 0x88) = _mm_setr_ps(0.0f, 0.0f, __FLT_MAX__, 0.0f);
     *(U64*)(p + 0x98) = 0x3e80000000000000ULL;
     *(Unk_Vec4*)(p + 0xa0) = _mm_setzero_ps();
     *(U32*)(p + 0xb0) = 0;
@@ -667,8 +669,9 @@ U32 sub_07d1d40(const Unk_MoveCandidate* items, U32 count, const Unk_Vec4* targe
         CandidateMatrix(matrix, q, items[i]);
         __m128 delta = _mm_sub_ps(matrix.row[3].m, target->m);
         delta = _mm_blend_ps(delta, _mm_setzero_ps(), 10);
-        __m128 dir = UnkV_NormalizeOr(delta, UnkV_Dot3(delta, delta), _mm_setzero_ps());
-        float d = _mm_cvtss_f32(UnkV_Dot3(dir, MoveForward(q.m)));
+        // Q14: dot products add the swapped pair second (vaddps x, t, swapped).
+        __m128 dir = UnkV_NormalizeOr(delta, UnkV_Dot3P(delta, delta), _mm_setzero_ps());
+        float d = _mm_cvtss_f32(UnkV_Dot3P(dir, MoveForward(q.m)));
         if (d > score) {
             best = i;
             score = d;
@@ -706,9 +709,10 @@ bool sub_07d2100(const U8* ctx, const Locator* loc, const Unk_Vec4* dir, const U
     __m128 axis = dir->m;
     if (FlatLength(delta) > *(const float*)(ctx + 0x9c)) {
         delta = _mm_blend_ps(delta, _mm_setzero_ps(), 2);
-        axis = UnkV_NormalizeOr(delta, UnkV_Dot3(delta, delta), MoveForward(loc->m_rot.m));
+        // Q14: dot products add the swapped pair second (vaddps x, t, swapped).
+        axis = UnkV_NormalizeOr(delta, UnkV_Dot3P(delta, delta), MoveForward(loc->m_rot.m));
     }
-    return _mm_cvtss_f32(UnkV_Dot3(axis, dir->m)) > limit;
+    return _mm_cvtss_f32(UnkV_Dot3P(axis, dir->m)) > limit;
 }
 
 // @func 0x007d2400

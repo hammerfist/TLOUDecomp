@@ -124,7 +124,7 @@ static inline float HSum3f(__m128 m) { return _mm_cvtss_f32(UnkV_HSum3(m)); }
 static inline float DistSqr(const Unk_Vec4& a, const Unk_Vec4& b)
 {
     __m128 d = _mm_sub_ps(b.m, a.m);
-    return HSum3f(_mm_mul_ps(d, d));
+    return _mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(d, d)));   // Q14: swapped-pair add order
 }
 
 class BehaviorSearch::WaitForToken : public Unk_BehaviorFsmState

@@ -65,9 +65,9 @@ void sub_0930c00(Unk_PhysFx* pFx)
     pFx->field_38 = 0;
     AssignHandle(pFx->field_10, NULL);
     pFx->field_40 = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
-    pFx->field_a0 = 0;
-    pFx->field_3a_b4 = 0;   // UNRESOLVED: the bits are cleared after the 32-bit store above
-    pFx->field_3a_b6 = 0;
+    pFx->field_3a_b4 = 0;
+    pFx->field_a0 = 0;      // between the bit clears: the +0x3a word is read before this store
+    pFx->field_3a_b6 = 0;   // and written after it [V 0x930bbd-0x930bcf]
     pFx->field_3a_b7 = 0;
     pFx->field_3a_b8 = 0;
     pFx->field_35 = 0;
@@ -95,8 +95,15 @@ void sub_0930d10(Unk_PhysFx* pFx, const RigidBody* pBody)
 void sub_0930f40(Unk_PhysFx* pDst, const RigidBody* pBody, Unk_PhysFx* pSrc)
 {
     memcpy(pDst, pSrc, sizeof(Unk_PhysFx));
-    AssignHandle(pDst->m_hBody, pBody);
-    AssignHandle(pSrc->m_hBody, NULL);
+    // Q14: AssignHandle written out: the original keeps two frame slots (0x28, 0x38) for the handles
+    Unk_RawHandle hDst;
+    sub_0a6dec0((RigidBodyHandle*)&hDst, pBody);
+    pDst->m_hBody.m_id = hDst.m_id;
+    pDst->m_hBody.m_pBody = hDst.m_pBody;
+    Unk_RawHandle hSrc;
+    sub_0a6dec0((RigidBodyHandle*)&hSrc, NULL);
+    pSrc->m_hBody.m_id = hSrc.m_id;
+    pSrc->m_hBody.m_pBody = hSrc.m_pBody;
     for (I32 i = 0; i < 5; i++) {
         pSrc->m_processes[i].m_pRec = NULL;
         pSrc->m_processes[i].m_id = 0;
@@ -172,8 +179,8 @@ void sub_0931270(Unk_PhysFx* pFx, __m128* pA)
         return;
     }
     const __m128 t = _mm_set1_ps(g_1520994);
-    const __m128 kept = _mm_mul_ps(_mm_sub_ps(g_1aa4940, t), pFx->field_70);   // computed first [V]
-    pFx->field_70 = _mm_add_ps(_mm_mul_ps(t, *pA), kept);
+    const __m128 s = _mm_sub_ps(g_1aa4940, t);
+    pFx->field_70 = _mm_add_ps(_mm_mul_ps(t, *pA), _mm_mul_ps(s, pFx->field_70));
     *pA = pFx->field_70;
 }
 

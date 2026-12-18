@@ -19,8 +19,7 @@ void* sub_0405e40(void* mgr,U32 index)
     auto* p=&((Manager*)mgr)->symbol;
     if (index>=((List<Entry>*)sub_00fad40(p))->count)
         return nullptr;
-    size_t i = index; // Q14: Widen the row index before the second lookup.
-    return ((List<Entry>*)sub_00fad40(p))->rows + i;
+    return &((List<Entry>*)sub_00fad40(p))->rows[index];
 }
 
 // @func 0x00405e90
@@ -177,9 +176,11 @@ bool sub_0406fa0(void* mgr,I32 user,I32 a,I32 b,I32 c)
 bool sub_0407300(void* mgr,I32 user,U32 key)
 {
     auto* items=(const List<U8>*)LookupPointerOrDefault(key,nullptr);
+    // Q14: Compute the wide row offset before adding the table base.
+    // Q14: The same address calculation is inlined in sub_0407150.
     if (items)
         for (U32 i=0;i<items->count;++i)
-            if (sub_0406d00(mgr,user,*(U32*)(items->rows+i*80),0))
+            if (sub_0406d00(mgr,user,*(U32*)((U64)i*80+items->rows),0))
                 return true;
     return false;
 }

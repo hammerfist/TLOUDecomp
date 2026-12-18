@@ -272,8 +272,9 @@ void CombatSkill::OnEnter(Unk_Npc* n)
     stopped=false;
     start=ticks(n);
     auto pack=slot<void*>(n,0x850);
-    bool stay=(pack && at<U32>(pack,8)==0xac710204) || at<I32>(e,0x48)==4;
-    transition(this,stay?g_1587968:g_1587980);
+    if (pack && at<U32>(pack,8)==0xac710204) transition(this,g_1587968);
+    else if (at<I32>(e,0x48)==4) transition(this,g_1587968);
+    else transition(this,g_1587980);
     if (sub_08682a0((Unk_NavCharacter*)n)!=1) {
         sub_0869fc0(chr(n),-1.f);
         sub_086a1d0(chr(n),1,-1);
@@ -292,7 +293,9 @@ void CombatSkill::vf_48(Unk_Npc* n) { stopped=true; }
 // @func 0x0024f320
 void CombatSkill::OnExit(Unk_Npc* n)
 {
-    mode(n,previous);
+    // Q14: the slot is formed before the value is read (controller load first).
+    U32& slot=at<U32>(at<void*>(n,0xf18),0x840);
+    slot=previous;
     sub_00c0e30(chr(n));
     if (auto g=groupOf(n)) {
         g->sub_01e3170(chr(n),7);

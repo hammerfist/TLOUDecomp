@@ -48,12 +48,12 @@ static inline Process* actor(void* p, int i)
 static inline bool player(Process* p) { return p && at<uint32_t>(p, 0x30) == 0xa5a63e9b; }
 static inline bool npc(Process* p) { return p && Unk_TypeRecordIsA(at<void*>(p, 0x38), g_156feb0); }
 static inline float roundTime(float f) { return floorf(f * 100 + .5f) / 100; }
-static inline float unpack(uint16_t h)
+static inline float unpack(int16_t h)
 {
-    uint32_t m = h & 0x7fff;
-    uint32_t bits = m ? (m << 13) + 0x38000000 : 0;
-    if (m > 0x7bff) bits |= 0x7f800000;
-    bits |= (h & 0x8000u) << 16;
+    const uint32_t m = h & 0x7fff;
+    const uint32_t mant = m ? (m << 13) + 0x38000000 : 0;
+    const uint32_t inf = m > 0x7bff ? 0x7f800000 : 0;
+    const uint32_t bits = ((uint32_t)h << 16 & 0x80000000u) | inf | mant;
     float f;
     __builtin_memcpy(&f, &bits, sizeof(f));
     return f;
@@ -68,20 +68,32 @@ float sub_05d2300(void* p) { return at<float>(p, 0x74) * at<float>(g_15f8988, 4)
 // @func 0x005d2320
 float sub_05d2320(float f) { return roundTime(f); }
 
+// File-local view of the flag byte +4 of a frame range (start half at +0, end half at +2).
+// Bits 0..3 are tested one at a time [V 0x5d2343, 0x5d2394, 0x5d23c3]; the byte is read with
+// mov al, as a bit-field unit is.  Names INFERRED from the getters below; bits 4..7 UNRESOLVED.
+struct RangeFlags
+{
+    uint8_t hasEnd : 1;
+    uint8_t hasStart : 1;
+    uint8_t endRelative : 1;
+    uint8_t startRelative : 1;
+    uint8_t rest : 4;
+};
+
 // @func 0x005d2340
 float sub_05d2340(void* p, float f)
 {
-    uint8_t flags = at<uint8_t>(p, 4);
-    float start = flags & 2 ? unpack(at<uint16_t>(p, 0)) : -FLT_MAX;
-    return roundTime(flags & 8 ? f - start : start);
+    const RangeFlags flags = at<RangeFlags>(p, 4);
+    float start = flags.hasStart ? unpack(at<int16_t>(p, 0)) : -FLT_MAX;
+    return roundTime(flags.startRelative ? f - start : start);
 }
 
 // @func 0x005d23c0
 float sub_05d23c0(void* p, float f)
 {
-    uint8_t flags = at<uint8_t>(p, 4);
-    float end = flags & 1 ? unpack(at<uint16_t>(p, 2)) : FLT_MAX;
-    return roundTime(flags & 4 ? f - end : end);
+    const RangeFlags flags = at<RangeFlags>(p, 4);
+    float end = flags.hasEnd ? unpack(at<int16_t>(p, 2)) : FLT_MAX;
+    return roundTime(flags.endRelative ? f - end : end);
 }
 
 // @func 0x005d2770
@@ -123,7 +135,14 @@ bool sub_05d4220(void* p) { return at<int>(p, 0) != 0; }
 uint64_t sub_05d4230(Process* p)
 {
     auto tracker = GetMeNetPlayerTracker(g_15d5d40, 0);
-    return call<uint32_t>(tracker, 0) | (uint64_t(at<uint32_t>(p, 0x8c)) << 32);
+    // INFERRED: the key is built as two 32-bit halves in memory (tracker index low, process id
+    // high), which gives the original's load order.
+    uint32_t halves[2];
+    halves[0] = call<uint32_t>(tracker, 0);
+    halves[1] = at<uint32_t>(p, 0x8c);
+    uint64_t key;
+    __builtin_memcpy(&key, halves, sizeof(key));
+    return key;
 }
 
 // @func 0x005d4620
@@ -158,9 +177,10 @@ void sub_05d4760(Process* p)
 // @func 0x005d4840
 bool sub_05d4840(Process* p, Character* other)
 {
-    for (int i = 0; i < 3; ++i)
+    // Q14: the last slot's compare is the result (sete in the original), the first two return early.
+    for (int i = 0; i < 2; ++i)
         if (ctrl(p, i) && ctrl(p, i)->vf_60() == (Process*)other) return true;
-    return false;
+    return ctrl(p, 2) && ctrl(p, 2)->vf_60() == (Process*)other;
 }
 
 // @func 0x005d51a0
@@ -308,7 +328,11 @@ bool sub_05e18c0(Process* p) { return at<uint8_t>(p, 0x290) >> 7; }
 // @func 0x005e2e90
 int sub_05e2e90(Process* p)
 {
-    return int(ctrl(p, 0) != nullptr) + int(ctrl(p, 1) != nullptr) + int(ctrl(p, 2) != nullptr);
+    // Q14: Accumulate the three occupancy flags in slot order.
+    int count = ctrl(p, 0) != nullptr;
+    for (int i = 1; i < 3; ++i)
+        if (ctrl(p, i)) ++count;
+    return count;
 }
 
 // @func 0x005e2ff0
@@ -339,10 +363,12 @@ void* sub_05e3250(void* p)
 const void* sub_05e3330() { return &g_15f8aa8; }
 
 // @func 0x005e3340
-// Q14: Spell out the type check to match the return sequence.
 void* sub_05e3340(void* p)
 {
-    return p && Unk_TypeRecordIsA(at<void*>(p, 8), &g_15f8aa8) ? p : nullptr;
+    void* result = nullptr;
+    if (p && Unk_TypeRecordIsA(at<void*>(p, 8), &g_15f8aa8))
+        result = p;
+    return result;
 }
 
 // @func 0x005e3380
@@ -723,7 +749,7 @@ float sub_05e1140(const uint8_t* rec, void* anim, float time)
         float start = now;
         if (range[4] & 2) {
             if (sub_05d2340(range, frames) > frames) continue;
-            float frame = unpack(at<uint16_t>(range, 0));
+            float frame = unpack(at<int16_t>(range, 0));
             start = frame > now ? frame : now;
         }
         float wait = (start - now) / sub_05d2300((void*)rec) / 30;

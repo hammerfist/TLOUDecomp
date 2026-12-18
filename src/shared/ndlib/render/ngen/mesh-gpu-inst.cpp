@@ -438,6 +438,13 @@ void sub_0b50600(Unk_InstancedSubMesh* self, void* pDevice, int32_t subMeshIndex
     sub_0b52150(self, pDevice, &self->m_cbScope5, 5, 2);
 }
 
+// File-local: a memory-type word held in a temporary (a class-type temporary gets an 8-aligned
+// slot, as at 0xb52095).  UNRESOLVED: the original memory-type class.
+struct MgiMemTypeTemp {
+    uint32_t value;
+    const uint32_t* Ptr() const { return &value; }
+};
+
 // @func 0x00b52080
 // Create (structured-buffer.h, inlined header) [N assert function 'Create'].  Caller: sub_0b50600.
 void sub_0b52080(Unk_StructuredBuffer* self, void* pDevice, const uint32_t* pMemType, uint64_t stride,
@@ -445,9 +452,10 @@ void sub_0b52080(Unk_StructuredBuffer* self, void* pDevice, const uint32_t* pMem
 {
     self->m_stride = stride;
     self->m_count  = count;
-    // Q14: Match the stack alignment of this argument.
-    alignas(8) uint32_t memType = *pMemType;
-    self->m_hBuffer = sub_0b49580(pDevice, &memType, (uint32_t)stride, (uint32_t)count, a, pInit);
+    // The memory type is copied into a temporary whose address is passed: the image gives it
+    // its own 8-aligned slot (rbp-0x18; a plain local sits at rbp-0x14) [V 0xb52095].
+    self->m_hBuffer = sub_0b49580(pDevice, MgiMemTypeTemp{ *pMemType }.Ptr(), (uint32_t)stride, (uint32_t)count, a,
+                                  pInit);
     RECON_ASSERT(self->m_hBuffer != NULL, "m_hBuffer.Valid()", SB_FILE, "Create", 0x16);
     self->m_hTexture = sub_0b43970(pDevice, self->m_hBuffer, 0);
     RECON_ASSERT(self->m_hTexture != NULL, "m_hTexture.Valid()", SB_FILE, "Create", 0x18);
@@ -806,8 +814,10 @@ void sub_0b533c0(Unk_BgCollection* c)
     for (uint64_t v = 0; v < 15; ++v) {
         g->m_perViewCount[v] = 0;
         for (int64_t i = 0; i < g->m_numMeshes; ++i)
-            if (sub_0b799c0(g->m_meshes[i], (uint32_t)v))
-                g->m_perView[v][g->m_perViewCount[v]++] = g->m_meshes[i];
+            if (sub_0b799c0(g->m_meshes[i], (uint32_t)v)) {
+                g->m_perView[v][g->m_perViewCount[v]] = g->m_meshes[i];
+                g->m_perViewCount[v]++;
+            }
         RECON_ASSERT(g->m_numInstancedSubMeshes == 0, "m_numInstancedSubMeshes == 0", MGI_FILE,
                      "UpdatePerViewArrays", 0x2ff);
     }

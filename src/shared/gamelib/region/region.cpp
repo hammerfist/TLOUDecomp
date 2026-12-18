@@ -72,7 +72,8 @@ void sub_0805200(Unk_RegionControl* p)
 // The control's process, with the process-access hooks.
 Process* sub_0805250(Unk_RegionControl* p)
 {
-    return Unk_ProcessFromHandle(p->m_hProcess, p->m_processId);
+    // The {record, id} pair at +0x10 is a process handle: the id is loaded after the record test.
+    return Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&p->m_hProcess);
 }
 
 // @func 0x008052d0
@@ -82,12 +83,12 @@ bool sub_08052d0(Unk_RegionControl* p)
 {
     if (p->m_type == 0xde420f16)
         return false;
-    if (Unk_ProcessFromHandle(p->m_hProcess, p->m_processId) != NULL)
+    if (Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&p->m_hProcess) != NULL)   // handle form [V]
         return false;
     if (p->m_bit30 || p->m_spawnFailed)
         return false;
-    if (p->m_type == 0xc013a7cd)
-        return sub_0775be0(&g_1642b90, p->m_id) != NULL;
+    if (p->m_type == 0xc013a7cd && sub_0775be0(&g_1642b90, p->m_id) == NULL)
+        return false;
     return true;
 }
 
@@ -582,14 +583,17 @@ Process* sub_0806780(Unk_Region* pRegion)
     Unk_RegionControl* c = pRegion->m_pControl;
     if (c == NULL || c->m_type != 0xde420f16)
         return NULL;
-    NdSimpleObject* pObj = sub_07ba100(Unk_ProcessFromHandle(c->m_hProcess, c->m_processId));
+    NdSimpleObject* pObj = sub_07ba100(Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&c->m_hProcess));   // handle form [V]
     if (pObj != NULL && pObj->field_30 == 0xde420f16)
         return pObj;
     pObj = sub_07ba100(sub_07eaa10(c->m_id));
     if (pObj == NULL || pObj->field_30 != 0xde420f16)
         return NULL;
-    c->m_hProcess = pObj->m_pHandle;
-    c->m_processId = pObj->field_8c;
+    // Both handle words are read before either is stored (a handle copy).
+    Unk_ProcessHandleRec* pRec = pObj->m_pHandle;
+    U32 id = pObj->field_8c;
+    c->m_hProcess = pRec;
+    c->m_processId = id;
     return pObj;
 }
 
@@ -943,8 +947,14 @@ void Unk_RegionHandle::sub_08082d0(int32_t nameId)
         m_pRegion = (Unk_Region*)sub_07a0120(Unk_GetLevelMgr(), nameId);
         if (m_pRegion != NULL) {
             Level* pLevel = m_pRegion->m_pLevel;
-            m_pLevel = pLevel != NULL ? pLevel : NULL;
-            m_levelId = pLevel != NULL ? pLevel->m_uniqueId : 0;
+            Level* pCached = NULL;
+            uint32_t levelId = 0;
+            if (pLevel != NULL) {
+                levelId = pLevel->m_uniqueId;
+                pCached = pLevel;
+            }
+            m_pLevel = pCached;
+            m_levelId = levelId;
         }
     }
 }

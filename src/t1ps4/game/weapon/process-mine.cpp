@@ -202,7 +202,8 @@ bool ProcessMine::sub_06a26a0()
 void ProcessMine::vf_6b8(Unk_Vec4 velocity, U32 a, float age)
 {
     ProjectileThrowable::vf_6b8(velocity, U8(a), age);
-    if (UnkV_Dot3(velocity.m, velocity.m)[0] == 0) {
+    // Q14: Dot3P reproduces the original's add operand order.
+    if (UnkV_Dot3P(velocity.m, velocity.m)[0] == 0) {
         m_4c1 = 1;
         sub_091dd60(field_210, 11);
         auto settings = sub_0677350();
@@ -601,10 +602,20 @@ void Unk_MineControl::vf_28(Process* obj, Process* who, bool, bool)
     RECON_ASSERT(self, "pSelf", MINE_FILE, "RequestInteract", 734);
     auto loc = self->m_boundFrame.GetLocatorWs();
     auto from = handle(obj), to = handle(who);
-    Unk_BoxedValue arg{0, 0, 12}, blank{}, result{};
-    sub_0becb40((void**)&arg, &loc);
-    sub_0a71ca0(&result, from.m_pRec, from.m_id, 0x4825a9f1, to.m_pRec, to.m_id,
-                &arg, &blank, &blank, &blank);
+    // Q14: pack the locator and three distinct invalid arguments before the reply.
+    auto* receiver = to.m_pRec;
+    const U32 receiverId = to.m_id;
+    Unk_BoxedValue param0, param1, param2, param3, result;
+    param0.m_type = 12;
+    sub_0becb40((void**)&param0.m_value, &loc);
+    param1.m_type = 0;
+    param1.m_value = 0;
+    param2.m_type = 0;
+    param2.m_value = 0;
+    param3.m_type = 0;
+    param3.m_value = 0;
+    sub_0a71ca0(&result, from.m_pRec, from.m_id, 0x4825a9f1, receiver, receiverId,
+                &param0, &param1, &param2, &param3);
 }
 
 // @func 0x006a4800

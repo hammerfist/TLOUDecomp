@@ -58,8 +58,9 @@ struct Unk_467e3add
 // Object whose +0x10 particle reference sub_051d420 kills.  Only member read.  File-local.
 struct Unk_51d420_Obj
 {
-    uint8_t         pad_00[0x10];
-    Unk_ParticleRef m_10;   // +0x10 [V 0x51d428]
+    uint8_t  pad_00[0x10];
+    void*    m_10;   // +0x10 [V 0x51d428] particle reference: pointer
+    uint32_t m_18;   // +0x18 [V 0x51d42c] particle reference: generation
 };
 
 class Unk_51c8e0
@@ -204,9 +205,9 @@ Unk_AnimSimpleLayer* Unk_51c8e0::GetChargeAddLayer(Character* pPlayer, bool crea
         sub_09e1050(pLayer, 0xb01cbc92, &params);
         sub_09f5190(pLayer, 0.001f);
     }
-    if (pLayer && sub_09b5ef0(pLayer))
-        return pLayer;
-    return NULL;
+    if (!pLayer)
+        return NULL;
+    return sub_09b5ef0(pLayer) ? pLayer : NULL;
 }
 
 // @func 0x0051cdf0
@@ -349,10 +350,12 @@ void Unk_51c8e0::sub_051d400(Character* pPlayer)
 // Kills the object's particle effect when its reference is still live.
 void sub_051d420(Unk_51d420_Obj* pObj)
 {
+    void* const    p   = pObj->m_10;
+    const uint32_t gen = pObj->m_18;
     Unk_ParticleRef ref;
-    ref.m_p   = pObj->m_10.m_p;
-    ref.m_gen = pObj->m_10.m_gen;
-    if (ref.m_p && ref.m_gen) {
+    ref.m_p   = p;
+    ref.m_gen = gen;
+    if (p && gen) {
         const uint32_t* pSlot = *(const uint32_t**)ref.m_p;
         if (pSlot && *pSlot == ref.m_gen)
             sub_08ce0a0(g_16970f0, &ref, false);

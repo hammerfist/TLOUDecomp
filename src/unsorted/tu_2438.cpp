@@ -183,13 +183,21 @@ SV sub_1037960(int argc,SV* argv,const void* self) {
 
 // get-symbol
 
+// INFERRED: the result sits in an 8-byte slot at rbp-0x28 (get-float's at rbp-0x24), so it is a
+// small object, not a bare U32 [V 0x10379d1]; only its first word is touched.
+struct Unk_SymbolResult2438 {
+    U32 value;
+    U32 unused;   // UNRESOLVED: never accessed
+};
+
 // @func 0x010379b0
 SV sub_10379b0(int argc,SV* argv,const void* self) {
-    U32 value={};
+    Unk_SymbolResult2438 result;
+    result.value=0;
     Args it(argc,argv,self,1);
     auto key=id2438(it);
-    variable2438(it,target2438(it),"get-symbol: Couldn't find variable '%s'\n",[&](SsInstance* p){return sub_0765d80(p,key,&value);});
-    return Unk_SV(value);
+    variable2438(it,target2438(it),"get-symbol: Couldn't find variable '%s'\n",[&](SsInstance* p){return sub_0765d80(p,key,&result.value);});
+    return Unk_SV(result.value);
 }
 
 // set-symbol
@@ -392,8 +400,10 @@ struct Unk_SsSpawnRequest {
 };
 SsProcess* sub_07763a0(Unk_SsManager*,const Unk_SsSpawnRequest*);
 static SsInstance* current2438() {return sub_07624b0(sub_0761c10(),-1);}
+// The owner record and id are read as one handle: the id is loaded after the record test and
+// each exit materialises its own NULL (0x1037090).
 static Process* owner2438(SsInstance* inst) {
-    return inst?Unk_ProcessFromHandle(inst->m_pOwnerRec,inst->m_ownerPid):nullptr;
+    return inst?Unk_ProcessFromHandle(*reinterpret_cast<const Unk_ProcessHandle*>(&inst->m_pOwnerRec)):nullptr;
 }
 
 // @func 0x01036e80
@@ -609,7 +619,9 @@ static Group2438* group2438() {return sub_0762560(sub_0761c10(),-1);}
 static Track2438* track2438() {return (Track2438*)sub_0762610(sub_0761c10(),-1);}
 
 // @func 0x01039510
-U64 sub_1039510(SV* argv,float delay) {
+// Float first: the prologue saves argv (rdi) before the float (xmm0), which 3.8.1 does only
+// with the parameters in this order [V 0x1039521].
+U64 sub_1039510(float delay,SV* argv) {
     auto inst=current2438();
     auto g=group2438();
     auto track=track2438();
@@ -765,7 +777,7 @@ SV sub_1039610(int argc,SV* argv,const void* self) {
     Args it(argc,argv,self,1);
     float delay=it.NextFloat(0,g_1520714);
     it.sub_0813110(g_1520710);
-    return Unk_SV(sub_1039510(argv,delay));
+    return Unk_SV(sub_1039510(delay,argv));
 }
 
 // wait-frames

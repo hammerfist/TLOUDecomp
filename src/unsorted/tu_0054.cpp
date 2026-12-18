@@ -211,13 +211,17 @@ void sub_004a970(List54* list,const Unk_Vec4* pos,Unk_326e0List* hits)
 // @func 0x0004aab0
 Flame54* sub_004aab0(List54* list,const Unk_Vec4* pos)
 {
+    // The best distance is kept as a splatted vector and compared on all lanes
+    // (vcmpltps + vmovmskps == 0xf) [V 0x4ab79].
     Flame54* best=nullptr;
-    float distance=__FLT_MAX__;
-    for (U32 i=0;i<list->m_count;++i) {
+    __m128 distance=_mm_set1_ps(__FLT_MAX__);
+    for (U64 i=0;i<list->m_count;++i) {
         auto r=list->m_pRecs+i;
-        auto d=pos->m-sub_0049df0(r).m;
-        auto value=_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d,d)));
-        if (value<distance) { best=r; distance=value; }
+        auto at=sub_0049df0(r);   // *pos is read after the call [V 0x4ab10]
+        auto d=pos->m-at.m;
+        // Q14: swapped-pair dot form (vaddps operand order, 0x4ab2d).
+        __m128 value=UnkV_SafeSqrt(UnkV_Dot3P(d,d));
+        if (UnkV_AllTrue(_mm_cmplt_ps(value,distance))) { best=r; distance=value; }
     }
     return best;
 }

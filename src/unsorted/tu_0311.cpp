@@ -12,7 +12,8 @@ static Table311*& effects311(Unk_9f99e0_Entry* entry) {return at<Table311*>(entr
 // @func 0x00277310
 void sub_0277310(Table311* table,U32 character) {
     if (!table) return;
-    for (U32 i=0;i<table->count;++i) {
+    // Q14: Promote the index before comparing it to the count.
+    for (U32 i=0;size_t(i)<table->count;++i) {
         auto row=table->entries+i;
         if (sub_0a0c2a0(row)==0x9f893922) {
             if (auto tag=sub_0a0c330(row,0x89e96364)) sub_0021a90(sub_09d4640(tag),character,3);

@@ -178,13 +178,17 @@ Unk_Vec4 sub_0879470(NavDetail::Machine* m)
 const char* sub_0879520(NavDetail::Machine* m)
 {
     auto* pack = resolve(m, 0x2d8);
-    if (!m->m_pState) return "<none>";
-    auto* desc = m->m_pState->field_10;
-    if (pack && desc == &g_167b258) {
-        U32 kind = pack->m_type - 0xac710200u;
-        if (kind < 7 && (0x6f & (1u << kind))) return g_14e5b20[kind];
+    const char* name = NULL;
+    if (m->m_pState) {
+        auto* desc = m->m_pState->field_10;
+        if (pack && desc == &g_167b258) {
+            const I32 kind = I32(pack->m_type - 0xac710200u);
+            // UNRESOLVED: the original range test is `cmp 7; jae` (no source form found yet).
+            if (U32(kind) < 7 && ((0x6f >> kind) & 1))
+                return g_14e5b20[kind];
+        }
+        name = field<const char*>(desc, 8);
     }
-    auto* name = field<const char*>(desc, 8);
     return name ? name : "<none>";
 }
 
@@ -213,7 +217,9 @@ Process* sub_08795e0(NavDetail::Machine* m)
     auto* pack = resolve(m, 0x2d8);
     if (!pack || pack->m_type != 0xac710200u) return nullptr;
     auto* owner = sub_08a8a80(pack);
-    return owner != character(m) ? owner : nullptr;
+    if (owner == field<Process*>(m, 0x1d0))   // Q14: character(m) read through the non-const field (branch, not cmov)
+        return nullptr;
+    return owner;
 }
 
 // @func 0x000879630
@@ -226,8 +232,10 @@ bool sub_0879630(NavDetail::Machine* m)
 // @func 0x000879660
 bool sub_0879660(NavDetail::Machine* m)
 {
-    if (current(m) == &g_167b270) return (field<U8>(m, 0x3c8) & 0x20) != 0;
-    return sub_08795c0(m);
+    bool b;
+    if (current(m) == &g_167b270) b = (field<U8>(m, 0x3c8) >> 5) & 1;
+    else b = sub_08795c0(m);
+    return b;
 }
 
 // @func 0x0008796a0
@@ -525,11 +533,17 @@ bool sub_087aa30(NavDetail::Machine* m)
     return m->SetupNextState(&g_167b348, nullptr, 0);
 }
 
+// File-local: the (kind, pack id) pair at Machine +0x2e0, read as one 8-byte copy [V 0x87aa49].
+struct Unk_NavSmPackUse { U32 m_kind; U32 m_id; };
+// Q14: read through a by-value accessor (the original loads the pair as one qword).
+static inline Unk_NavSmPackUse PackUse(NavDetail::Machine* m) { return field<Unk_NavSmPackUse>(m, 0x2e0); }
+
 // @func 0x00087aa40
 void sub_087aa40(NavDetail::Machine* m)
 {
-    bool usingPack = field<U32>(m, 0x2e0) == 2;
-    if (usingPack && slot<void*>(field<void*>(m, 0x1c8), 0x20, field<U32>(m, 0x2e4))) {
+    const Unk_NavSmPackUse use = PackUse(m);
+    bool usingPack = use.m_kind == 2;
+    if (usingPack && slot<void*>(field<void*>(m, 0x1c8), 0x20, use.m_id)) {
         m->SetupNextState(&g_167b2a0, nullptr, 0);
         m->sub_0c02960();
         return;
@@ -1004,8 +1018,10 @@ bool sub_087c600(NavDetail::Machine* m, const Unk_Vec4* pos)
     auto* map = sub_08681a0(character(m))->m_pNavMap;
     I32 cell = 0;
     if (!map->sub_08ab8a0(*pos, &cell)) return false;
-    U64 bits = field<U64>(map, 0xe20 + 8 * (U32(cell) >> 6));
-    return !(bits & (U64(1) << (cell & 63)));
+    const U64 index = U32(cell);
+    const U64* words = &field<U64>(map, 0xe20);
+    U64 bits = words[index >> 6];
+    return !(bits & (U64(1) << (index & 63)));
 }
 
 // @func 0x00087c670
@@ -1407,7 +1423,7 @@ bool sub_087e220(NavDetail::Machine* m)
             count = field<U32>(m, 0x440);
         }
         __m128 point = _mm_setzero_ps();
-        if (count - 1 < 64) point = _mm_loadu_ps(&field<float>(m, 0x450 + (count - 1) * 16));
+        if (count - 1 < 64) point = (&field<Unk_Vec4>(m, 0x450))[count - 1].m;
         auto diff = _mm_sub_ps(_mm_loadu_ps(&field<float>(m, 0x2b0)), point);
         auto sq = _mm_mul_ps(diff, diff);
         auto distance = UnkV_SafeSqrt(_mm_add_ps(UnkV_Splat0(sq), UnkV_Splat2(sq)));
@@ -1721,8 +1737,11 @@ void sub_087f430(Unk_BehaviorFsmState* s)
 }
 
 // @func 0x00087f510
-void sub_087f510(Unk_BehaviorFsmState*, const char* fmt, ...)
+void sub_087f510(Unk_BehaviorFsmState* s, const char* fmt, ...)
 {
+    // Q14: dead read of the state; it keeps the argument that every caller passes in rdi.
+    const void* pSelf = s->m_pSelf;
+    (void)pSelf;
     char buf[0x800];
     va_list args;
     va_start(args, fmt);
@@ -1731,8 +1750,11 @@ void sub_087f510(Unk_BehaviorFsmState*, const char* fmt, ...)
 }
 
 // @func 0x00087f5d0
-void sub_087f5d0(Unk_BehaviorFsmState*, const char* fmt, ...)
+void sub_087f5d0(Unk_BehaviorFsmState* s, const char* fmt, ...)
 {
+    // Q14: dead read of the state; it keeps the argument that every caller passes in rdi.
+    const void* pSelf = s->m_pSelf;
+    (void)pSelf;
     char buf[0x800];
     va_list args;
     va_start(args, fmt);
@@ -2306,12 +2328,16 @@ Unk_BehaviorFsmState* sub_08826d0(const Unk_FsmStateDesc* desc, void*)
     return state;
 }
 
+// File-local: the Character flag word at +0x5f0 is a bitfield; the original reloads s->m_pSelf
+// after setting bit 12, as after an access without a type tag [V 0x882737].
+struct Unk_NavSmCharFlags { U16 m_low : 12; U16 m_bit12 : 1; };
+
 // @func 0x000882710
 void sub_0882710(Unk_BehaviorFsmState* s)
 {
     auto* m = reinterpret_cast<Machine*>(s->m_pSelf);
     auto* p = character(m);
-    field<U16>(p, 0x5f0) |= 0x1000;
+    field<Unk_NavSmCharFlags>(p, 0x5f0).m_bit12 = 1;
     auto* c = slot<void*>(field<void*>(s->m_pSelf, 0x1c8), 0x50);
     auto* tap = static_cast<TraversalActionPack*>(resolve(m, 0x2dc));
     if (tap && slot<bool>(c, 0x128) && tap->sub_0892a30()) {

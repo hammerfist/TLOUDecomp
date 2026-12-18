@@ -261,18 +261,24 @@ static inline uint32_t Frame919() { return Read919<uint32_t>(g_1524a70.field_18,
 // @func 0x008e3000
 void sub_08e3000(Unk_HkRigidBody* object, uint8_t kind)
 {
-    for (uint32_t i = 0; i < 128; ++i) {
+    // Lowest clear bit over the whole mask, -1 when every slot is taken.
+    uint64_t found = ~0ull;
+    for (uint64_t i = 0; i < 128; ++i) {
         uint64_t bits = g_1698da0.occupied[i];
         uint64_t available = ~bits & (bits + 1);
-        if (!available) continue;
-        unsigned bit = 63 - __builtin_clzll(available);
-        g_1698da0.occupied[i] |= uint64_t(1) << bit;
-        auto& e = g_1698da0.entries[i * 64 + bit];
-        e.object = object;
-        e.kind = kind;
-        e.due = Frame919() + 2;
-        return;
+        if (available) {
+            found = (i << 6 | 63) - _lzcnt_u64(available);
+            break;
+        }
     }
+    uint32_t index = (uint32_t)found;
+    if (index >= 8192)
+        return;
+    g_1698da0.occupied[index / 64] |= uint64_t(1) << (index & 63);
+    auto& e = g_1698da0.entries[index];
+    e.object = object;
+    e.kind = kind;
+    e.due = Frame919() + 2;
 }
 
 static inline void RemoveRef(const void* p)
@@ -701,7 +707,8 @@ float sub_08e41b0() { return g_16982c0.field_5a0; }
 float sub_08e41c0() { return g_16982c0.field_59c; }
 
 // @func 0x008e41d0
-Unk_Vec4 sub_08e41d0() { return g_16982c0.field_5c0; }
+// Writes through the caller's buffer without returning it in rax: an out parameter, not an sret.
+void sub_08e41d0(Unk_Vec4* out) { *out = g_16982c0.field_5c0; }
 
 // @func 0x008e41f0
 uint32_t sub_08e41f0() { return g_16982c0.field_ac8; }
@@ -712,7 +719,9 @@ uint32_t sub_08e4200() { return g_16982c0.field_acc; }
 // @func 0x008e4210
 bool sub_08e4210()
 {
-    return (g_16982c0.m_pWorld != nullptr) & (Read919<float>(g_1524a70.field_18, 0x60) != 0.0f);
+    // Q14: Read the frame step before testing for a world.
+    const float frameStep = Read919<float>(g_1524a70.field_18, 0x60);
+    return (g_16982c0.m_pWorld != nullptr) & (frameStep != 0.0f);
 }
 
 // @func 0x008e4250
@@ -731,8 +740,10 @@ void sub_08e4280(uint32_t group)
 // @func 0x008e4290
 void sub_08e4290(const Unk_Vec4& gravity)
 {
-    const uint32_t field = 30;
-    sub_0bca900(0x3f336bec, &g_16982c0.field_5c0, &gravity.m, 100, &field, 1.0f);
+    // UNRESOLVED: the type of the second word; the duration sits in an 8-byte slot [V 0x8e42bb].
+    struct { uint32_t value; uint32_t unk; } duration;
+    duration.value = 30;
+    sub_0bca900(0x3f336bec, &g_16982c0.field_5c0, &gravity.m, 100, &duration.value, 1.0f);
     g_16982c0.field_5c0 = gravity.m;
 }
 
@@ -809,7 +820,7 @@ uint32_t sub_08e4480(char* buffer, uint32_t size, uint8_t flag)
 float sub_08e45b0(const Unk_HkRigidBody* body)
 {
     const __m128 d = _mm_sub_ps(g_16982c0.field_570, body->field_1a0);
-    const float distance = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+    const float distance = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(d, d)) /* Q14: swapped-pair add order */);
     if (g_15208c4 >= distance)
         return 1.0f;
     return 1.0f - (distance - g_15208c4) / g_15208c8;

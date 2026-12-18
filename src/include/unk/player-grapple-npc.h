@@ -7,7 +7,6 @@
 #include "unk/facts.h"
 
 extern U8 g_15f7d68;
-extern U32 g_15f7d40;
 extern Unk_StateRecord g_15f7d48, g_15f7d70;
 extern Unk_ScriptNativeRecord g_15f7d90;
 extern void *vt_014c4d60[], *vt_014c4e78[], *vt_014c4f38[];

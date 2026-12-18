@@ -397,7 +397,8 @@ void sub_0b60d70(Unk_GeoDescInstSub* dst, const Unk_GeoInstSub12* src)
     dst->m_00 = src->m_00;
     dst->m_10 = src->m_10;
     dst->m_18 = src->m_18;
-    dst->m_28 = src->m_28;
+    // Q14: Copy this flag as a single byte before the adjacent fields.
+    __builtin_memcpy(&dst->m_28, &src->m_28, sizeof(dst->m_28));
     dst->m_20 = src->m_20;
     dst->m_29 = src->m_29;
     dst->m_2c = src->m_2c;
@@ -412,10 +413,9 @@ void sub_0b60dc0(const Unk_GeoGeom15* src, Unk_GeoDescGeom* dst)
     dst->m_00 = 3;
     dst->m_04 = src->m_04;
     dst->m_08 = src->m_08;
-    dst->m_10 = src->m_10;
-    dst->m_18 = src->m_18;
-    dst->m_20[0] = src->m_20[0];
-    dst->m_20[1] = src->m_20[1];
+    // Q14: The four consecutive 64-bit fields move as one 32-byte block.
+    __builtin_memcpy(&dst->m_10, &src->m_10,
+                     sizeof(dst->m_10) + sizeof(dst->m_18) + sizeof(dst->m_20));
     dst->m_30 = src->m_30;
     dst->m_34 = src->m_34;
     dst->m_38 = src->m_38;
@@ -433,10 +433,9 @@ void sub_0b60e20(const Unk_GeoGeom13* src, Unk_GeoGeom15* dst)
     dst->m_00 = 2;
     dst->m_04 = src->m_00;
     dst->m_08 = src->m_04;
-    dst->m_10 = src->m_08;
-    dst->m_18 = src->m_10;
-    dst->m_20[0] = src->m_18[0];
-    dst->m_20[1] = src->m_18[1];
+    // Q14: The four consecutive 64-bit fields move as one 32-byte block.
+    __builtin_memcpy(&dst->m_10, &src->m_08,
+                     sizeof(dst->m_10) + sizeof(dst->m_18) + sizeof(dst->m_20));
     dst->m_30 = src->m_28;
     dst->m_34 = src->m_2c;
     dst->m_38 = src->m_30;

@@ -39,11 +39,30 @@ void sub_08329b0(Index* table, I32 count, const char* file, U32 line, const char
     table->Init(count, file, line, func);
 }
 
+// Local lookup key for this TU. The table stores the numerical ID.
+struct Unk_TaskIndexKey
+{
+    uint32_t id;
+    Unk_TaskIndexKey(uint32_t value) : id(value) {}
+};
+
+// Q14: Hash the lookup key itself and compare its ID during the bucket walk.
+static inline Index::Iter FindTaskIndex(const Index& table, Unk_TaskIndexKey key)
+{
+    uint32_t hash = sub_0c685e0(&key, sizeof(key), 0x811c9dc5u);
+    auto bucket = &table.m_buckets[(int32_t)(hash % table.m_numBuckets)];
+    for (auto node = *bucket; node; node = node->next) {
+        if (node->key == key.id)
+            return {bucket, node};
+    }
+    return table.End();
+}
+
 // @func 0x00832af0
 Node* sub_0832af0(Graph* g, U32 id)
 {
     Index* table = indexOf(g);
-    auto it = table->Find(id);
+    auto it = FindTaskIndex(*table, id);
     return it.node == table->EndNode() ? nullptr : it.node->value;
 }
 
@@ -173,13 +192,25 @@ bool sub_0833130(Graph* g)
 // @func 0x00833210
 void sub_0833210(Graph* g, const char* name)
 {
+    // Q14: Keep the four argument slots alive across the node lookup.
+    Unk_BoxedValue a, b, c, d;
     Node* n = sub_0832bb0(g, name);
     if (!n)
         return;
-    Unk_ProcessHandle h = n->m_hProcess30;
-    if (Process* p = Unk_ProcessFromHandle(h.m_pRec, h.m_id)) {
-        Unk_BoxedValue reply, a = {}, b = {}, c = {}, d = {};
-        sub_0a71ca0(&reply, nullptr, 0, 0x2061c32f, p->m_pHandle, p->field_8c, &a, &b, &c, &d);
+    if (Process* p = Unk_ProcessFromHandle(n->m_hProcess30)) {
+        Unk_BoxedValue reply;
+        auto* record = p->m_pHandle;
+        auto id = p->field_8c;
+        // Q14: Clear the type tags before the values, leaving m_extra untouched.
+        a.m_type = 0;
+        b.m_type = 0;
+        c.m_type = 0;
+        d.m_type = 0;
+        a.m_value = 0;
+        b.m_value = 0;
+        c.m_value = 0;
+        d.m_value = 0;
+        sub_0a71ca0(&reply, nullptr, 0, 0x2061c32f, record, id, &a, &b, &c, &d);
     } else {
         sub_08378e0(n, 1);
     }

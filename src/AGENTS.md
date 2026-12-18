@@ -64,6 +64,29 @@ Game code (TUs 0-1584) was built by orbis-clang (LLVM 3.8 base), `x86_64-scei-ps
   not a base-constructor argument.
 * **Vtable address point**: `lea r,[vt-0x10]; add r,0x10` means the vtable symbol is declared at its start
   and used as `vt_XXXX + 2` (0x87f690).
+* **GOT slots**: `add reg,[rip+0x1512xxx]` reads a relro word that holds the address of an extern: it is
+  clang's unrelaxed GOTPCREL load of that extern. Write the target global, not a `g_1512xxx` "pointer"
+  (0x524880: slot 0x1512af0 holds &g_15f5110).
+* **Jump tables**: `cmp N; ja; movsxd; lea table` is a `switch` on a signed int; the relro string tables
+  it indexes are compiler switch tables, not source globals (0x106320).
+* **Search loops** whose not-found `ret` sits right after the loop are a result variable plus `break`, not
+  a `return` inside the loop (0x89e3c0, 0xc7a680).
+* **Value-initialised locals**: a zero-fill of a local or base before its constructor call is `T x{}` /
+  `: Base()` of a class with an implicit constructor (0xbb6870, 0x10a360).
+* **Checked downcasts** with their own early `xor eax,eax; ret` are a result local:
+  `T* pResult = NULL; if (p != NULL && IsA(p...)) pResult = (T*)p; return pResult;`. Neither the ternary
+  form nor a file-local cast helper reproduces it (0x139a00, 0x2da010).
+* **4-byte locals in 8-aligned slots** (rbp-8 where a scalar would sit at rbp-4, or an address taken for a
+  call) are class objects (a StringId-like class with a constructor or non-trivial copy) or sret
+  temporaries, not scalars; `alignas` is not the fix (Q1).
+* **Temporaries and stack slots (3.8.1)**: a class-type temporary used in place (`T{v}.Method()`, a by-value
+  return read through a member such as `GetLocatorWs().m_pos`) gets its own 8-aligned slot that is never
+  shared; named locals, discarded results and temporaries inside an inlined helper or lambda get lifetime
+  markers and can share a slot. When the original shares one slot between two such calls, read them through a
+  small inline helper; when it keeps a 4-byte value in its own 8-aligned slot, it was a temporary (0xb2f730,
+  0xb52080, 0x46ce20, 0x2d8dd0).
+* **Horizontal sum add order**: `UnkV_HSum3P`/`UnkV_Dot3P` (`unk/simd-vec.h`) give the commuted `vaddps`
+  after `vpermilpd`; it is not noise. Use them per call site where the original has that order (0x2de230).
 * **Vtables** have no RTTI (both header words zero). A slot may point into an unrelated TU (an inline
   virtual emitted once): do not attribute it to that TU. Deleting (`D0`) destructors get their own
   `@func ... sym=` marker next to the destructor.
