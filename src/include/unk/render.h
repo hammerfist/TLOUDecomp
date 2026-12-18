@@ -2421,7 +2421,7 @@ uint32_t sub_0b85550(Unk_PostBuffer* p, Unk_GfxDevice* pDevice, const Unk_AllocC
 uint32_t sub_0b85680(Unk_PostBuffer* p, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t size,
                      uint32_t a, uint32_t flags, uint8_t b, const void* pData);
 uint32_t sub_0b85760(Unk_PostBuffer* p, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t a,
-                     uint32_t b, uint8_t uavArg, const void* pData);
+                     uint32_t b, uint32_t uavArg, const void* pData);   // uavArg zero-extended by the callee [V 0xb857b9]
 void     sub_0b85830(Unk_PostBuffer* p);                                   // release, keep the heap slot
 void**   sub_0b85890(Unk_PostBuffer* p, Unk_GfxContext* pCtx);
 // The post-shading functions below take g_1a75f30 (render globals, U8[] in unk/ndlib-fx.h) as

@@ -47,7 +47,7 @@ ND_TU_STATIC_HELPERS(sub_09d6eb0, sub_09d6f70)
 Unk_AnimTableEntry    g_1721d00[512];
 uint32_t              g_1724d00;
 uint32_t              g_1724d04;
-Unk_AnimTableListener g_1724d08;
+static Unk_AnimTableListener g_1724d08;   // file-static: direct rip-relative access [V 0x9d86fb, 0x9d785c]
 
 // Frame counter [I] at g_1524a70.field_18 +0x28 (inside that block's padding in unk/process.h).
 static inline uint64_t AnimTable_FrameCounter()

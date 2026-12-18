@@ -2575,7 +2575,8 @@ public:
 extern Unk_AnimTableEntry    g_1721d00[512];
 extern uint32_t              g_1724d00;      // entry count
 extern uint32_t              g_1724d04;      // generation, incremented on logout
-extern Unk_AnimTableListener g_1724d08;      // listener list head
+// g_1724d08 (listener list head) is file-static in anim-table.cpp: the original reaches it
+// rip-relative [V 0x9d86fb, 0x9d785c].
 extern uint64_t              g_1524cd0;      // .data; copy of g_1524a70.field_18 +0x28 (frame counter [I]) taken on logout
 
 void              sub_09d7090();                                       // 0x9d7090 reset listener list

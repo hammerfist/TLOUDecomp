@@ -171,7 +171,7 @@ uint32_t sub_0b85680(Unk_PostBuffer* p, Unk_GfxDevice* pDevice, const Unk_AllocC
 // @func 0x00b85760
 // As 0xb85680 through sub_0b496e0; the UAV is always created, with uavArg.
 uint32_t sub_0b85760(Unk_PostBuffer* p, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t a,
-                     uint32_t b, uint8_t uavArg, const void* pData)
+                     uint32_t b, uint32_t uavArg, const void* pData)
 {
     Unk_AllocContext ctx;
     ctx.field_00 = pCtx->field_00;
