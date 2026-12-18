@@ -2154,7 +2154,7 @@ Unk_ScriptValue sub_05cf710(int argc, Unk_ScriptValue* argv, const void* self)
     __builtin_memcpy(&data.m_90, (U8*)item+0x700, 11);
     data.m_a0 = field<U16>(item, 0x710);
     Locator local(_mm_setzero_ps(), _mm_setr_ps(0,0,0,1));
-    Unk_AttachIndex point(g_115ae20);
+    Unk_AttachIndex point(g_115ae20.m_value);
     if (sub_0a053b0(sub_07e05f0(target), &point, id)) {
         auto base = GetLocator(sub_07e05f0(target), point);
         auto inverse = UnkQ_Conj(base.m_rot.m);

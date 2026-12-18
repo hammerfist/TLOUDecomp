@@ -271,7 +271,7 @@ void ProcessWeapon::Active::Update()
 
     U8 index = 0xff;
     sub_0a053b0(sub_07e05f0(w), &index, 0x38bcbb1f);
-    if (index != g_115ae20)
+    if (index != g_115ae20.m_value)
     {
         Unk_AttachSystem* pAttach = (Unk_AttachSystem*)sub_07e05f0(w);
         const U8 point = index;
@@ -1511,7 +1511,7 @@ I32 sub_06850c0(const Unk_AmmoDropList* list) {
 void Unk_FlameBalls::sub_0685670() { m_numTargets=0; }
 
 // @func 0x00685880
-I32 ProcessWeapon::vf_770() { return m_attachIndex==g_115ae20 ? m_flags&1 : 2; }
+I32 ProcessWeapon::vf_770() { return m_attachIndex==g_115ae20.m_value ? m_flags&1 : 2; }
 
 // @func 0x006858b0 sym=_ZN13ProcessWeapon6ActiveD1Ev
 // @func 0x006858c0 sym=_ZN13ProcessWeapon6ActiveD0Ev

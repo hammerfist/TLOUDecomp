@@ -247,7 +247,7 @@ void phaseChange(Control* c,I32 phase)
 }
 void attachItem(NdAttachableObject* obj,NdGameObject* parent,U32 joint,const Locator& offset)
 {
-    obj->sub_07d47f0(parent,g_115ae20);
+    obj->sub_07d47f0(parent,g_115ae20.m_value);
     obj->sub_07d47f0(parent,obj->sub_07d4ae0(joint));
     at<Locator>(obj,0x3f0) = offset;
 }
@@ -407,7 +407,7 @@ void attachProps(Control* c,NdGameObject* parent,const PropTable* table,U32 limi
     for (U32 i=0; i<limit && i<at<U32>(c,0x1e0); ++i) {
         auto* obj = static_cast<NdAttachableObject*>(resolve(propHandle(c,i)));
         if (!obj) continue;
-        obj->sub_07d47f0(parent,g_115ae20);
+        obj->sub_07d47f0(parent,g_115ae20.m_value);
         auto* sys = (Unk_AttachSystem*)sub_07e05f0(parent);
         obj->sub_07d47f0(parent,FindPointIndexById(sys,table->joint));
         at<Locator>(obj,0x3f0) = table->offsets[i];
@@ -1448,7 +1448,7 @@ Process* sub_0553740(PlayerItems::Control* c, const PlayerItems::Entry* e, I32 i
     if (obj) {
         if (id==0x6cc50261) {
             obj->ChangeParentProcess(g_1769bb0.field_f8);
-            obj->sub_07d47f0(c->m_pOwner,g_115ae20);
+            obj->sub_07d47f0(c->m_pOwner,g_115ae20.m_value);
             obj->sub_07d47f0(c->m_pOwner,obj->sub_07d4ae0(obj->sub_06c2040()));
             at<Locator>(obj,0x3f0) = obj->GetWeaponHolsterOffset();
             slot<void>(obj,0x668);
@@ -2364,7 +2364,7 @@ PlayerItems::ItemAttachment sub_0558750(PlayerItems::Control* c)
     out.hand = slot<I32>(c,0x2a0);
     auto* obj = static_cast<NdAttachableObject*>(item(c,slot<I32>(c,0x90)));
     if (!obj || sub_06c1220(obj)==5) return out;
-    if (obj->field_544!=g_115ae20) {
+    if (obj->field_544!=g_115ae20.m_value) {
         auto* system = (Unk_AttachSystem*)sub_07e05f0(c->m_pOwner);
         out.joint = GetPointSpec(system,obj->field_544)->m_jointIndex;
     }
@@ -2727,7 +2727,7 @@ void sub_055a860(PlayerItems::Control* c, U32 value)
     auto* obj = static_cast<NdAttachableObject*>(item(c,at<I32>(c,0x128)));
     if (attach) {
         if (!obj) return;
-        obj->sub_07d47f0(c->m_pOwner,g_115ae20);
+        obj->sub_07d47f0(c->m_pOwner,g_115ae20.m_value);
         auto point = obj->sub_07d4ae0(handId(slot<I32>(c,0x2a0)==1));
         obj->sub_07d47f0(c->m_pOwner,point);
         at<Locator>(obj,0x3f0) = Locator(_mm_setzero_ps(),_mm_setr_ps(0,0,0,1));
@@ -2845,7 +2845,7 @@ void sub_055b170(PlayerItems::Control* c)
             at<U32>(info,0x58) = table->joint;
             at<U32>(info,0x5c) = 0x19d64d2a;
             info[0x60] = info[0x64] = 1;
-            info[0x65] = g_115ae20;
+            info[0x65] = g_115ae20.m_value;
             auto* obj = sub_07d3b70(info);
             if (!obj) continue;
             itemMessage(itemHandle(obj),0xc77d26ae);
@@ -3717,7 +3717,7 @@ void sub_055f530(Unk_MoveAction* a, Character* p)
     if (!obj) return;
     U32 joint = handId(at<U8>(a,0x44)==1);
     obj->ChangeParentProcess(g_1769bb0.field_f8);
-    obj->sub_07d47f0(p,g_115ae20);
+    obj->sub_07d47f0(p,g_115ae20.m_value);
     obj->sub_07d47f0(p,obj->sub_07d4ae0(joint));
     at<Unk_Vec4>(obj,0x3f0) = _mm_setzero_ps();
     at<Unk_Vec4>(obj,0x400) = _mm_setr_ps(0,0,0,1);

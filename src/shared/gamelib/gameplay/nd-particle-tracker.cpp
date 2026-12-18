@@ -38,7 +38,6 @@ I16      sub_09c78a0(void* pSkel, StringId32 joint);      // joint index, < 0 if
 void     MsgSetThreadChannel(I32 channel);
 // sub_0c6f700 (TU 1490, returns a random float in xmm0) is declared in unk/memory.h; the result is unused here.
 extern "C" int sprintf(char* buf, const char* fmt, ...);
-extern const U8 g_115ae20;                                // invalid attach index (rodata)
 extern const Unk_Vec4 g_111ea60;                          // identity quaternion
 extern const Unk_Vec4 g_111eaa0;                          // identity quaternion (second copy)
 
@@ -255,7 +254,7 @@ Locator NdParticleTracker::GetAttachLocator(NdGameObject* pGameObj, StringId32 j
     Locator out;
     RECON_ASSERT(pGameObj, "pGameObj", kFile, "GetAttachLocator", 0xdb);
     if (attachPoint) {
-        U8 index = g_115ae20;
+        U8 index = g_115ae20.m_value;
         if (sub_0a053b0(sub_07e3df0(pGameObj), &index, attachPoint)) {
             out = GetLocator(sub_07e3df0(pGameObj), index);
         } else {

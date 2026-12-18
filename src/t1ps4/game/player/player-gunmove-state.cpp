@@ -309,7 +309,7 @@ static void resetTarget474(Character* p)
 {
     at<U64>(p, 0x1268) = 0;
     at<U32>(p, 0x1270) = 0;
-    at<U8>(p, 0x1278) = g_115ae20;
+    at<U8>(p, 0x1278) = g_115ae20.m_value;
     at<I32>(p, 0x127c) = -1;
     at<U8>(p, 0x1260) = 0;
     _mm_storeu_ps((float*)((U8*)p + 0x1288), _mm_setzero_ps());
@@ -780,7 +780,7 @@ static void target474(Unk_GunMove* state, Character* p, ProcessWeaponBase* item,
     if (state->field_3c) {
         at<U64>(p, 0x1268) = 0;
         at<U32>(p, 0x1270) = 0;
-        at<U8>(p, 0x1278) = g_115ae20;
+        at<U8>(p, 0x1278) = g_115ae20.m_value;
         at<I32>(p, 0x127c) = -1;
         _mm_storeu_ps((float*)((U8*)p + 0x1288), _mm_setzero_ps());
         _mm_storeu_ps((float*)((U8*)p + 0x1250), point.m);

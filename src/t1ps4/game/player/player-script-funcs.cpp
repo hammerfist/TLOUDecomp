@@ -1183,7 +1183,7 @@ Unk_ScriptValue sub_0526540(int argc, Unk_ScriptValue* argv, const void* self)
     SpawnData data{};
     data.base.m_pos.m = data.offset.m_pos.m = _mm_setzero_ps();
     data.base.m_rot.m = data.offset.m_rot.m = _mm_setr_ps(0, 0, 0, 1);
-    data.slot = g_115ae20;
+    data.slot = g_115ae20.m_value;
     if (player)
         data.parent = {player->m_pHandle, player->field_8c};
     auto* rec = data.parent.m_pRec;

@@ -1153,7 +1153,7 @@ Locator ProcessWeaponBase::vf_728()
     }
     U8 point = 0xff;
     sub_0a053b0(sub_07e3df0(this), &point, 0x38bcbb1f);
-    if (point == g_115ae20)
+    if (point == g_115ae20.m_value)
         return m_boundFrame.GetLocatorWs();
     return GetLocator(sub_07e3df0(this), Unk_AttachIndex(point));
 }

@@ -1373,7 +1373,7 @@ void sub_0ad1a40(IDrawControl* pDc, Process* pObj, const Unk_CapsuleOccluderSet*
         uint8_t index = 0xff;
         sub_0a053b0(pAttach, &index, def.m_id);
         int32_t joint;
-        if (index == g_115ae20)
+        if (index == g_115ae20.m_value)
             joint = sub_07e00e0(pObj, def.m_id);
         else
             joint = sub_0a05500(pAttach, index);

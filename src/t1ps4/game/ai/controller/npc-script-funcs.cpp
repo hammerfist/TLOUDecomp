@@ -2916,7 +2916,7 @@ Unk_ScriptValue sub_014ba10(int argc, Unk_ScriptValue* argv, const void* self)
     }
     auto prop=slot<NdAttachableObject*>(target,0x718);
     npcForget(other,prop);
-    prop->sub_07d47f0(npc,g_115ae20);
+    prop->sub_07d47f0(npc,g_115ae20.m_value);
     npcGive(inv,prop,4);
     return {};
 }

@@ -754,7 +754,7 @@ void cmd_attachProp(I32 argc,const char* const* argv)
     field718<U32>(info,92)=0x19d64d2a;
     field718<U32>(info,88)=StringToStringId(argv[2],true);
     info[0x60]=1;
-    info[0x65]=g_115ae20;
+    info[0x65]=g_115ae20.m_value;
     auto* prop=sub_07d3b70(info);
     slots[slot].m_pRec=prop?prop->m_pHandle:nullptr;
     slots[slot].m_id=prop?prop->field_8c:0;

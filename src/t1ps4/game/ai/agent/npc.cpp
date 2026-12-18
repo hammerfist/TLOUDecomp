@@ -5547,7 +5547,7 @@ void sub_00bee00(Unk_Npc* npc)
         }
     }
     if (sys && npcAt<U8>(n,0x43a9)) {
-        Unk_AttachIndex index{g_115ae20};
+        Unk_AttachIndex index{g_115ae20.m_value};
         if (sub_0a053b0(sys,&index,0x9c4fb3b0) && (npcAt<float>(n,0x380)>0 || npcAt<float>(n,0x384)>0)) {
             Unk_Vec4 pos(GetLocator(sys,index).m_pos.m+npcAt<Unk_Vec4>(n,0x43b0).m);
             AddListenModeAlly((Unk_GameHud*)g_15ff120,(const Unk_Vec4f*)&pos);

@@ -1116,7 +1116,7 @@ void sub_03abd70(NetCharacter* p, void* data)
             {
                 if (field<U32>(anim, 0x38) == 1)
                 {
-                    item->sub_07d47f0(pack, g_115ae20);
+                    item->sub_07d47f0(pack, g_115ae20.m_value);
                     if (!anim[0x8c])
                     {
                         if (visible)

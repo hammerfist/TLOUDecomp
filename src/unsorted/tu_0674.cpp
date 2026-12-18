@@ -76,7 +76,7 @@ Locator ProcessWeaponBow::vf_728()
 // @func 0x006a14b0
 I32 ProcessWeaponBow::vf_770()
 {
-    if (m_attachIndex!=g_115ae20) return 2;
+    if (m_attachIndex!=g_115ae20.m_value) return 2;
     if (auto layer=sub_09f9d20(sub_07dcc00(this),0x7339d08c)) {
         auto anim=at<U32>(sub_09b5ef0(layer),0x68);
         if (anim==0x8ef07ec2 || anim==0x665445ab) return 2;
@@ -121,7 +121,7 @@ U32 sub_06a1710(ProcessWeaponBow* w)
         if (player(p)) {
             auto sys=(Unk_AttachSystem*)sub_07e3df0((NdGameObject*)p);
             auto index=at<U8>(w,0x544);
-            if (sys && index!=g_115ae20 && GetPointSpec(sys,index)->m_id==0x61a48e01)
+            if (sys && index!=g_115ae20.m_value && GetPointSpec(sys,index)->m_id==0x61a48e01)
                 return 0x57f325c7;
         } else if (p && Unk_TypeRecordIsA(p->field_38,g_15c2338) && at<U8>(p,0xc3a4)==1)
             return 0x57f325c7;

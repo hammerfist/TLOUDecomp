@@ -55,6 +55,7 @@
 #ifndef UNK_GAME_OBJECT_H
 #define UNK_GAME_OBJECT_H
 
+#include "unk/attach-index.h"   // g_115ae20
 #include <stddef.h>
 #include <stdint.h>
 #include "unk/simd-vec.h"  // Unk_Vec4
@@ -1947,7 +1948,6 @@ void* sub_08879e0(void* pMgr, NdGameObject* pObj, U32 a, U32 b);
 // .rodata byte 0xff at 0x115ae20: "no attach slot" (NdGameObject +0x544) [V]; read, not folded, so it
 // is an extern const of another TU.  Declared here for tu_0377.cpp (o55-ghud-2); identical to the
 // local declarations in nd-attachable-object.cpp / nd-particle-tracker.cpp.
-extern const U8 g_115ae20;
 
 // nd-game-object.cpp (TU 818) 0x7e2eb0: same prototype as the definition.  Appended by o55-gunk-2
 // for tu_0577.cpp (0x5b3820 passes its +0x108 object).

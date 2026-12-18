@@ -228,7 +228,6 @@ struct Unk_ScopedProcessWriteLock
 };
 void*  sub_07e0050(Process* pObj);                    // nd-game-object.cpp: draw control (+0x148)
 void   sub_0acf9a0(void* pDrawControl, U32 id, I32 index);   // draw-control.cpp [I]
-extern const U8 g_115ae20;                                   // 0xff: "no slot" [V]
 void*  sub_07e3df0(NdGameObject* pObj);
 void*  sub_07dea90(Process* pObj);
 void   sub_0ad0350(void* pDrawControl, I32 index);    // TU ~1300: per-mesh flag, -1 = all [I]
@@ -562,7 +561,7 @@ Process* Unk_PropControl::SpawnPropFromDefinition(const Unk_PropDef* pDef)
     memset(&args, 0, sizeof(args));   // INFERRED: the original leaves the padding uninitialised
     args.m_loc.m_pos.m = _mm_setzero_ps();
     args.m_loc.m_rot.m = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
-    args.m_slot = g_115ae20;
+    args.m_slot = g_115ae20.m_value;
     args.m_ownerId = m_ownerId;
     args.m_pOwnerRec = m_pOwnerRec;
     args.m_id = vf_10(StringToStringId(pDef->m_name, true));
@@ -1139,7 +1138,7 @@ Process* Unk_PropControl::vf_28(const Unk_PropDef* pDef, const Unk_PropSpawnArgs
         args.field_5c = pArgs->field_5c;
         args.field_60 = pArgs->field_60;
         __builtin_memset(args.pad_61, 0, sizeof(args.pad_61));
-        args.m_slot = g_115ae20;
+        args.m_slot = g_115ae20.m_value;
         args.field_68 = pDef->field_68;
         args.field_70 = 0;
         args.field_74 = 0;

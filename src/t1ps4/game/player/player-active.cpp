@@ -570,7 +570,7 @@ static void clearTarget(void* target,Unk_NavCharacter* owner)
 {
         at<void*>(target,0x28)=nullptr;
         at<U32>(target,0x30)=0;
-        at<U8>(target,0x38)=g_115ae20;
+        at<U8>(target,0x38)=g_115ae20.m_value;
         at<I32>(target,0x3c)=-1;
         at<bool>(target,0x20)=false;
         at<Vec>(target,0x48)=_mm_setzero_ps();
@@ -593,7 +593,7 @@ void sub_054de30(void* target,Unk_NavCharacter* owner)
         if(!obj || !sub_07dcc00(obj)) return clear();
         auto* data=at<U8*>(sub_07dcc00(obj),0x18);
         pos=*sub_09f6a80((Unk_AnimDataSub28*)(data+0x28),U32(joint));
-    } else if(index==g_115ae20) {
+    } else if(index==g_115ae20.m_value) {
         if(at<bool>(target,0x20)) slot<void>(target,0,owner,&at<Vec>(target,0x10));
         return;
     } else {

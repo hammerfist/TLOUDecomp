@@ -17,6 +17,7 @@
 // Names: GetDebugColor [N] (assert function string), m_argc [N]; the class name
 // and NextFloat / NextStringId are the lead's inferred names; the rest stay sub_.
 #include "unk/gamelib-script.h"
+#include "unk/attach-index.h"   // g_115ae20
 
 static const char s_file[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/script/nd-script-arg-iterator.cpp";
@@ -825,8 +826,6 @@ I32 ScriptArgIterator::sub_0812dd0(Locator* pOut, Process* pObj, StringId32 join
     return idx;
 }
 
-extern const U8 g_115ae20;   // rodata byte: default of the {u8, i32} record [V]
-
 // {u8, i32} record (pOut) for id: first from sub_0a053b0, else the index from
 // sub_07e00e0 with the default byte.  UNRESOLVED: record type.
 // @func 0x00812ee0
@@ -834,13 +833,13 @@ bool ScriptArgIterator::sub_0812ee0(void* pOut, Process* pObj, StringId32 id, in
 {
     U8*  pByte = (U8*)pOut;
     I32* pIdx = (I32*)((U8*)pOut + 4);
-    *pByte = g_115ae20;
+    *pByte = g_115ae20.m_value;
     *pIdx = -1;
     if (!pObj)
         return false;
     if (sub_0a053b0(sub_07e05f0(pObj), pOut, id))
         return true;
-    *pByte = g_115ae20;
+    *pByte = g_115ae20.m_value;
     I32 idx = sub_07e00e0(pObj, id);
     *pIdx = idx;
     if (idx >= 0)

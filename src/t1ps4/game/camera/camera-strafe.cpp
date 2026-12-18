@@ -546,7 +546,7 @@ int sub_028ef40(void* p,void* probes,int i)
 {
     auto* player=resolve(p,0x10);
     Vec pos=value(p,0x40);
-    if (flag(p,0x94)!=g_115ae20 && !slot<bool>(player,0x3d8)) {
+    if (flag(p,0x94)!=g_115ae20.m_value && !slot<bool>(player,0x3d8)) {
         auto loc=GetLocator(sub_07e05f0(player),Unk_AttachIndex(flag(p,0x94)));
         float h=maximum(loc.m_pos.m[1],world(player)[1]+0.5f);
         pos[1]=scalar(p,0x98)=minimum(maximum(scalar(p,0x98),h-0.07f),h+0.07f);
@@ -701,7 +701,7 @@ int sub_028ea00(void* p,void* probes,int i,float radius)
     Vec base=world(player);
     if (slot<bool>(player,0x668)) base=lerp(base,_mm_blend_ps(sub_028f980(cam).m,base,2),0.3f);
     Vec head=slot<Locator>(player,0x258,0xb7483642u).m_pos.m;
-    if (flag(p,0x94)!=g_115ae20 && !slot<bool>(player,0x3d8)) {
+    if (flag(p,0x94)!=g_115ae20.m_value && !slot<bool>(player,0x3d8)) {
         auto loc=GetLocator(sub_07e05f0(player),Unk_AttachIndex(flag(p,0x94)));
         head[1]=maximum(loc.m_pos.m[1],world(player)[1]+0.5f);
     }

@@ -11,6 +11,7 @@
 #ifndef UNK_RENDER_H
 #define UNK_RENDER_H
 
+#include "unk/attach-index.h"   // g_115ae20
 #include <stddef.h>
 #include <stdint.h>
 
@@ -6937,7 +6938,6 @@ void sub_0a9ea60(Unk_ListenMode* pThis, Unk_GfxContext* pCtx, Unk_GfxContext* pC
                  uint32_t screen, bool second);                                   // 0xa9ea60 [I roles]
 void sub_0abbea0(void* pDrawList);   // 0xabbea0 constructor of a 0x1490-byte draw list [I] (TU 1252)
 // 0xff "no attach point" byte [V 0xad1afd] (nd-attachable-object.cpp declares it locally too).
-extern const uint8_t g_115ae20;
 // material.cpp (TU 1329, render-4), called from particle-renderer.cpp sub_0b82830: true when the
 // technique description string m_04 contains needle.
 struct Unk_NgenStringTable;

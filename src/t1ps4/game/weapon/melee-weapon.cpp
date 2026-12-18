@@ -462,7 +462,7 @@ bool sub_06cb100(Unk_16107a8* ref,Unk_Vec4* out)
         auto sys=holder?sub_07e3df0(holder):nullptr;
         int joint=at<I32>(obj,0x548);
         U8 index=at<U8>(obj,0x544);
-        if (!sys || joint==-1 || index==g_115ae20) pose=obj->m_boundFrame.GetLocatorWs();
+        if (!sys || joint==-1 || index==g_115ae20.m_value) pose=obj->m_boundFrame.GetLocatorWs();
         else {
             auto x=sub_09f6c50((Unk_AnimDataSub28*)sub_09f88d0(sub_07dcc00(obj)),joint);
             auto inv=UnkQ_Conj(x->m_rot.m);

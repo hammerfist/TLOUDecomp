@@ -377,7 +377,7 @@ void Unk_PushState::Enter()
     sub_028c780(at<U32>(p,0x27d4),&camera,0,&settings,swim ? NULL : params);
     at<U64>(p,0x1268) = 0;
     at<U32>(p,0x1270) = 0;
-    at<U8>(p,0x1278) = g_115ae20;
+    at<U8>(p,0x1278) = g_115ae20.m_value;
     at<I32>(p,0x127c) = -1;
     at<bool>(p,0x1260) = false;
     _mm_storeu_ps(&at<float>(p,0x1288),_mm_setzero_ps());

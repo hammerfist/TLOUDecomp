@@ -448,7 +448,7 @@ void Unk_14942b0::vf_160(U32 next)
     if (!prop) return;
     auto system=sub_07e05f0(c);
     if (!system) return;
-    U8 primary=g_115ae20,secondarySlot=g_115ae20;
+    U8 primary=g_115ae20.m_value,secondarySlot=g_115ae20.m_value;
     U32 id=0x61a48e01;
     if (auto npc=sub_0095ba0(c)) {
         RECON_ASSERT(at<void*>(npc,0x1040),"m_pInfo",".\\game/ai/skill/archetype.h","GetInfo",0x24);
@@ -458,8 +458,8 @@ void Unk_14942b0::vf_160(U32 next)
     auto other=sub_01bdfd0(sub_06c11b0(prop));
     if (other) sub_0a053b0(system,&secondarySlot,other);
     auto current=at<U8>(prop,0x544);
-    if (next==1 && primary!=current && primary!=g_115ae20) prop->sub_07d5010(id);
-    if (next==0 && secondarySlot!=current && secondarySlot!=g_115ae20) prop->sub_07d5010(other);
+    if (next==1 && primary!=current && primary!=g_115ae20.m_value) prop->sub_07d5010(id);
+    if (next==0 && secondarySlot!=current && secondarySlot!=g_115ae20.m_value) prop->sub_07d5010(other);
 }
 
 bool Unk_14942b0::playPair(void* ac,U32 next)

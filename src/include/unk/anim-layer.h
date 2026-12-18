@@ -1884,13 +1884,7 @@ Unk_AnimSkelInfo* sub_09d13b0(uint32_t skelId);              // 0x9d13b0 skeleto
 // movzx of sil [V 0xa0528d, 0xa05531]; 'attachPointIndex.GetValue()' [N] in the asserts.  The
 // implicit constructor keeps callers passing a uint8_t working.  Type name UNRESOLVED.
 // (o55-ndanim-6: GetLocator's index parameter changed from uint8_t to this, same ABI.)
-struct Unk_AttachIndex
-{
-    uint8_t m_value;
-
-    Unk_AttachIndex(uint8_t v) : m_value(v) {}
-    uint8_t GetValue() const { return m_value; }
-};
+#include "unk/attach-index.h"   // Unk_AttachIndex, g_115ae20
 Locator           GetLocator(void* pAttachSystem, Unk_AttachIndex index);   // 0xa05520 [N] attach point locator
 
 // ---------------------------------------------------------------------------

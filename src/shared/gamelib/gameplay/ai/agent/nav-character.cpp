@@ -159,8 +159,8 @@ void sub_08672c0(Unk_NavCharacter* p)
     clear(0x920, 0x11);
     auto* filter = &field<Unk_9e7760_State>(p, 0xa00);
     sub_09e7720(filter);
-    field<U8>(p, 0x732) = g_115ae20;
-    field<U8>(p, 0x733) = g_115ae20;
+    field<U8>(p, 0x732) = g_115ae20.m_value;
+    field<U8>(p, 0x733) = g_115ae20.m_value;
     clear(0x690, 16);
     auto* entries = ::operator new[](0x40);
     if (!field<void*>(p, 0x908)) {
@@ -276,7 +276,7 @@ I32 sub_08677a0(Character* p, Unk_ProcessSpawnInfo* spawn)
         entry[0x20] = 0;
         field<void*>(entry, 0x28) = nullptr;
         field<U32>(entry, 0x30) = 0;
-        entry[0x38] = g_115ae20;
+        entry[0x38] = g_115ae20.m_value;
         field<U32>(entry, 0x3c) = ~0u;
         _mm_storeu_ps(&field<float>(entry, 0x48), _mm_setzero_ps());
         entry[0x58] = 0;
@@ -322,8 +322,8 @@ I32 sub_08677a0(Character* p, Unk_ProcessSpawnInfo* spawn)
         sub_089e6d0(control, &pos, nav);
         control->field_2c = slot<U32>(p, 0xad0);
     }
-    field<U8>(p, 0x731) = g_115ae20;
-    field<U8>(p, 0x730) = g_115ae20;
+    field<U8>(p, 0x731) = g_115ae20.m_value;
+    field<U8>(p, 0x730) = g_115ae20.m_value;
     sub_0a053b0(sub_07e05f0(p), &field<U8>(p, 0x731), 0xf1a6ec92);
     sub_0a053b0(sub_07e05f0(p), &field<U8>(p, 0x730), 0x3411880a);
     field<Unk_Vec4>(p, 0x970) = _mm_setzero_ps();
@@ -2027,7 +2027,7 @@ void sub_086da10(Character* p)
             offsets[count++].m = scale(_mm_sub_ps(field<Unk_Vec4>(p, 0x740).m, origin.m), ramp);
             for (int i = 0; i < 2; ++i) {
                 U8 index = field<U8>(p, 0x732 + i);
-                if (index == g_115ae20) continue;
+                if (index == g_115ae20.m_value) continue;
                 auto* sys = static_cast<Unk_AttachSystem*>(sub_07e05f0(p));
                 auto point = localPosition(parent, GetAttachPosition(sys, index));
                 offsets[count++].m = scale(_mm_sub_ps(point.m, origin.m), ramp);
@@ -2903,7 +2903,7 @@ Locator sub_08723e0(const Unk_NavCharacter* p, U32 joint)
 Locator sub_08724a0(const Unk_NavCharacter* p)
 {
     RECON_ASSERT(field<void*>(p, 0x158), "m_pAnimData", NAV_CHAR_FILE, "GetEyeLocBindPoseLs", 0x1419);
-    if (field<U8>(p, 0x731) == g_115ae20) return Locator(_mm_setzero_ps(), _mm_setr_ps(0, 0, 0, 1));
+    if (field<U8>(p, 0x731) == g_115ae20.m_value) return Locator(_mm_setzero_ps(), _mm_setr_ps(0, 0, 0, 1));
     auto* obj = reinterpret_cast<NdGameObject*>(const_cast<Unk_NavCharacter*>(p));
     auto* system = static_cast<Unk_AttachSystem*>(sub_07e3df0(obj));
     I32 joint = sub_0a05500(system, field<U8>(p, 0x731));

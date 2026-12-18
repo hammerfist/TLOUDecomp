@@ -7,12 +7,11 @@
 #ifndef UNK_GAME_WEAPON_H
 #define UNK_GAME_WEAPON_H
 
+#include "unk/attach-index.h"   // g_115ae20
 #include <stdint.h>
 
 #include "unk/process.h"   // Process, U8..U64
 #include "unk/render.h"    // Unk_Vec4f
-
-extern const U8 g_115ae20;   // .rodata 0xff "no attach slot" (also declared in game-object.h)
 
 // Spawn data handed to sub_06be8f0, which stores its address as the spawn info's user data
 // (+0x28 of the Unk_ProcessSpawnInfo it builds) and reads +0x50 and +0x78 itself [V 0x6be913,
@@ -80,7 +79,7 @@ struct Unk_WeaponSpawnData
         m_62 = 0;
         m_63 = 0;
         m_64 = 0;
-        m_65 = g_115ae20;
+        m_65 = g_115ae20.m_value;
         m_68 = 0;
         m_70 = 0;
         m_74 = 0;

@@ -4508,7 +4508,7 @@ void sub_049ce70(Character* p)
         at<void**>(p, base) = vt_14ba180 + 2;
         clear(base + 0x10, 17);
         resetHandle(base + 0x28);
-        at<U8>(p, base + 0x38) = g_115ae20;
+        at<U8>(p, base + 0x38) = g_115ae20.m_value;
         at<I32>(p, base + 0x3c) = -1;
         at<U32>(p, base + 0x40) = 0;
         clear(base + 0x48, 16);

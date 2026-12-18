@@ -345,7 +345,7 @@ void sub_04fe470(Unk_PlayerStateBase* self)
     sub_0445c60(at(self, 0x24), player);
     slot<void>(field<void*>(player, 0x1190), 0xe0);
     player_carry::save(field<Unk_ProcessHandle>(player, 0x1268), NULL);
-    field<uint8_t>(player, 0x1278) = g_115ae20;
+    field<uint8_t>(player, 0x1278) = g_115ae20.m_value;
     field<int32_t>(player, 0x127c) = -1;
     field<bool>(player, 0x1260) = false;
     _mm_storeu_ps((float*)at(player, 0x1288), _mm_setzero_ps());

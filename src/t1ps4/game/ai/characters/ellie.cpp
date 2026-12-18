@@ -169,7 +169,7 @@ void sub_013ae80(Unk_Npc* n)
     auto& h=at<Unk_ProcessHandle>(n,0x4558);
     if (valid171(h)) return;
     alignas(16) U8 attach[0x80]={};
-    at<U8>(attach,0x65)=g_115ae20;
+    at<U8>(attach,0x65)=g_115ae20.m_value;
     at<Unk_Vec4>(attach,0x10).m=_mm_setr_ps(0,0,0,1);
     auto rot=sub_0cd1360(-1.796011f,.08496549f,3.1259577f,0);
     at<Unk_Vec4>(attach,0x20).m=_mm_setr_ps(.0552121f,-.136554f,.158901f,-.136554f);
