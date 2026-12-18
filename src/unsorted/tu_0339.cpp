@@ -4,6 +4,15 @@
 
 using namespace Unk_Camera339;
 
+// INFERRED: each probe is filled through a setter (the original evaluates the start and
+// direction before storing either).
+static inline void setProbe(Unk_SimpleProbe& q,__m128 start,__m128 dir,float radius)
+{
+    q.m_start=start;
+    q.m_dir=dir;
+    q.m_radius=radius;
+}
+
 // @func 0x0029ba90
 void sub_029ba90(Probes* p,const Unk_Vec4& end,const Unk_Vec4& start,
                  const Unk_Vec4& via,const Unk_Vec4& axis,float nearOffset,float farOffset)
@@ -11,29 +20,26 @@ void sub_029ba90(Probes* p,const Unk_Vec4& end,const Unk_Vec4& start,
     __m128 a=start.m+axis.m*_mm_set1_ps(nearOffset);
     __m128 b=end.m+axis.m*_mm_set1_ps(farOffset);
     __m128 delta=b-a;
-    __m128 lead=UnkV_NormalizeOr(delta,UnkV_Dot3(delta,delta),_mm_setzero_ps())*_mm_set1_ps(0.25f);
-    auto* q=p->probes;
-    q[0].m_start=a-lead;
-    q[0].m_dir=lead;
-    q[0].m_radius=0.06f;
-    q[1].m_start=a;
-    q[1].m_dir=delta;
-    q[1].m_radius=0.17f;
-    q[2].m_start=a;
-    q[2].m_dir=via.m-a;
-    q[2].m_radius=0.06f;
-    q[3].m_start=via;
-    q[3].m_dir=b-via.m;
-    q[3].m_radius=0.06f;
+    // Q14: the original adds the swapped pair as `vaddps x, swapped, t`.
+    __m128 lead=UnkV_NormalizeOr(delta,UnkV_Dot3P(delta,delta),_mm_setzero_ps())*_mm_set1_ps(0.25f);
+    setProbe(p->probes[0],a-lead,lead,0.06f);
+    setProbe(p->probes[1],a,delta,0.17f);
+    setProbe(p->probes[2],a,via.m-a,0.06f);
+    setProbe(p->probes[3],via.m,b-via.m,0.06f);
     p->count=4;
     if (sub_0937210(p->job())) sub_0937230(p->job());
-    sub_0923e20(p->job(),q,p->count,1,0x800,4);
-    U64 mask=((U8*)&g_1525030)[0x36] ? 0x10201a : 0x10205a;
+    sub_0923e20(p->job(),p->probes,p->count,1,0x800,4);
+    U64 mask=!((U8*)&g_1525030)[0x36] ? 0x10205a : 0x10201a;
     auto* player=GetPlayer(0);
     if (!player || (!test(player,0xb50) && !test(player,0xb78))) mask|=4;
     sub_0923d00("",0,"");
-    U64 filter[]={mask,0x2000,0,0,0};
-    sub_0924100(p->job(),q,filter,p->count);
+    Unk_ProbeFilter28 filter;
+    filter.m_layers=mask;
+    filter.field_08=0x2000;
+    filter.field_10=NULL;
+    filter.field_18=0;
+    filter.field_20=0;
+    sub_0924100(p->job(),p->probes,&filter,p->count);
 }
 
 // @func 0x0029bca0

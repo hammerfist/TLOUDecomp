@@ -1560,8 +1560,10 @@ Entry* sub_03c8410(Group* group, const char* name)
 // @func 0x003c8490
 I32 sub_03c8490(const Entry* a, const Entry* b)
 {
-    if (a->field_2c!=b->field_2c)
-        return a->field_2c>b->field_2c ? -1 : 1;
+    if (a->field_2c>b->field_2c)
+        return -1;
+    if (a->field_2c<b->field_2c)
+        return 1;
     return a<b ? -1 : 1;
 }
 

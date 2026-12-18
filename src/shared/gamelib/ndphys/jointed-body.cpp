@@ -144,7 +144,7 @@ static inline bool IsOk3(__m128 v)
 }
 
 // @func 0x008d0f80
-void jbApplyHardKeyFrame(const __m128* pos, const __m128* rot, Unk_HkRigidBody* body, float invDt)
+void jbApplyHardKeyFrame(const __m128* pos, const __m128* rot, float invDt, Unk_HkRigidBody* body)
 {
     float time = sub_0f77200(g_16982c0.m_pWorld);
     sub_0f69180(body);
@@ -180,7 +180,7 @@ void CopyToRagdollKeyframedOnly(const Unk_HkQsTransform* pose, const Unk_Jointed
             fabsf(_mm_cvtss_f32(_mm_dp_ps(Field<__m128>(body, 0x1e0), wsBone.m_rotation, 0xff))) < 0.9999f ||
             LengthSquared(Field<__m128>(body, 0x230)) > 0.0001f ||
             LengthSquared(Field<__m128>(body, 0x240)) > 0.0001f)
-            jbApplyHardKeyFrame(&wsBone.m_translation, &wsBone.m_rotation, body, Field<float>(&g_16982c0, 0x59c));
+            jbApplyHardKeyFrame(&wsBone.m_translation, &wsBone.m_rotation, Field<float>(&g_16982c0, 0x59c), body);
     }
 }
 

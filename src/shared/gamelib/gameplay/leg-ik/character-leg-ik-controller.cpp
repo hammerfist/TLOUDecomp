@@ -582,7 +582,9 @@ static inline void changeSet(Unk_14e36d0* self, ILegIk* next) {
     float blend = scale(self);
     slot<void>(self->m_pCurrent,0x38,self->m_pCharacter);
     self->m_pCurrent = next;
-    slot<void>(next,0x20,self->m_pCharacter);
+    // Q14: vtable taken into a local first (0x7f0120 loads it before m_pCharacter).
+    void** vt = *(void***)next;
+    ((void(*)(void*,void*))vt[4])(next,self->m_pCharacter);
     self->m_pCurrent->sub_095ffc0(blend);
 }
 

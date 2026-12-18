@@ -352,7 +352,8 @@ void sub_09fe4c0(Unk_AnimStateLayer* pLayer, Unk_AnimInstanceVisitor pFn, void* 
     if (!pFn)
         return;
     for (uint32_t i = 0; i < pLayer->m_numTracks; i++) {
-        if (!pLayer->m_ppTracks[i]->sub_09b7910(pFn, pLayer, pCtx))
+        // Q14: pointer-plus-index form keeps the original's base/index registers.
+        if (!(*(pLayer->m_ppTracks + i))->sub_09b7910(pFn, pLayer, pCtx))
             return;
     }
 }
@@ -385,7 +386,8 @@ void sub_09fe630(Unk_AnimStateLayer* pLayer, Unk_AnimInstanceVisitor pFn, void* 
     if (!pFn)
         return;
     for (uint32_t i = 0; i < pLayer->m_numTracks; i++) {
-        if (!pLayer->m_ppTracks[i]->sub_09b7980(pFn, pLayer, pCtx))
+        // Q14: pointer-plus-index form keeps the original's base/index registers.
+        if (!(*(pLayer->m_ppTracks + i))->sub_09b7980(pFn, pLayer, pCtx))
             return;
     }
 }

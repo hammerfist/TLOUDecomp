@@ -1139,8 +1139,9 @@ static inline float Tu617_AimDistance()
         sub_0510f50(*(void* const*)((const uint8_t*)pPlayer + 0x1090), &aim, true);
         const uint8_t* pCam = (const uint8_t*)sub_0aa82a0(g_15ffd00->m_508);
         const __m128 d = _mm_sub_ps(aim.m, _mm_loadu_ps((const float*)(pCam + 0x230)));
-        const float len = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
-        dist = !(len <= 0.0f) ? len : 100.0f;
+        // Q14: the original adds the swapped pair as `vaddps x, swapped, t`.
+        const float len = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(d, d)));
+        dist = len > 0.0f ? len : 100.0f;
     }
     return dist;
 }
@@ -1160,11 +1161,13 @@ static inline void Tu617_DrawDcSprites(void* pBatch, const uint8_t* pList, uint3
         const Unk_HudVec2* pOrigin = (const Unk_HudVec2*)pList;
         const Unk_HudVec2* pOff = (const Unk_HudVec2*)(pNode + 0x1c);
         const Unk_HudVec2 pos = {pOrigin->x + pOff->x, pOrigin->y + pOff->y};
+        const Unk_HudVec2 size = *(const Unk_HudVec2*)(pNode + 0x14);
+        const Unk_HudVec2 dir = *(const Unk_HudVec2*)(pNode + 0x28);
+        const bool rotate = *(const bool*)(pNode + 0x24);
         Unk_Vec4f color = *(const Unk_Vec4f*)(pNode + 0x30);
         const Unk_HudVec2 uv0 = {0.0f, 0.0f};
         const Unk_HudVec2 uv1 = {1.0f, 1.0f};
-        sub_0af6de0(pBatch, ref, &color, pNode[0x24] != 0, dist, pos, *(const Unk_HudVec2*)(pNode + 0x14),
-                    *(const Unk_HudVec2*)(pNode + 0x28), uv0, uv1);
+        sub_0af6de0(pBatch, ref, &color, rotate, dist, pos, size, dir, uv0, uv1);
     }
 }
 

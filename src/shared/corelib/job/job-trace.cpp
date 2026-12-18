@@ -78,8 +78,10 @@ void sub_0c6c000(void)
 // INFERRED: buffer of worker `thread`, NULL when it has no storage.
 Unk_JobTraceBuffer* sub_0c6c010(U64 thread)
 {
-    Unk_JobTraceBuffer* const pBuf = &g_1aa4790[thread];
-    return (pBuf->field_00 != NULL) ? pBuf : NULL;
+    Unk_JobTraceBuffer* pResult = NULL;
+    if (g_1aa4790[thread].field_00 != NULL)
+        pResult = &g_1aa4790[thread];
+    return pResult;
 }
 
 // @func 0x00c6c030

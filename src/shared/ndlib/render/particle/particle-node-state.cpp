@@ -109,8 +109,10 @@ uint32_t sub_0c57c60(Unk_PartFieldState* pStates, void* pArg, Unk_PartEvalCtx* p
     const Unk_PartSystemDef* pDef = pCtx->m_pDef;
     uint32_t n = pDef->m_numNodes;
     Unk_PartFieldNode** ppNodes = pDef->m_ppNodes;
-    for (uint32_t i = 0; i < n; ++i)
-        UpdateFieldState(&pStates[i], ppNodes[i], pCtx);
+    for (uint32_t i = 0; i < n; ++i) {
+        Unk_PartFieldNode* pNode = ppNodes[i];
+        UpdateFieldState(&pStates[i], pNode, pCtx);
+    }
     return n;
 }
 

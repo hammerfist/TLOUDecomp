@@ -1025,8 +1025,12 @@ bool sub_090b300(const RigidBody* body)
 {
     if (!sub_08e4250() || !Entity(body))
         return false;
-    uint8_t kind = Field<uint8_t>(Shape(body), 0xc);
-    return kind == 5 || kind == 8;
+    switch (Field<uint8_t>(Shape(body), 0xc)) {
+    case 5:
+    case 8:
+        return true;
+    }
+    return false;
 }
 
 // @func 0x0090bc20
@@ -2456,11 +2460,13 @@ void sub_090c780(RigidBody* body, const Unk_Vec4* origin, const Unk_Vec4* streng
 {
     if (!Entity(body) || (Data(body)->field_ac_16 != 3 && !sub_0947730(Data(body))))
         return;
-    Unk_Vec4 pos = *origin, point;
+    Unk_Vec4 point;
+    Unk_Vec4 pos = *origin;
     if (!sub_0929630(Entity(body), &pos, &point, radius->m[0]))
         return;
     __m128 delta = _mm_sub_ps(point.m, origin->m);
-    __m128 distance = UnkV_SafeSqrt(UnkV_Dot3(delta, delta));
+    // Q14: swapped-pair add order of the original's horizontal sum.
+    __m128 distance = UnkV_SafeSqrt(UnkV_Dot3P(delta, delta));
     __m128 scale = falloff ? _mm_max_ps(_mm_setzero_ps(), _mm_sub_ps(radius->m, distance)) : _mm_set1_ps(1.0f);
     if (scale[0] == 0.0f)
         return;

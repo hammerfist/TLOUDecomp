@@ -372,8 +372,9 @@ void Unk_PathWaypoints::Validate() const
 {
     const U32 count = GetWaypointCount(this);
     RECON_ASSERT(count <= kMaxCount, "count <= kMaxCount", PATH_WAYPOINTS_FILE, "Validate", 0x182);
-    for (U32 i = 0; i < count; i++) {
-        RECON_ASSERTF(IsFinite(m_points[i]), "IsFinite(p)", PATH_WAYPOINTS_FILE, "Validate", 0x187,
+    const Unk_Vec4* p = m_points;
+    for (U32 i = 0; i < count; i++, p++) {
+        RECON_ASSERTF(IsFinite(*p), "IsFinite(p)", PATH_WAYPOINTS_FILE, "Validate", 0x187,
                       "Non-finite waypoint at index '%d'", i);
     }
 }

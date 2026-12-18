@@ -1424,11 +1424,12 @@ void ProcessWeaponBase::Dropped::Update()
     NdAttachableObject::Dropped::Update();
     ProcessWeaponBase* pSelf = (ProcessWeaponBase*)m_pOwner;
     if (pSelf->vf_658() != 0 && g_16103a8) {
-        // Debug drawing removed from this build; the locators are still computed.
+        // Debug drawing removed from this build; the locators are still computed.  The last two
+        // were temporaries used in place (each in its own stack slot) [V frame 0x6c2c0d/0x6c2c19].
         pSelf->field_430.GetLocatorWs();
         pSelf->field_430.GetLocatorWs();
-        pSelf->m_boundFrame.GetLocatorWs();
-        pSelf->m_boundFrame.GetLocatorWs();
+        (void)pSelf->m_boundFrame.GetLocatorWs().m_pos;
+        (void)pSelf->m_boundFrame.GetLocatorWs().m_pos;
     }
     pSelf->m_pInteractCtrl->vf_20(pSelf);
 
@@ -1437,7 +1438,8 @@ void ProcessWeaponBase::Dropped::Update()
     if ((I32)(sub_0a74fc0()->m_frame - pSelf->field_4d4) >= 600 && b)
         sub_0909670((RigidBody*)pSelf->vf_658(), 12);
 
-    const float y = _mm_cvtss_f32(UnkV_Splat1(pSelf->m_boundFrame.GetLocatorWs().m_pos.m));
+    const Locator loc = pSelf->m_boundFrame.GetLocatorWs();
+    const float y = _mm_cvtss_f32(UnkV_Splat1(loc.m_pos.m));
     if (m_height - y > 10.0f)
         m_height = -3.40282347e+38f;
 }

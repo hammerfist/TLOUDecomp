@@ -422,9 +422,10 @@ void Unk_ShotReaction::Update()
         slot<void>(part(p,0x3e8),0x140,value);
         sub_04b1590(p);
     }
+    const U32 cameraId = at<U32>(p,0x27d4);
     void* camera = &g_158a780;
     U64 zero = 0;
-    sub_028c780(at<U32>(p,0x27d4),&camera,0,&zero,NULL);
+    sub_028c780(cameraId,&camera,0,&zero,NULL);
     sub_054ca70(this);
 }
 

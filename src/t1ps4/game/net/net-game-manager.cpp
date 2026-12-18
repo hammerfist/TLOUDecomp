@@ -69,9 +69,11 @@ void sub_03eb5a0(void* p,U32 id,U32 value)
 // @func 0x003eb600
 U32 sub_03eb600(void* p,U32 id)
 {
+    const U32* ids=&field<U32>(p,0x1c);
+    const U32* values=&field<U32>(p,0x4c);
     for (int i=0; i<3; ++i)
-        if (field<U32>(p,0x1c+i*4)==id)
-            return field<U32>(p,0x4c+i*4);
+        if (ids[i]==id)
+            return values[i];
     return 0;
 }
 
@@ -100,7 +102,8 @@ void sub_03eb660(void* p)
 // @func 0x003ec900
 Unk_NetPlayerTracker* sub_03ec900(void* mgr,U32 i)
 {
-    return Unk_NetIsNetGame() && i<8 ? tracker(mgr,i) : nullptr;
+    // The index is widened before the multiply (imul rcx, rcx, 0xad0), unlike tracker().
+    return Unk_NetIsNetGame() && i<8 ? (Unk_NetPlayerTracker*)((U8*)mgr+0x60+U64(i)*0xad0) : nullptr;
 }
 
 // @func 0x003ecb50
@@ -163,7 +166,8 @@ void* sub_03ee260(void* mgr) { return rules(mgr); }
 // @func 0x003ee4f0
 Unk_NetPlayerTracker* sub_03ee4f0(void* mgr,U32 i)
 {
-    return Unk_NetIsNetGame() && i<8 ? tracker(mgr,i) : nullptr;
+    // The index is widened before the multiply (imul rcx, rcx, 0xad0), unlike tracker().
+    return Unk_NetIsNetGame() && i<8 ? (Unk_NetPlayerTracker*)((U8*)mgr+0x60+U64(i)*0xad0) : nullptr;
 }
 
 // @func 0x003ee650
@@ -587,7 +591,9 @@ bool sub_03fbe30()
 bool sub_03fbed0()
 {
     auto* p=sub_03f9400();
-    return p && field<U32>(p,0x24)==0;
+    if (p && field<U32>(p,0x24)==0)
+        return true;
+    return false;
 }
 
 // @func 0x003fbef0

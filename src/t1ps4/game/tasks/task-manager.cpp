@@ -24,8 +24,9 @@ Unk_GameTaskMgrLock::Unk_GameTaskMgrLock() : m_pLock(&g_1600bd0) {
 
 // @func 0x0064fcf0 sym=_ZN19Unk_GameTaskMgrLockD2Ev
 Unk_GameTaskMgrLock::~Unk_GameTaskMgrLock() {
+    volatile I64* lock = m_pLock;
     __builtin_ia32_sfence();
-    __sync_lock_test_and_set(m_pLock,I64(0));
+    __sync_lock_test_and_set(lock,I64(0));
 }
 struct Stats631 {
     struct Entry { U32 id; I32 value; } entries[1170];

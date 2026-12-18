@@ -866,8 +866,9 @@ void WaitForSteadyState()
 void sub_0790e80()
 {
     Unk_JobDesc desc;
-    memset(&desc, 0, sizeof(desc));
     desc.field_00 = GameLoadingMountInitialArchives;
+    desc.field_08 = 0;
+    memset(desc.field_10, 0, sizeof(desc.field_10) + sizeof(desc.field_38));   // +0x08..+0x40 zeroed after the entry point  [V]
     sub_0c6ad30(&desc, 1, NULL, "", 0, "", 3, 0x3f);
 }
 
@@ -1106,8 +1107,8 @@ bool sub_0791860()
 // Are some local chunks not on fast storage yet?
 bool sub_0791870()
 {
-    return (((g_1644010.m_bits[1] ^ g_1644000.m_bits[1]) & kChunkHighMask) |
-            (g_1644010.m_bits[0] ^ g_1644000.m_bits[0])) != 0;
+    return ((g_1644000.m_bits[0] ^ g_1644010.m_bits[0]) |
+            ((g_1644000.m_bits[1] ^ g_1644010.m_bits[1]) & kChunkHighMask)) != 0;
 }
 
 // @func 0x007918a0

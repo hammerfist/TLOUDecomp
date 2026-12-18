@@ -952,8 +952,10 @@ void sub_05a4dc0(void* action, Character* player)
 
 static inline void checkSeparation(void* action, Character* player)
 {
-    Vec pos = frame(player).GetLocatorWs().m_pos;
-    float d = distanceXZ(pos.m - at<Ref>(action, 0x50).GetLocatorWs().m_pos.m);
+    // INFERRED: a position helper; its inlined locators share one frame slot [V 0x5a62ea].
+    auto positionWs = [](Ref& ref) { return ref.GetLocatorWs().m_pos; };
+    Vec pos = positionWs(frame(player));
+    float d = distanceXZ(pos.m - positionWs(at<Ref>(action, 0x50)).m);
     auto& collision = at<Unk_NdPlayerCollision>(player, 0x1e30);
     if (d > collision.vf_78(0) * 1.05f)
         at<bool>(at<void*>(action, 0x30), 8) = true;

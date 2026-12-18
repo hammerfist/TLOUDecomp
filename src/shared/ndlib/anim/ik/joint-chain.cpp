@@ -163,6 +163,11 @@ static inline __m128 JointChain_Lerp(__m128 a, __m128 b, __m128 t)
 {
     return _mm_add_ps(a, _mm_mul_ps(t, _mm_sub_ps(b, a)));
 }
+// Q14: the same blend with the end point first: the original loads b before a here.
+static inline __m128 JointChain_LerpB(__m128 b, __m128 a, __m128 t)
+{
+    return _mm_add_ps(a, _mm_mul_ps(t, _mm_sub_ps(b, a)));
+}
 
 // Length of the position part (x, y, z), 0 below FLT_MIN.
 static inline float JointChain_Length3(__m128 p)
@@ -625,7 +630,7 @@ void sub_0a17c00(Unk_JointChainBase* pChain, Unk_AnimJointXform* pXforms, int fi
             const Locator& ls = pChain->m_jointData->m_jointLocLs[i];
             xf.m_trans = JointChain_Lerp(xf.m_trans.m, ls.m_pos.m, tv);
             xf.m_rot = sub_0cd19b0(xf.m_rot, Unk_Vec4(ls.m_rot.m), Unk_Vec4(tv));
-            xf.m_scale = JointChain_Lerp(xf.m_scale.m, pChain->m_jointData->m_10[i].m, tv);
+            xf.m_scale = JointChain_LerpB(pChain->m_jointData->m_10[i].m, xf.m_scale.m, tv);
             *pXf = xf;
         }
     }
@@ -719,13 +724,14 @@ void sub_0a182a0(Unk_JointChain* pChain, bool setRoot, float t)
             const Locator& ls = pChain->m_jointData->m_jointLocLs[i];
             xf.m_trans = JointChain_Lerp(xf.m_trans.m, ls.m_pos.m, tv);
             xf.m_rot = sub_0cd19b0(xf.m_rot, Unk_Vec4(ls.m_rot.m), Unk_Vec4(tv));
-            xf.m_scale = JointChain_Lerp(xf.m_scale.m, pChain->m_jointData->m_10[i].m, tv);
+            xf.m_scale = JointChain_LerpB(pChain->m_jointData->m_10[i].m, xf.m_scale.m, tv);
             sub_09f7160(&pAnim->m_28, skelJoint, &xf);
         }
     }
     if (setRoot) {
-        Locator loc = static_cast<NdLocatableObject*>(pObj)->m_boundFrame.GetLocatorWs();
-        sub_09f7310(&pAnim->m_28, &loc, pChain->m_20[1]);
+        Unk_AnimDataSub28* pCache = &pAnim->m_28;
+        const Locator& loc = static_cast<NdLocatableObject*>(pObj)->m_boundFrame.GetLocatorWs();
+        sub_09f7310(pCache, &loc, pChain->m_20[1]);
     }
     pChain->vf_28();
 }

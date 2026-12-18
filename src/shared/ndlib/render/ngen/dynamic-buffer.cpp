@@ -89,9 +89,10 @@ void Unk_DynamicBuffer::Release()
 // INFERRED: new staging block for this frame (caller UpdateRender).
 void Unk_DynamicBuffer::BeginFrame()
 {
+    const U64 size = m_size;   // Q14: read before the context is built, as the original does
     Unk_AllocContext ctx;
     ctx.field_00 = 0x32;
-    m_pCpuBufferStart = (U8*)sub_0c812c0(m_size, &ctx, 0x10);
+    m_pCpuBufferStart = (U8*)sub_0c812c0(size, &ctx, 0x10);
     __sync_lock_test_and_set(&m_offset, (U64)0);
 }
 

@@ -49,6 +49,8 @@ static inline float scale(Character* p) { return slot<float (*)(Character*)>(p, 
 static inline __m128 flat(__m128 v) { return _mm_blend_ps(v, _mm_setzero_ps(), 2); }
 static inline float dot(__m128 a, __m128 b) { return _mm_cvtss_f32(UnkV_Dot3(a, b)); }
 static inline float length3(__m128 v) { return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(v, v))); }
+// Q14: the same length with the swapped pair added as `vaddps x, swapped, t`.
+static inline float length3P(__m128 v) { return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(v, v))); }
 static inline __m128 forward(__m128 q)
 {
     float yz = q[1]*q[2] - q[3]*q[0];
@@ -307,7 +309,7 @@ void sub_0586380(Jump*, Ctrl*, const Vec&, Vec*, void**, float) {}
 void sub_0586390(Jump* jump, Ctrl* ctrl)
 {
     Character* player = ctrl->m_pOwner;
-    uint32_t id = length3(at<Vec>(player, 0x1e90).m) > 2.0f ? 0x0d00228c : 0x47b1dcb8;
+    uint32_t id = length3P(at<Vec>(player, 0x1e90).m) > 2.0f ? 0x0d00228c : 0x47b1dcb8;
     if (sub_0a7f180(player, 0x5ec9a3e7))
         id = 0x7a92466e;
     ctrl->CreateAction(0);
@@ -431,6 +433,15 @@ static inline __m128 unitXZ(__m128 v, __m128 fallback)
 {
     v = _mm_blend_ps(v, _mm_setzero_ps(), 0xa);
     return UnkV_NormalizeOr(v, UnkV_Dot3(v, v), fallback);
+}
+// INFERRED: builds a locator from references (the position is read after the
+// rotation call).
+static inline Locator locatorOf(const Vec& pos, const Vec& rot) { return Locator(pos.m, rot.m); }
+// Q14: unitXZ with the swapped pair added as `vaddps x, swapped, t`.
+static inline __m128 unitXZP(__m128 v, __m128 fallback)
+{
+    v = _mm_blend_ps(v, _mm_setzero_ps(), 0xa);
+    return UnkV_NormalizeOr(v, UnkV_Dot3P(v, v), fallback);
 }
 
 // [I] Shared flight calculation at 0x586cc1, 0x5875e4 and 0x5878f0.
@@ -596,16 +607,13 @@ Character* sub_0587be0(Jump*, Character* player, const Vec* origin, const Vec* d
 // @func 0x00587f20
 Vec sub_0587f20(Jump* jump, Ctrl* ctrl, const Vec* from, const Vec* to)
 {
-    Vec dir(unitXZ(to->m - from->m, _mm_setr_ps(0, 0, 1, 0)));
-    Vec rot = sub_0c6e0b0(dir);
-    Locator ref(to->m, rot.m), adjusted;
+    Vec dir(unitXZP(to->m - from->m, _mm_setr_ps(0, 0, 1, 0)));
+    Locator ref = locatorOf(*to, sub_0c6e0b0(dir)), adjusted;
     auto& bound = at<BoundFrame>(jump, 0x120);
     bound = frame((Character*)resolve(jump, 0xf8));
     bound.SetLocatorWs(ref);
-    if (sub_059bb90(ctrl, "hero-ledge-jump-rnk-tackle--land", &ref, &adjusted,
-                    sub_04a0d30(ctrl->m_pOwner)))
-        return adjusted.m_pos;
-    return *to;
+    return sub_059bb90(ctrl, "hero-ledge-jump-rnk-tackle--land", &ref, &adjusted,
+                       sub_04a0d30(ctrl->m_pOwner)) ? adjusted.m_pos : *to;
 }
 
 

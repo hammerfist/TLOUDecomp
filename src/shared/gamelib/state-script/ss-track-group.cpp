@@ -896,12 +896,12 @@ Process* sub_0774bd0()
     SsInstance* inst = sub_07624b0(sub_0761c10(), -1);
     if (inst == NULL)
         return NULL;
-    Process* owner = Unk_ProcessFromHandle(inst->m_pOwnerRec, inst->m_ownerPid);
+    Process* owner = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&inst->m_pOwnerRec);   // handle form [V]
     if (owner == NULL)
         return NULL;
     if (owner->field_30 == 0xc013a7cd) {
         Process* r = sub_07dbfd0(sub_0a7dce0(owner));
-        return r != NULL ? r : owner;
+        return r == NULL ? owner : r;
     }
     return owner;
 }

@@ -637,8 +637,10 @@ bool sub_051a7c0(Unk_DMenuItem* , I32 msg)
             sub_0749b30(sub_0748060(0));
         } else {
             sub_049c760(0);
-            I32 t = 0;
-            sub_0bc8410(0, 150, &t, 1, 0);
+            // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x51a7f6].
+            struct { I32 value; U32 unk; } t;
+            t.value = 0;
+            sub_0bc8410(0, 150, &t.value, 1, 0);
             sub_0749df0(sub_0748060(0));
         }
     }
@@ -724,16 +726,16 @@ bool sub_051ab50(Unk_DMenuItem* , I32 msg)
     auto* p = GetPlayer(0);
     if (!p)
         return false;
-    auto flag = [p]() -> U8& {
+    auto flag = [p]() -> bool& {
         void* ctl = *(void**)((U8*)p + 0x1190);
         using Query = U8* (*)(void*);
-        return (*(Query*)(*(U8**)ctl + 0x120))(ctl)[0xd0];
+        return *(bool*)&(*(Query*)(*(U8**)ctl + 0x120))(ctl)[0xd0];
     };
     if (msg == 4) {
-        U8 before = flag();
-        flag() = before ^ 1;
+        bool before = flag();
+        flag() = !before;
     }
-    return flag() != 0;
+    return flag();
 }
 
 // @func 0x0051abd0
@@ -857,7 +859,8 @@ void sub_051b9e0(Unk_DMenu* m)
 void sub_051c1f0(Unk_DMenu* m)
 {
     auto* it = PlayerMenuItem(0xc8);
-    Unk_DMenuIntPair range = {0, (I32)g_15686f0.sub_00313c0()}, steps = {1, 1};
+    const I32 count = (I32)g_15686f0.sub_00313c0();
+    Unk_DMenuIntPair range = {0, count}, steps = {1, 1};
     sub_0a2aed0(it, "Test Medal Index", &g_15f4f30, &range, &steps);
     sub_0a2dcc0(m, it);
     Action(m, "Display Selected Medal Popup", sub_051c2a0);

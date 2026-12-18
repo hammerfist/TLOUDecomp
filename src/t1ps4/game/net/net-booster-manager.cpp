@@ -352,7 +352,9 @@ I32 sub_0404040(void* p,U32 screen,U32 icon)
 // @func 0x00404200
 I32 sub_0404200(I32 icon)
 {
-    return icon<=0 ? icon+6 : icon<=2 ? icon+3 : -1;
+    if (icon<=0)
+        return icon+6;
+    return icon>=1 && icon<=2 ? icon+3 : -1;
 }
 
 // @func 0x004049e0
@@ -390,7 +392,7 @@ void SetUpgradeState(void* p,U32 screen,U8* in)
 }
 
 // @func 0x00404a60
-void ResetInGameStoreBooster(void* p,U32 screen,U32 icon)
+void ResetInGameStoreBooster(void* p,U32 screen,I32 icon)
 {
     if (!Unk_NetIsNetGame()) return;
     state(p,screen).level[icon]=-1;

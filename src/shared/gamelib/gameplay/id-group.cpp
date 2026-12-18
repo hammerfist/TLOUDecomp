@@ -583,12 +583,20 @@ void DynamicIdGroup::sub_07b3b00(DynamicIdGroup* pNode, U32 index)
 // @func 0x007b3c00
 bool DynamicIdGroup::sub_07b3c00(U32 i)
 {
-    U32 local;
-    DynamicIdGroup* g = Find(i, &local);
-    if (!g)
-        return false;
-    sub_07b3b00(g, local);
-    return true;
+    DynamicIdGroup* g = this;
+    U32 base = 0;
+    for (;;) {
+        U32 local = i - base;
+        if (local < g->m_count) {
+            sub_07b3b00(g, local);
+            return true;
+        }
+        DynamicIdGroup* n = g->Next();
+        if (!n)
+            return false;
+        base += g->m_count;
+        g = n;
+    }
 }
 
 // @func 0x007b3c80

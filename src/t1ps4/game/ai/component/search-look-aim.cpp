@@ -216,6 +216,19 @@ static constexpr I32 kNeverLook=0xc0000000;
 static bool finiteLook(__m128 v) { return __builtin_isfinite(v[0]) && __builtin_isfinite(v[1]) && __builtin_isfinite(v[2]); }
 static __m128 flatFacing(float yaw) { return _mm_setr_ps(sinf(yaw),0,cosf(yaw),0); }
 static float lookLength(__m128 v) { return sqrtf(dot(v,v)); }
+// Q14: unit() and the quaternion Z axis with the swapped-pair horizontal sum (vaddps operand
+// order of the original); the shared unit() keeps the other order for its matching callers.
+static __m128 unitP(__m128 a,__m128 b) { return UnkV_NormalizeOr(a,UnkV_Dot3P(a,a),b); }
+static __m128 lookAxisZ(__m128 q)
+{
+    __m128 x=UnkV_Splat0(q),y=UnkV_Splat1(q),z=UnkV_Splat2(q),w=UnkV_Splat3(q);
+    __m128 qq=_mm_mul_ps(q,q);
+    __m128 a=_mm_add_ps(_mm_mul_ps(x,z),_mm_mul_ps(w,y));
+    __m128 c=_mm_sub_ps(_mm_mul_ps(y,z),_mm_mul_ps(w,x));
+    __m128 b=_mm_sub_ps(_mm_setzero_ps(),_mm_add_ps(UnkV_Splat0(qq),UnkV_Splat1(qq)));
+    __m128 fwd=_mm_unpackhi_ps(_mm_unpackhi_ps(a,b),c);
+    return _mm_add_ps(_mm_add_ps(fwd,fwd),_mm_setr_ps(0,0,1,0));
+}
 
 
 // @func 0x001c0760
@@ -267,7 +280,8 @@ Unk_Vec4 sub_01c0f30(void* target) { return InternalLookAtAngleToVecLs(at<float>
 // @func 0x001c09e0
 Unk_Vec4 sub_01c09e0(void* target,const Locator* loc)
 {
-    return UnkQ_Rotate(loc->m_rot.m,sub_01c0f30(target).m);
+    auto local=sub_01c0f30(target);
+    return UnkQ_Rotate(loc->m_rot.m,local.m);
 }
 
 
@@ -296,7 +310,7 @@ void SetDesiredLookAtPointWs(void* target,const Unk_Vec4& pos)
 // @func 0x001c1000
 void sub_01c1000(void* target,Character* p)
 {
-    at<Unk_Vec4>(target,0x10)=unit(axisZ(eyeTransform(p).m_rot.m),_mm_setzero_ps());
+    at<Unk_Vec4>(target,0x10)=unitP(lookAxisZ(eyeTransform(p).m_rot.m),_mm_setzero_ps());
 }
 
 static void clearLookQuery(void* query)
@@ -494,9 +508,9 @@ float sub_01c66b0(void*,LookParameters* config,bool traversal,bool fixed)
 Unk_Vec4 GenerateLookAimResultFromPostIndex(void* s,I32 i,LookParameters* config)
 {
     RECON_ASSERT((U32)i<9,"index >= 0 && index < LookAroundEntry::kLookAroundResolution",LOOK_FILE,"GenerateLookAimResultFromPostIndex",0x4b1);
-    auto dir=at<Unk_Vec4>(s,0x1b0+i*32).m;
-    if (config) dir[1]=sub_0104ae0(at<float>(config,0x48),at<float>(config,0x4c));
-    return unit(dir,_mm_setzero_ps());
+    auto dir=at<Unk_Vec4>((U8*)s+(I64)i*32,0x1b0).m;
+    if (config) dir=_mm_blend_ps(dir,_mm_set1_ps(sub_0104ae0(at<float>(config,0x48),at<float>(config,0x4c))),2);
+    return unitP(dir,_mm_setzero_ps());
 }
 
 // Q14: `mode` is a template argument so that each caller gets its own copy of the body, as the
@@ -872,30 +886,27 @@ void UpdateCurrentLookAt(void* target,Character* p,LookParameters* config,bool a
     }
 }
 
-static Unk_Vec4 defaultLook(Character* p)
-{
-    auto q=eyeTransform(p).m_rot.m;
-    auto x=UnkV_Splat0(q),y=UnkV_Splat1(q),z=UnkV_Splat2(q),w=UnkV_Splat3(q);
-    // Axis extraction uses packed products rather than a vector rotation.
-    auto zero=_mm_setzero_ps();
-    auto front=_mm_unpackhi_ps(_mm_unpackhi_ps(x*z+w*y,zero-(x*x+y*y)),y*z-w*x);
-    return unit(front+front+_mm_setr_ps(0,0,1,0),zero);
-}
+// Eye forward (Z axis of the eye rotation); axis extraction uses packed products rather than a
+// vector rotation.
+static __m128 defaultLook(Character* p) { return lookAxisZ(eyeTransform(p).m_rot.m); }
 static bool hasLook(void* s) { return at<U8>(s,0x344) && at<U8>(s,0x40); }
 
 // @func 0x001c7530
 Unk_Vec4 sub_01c7530(void* s,Character* p)
 {
-    if (!hasLook(s)) return defaultLook(p);
-    auto body=at<BoundFrame>(p,0xd0).GetLocatorWs();
-    return unit(sub_01c09e0((U8*)s+0x170,&body).m,_mm_setzero_ps());
+    __m128 dir;
+    if (hasLook(s)) {
+        auto body=at<BoundFrame>(p,0xd0).GetLocatorWs();
+        dir=sub_01c09e0((U8*)s+0x170,&body).m;
+    } else dir=defaultLook(p);
+    return unitP(dir,_mm_setzero_ps());
 }
 
 // @func 0x001c76d0
 Unk_Vec4 sub_01c76d0(void* s,Character* p)
 {
-    if (!hasLook(s)) return defaultLook(p);
-    return unit(at<Unk_Vec4>(s,0x180).m,_mm_setzero_ps());
+    auto dir=hasLook(s)?at<Unk_Vec4>(s,0x180).m:defaultLook(p);
+    return unitP(dir,_mm_setzero_ps());
 }
 
 // @func 0x001c77e0
@@ -917,10 +928,10 @@ Unk_Vec4 sub_01c5cb0(void* s,Character* p)
 float sub_01c5eb0(const Unk_Vec4& a,const Unk_Vec4& b)
 {
     auto zero=_mm_setzero_ps();
-    auto first=_mm_blend_ps(unit(a.m,zero),zero,8);
-    auto second=_mm_blend_ps(unit(b.m,zero),zero,8);
+    auto first=_mm_blend_ps(unitP(a.m,zero),zero,8);
+    auto second=_mm_blend_ps(unitP(b.m,zero),zero,8);
     auto q=sub_0cd1ad0(first,second);
-    float len=UnkV_SafeSqrt(UnkV_Dot3(q.m,q.m))[0];
+    float len=UnkV_SafeSqrt(UnkV_Dot3P(q.m,q.m))[0];
     return fabsf(2*atan2f(len,q.m[3]));
 }
 

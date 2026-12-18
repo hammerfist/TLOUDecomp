@@ -707,7 +707,8 @@ float sub_08e41b0() { return g_16982c0.field_5a0; }
 float sub_08e41c0() { return g_16982c0.field_59c; }
 
 // @func 0x008e41d0
-Unk_Vec4 sub_08e41d0() { return g_16982c0.field_5c0; }
+// Writes through the caller's buffer without returning it in rax: an out parameter, not an sret.
+void sub_08e41d0(Unk_Vec4* out) { *out = g_16982c0.field_5c0; }
 
 // @func 0x008e41f0
 uint32_t sub_08e41f0() { return g_16982c0.field_ac8; }

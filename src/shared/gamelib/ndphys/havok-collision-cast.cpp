@@ -376,6 +376,11 @@ static inline __m128 CenterAtHit(const Unk_958Sphere& s, const Unk_950SphereHit&
 {
     return _mm_add_ps(s.from, _mm_mul_ps(_mm_sub_ps(s.to, s.from), SphereFraction(hit)));
 }
+// The same with the hit given by index: the hit array is read after the end points.
+static inline __m128 CenterAtHit(const Unk_958Sphere& s, uint32_t j)
+{
+    return _mm_add_ps(s.from, _mm_mul_ps(_mm_sub_ps(s.to, s.from), SphereFraction(s.hits[j])));
+}
 
 static inline uint64_t SphereSurface(const Unk_950SphereHit& hit)
 {
@@ -389,7 +394,8 @@ static inline uint64_t SphereSurface(const Unk_950SphereHit& hit)
 void sub_0937870(Unk_CastJob* job, int32_t i, int32_t j, Unk_Vec4* fraction,
                  uint64_t* surface, Unk_ProbeHitObject* object)
 {
-    const auto& hit = Sphere(job, i).hits[uint32_t(j)];
+    const auto& s = Sphere(job, i);
+    const auto& hit = s.hits[uint32_t(j)];
     sub_0928fc0(hit.collidable, object);
     uint64_t owner;
     __builtin_memcpy(&owner, &object->m_hBody.m_id, sizeof(owner));
@@ -409,7 +415,8 @@ void sub_0937910(Unk_CastJob* job, int32_t i, int32_t j, Unk_Vec4* point, Unk_Ve
 // @func 0x00937970
 Unk_Vec4 sub_0937970(Unk_CastJob* job, int32_t i, int32_t j)
 {
-    return SphereFraction(Sphere(job, i).hits[uint32_t(j)]);
+    const auto& s = Sphere(job, i);
+    return SphereFraction(s.hits[uint32_t(j)]);
 }
 
 // @func 0x009379b0
@@ -424,7 +431,7 @@ Unk_Vec4 sub_09379b0(Unk_CastJob* job, int32_t i, int32_t j)
 Unk_Vec4 sub_0937a60(Unk_CastJob* job, uint32_t i, uint32_t j)
 {
     const auto& s = Sphere(job, i);
-    return CenterAtHit(s, s.hits[j]);
+    return CenterAtHit(s, j);
 }
 
 // @func 0x00937ab0
@@ -470,8 +477,8 @@ uint32_t sub_0937c20()
 Unk_Vec4 sub_0937c30(Unk_CastJob* job, int32_t i, int32_t j)
 {
     const auto& s = Sphere(job, i);
-    const auto& hit = s.hits[uint32_t(j)];
-    return _mm_sub_ps(hit.point, CenterAtHit(s, hit));
+    const __m128 center = CenterAtHit(s, uint32_t(j));
+    return _mm_sub_ps(s.hits[uint32_t(j)].point, center);
 }
 
 // @func 0x00937c90

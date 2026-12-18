@@ -516,8 +516,9 @@ void Unk_FireLayers::sub_04d28a0(void* pAnimControl, Character* pPlayer)
             }
         }
     } else {
-        const float defPhase = m_phase > 0.0f ? 1.0f : 0.0f;
+        const float oldPhase = m_phase;
         m_phase = 1.0f;
+        const float defPhase = oldPhase > 0.0f ? 1.0f : 0.0f;
         for (int i = 0; i < kNumFireLayers; ++i) {
             if (m_fireUsed[i]) {
                 Unk_AnimStateLayer* pLayer = sub_09fa100(pAnimControl, m_fireLayer[i]);

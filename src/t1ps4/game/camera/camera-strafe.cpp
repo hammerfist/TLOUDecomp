@@ -169,10 +169,25 @@ void* sub_0291370(void* p)
     return result;
 }
 
+// Q14: UnkQ_InvRotate with both permutes of the first cross product taken first, v's first.
+static inline __m128 InvRotateB(__m128 q, __m128 v)
+{
+    __m128 vp = _mm_permute_ps(v, 9);
+    __m128 qp = _mm_permute_ps(q, 9);
+    __m128 a = _mm_mul_ps(v, qp);
+    __m128 t = _mm_sub_ps(a, _mm_mul_ps(q, vp));
+    __m128 u = _mm_permute_ps(t, 9);
+    __m128 c = _mm_mul_ps(q, t);
+    __m128 wu = _mm_mul_ps(UnkV_Splat3(q), u);
+    __m128 f = _mm_sub_ps(_mm_permute_ps(c, 9), _mm_mul_ps(q, _mm_permute_ps(u, 9)));
+    __m128 g = _mm_add_ps(wu, _mm_permute_ps(f, 9));
+    return _mm_add_ps(v, _mm_add_ps(g, g));
+}
+
 // @func 0x002917c0
 V sub_02917c0(void* p,const V& v)
 {
-    return UnkQ_InvRotate(value(p,0x3c0),v.m);
+    return InvRotateB(value(p,0x3c0),v.m);
 }
 
 // @func 0x00291830
@@ -274,7 +289,8 @@ void sub_029a8c0(void*) {}
 // @func 0x0029a8d0
 void sub_029a8d0(void* p)
 {
-    value(p,0x10)=value(p)=axisZ();
+    value(p,0x10)=axisZ();
+    value(p)=axisZ();
     word(p,0x20)=0;
     word(p,0x24)=0xc0000000;
     flag(p,0x28) = 0;

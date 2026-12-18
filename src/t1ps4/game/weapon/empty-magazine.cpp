@@ -351,8 +351,7 @@ void EmptyMagazine::Active::Update()
     {
         pSelf->m_splashed = 1;
         BoundFrame frame(pSelf->m_boundFrame);
-        const Unk_Vec4 up(_mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
-        const Unk_Vec4 rot = sub_0c6e0b0(up);
+        const Unk_Vec4 rot = sub_0c6e0b0(Unk_Vec4(_mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f)));
         frame.sub_0a7c0a0(rot);
         sub_08cffe0(g_16970f0, &frame, 0x10a60056, NULL, 0, EMPTY_MAGAZINE_FILE, 0x104);
     }

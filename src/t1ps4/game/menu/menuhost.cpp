@@ -1331,16 +1331,33 @@ Unk_MenuRect* sub_03145d0(Unk_MenuRect* out)
     return out;
 }
 
+// INFERRED: the pair at host +0x08 / +0x0c; 0x3145e0 and 0x314600 read it as one 8-byte value
+// (mov rax, [rdi+8]; test eax; shr rax, 32).  File-local: no other TU reads it this way.
+struct Unk_MenuHostPair
+{
+    int m_08;   // +0x00 (host +0x08)
+    int m_0c;   // +0x04 (host +0x0c)
+};
+
+// Q14: the pair returned by value (in rax) gives the original's single 8-byte read; the callers
+// test +0x0c before +0x08 (setcc order).
+static inline Unk_MenuHostPair GetHostPair(const void* host)
+{
+    return at<Unk_MenuHostPair>(host, 8);
+}
+
 // @func 0x003145e0
 bool sub_03145e0(const void* host)
 {
-    return at<int>(host, 8) != 0 && at<int>(host, 0xc) == 1;
+    const Unk_MenuHostPair pair = GetHostPair(host);
+    return pair.m_0c == 1 && pair.m_08 != 0;
 }
 
 // @func 0x00314600
 bool sub_0314600(const void* host)
 {
-    return at<int>(host, 8) != 0 && at<int>(host, 0xc) == 0;
+    const Unk_MenuHostPair pair = GetHostPair(host);
+    return pair.m_0c == 0 && pair.m_08 != 0;
 }
 
 // @func 0x00314620

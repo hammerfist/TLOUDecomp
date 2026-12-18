@@ -281,7 +281,9 @@ ScreenShotAct::ScreenShotAct()
 // @func 0x00ba24e0
 const char* sub_0ba24e0()
 {
-    return GameIfaceString(SettingB(0xe7) ? 0x118 : 0x918);
+    if (SettingB(0xe7))
+        return GameIfaceString(0x118);
+    return GameIfaceString(0x918);
 }
 
 // @func 0x00ba2510
@@ -1107,9 +1109,9 @@ CameraControl* sub_0ba4490()
 // @func 0x00ba44e0
 const char* sub_0ba44e0(int32_t type)
 {
-    if ((uint32_t)type > 6)
-        return "???";
-    return g_14f21f0[type];
+    if ((uint32_t)type <= 6)
+        return g_14f21f0[type];
+    return "???";
 }
 
 // ===========================================================================

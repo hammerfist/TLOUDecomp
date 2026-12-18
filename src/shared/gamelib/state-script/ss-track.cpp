@@ -125,8 +125,10 @@ void sub_076f9e0(Unk_SsTrackInstance* p, const Unk_SsTrackGroupDef* pGroupDef, c
 {
     p->m_pGroupDef = pGroupDef;
     p->m_pTrackDef = pTrackDef;
-    p->m_pc = -2;
+    // Q14: the nesting count is stored before m_pc, which keeps it out of the
+    // signal's zero-fill (the original merges m_pc/nesting into one qword store).
     p->m_foreachInGroupNesting = 0;
+    p->m_pc = -2;
     Unk_ClearSignal(p->m_waitSignal);
 }
 

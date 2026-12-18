@@ -37,7 +37,7 @@ public:
     Unk_Vec4 m_points[kMaxPoints];      // +0x00
     float    m_radiusSq[kMaxPoints];    // +0x40
     I32      m_numPoints;               // +0x50
-    I32      m_times[kMaxPoints];       // +0x54
+    Unk_BlackListTime m_times[kMaxPoints];    // +0x54 INFERRED: stored as time objects (Add copies the whole struct)
 };
 
 // @func 0x006dfe40
@@ -46,7 +46,7 @@ void Unk_BlackList::Clear()
 {
     m_numPoints = 0;
     for (int i = 0; i < kMaxPoints; i++)
-        m_times[i] = 0;
+        m_times[i].m_value = 0;
 }
 
 // @func 0x006dfe60
@@ -69,8 +69,8 @@ void Unk_BlackList::Add(const Unk_Vec4& point, const Unk_BlackListTime& time, fl
         int worstIndex = -1;
         I32 worstTime = 0x70000000;   // INFERRED: "never" sentinel
         for (int i = 0; i < m_numPoints; i++) {
-            if (m_times[i] < worstTime) {
-                worstTime = m_times[i];
+            if (m_times[i].m_value < worstTime) {
+                worstTime = m_times[i].m_value;
                 worstIndex = i;
             }
         }
@@ -80,7 +80,7 @@ void Unk_BlackList::Add(const Unk_Vec4& point, const Unk_BlackListTime& time, fl
     RECON_ASSERT(m_numPoints < kMaxPoints, "m_numPoints < kMaxPoints", BLACK_LIST_FILE, "Add", 0x30);
     m_points[m_numPoints] = point;
     m_radiusSq[m_numPoints] = radius * radius;
-    m_times[m_numPoints] = time.m_value;
+    m_times[m_numPoints] = time;
     m_numPoints++;
 }
 
@@ -104,7 +104,7 @@ bool Unk_BlackList::Contains(const Unk_Vec4& point) const
 void Unk_BlackList::Expire(const Unk_BlackListTime& now)
 {
     for (int i = 0; i < m_numPoints; i++) {
-        if (now.m_value > m_times[i])
+        if (now.m_value > m_times[i].m_value)
             Remove(i);
     }
 }

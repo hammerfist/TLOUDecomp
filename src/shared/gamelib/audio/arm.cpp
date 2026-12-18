@@ -17,7 +17,7 @@ bool SafeSnprintf(char* buf,size_t size,const char* fmt,...) {
 // @func 0x007050a0
 I32 sub_07050a0(const void* a,const void* b) {
     I64 x=at725<I64>(a),y=at725<I64>(b);
-    return x>y ? -1 : x==y ? 0 : 1;
+    return x==y ? 0 : x>y ? -1 : 1;
 }
 
 // @func 0x00705060
@@ -29,7 +29,7 @@ void sub_0705060(Scores725* scores) {
 // @func 0x00705100
 I32 sub_0705100(const void* a,const void* b) {
     float diff=at725<float>(a,8)-at725<float>(b,8);
-    return diff>0 ? -1 : diff==0 ? 0 : 1;
+    return diff==0 ? 0 : diff>0 ? -1 : 1;
 }
 
 // @func 0x00707080
@@ -150,9 +150,14 @@ void sub_070b1c0(Arm725* m) {
 // @func 0x0070b1f0
 void sub_070b1f0(Arm725* m,I32 mode) {
     if (!ready725(m)) return;
-    if ((U32)mode>5) mode=0;
-    if (mode==5 && at725<U8>(m,0x72)<3) mode=4;
-    at725<I32>(m,0x90)=mode;
+    // Modes 1..5 are kept; mode 5 becomes 4 when byte +0x72 is below 3 (that
+    // choice is computed first); anything else stores 0.  [V]
+    I32 v=0;
+    if (mode>=1 && mode<=5) {
+        I32 def=at725<U8>(m,0x72)<3 ? 4 : mode;
+        v=mode==5 ? def : mode;
+    }
+    at725<I32>(m,0x90)=v;
 }
 
 // @func 0x0070b220
@@ -176,7 +181,12 @@ void sub_070b2b0(Arm725* m,I32 mode) {
 
 // @func 0x0070b2d0
 void sub_070b2d0(Arm725* m,I32 mode) {
-    if (ready725(m)) at725<I32>(m,0xa0)=mode==2 ? 2 : 0;
+    // Two steps as the code does them: out-of-range modes (unsigned > 2) become 0,
+    // then modes 0 and 1 become 0; only 2 survives.  [V]
+    if (ready725(m)) {
+        I32 v=(U32)mode>2 ? 0 : mode;
+        at725<I32>(m,0xa0)=(v==0 || v==1) ? 0 : v;
+    }
 }
 
 // @func 0x0070bab0
@@ -184,9 +194,12 @@ I32 sub_070bab0(Arm725* m) { return ready725(m) ? sub_0707aa0(m) : kError725; }
 
 // @func 0x0070bad0
 void sub_070bad0(Arm725* m,U32 mode,float seconds) {
-    if (ready725(m) && mode<=8 && ((1u<<mode)&0x13c)) {
+    if (!ready725(m)) return;
+    switch (mode) {
+    case 2: case 3: case 4: case 5: case 8:   // mask 0x13c  [V]
         flags725(m)|=0x4000;
         sub_070b910(m,mode,seconds);
+        break;
     }
 }
 
@@ -203,8 +216,11 @@ void sub_070bc90(Arm725* m,U32 a,U32 b,U32 c) {
 
 // @func 0x0070bd70
 U32 sub_070bd70(Arm725* m,U32 mode) {
-    if (mode && mode<=3) return mode;
-    return at725<U8>(m,0x72)>2 ? 1 : 3;
+    // Both candidates are computed before the choice: modes above 3 become 0,
+    // and 0 selects the default from byte +0x72.  [V]
+    U32 v=mode>3 ? 0 : mode;
+    U32 def=at725<U8>(m,0x72)>2 ? 1 : 3;
+    return v ? v : def;
 }
 
 // @func 0x0070bda0
@@ -309,10 +325,11 @@ void sub_070d430(Arm725* m,float a,float b) {
 
 // @func 0x0070d450
 void sub_070d450(Arm725* m,U32 diff) {
-    auto& a=at725<U32>(m,0x13d0);
-    auto& b=at725<U32>(m,0x13d4);
-    if (a) a+=diff;
-    if (b) b+=diff;
+    // Q14: both words come from one qword load, made before either is written.  [V]
+    U64 pair=at725<U64>(m,0x13d0);
+    U32 a=(U32)pair, b=(U32)(pair>>32);
+    if (a) at725<U32>(m,0x13d0)=a+diff;
+    if (b) at725<U32>(m,0x13d4)=b+diff;
 }
 // UNRESOLVED: the category accessors below test bit 0 of +0x40 with a whole-word load and
 // `and eax, 1`; `flags & 1` (also as a bitfield) compiles to `test byte`.
@@ -678,11 +695,16 @@ static Sound725* sound725(Arm725* m,U32 handle) {
     return ready725(m) ? sub_0705d20(handle) : nullptr;
 }
 
+// Bit test on a 64-bit word array; the index is widened to 64 bits after the
+// caller's 32-bit range check (shr/bt on the 64-bit register).  [V 0x718ff0]
+static bool bitSet725(const U64* words,U64 i) { return (words[i>>6]>>(i&63))&1; }
+
 // @func 0x00718ff0
 bool sub_0718ff0(Arm725* m,U32 handle) {
-    U16 index=handle;
-    if (!ready725(m) || !handle || index>=384) return false;
-    return (at725<U64>(m,0xf70+8*(index/64))&(1ull<<(index%64))) && slots725(m)[index].id==handle;
+    if (!ready725(m)) return false;
+    U32 index=(U16)handle;
+    if (!handle || index>=384) return false;
+    return bitSet725(&at725<U64>(m,0xf70),index) && slots725(m)[index].id==handle;
 }
 
 // @func 0x00719d20
@@ -730,14 +752,18 @@ void sub_0719ef0(Arm725* m,Sound725* p) {
 // @func 0x00719f60
 void sub_0719f60(Arm725* m,Sound725* p,float gain,float duration) {
     if (!ready725(m) || p->state==4 || (p->flags&2)) return;
+    // Q14: the flags word is updated through a local and stored once after the
+    // branch (the original shares that store between both arms).
+    U64 flags=p->flags;
     if (duration>0) {
         at725<float>(p,0x254)=gain;
         at725<float>(p,0x258)=duration;
-        p->flags|=0x200;
+        flags|=0x200;
     } else {
-        p->flags|=0x100;
+        flags|=0x100;
         at725<float>(p,0x250)=gain;
     }
+    p->flags=flags;
 }
 
 // @func 0x00719fb0
@@ -1198,7 +1224,7 @@ U32 sub_0705c60(U32 voice,I32 index) {
     void* p=sub_0d66390(voice);
     if (!p) return 0;
     U32 id=at725<U32>(p);
-    if ((id&0x1f000000)==0x4000000) return index ? 0 : id;
+    if ((id&0x1f000000)==0x4000000) return index==0 ? id : 0;
     return sub_0d13000(voice,(I16)index);
 }
 

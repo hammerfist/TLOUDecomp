@@ -73,8 +73,8 @@ void sub_0477810(Character* p, float value)
 void* sub_04789d0(bool flag)
 {
     void* p = ::operator new(0xd0);
-    at<void**>(p, 0) = vt_014b7a90 + 2;
     at<bool>(p, 8) = flag;
+    at<void**>(p, 0) = vt_014b7a90 + 2;
     at<uint32_t>(p, 0x70) = 0;
     at<uint64_t>(p, 0xc0) = 0;
     memset(&at<uint8_t>(p, 0x20), 0, 0x30);

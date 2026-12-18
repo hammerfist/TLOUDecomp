@@ -272,7 +272,13 @@ Unk_Vec4 GetStraightPos(Unk_Rope2* r, float d)
 }
 
 float sub_08e41b0();
-Unk_Vec4 sub_08e41d0();
+void sub_08e41d0(Unk_Vec4*);
+static inline Unk_Vec4 Gravity967()
+{
+    Unk_Vec4 g;
+    sub_08e41d0(&g);
+    return g;
+}
 
 namespace {
 // Q14: the original adds the swapped pair first (UnkV_Dot3P).
@@ -393,7 +399,7 @@ Unk_Vec4 sub_094e780(Unk_Rope2* r)
 // @func 0x0094e7e0
 Unk_Vec4 sub_094e7e0(Unk_Rope2* r)
 {
-    __m128 g = sub_08e41d0().m;
+    __m128 g = Gravity967().m;
     __m128 sum = _mm_setzero_ps();
     for (uint32_t i = 0; i < r->count; ++i)
         sum -= _mm_castsi128_ps(_mm_and_si128(_mm_castps_si128(g),_mm_set_epi32(0,-1,-1,-1)))*
@@ -527,7 +533,7 @@ void sub_094eab0(Unk_Rope2* r, uint32_t first, uint32_t last, const __m128* step
     __m128 damping = _mm_set1_ps(r->field_1c);
     __m128 drag = _mm_set1_ps(r->field_20);
     __m128 dt = *step;
-    __m128 gravity = (_mm_set1_ps(r->field_30)*sub_08e41d0().m) * *step;
+    __m128 gravity = (_mm_set1_ps(r->field_30)*Gravity967().m) * *step;
     const auto d = r->distances;
     const auto p = r->positions;
     auto v = r->velocities;

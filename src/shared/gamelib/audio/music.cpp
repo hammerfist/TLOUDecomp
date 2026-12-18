@@ -244,14 +244,17 @@ void Unk_MusicTrack::Reset()
     m_e7 = true;
     m_e8 = false;
     m_ec = 0;
+    // Q14: the header address is taken once before the branch (one lea shared by
+    // the copy and both clears).
+    auto* pHdr = &m_hdr;
     if (g_1566198.m_initialized) {
         if (g_1566198.m_pDef != NULL)
-            m_hdr = g_1566198.m_pDef->m_hdr;
+            *pHdr = g_1566198.m_pDef->m_hdr;
         else
-            memset(&m_hdr, 0, sizeof(m_hdr));
+            memset(pHdr, 0, sizeof(m_hdr));
         m_mix = g_1566198.m_defMix;
     } else {
-        memset(&m_hdr, 0, sizeof(m_hdr) + sizeof(m_mix));
+        memset(pHdr, 0, sizeof(m_hdr) + sizeof(m_mix));
     }
     memset(m_name, 0, sizeof(m_name));
     m_levels = g_1566198.m_levels;

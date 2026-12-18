@@ -112,11 +112,12 @@ const Unk_AnimSortedEntry* sub_09dbfd0(const Unk_AnimSortedTable* pTable, uint32
 // @func 0x009dc050
 uint32_t sub_09dc050(uint32_t a, uint32_t b)
 {
+    uint32_t result = 0;
     if (LookupPointerOrDefault(a, NULL))
-        return a;
-    if (LookupPointerOrDefault(b, NULL))
-        return b;
-    return 0;
+        result = a;
+    else if (LookupPointerOrDefault(b, NULL))
+        result = b;
+    return result;
 }
 
 // Frame of a clip at a phase (field_2c * 30 * field_28 * phase); -1 without a clip or for a

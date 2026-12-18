@@ -2082,16 +2082,32 @@ static void module16(U32 seed,const char* name,bool load) {
     U32 id=sub_0be8610(seed,name,true);
     if (!sub_0bbb760(id)) return;
     if (load) {
-        Unk_AllocContext context={};
-        at16<U64>(&context)=0x12;
+        Unk_AllocContext context;
+        context.field_00=0x12;
         sub_0bbe000(id,&context);
     } else sub_0bbe3d0(id,false);
 }
 
 // @func 0x00022be0
+// Q14: the load path of module16 is written out twice; the original keeps the first block's
+// context in the higher stack slot, which the inlined helper reverses.
 void sub_0022be0(const char* name,bool mpOnly) {
-    if (!mpOnly) module16(0x4b48644b,name,true);
-    if (g_1566d6c) module16(0x98516383,name,true);
+    if (!mpOnly) {
+        U32 id=sub_0be8610(0x4b48644b,name,true);
+        if (sub_0bbb760(id)) {
+            Unk_AllocContext context;
+            context.field_00=0x12;
+            sub_0bbe000(id,&context);
+        }
+    }
+    if (g_1566d6c) {
+        U32 id=sub_0be8610(0x98516383,name,true);
+        if (sub_0bbb760(id)) {
+            Unk_AllocContext context;
+            context.field_00=0x12;
+            sub_0bbe000(id,&context);
+        }
+    }
 }
 
 // @func 0x00022c70

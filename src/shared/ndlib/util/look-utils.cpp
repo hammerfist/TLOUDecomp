@@ -278,7 +278,7 @@ void sub_0bee430(ResolvedLook *r, uint32_t seed, uint32_t b, uint32_t lookId, co
         const Unk_LookPtrList *list = look->list_28;
         if (list != NULL && list->count > 0) {
             int64_t cnt = list->count;
-            for (int64_t i = 0; i < cnt && i <= 7; ++i)
+            for (int64_t i = 0; (uint64_t)i < sizeof(r->field_658) / sizeof(r->field_658[0]) && i < cnt; ++i)
                 r->field_658[i] = list->items[i];
         }
         r->key[ctx.keyLen] = 0;

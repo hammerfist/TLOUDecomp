@@ -85,16 +85,35 @@ static inline __m128 length599(__m128 v)
 {
     return UnkV_SafeSqrt(UnkV_Dot3(v, v));
 }
+// Q14: the same length with the swapped pair added as `vaddps x, swapped, t`.
+static inline __m128 length599P(__m128 v)
+{
+    return UnkV_SafeSqrt(UnkV_Dot3P(v, v));
+}
 static inline __m128 forward599(__m128 rot)
 {
     return UnkQ_Rotate(rot, _mm_setr_ps(0, 0, 1, 0));
+}
+// Local z axis of a quaternion in the expanded form the original inlines at 0x6056a2:
+// 2 (xz + wy, yz - wx, -(xx + yy)) + (0, 0, 1, 0).
+static inline __m128 axisZ599(__m128 q)
+{
+    __m128 x = UnkV_Splat0(q), y = UnkV_Splat1(q), z = UnkV_Splat2(q), w = UnkV_Splat3(q);
+    __m128 sq = _mm_mul_ps(q, q);
+    __m128 a = _mm_add_ps(_mm_mul_ps(x, z), _mm_mul_ps(w, y));
+    __m128 c = _mm_sub_ps(_mm_mul_ps(y, z), _mm_mul_ps(w, x));
+    __m128 n = _mm_sub_ps(_mm_setzero_ps(), _mm_add_ps(UnkV_Splat0(sq), UnkV_Splat1(sq)));
+    __m128 v = _mm_unpackhi_ps(_mm_unpackhi_ps(a, n), c);
+    v = _mm_add_ps(v, v);
+    return _mm_add_ps(v, _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
 }
 
 // @func 0x00604c50
 bool sub_0604c50(const Unk_Sample599* a, const Unk_Sample599* b)
 {
-    return length599(b->camera.m - a->camera.m)[0] < 0.15f &&
-           length599(b->target.m - a->target.m)[0] < 0.25f;
+    // The lengths are compared as splatted vectors (all four lanes).
+    return UnkV_AllTrue(_mm_cmplt_ps(length599P(b->camera.m - a->camera.m), _mm_set1_ps(0.15f))) &&
+           UnkV_AllTrue(_mm_cmplt_ps(length599P(b->target.m - a->target.m), _mm_set1_ps(0.25f)));
 }
 
 // @func 0x00604d40
@@ -187,8 +206,9 @@ void sub_0605180(Unk_Probe599* probes, Unk_List599<int>* output)
 // @func 0x00605740
 Unk_Vec4 sub_0605740(void*, const Unk_Vec4& origin, const Unk_Vec4& axis, const Unk_Vec4& point)
 {
-    __m128 t = UnkV_Dot3(axis.m, point.m - origin.m) * UnkV_RecipNR(UnkV_Dot3(axis.m, axis.m));
-    return length599(point.m - (origin.m + axis.m * t));
+    // Q14: the original adds the swapped pair as `vaddps x, swapped, t` in these sums.
+    __m128 t = UnkV_Dot3P(axis.m, point.m - origin.m) * UnkV_RecipNR(UnkV_Dot3P(axis.m, axis.m));
+    return length599P(point.m - (origin.m + axis.m * t));
 }
 
 // @func 0x00605570
@@ -203,7 +223,8 @@ bool sub_06055b0(const Unk_Test599* test, const Locator& loc)
     auto d = sub_0605740(nullptr, test->origin, test->axis, loc.m_pos);
     if (_mm_movemask_ps(_mm_cmplt_ps(d.m, test->radius.m)) != 15)
         return false;
-    __m128 dot = UnkV_Dot3(test->axis.m, _mm_setzero_ps() - forward599(loc.m_rot.m));
+    // Q14: the swapped pair is added as `vaddps x, swapped, t`.
+    __m128 dot = UnkV_Dot3P(test->axis.m, _mm_setzero_ps() - axisZ599(loc.m_rot.m));
     return _mm_movemask_ps(_mm_cmplt_ps(test->threshold.m, dot)) == 15;
 }
 

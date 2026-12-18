@@ -1613,9 +1613,11 @@ const char* Unk_Jm14f3338::vf_18(int32_t count)
 // @func 0x00c302c0 sym=_ZN13Unk_Jm14f333812ArrayElementEiiPK13Unk_JsonValue
 const char* Unk_Jm14f3338::ArrayElement(int32_t index, int type, const Unk_JsonValue* value)
 {
-    if (type != kJmInteger && type != kJmFloat)
+    float f;
+    if (type == kJmInteger || type == kJmFloat)
+        f = type == kJmInteger ? (float)value->vu.integer_value : (float)value->vu.float_value;
+    else
         return "Strided stream elements must be integer or float";
-    float f = type == kJmInteger ? (float)value->vu.integer_value : (float)value->vu.float_value;
     size_t at = (size_t)(int64_t)index * sizeof(float);
     if (at >= m_20)
         return "Too many elements in stream";
@@ -2679,10 +2681,11 @@ const char* Unk_Jm14f37d8::ArrayElement(int32_t index, int type, const Unk_JsonV
 {
     if (index > 15)
         return "Vector has too many elements";
-    if (type == kJmFloat)
-        m_18[index] = (float)value->vu.float_value;
-    else if (type == kJmInteger)
+    // Q14: tests written in the reverse of the order the original compares them.
+    if (type == kJmInteger)
         m_18[index] = (float)value->vu.integer_value;
+    else if (type == kJmFloat)
+        m_18[index] = (float)value->vu.float_value;
     else
         return "Expected floating point or integer value";
     return NULL;
@@ -3895,10 +3898,11 @@ const char* Unk_Jm14f3db0::ArrayElement(int32_t index, int type, const Unk_JsonV
 {
     if (index > 3)
         return "Vector has too many elements";
-    if (type == kJmFloat)
-        m_18[index] = (float)value->vu.float_value;
-    else if (type == kJmInteger)
+    // Q14: tests written in the reverse of the order the original compares them.
+    if (type == kJmInteger)
         m_18[index] = (float)value->vu.integer_value;
+    else if (type == kJmFloat)
+        m_18[index] = (float)value->vu.float_value;
     else
         return "Expected floating point or integer value";
     return NULL;

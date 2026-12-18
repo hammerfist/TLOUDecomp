@@ -75,7 +75,8 @@ int sub_08eba80(int frame) { return g_16b9770[frame&3]; }
 void* sub_08eba90(int frame,int index)
 {
     const int64_t f=frame;
-    ClothSync* entry=&g_16b97a0[f&3][index];
+    // Q14: pointer-plus-index form keeps the original's base/index registers.
+    ClothSync* entry=g_16b97a0[f&3]+index;
     return entry->frame==f ? entry : nullptr;
 }
 

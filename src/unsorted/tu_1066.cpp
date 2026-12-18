@@ -121,7 +121,8 @@ Value sub_09b53b0(int argc,Value* v,const void*)
     if (argc!=2 || !v[0].m_ptr) return {};
     auto* key=(Unk_Key1066*)v[0].m_ptr;
     auto* anim=key->lookup();
-    return real1066(((uint8_t*)&g_1524a70)[0xd8] ? 0 : sub_09d88f0(anim,key->name,v[1].m_float));
+    float phase=((uint8_t*)&g_1524a70)[0xd8] ? 0 : v[1].m_float;
+    return real1066(sub_09d88f0(anim,key->name,phase));
 }
 // Vtable 0x14ea820. Evaluate a scalar over the snapshot's blend tree.
 struct Unk_14ea820 {
@@ -159,9 +160,11 @@ float Unk_14ea820::vf_20(const float* a,const float* b,Blend* node,bool mirror)
     if (node->m_flags&4) return *a;
     float t=node->m_blend;
     if (node->m_pBlendLambda) {
-        Value args[3]={};
+        Value args[3];
         args[0].m_ptr=arg;
-        args[2].m_u32=mirror;
+        args[1]=Value{};       // cleared, then its low word stored [V 0x9b5721]
+        args[1].m_u32=0;
+        args[2].m_u64=mirror;
         t=Unk_ScriptEvalChecked(node->m_pBlendLambda,0xcdfc7f1b,3,args).m_float;
     }
     return (1-t)* *a+t* *b;

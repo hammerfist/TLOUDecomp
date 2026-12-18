@@ -337,6 +337,14 @@ void Unk_TurretController::vf_d8()
 // @func 0x001580c0 sym=_ZN16Unk_ApController5vf_f0Ev
 // (inline in Unk_ApController: 0 / !CtrlVf60() / 0)
 
+// INFERRED: an inlined helper (its `up` slot sits above the caller's locals).
+static inline Unk_Vec4 rotationUp(const Unk_Vec4& dir)
+{
+    Unk_Vec4 up;
+    up.m = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    return sub_0c6e230(dir, up, true);
+}
+
 // @func 0x001580d0
 // Slot +0xf8: request state 0xa0c81788 on the first action with the turret's frame turned to
 // face along its +0x728 locator's z axis flattened to xz, then state 0x41c84248 with the frame
@@ -346,13 +354,11 @@ void Unk_TurretController::vf_f8(Process* pTurret)
     BoundFrame stateFrame;
     sub_09ce530(sub_09fad80(sub_07dcc00(Unk_NavCharProcess(GetCharacter()))), &stateFrame);
     BoundFrame frame(static_cast<NdLocatableObject*>(pTurret)->m_boundFrame);
-    const Locator loc = Unk_ProcessVf728(pTurret);
-    __m128 fwd = _mm_mul_ps(Unk_QuatAxisZ(loc.m_rot.m), _mm_setr_ps(1.0f, 0.0f, 1.0f, 0.0f));
     Unk_Vec4 dir;
-    dir.m = _mm_mul_ps(fwd, UnkV_RsqrtNR(UnkV_Dot3(fwd, fwd)));
-    Unk_Vec4 up;
-    up.m = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
-    const Unk_Vec4 rot = sub_0c6e230(dir, up, true);
+    __m128 fwd = _mm_mul_ps(Unk_QuatAxisZ(Unk_ProcessVf728(pTurret).m_rot.m), _mm_setr_ps(1.0f, 0.0f, 1.0f, 0.0f));
+    // Q14: the original adds the swapped pair as `vaddps x, swapped, t`.
+    dir.m = _mm_mul_ps(fwd, UnkV_RsqrtNR(UnkV_Dot3P(fwd, fwd)));
+    const Unk_Vec4 rot = rotationUp(dir);
     frame.sub_0a7c0a0(rot);
     m_action18.Request(sub_07dcc00(Unk_NavCharProcess(GetCharacter())), 0xa0c81788, 1, &frame, -1.0f);
     m_action18.Request(sub_07dcc00(Unk_NavCharProcess(GetCharacter())), 0x41c84248, 1, &stateFrame, -1.0f);

@@ -109,8 +109,7 @@ void Unk_NetConnection::sub_0997310()
 // True when nothing was received for longer than `timeout` seconds (and something was).
 bool Unk_NetConnection::sub_09973e0(float timeout) const
 {
-    const float last = m_lastRecvTime;
-    return Unk_GetTime() - last > timeout && last != 0.0f;
+    return Unk_GetTime() - m_lastRecvTime > timeout && m_lastRecvTime != 0.0f;
 }
 
 // @func 0x00997430

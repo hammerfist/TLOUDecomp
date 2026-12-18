@@ -245,8 +245,8 @@ float Unk_NavControl::sub_089e470(float radius) const
 {
     const float cellSize = m_pNavMap->m_cellSize;
     const U32 index = RadiusClass(radius / cellSize);
-    const float r = cellSize * g_1520870[index] + 0.0f;
-    return (float)(cellSize * 0.707105) + r;
+    const float r = cellSize * g_1520870[index];
+    return (float)(cellSize * 0.707105) + (r + 0.0f);
 }
 
 // @func 0x0089e500
@@ -283,7 +283,7 @@ U32 Unk_NavControl::sub_089f110(const Unk_Vec4& pos, NavPolyHandle* pOut, U32 ma
 {
     Unk_ReachablePolysParams params;
     Unk_NavMeshHandle h;
-    Unk_Vec4 positions[256];
+    Unk_Vec4 positions[255];        // 255 entries: frame 0x1060 [V 0x89f11b], count clamped to 0xff
     sub_08990b0(&h, sub_08990d0(&m_hMesh));
     params.field_00 = pos;
     params.m_radius = radius;
@@ -365,10 +365,10 @@ Unk_Vec4 Unk_NavControl::sub_089f320(const Unk_Vec4& pos) const
 }
 
 // Action-pack search parameters around pos with this control's settings.
-static inline void InitApSearch(Unk_ApSearchParams& params, const Unk_NavControl* self, const Unk_Vec4& pos,
-                                float radius)
+// The mesh handle is a local of each caller, below params in the frame [V 0x89f4a5].
+static inline void InitApSearch(Unk_ApSearchParams& params, Unk_NavMeshHandle& h, const Unk_NavControl* self,
+                                const Unk_Vec4& pos, float radius)
 {
-    Unk_NavMeshHandle h;
     sub_08990b0(&h, sub_08990d0(&self->m_hMesh));
     params.m_pos = pos;
     params.m_radius = radius;
@@ -392,7 +392,8 @@ U32 Unk_NavControl::sub_089f3a0(const Unk_Vec4& pos, U32 typeMask, Unk_ActionPac
                                 float radius) const
 {
     Unk_ApSearchParams params;
-    InitApSearch(params, this, pos, radius);
+    Unk_NavMeshHandle h;
+    InitApSearch(params, h, this, pos, radius);
     params.m_typeMask = typeMask;
     params.m_offsetY = field_24;
     return sub_0885ef0(pOut, maxOut, &params);
@@ -403,7 +404,8 @@ U32 Unk_NavControl::sub_089f3a0(const Unk_Vec4& pos, U32 typeMask, Unk_ActionPac
 U32 Unk_NavControl::sub_089f480(const Unk_Vec4& pos, Unk_ActionPack** pOut, U32 maxOut, float radius) const
 {
     Unk_ApSearchParams params;
-    InitApSearch(params, this, pos, radius);
+    Unk_NavMeshHandle h;
+    InitApSearch(params, h, this, pos, radius);
     params.m_typeMask = 0xffffffff;
     params.m_offsetY = field_24;
     return sub_0885ef0(pOut, maxOut, &params);
@@ -414,9 +416,11 @@ U32 Unk_NavControl::sub_089f480(const Unk_Vec4& pos, Unk_ActionPack** pOut, U32 
 U32 Unk_NavControl::sub_089f550(const Unk_Vec4& pos, U32 type, Unk_ActionPack** pOut, U32 maxOut,
                                 float radius) const
 {
+    const U32 typeMask = 1u << type;
     Unk_ApSearchParams params;
-    InitApSearch(params, this, pos, radius);
-    params.m_typeMask = 1u << type;
+    Unk_NavMeshHandle h;
+    InitApSearch(params, h, this, pos, radius);
+    params.m_typeMask = typeMask;
     params.m_offsetY = field_24;
     return sub_0885ef0(pOut, maxOut, &params);
 }

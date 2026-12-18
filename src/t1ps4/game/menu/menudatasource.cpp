@@ -529,12 +529,27 @@ int sub_031f150(Unk_MenuDataSource* p)
     return category == 4 ? 99 : g_1a89630.m_lists[category].m_count - 1;
 }
 
+// INFERRED: flag at +0x10 with the index at +0x14; 0x31f180 copies the pair as one 8-byte
+// value (mov rax, [rdi+0x10]; test al; shr rax, 32).  File-local: only this TU reads it.
+struct Unk_MenuIndexOverride
+{
+    U8   m_set;     // +0x00
+    int  m_index;   // +0x04
+};
+
+// Q14: the pair returned by value (in rax) gives the original's single 8-byte read.
+static inline Unk_MenuIndexOverride GetIndexOverride(Unk_MenuDataSource* p)
+{
+    return at<Unk_MenuIndexOverride>(p, 0x10);
+}
+
 // Slot +0x000
 // @func 0x0031f180
 int sub_031f180(Unk_MenuDataSource* p)
 {
-    if (at<bool>(p, 0x10))
-        return at<int>(p, 0x14);
+    const Unk_MenuIndexOverride o = GetIndexOverride(p);
+    if (o.m_set)
+        return o.m_index;
     uint32_t category = at<uint32_t>(p, 0x18);
     uint32_t lang = g_1a89630.m_current[category];
     int index = g_1a89630.sub_0bea100(category, g_1a89630.m_languages[lang].m_id);

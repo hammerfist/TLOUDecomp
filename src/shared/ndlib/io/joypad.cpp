@@ -955,8 +955,9 @@ void sub_0a46ff0(Unk_Joypad *pad, float time)
 {
     uint64_t pressed = pad->m_pressed;
     pad->m_disabled &= ~pressed;
-    for (int b = 0; b < kNumTimedButtons; b++)
-        if (pressed & (1ull << b))
+    uint64_t mask = 1;
+    for (uint64_t b = 0; b < kNumTimedButtons; b++, mask <<= 1)
+        if (pressed & mask)
             pad->m_pressTime[b] = time;
 }
 
@@ -1101,7 +1102,11 @@ static inline bool Unk_KeyTest(const uint64_t *set, int32_t key)
     case 0x85: bits[2] = 0x18;   break;   // INFERRED: either ctrl
     case 0x88: bits[2] = 0xc0;   break;   // INFERRED: either alt
     case 0x8d: bits[2] = 0x1800; break;
-    default:   bits[key >> 6] |= 1ull << (key & 63); break;
+    default: {
+        const uint64_t bit = key;   // 64-bit index: movsxd, then shr
+        bits[bit >> 6] |= 1ull << (bit & 63);
+        break;
+    }
     }
     uint64_t n = __builtin_popcountll(bits[0] & set[0]) + __builtin_popcountll(bits[1] & set[1])
                + __builtin_popcountll(bits[2] & set[2]) + __builtin_popcountll(bits[3] & set[3]);

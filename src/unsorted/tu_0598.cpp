@@ -503,6 +503,13 @@ static inline float distance(void* a, void* b)
     __m128 d = pos(b).m - origin.m;
     return UnkV_SafeSqrt(UnkV_Dot3(d, d))[0];
 }
+// Q14: the original adds the swapped pair as `vaddps x, swapped, t` here.
+static inline __m128 distanceV(void* a, void* b)
+{
+    Vec origin = pos(a);
+    __m128 d = pos(b).m - origin.m;
+    return UnkV_SafeSqrt(UnkV_Dot3P(d, d));
+}
 static inline __m128 normalize(__m128 v, __m128 fallback)
 {
     return UnkV_NormalizeOr(v, UnkV_Dot3(v, v), fallback);
@@ -641,12 +648,15 @@ Process* sub_0602f60(void* p)
     Unk_NpcManagerAccess access;
     uint32_t n = access.m_pMgr->m_numNpc;
     Process* best = nullptr;
-    float nearest = FLT_MAX;
+    __m128 nearest = _mm_set1_ps(FLT_MAX);
     for (uint32_t i = 0; i < n; ++i) {
         auto* npc = sub_00c9250(access.m_pMgr, i);
-        if (!npc || call<Character*>(npc, 0xb90) != owner(p)) continue;
-        float d = distance(owner(p), npc);
-        if (d <= nearest) {
+        // INFERRED: slot 0xb90 returns a Process* (compared after an upcast of the owner;
+        // the original keeps the loaded owner, not the call result, for the position).
+        if (!npc || call<Process*>(npc, 0xb90) != owner(p)) continue;
+        __m128 d = distanceV(owner(p), npc);
+        // The distance stays a splatted vector: the compare is the sign of nearest - d.
+        if (!_mm_movemask_ps(_mm_sub_ps(nearest, d))) {
             best = npc;
             nearest = d;
         }

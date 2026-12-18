@@ -1097,7 +1097,8 @@ void sub_09218e0(Composite939* self)
 bool sub_0921ae0(Composite939* self)
 {
     for (U32 i = 0; i < Field939<U32>(self, 0x2c); ++i) {
-        auto p = Field939<void**>(self, 0x78)[i];
+        // Q14: pointer-plus-index form keeps the original's base/index registers.
+        auto p = *(Field939<void**>(self, 0x78) + i);
         if (Slot939<void*(*)(void*)>(p, 0x28)(p))
             return true;
     }

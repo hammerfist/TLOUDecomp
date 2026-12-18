@@ -285,7 +285,9 @@ SV sub_09bcf60(int argc,SV* argv,const void* self)
     ScriptArgIterator it(argc,argv,self,2);
     auto* p=(NdGameObject*)it.sub_0812890(g_1520710,g_1520714);
     auto id=it.sub_0811a90(0,g_1520714);
-    return Unk_SV(p && sub_07dcc00(p) && sub_09f99e0(sub_07dcc00(p),id));
+    if (p && sub_07dcc00(p) && sub_09f99e0(sub_07dcc00(p),id))
+        return Unk_SV(1);
+    return Unk_SV(0);
 }
 
 // @func 0x009bd010

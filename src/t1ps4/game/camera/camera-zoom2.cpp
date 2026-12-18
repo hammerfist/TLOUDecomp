@@ -124,7 +124,7 @@ inline bool testPlayer(Character* player)
 
 inline Unk_NdMessageManager* messages(CameraControl* c)
 {
-    return (Unk_NdMessageManager*)(g_15ffd10 + c->m_screenIndex * 0x1d0);
+    return (Unk_NdMessageManager*)(g_15ffd10 + U64(c->m_screenIndex) * 0x1d0);
 }
 }
 

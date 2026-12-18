@@ -47,11 +47,11 @@ static inline bool IsRenderFrameJob()
 }
 
 // INFERRED: background.h accessor: the render copy of the flags inside a render-frame job,
-// the game copy otherwise [V 0xa9b8a4..0xa9b8c0].
+// the game copy otherwise [V 0xa9b8a4..0xa9b8c0].  Written through IsRenderFrameJob(): the
+// original selects with two cmovs (sign test, then the call result) [V 0xa9b9a2..0xa9b9be].
 static inline const Unk_BgFlags* GetFlags(const Unk_Background* pBg)
 {
-    Unk_c6acc0_out info;
-    return (sub_0c6acc0(&info) && info.field_38 < 0) ? &pBg->m_120 : &pBg->m_11c;
+    return IsRenderFrameJob() ? &pBg->m_120 : &pBg->m_11c;
 }
 
 static inline uint16_t FlagBits(const Unk_BgFlags* pFlags)
@@ -416,8 +416,9 @@ bool sub_0a9b870(const Unk_Background* pBg, int32_t mode)
         return false;
     if (GetFlags(pBg)->m_b2)
         return false;
-    const uint16_t mask = (!mode45 && mode != 0) ? 0x400 : 0x200;
-    if ((FlagBits(GetFlags(pBg)) & mask) == 0)
+    // Q14: condition written as the original selects it; the 16-bit cast keeps the test 16-bit.
+    const uint16_t mask = (mode45 || mode == 0) ? 0x200 : 0x400;
+    if ((uint16_t)(FlagBits(GetFlags(pBg)) & mask) == 0)
         return true;
     return GetFlags(pBg)->m_b3;
 }

@@ -356,10 +356,10 @@ void sub_08f6580(const Unk_FloatCtrl* pCtrl, Locator* pLoc, Unk_Vec4* pExtent)
     const void* pShape = pCtrl->m_pHkShape;
     void (*getAabb)(const void*, const Unk_HkTransform*, float, __m128*) =
         VSlot<void (*)(const void*, const Unk_HkTransform*, float, __m128*)>(pShape, 0x28);
+    __m128 aabb[2];
     Unk_HkTransform xf;
     xf.m_translation = _mm_setzero_ps();
     sub_0e20300(xf.m_col, &identity);
-    __m128 aabb[2];
     getAabb(pShape, &xf, 0.0f, aabb);
     sub_08e43c0();
     const __m128 vMin = aabb[0];

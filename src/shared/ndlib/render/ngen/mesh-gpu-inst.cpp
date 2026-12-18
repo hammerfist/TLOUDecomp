@@ -814,8 +814,10 @@ void sub_0b533c0(Unk_BgCollection* c)
     for (uint64_t v = 0; v < 15; ++v) {
         g->m_perViewCount[v] = 0;
         for (int64_t i = 0; i < g->m_numMeshes; ++i)
-            if (sub_0b799c0(g->m_meshes[i], (uint32_t)v))
-                g->m_perView[v][g->m_perViewCount[v]++] = g->m_meshes[i];
+            if (sub_0b799c0(g->m_meshes[i], (uint32_t)v)) {
+                g->m_perView[v][g->m_perViewCount[v]] = g->m_meshes[i];
+                g->m_perViewCount[v]++;
+            }
         RECON_ASSERT(g->m_numInstancedSubMeshes == 0, "m_numInstancedSubMeshes == 0", MGI_FILE,
                      "UpdatePerViewArrays", 0x2ff);
     }

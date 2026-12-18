@@ -114,6 +114,18 @@ static __m128 cross119(__m128 a,__m128 b)
     return _mm_permute_ps(product,9);
 }
 
+// Z axis of a rotation quaternion (x, y, z, w), operation for operation as inlined.
+static __m128 localZ119(__m128 q)
+{
+    __m128 x=UnkV_Splat0(q),y=UnkV_Splat1(q),z=UnkV_Splat2(q),w=UnkV_Splat3(q);
+    __m128 qq=_mm_mul_ps(q,q);
+    __m128 a=_mm_add_ps(_mm_mul_ps(x,z),_mm_mul_ps(w,y));
+    __m128 c=_mm_sub_ps(_mm_mul_ps(y,z),_mm_mul_ps(w,x));
+    __m128 b=_mm_sub_ps(_mm_setzero_ps(),_mm_add_ps(UnkV_Splat0(qq),UnkV_Splat1(qq)));
+    __m128 fwd=_mm_unpackhi_ps(_mm_unpackhi_ps(a,b),c);
+    return _mm_add_ps(_mm_add_ps(fwd,fwd),_mm_setr_ps(0,0,1,0));
+}
+
 static float len119(__m128 v)
 {
     auto sq=UnkV_Dot3(v,v);
@@ -180,13 +192,14 @@ bool sub_0105520(Unk_ProcessHandleRec* rec,U32 id)
 bool sub_01055d0(Process* p)
 {
     if (!p) return false;
-    auto forward=UnkQ_Rotate(sub_074a020(0).m_rot.m,_mm_setr_ps(0,0,1,0));
+    auto forward=localZ119(sub_074a020(0).m_rot.m);
     auto origin=sub_074a020(0).m_pos.m;
     auto sphere=at<Unk_Vec4>(sub_0acf4e0(sub_07e0050(p)),0).m;
     auto offset=sphere-origin;
-    if (UnkV_Dot3(offset,forward)[0]<0) return false;
+    // Q14: swapped-pair horizontal sums (vaddps operand order of the original).
+    if (UnkV_Dot3P(offset,forward)[0]<0) return false;
     auto side=cross119(forward,offset);
-    return sphere[3]*sphere[3]>UnkV_Dot3(side,side)[0];
+    return (sphere*sphere)[3]>UnkV_Dot3P(side,side)[0];
 }
 
 static bool is119(Process* p,U32 type)
@@ -318,8 +331,11 @@ bool sub_0105d40(Process* item,void* data)
 {
     auto q=(Query119*)data;
     if (!sub_0105bd0(q->npc,item,q->ids)) return true;
-    auto point=at<BoundFrame>(item,0xd0).GetLocatorWs().m_pos;
-    auto distance=_mm_set1_ps(len119(q->origin.m-point.m));
+    Locator loc=at<BoundFrame>(item,0xd0).GetLocatorWs();
+    auto point=loc.m_pos;
+    auto delta=q->origin.m-point.m;
+    // Q14: swapped-pair horizontal sum (vaddps operand order of the original).
+    auto distance=UnkV_SafeSqrt(UnkV_Dot3P(delta,delta));
     if (_mm_movemask_ps(_mm_cmplt_ps(distance,q->limit.m))==15 &&
         inZone119(sub_00b8630(q->npc),&point,nullptr,.5f)) {
         q->nearest=item;
@@ -492,10 +508,11 @@ Unk_Vec4 sub_0106360(I32 level,bool alternate)
     default:return none[alternate];
     }
 }
-static void nearCamera119(Character* p,__m128 pos)
+static void nearCamera119(Character* p,const __m128& pos)
 {
     auto d=at<Unk_Vec4>(sub_0aa82a0(0),0x230).m-pos;
-    if (UnkV_Dot3(d,d)[0]<400) slot<void>(p,0x30);
+    // Q14: swapped-pair horizontal sum (vaddps operand order of the original).
+    if (UnkV_AllTrue(_mm_cmplt_ps(UnkV_Dot3P(d,d),_mm_set1_ps(400)))) slot<void>(p,0x30);
 }
 
 // @func 0x001064d0
@@ -745,15 +762,19 @@ static I32 count119(const Unk_PathWaypoints* path)
 }
 static __m128 norm119(__m128 v)
 {
-    return UnkV_NormalizeOr(v,UnkV_Dot3(v,v),_mm_setzero_ps());
+    // Q14: swapped-pair horizontal sum (vaddps operand order of the original).
+    return UnkV_NormalizeOr(v,UnkV_Dot3P(v,v),_mm_setzero_ps());
 }
 
 // @func 0x001075e0
 bool sub_01075e0(const Unk_PathWaypoints* path,Unk_Vec4* dir)
 {
-    bool valid=path && count119(path)>1;
-    dir->m=valid?norm119(path->m_points[1].m-path->m_points[0].m):_mm_setzero_ps();
-    return valid;
+    if (path && count119(path)>1) {
+        dir->m=norm119(path->m_points[1].m-path->m_points[0].m);
+        return true;
+    }
+    dir->m=_mm_setzero_ps();
+    return false;
 }
 
 // @func 0x001076c0
@@ -800,7 +821,8 @@ struct Walker119 {
     void select(I32 i) {
         base=path->m_points[i];
         auto delta=path->m_points[i+1].m-base.m;
-        segment.m=_mm_set1_ps(len119(delta));
+        // Q14: swapped-pair horizontal sum (vaddps operand order of the original).
+        segment.m=UnkV_SafeSqrt(UnkV_Dot3P(delta,delta));
         dir.m=norm119(delta);
     }
 };
@@ -896,13 +918,22 @@ void sub_0108080(Unk_PathWalker* w,const Unk_PathWaypoints* path)
     cursor.index=0;
     cursor.end=true;
     cursor.valid=false;
-    if (!path || !count119(path)) return;
+    if (!path || count119(path)<=0) return;
     cursor.valid=true;
-    if (count119(path)>1) {
-        cursor.select(0);
+    if (count119(cursor.path)>1) {
+        auto delta=cursor.path->m_points[1].m-cursor.path->m_points[0].m;
+        // Q14: swapped-pair horizontal sum (vaddps operand order of the original).
+        cursor.segment.m=UnkV_SafeSqrt(UnkV_Dot3P(delta,delta));
+        cursor.dir.m=norm119(delta);
         cursor.end=false;
-    } else cursor.base=path->m_points[0];
-    cursor.length.m=_mm_set1_ps(path->sub_08975f0());
+    } else {
+        cursor.dir.m=_mm_setzero_ps();
+        cursor.segment.m=_mm_setzero_ps();
+        cursor.end=true;
+    }
+    cursor.base=cursor.path->m_points[0];
+    cursor.offset.m=_mm_setzero_ps();
+    cursor.length.m=_mm_set1_ps(cursor.path->sub_08975f0());
 }
 
 // @func 0x00108240

@@ -191,11 +191,11 @@ void NdBuoyantObject::vf_340()
 void NdBuoyantObject::Active::Update()
 {
     NdDrawableObject::Active::Update();
-    NdBuoyantObject* o = (NdBuoyantObject*)m_pOwner;
-    Unk_FloatCtrl* ctrl = o->field_418;
+    // The owner is re-read from m_pOwner for the count on every iteration [V 0x7ee401].
+    Unk_FloatCtrl* ctrl = ((NdBuoyantObject*)m_pOwner)->field_418;
     if (!ctrl)
         return;
-    for (U32 i = 0; i < *(U32*)((U8*)o->field_210 + 0x10); i++)
+    for (U32 i = 0; i < *(U32*)((U8*)((NdBuoyantObject*)m_pOwner)->field_210 + 0x10); i++)
         sub_08f4010(&ctrl[i]);
 }
 

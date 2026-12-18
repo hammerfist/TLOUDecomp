@@ -111,7 +111,9 @@ void CreateConditionVariable(const Unk_CondVarDesc* pDesc, Unk_ConditionVariable
     RECON_ASSERTF(err == SCE_OK, "err == SCE_OK", s_file, "CreateConditionVariable", 0x7f,
                   "err was 0x%08X", err);
 
-    const char* const name = (pDesc->field_00[0] != 0) ? pDesc->field_00 : NULL;
+    const char* name = NULL;
+    if (pDesc->field_00[0] != 0)
+        name = pDesc->field_00;
     err = scePthreadCondInit(&pCv->field_00, &attr, name);
     RECON_ASSERTF(err == SCE_OK, "err == SCE_OK", s_file, "CreateConditionVariable", 0x83,
                   "err was 0x%08X", err);

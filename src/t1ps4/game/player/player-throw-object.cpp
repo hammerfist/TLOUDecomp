@@ -354,10 +354,12 @@ void Unk_14ba6f0::vf_b0()
 // Kills the arc's particle when it is still alive (same sequence as bow-aim-control.cpp 0x51d420).
 void Unk_14ba6f0::vf_b8()
 {
+    void* const p   = m_arc.m_000;
+    const U32   gen = m_arc.m_008;
     Unk_ParticleRef ref;
-    ref.m_p   = m_arc.m_000;
-    ref.m_gen = m_arc.m_008;
-    if (ref.m_p && ref.m_gen) {
+    ref.m_p   = p;
+    ref.m_gen = gen;
+    if (p && gen) {
         const U32* pSlot = *(const U32**)ref.m_p;
         if (pSlot && *pSlot == ref.m_gen)
             sub_08ce0a0(g_16970f0, &ref, false);
@@ -383,8 +385,9 @@ void Unk_PlayerThrowObject::Enter()
     UNK_VCALL(void, p11b0, 0xa8)(p11b0);
 
     Process* pOwner = m_pOwner;
+    const I32 cameraId = UNK_AT(I32, pOwner, 0x27d4);
     const Unk_CameraConfig* pConfig = &g_158a780;
-    CameraControl* pCamera = sub_028c7d0(UNK_AT(I32, pOwner, 0x27d4), &pConfig);
+    CameraControl* pCamera = sub_028c7d0(cameraId, &pConfig);
     if (pCamera != NULL && pCamera->field_30 == 0x32b86952) {
         void* p = UNK_AT(void*, pOwner, 0x11b0);
         UNK_AT(float, pCamera, 0x208) = UNK_VCALL(bool, p, 0x30)(p) ? 20.0f : 10000.0f;
@@ -400,8 +403,9 @@ void Unk_PlayerThrowObject::Exit()
     Process* pPlayer = m_pOwner;
     void* p11b0 = UNK_AT(void*, pPlayer, 0x11b0);
     UNK_VCALL(void, p11b0, 0xb0)(p11b0);
+    const I32 cameraId = UNK_AT(I32, pPlayer, 0x27d4);
     const Unk_CameraConfig* pConfig = &g_158a780;
-    CameraControl* pCamera = sub_028c7d0(UNK_AT(I32, pPlayer, 0x27d4), &pConfig);
+    CameraControl* pCamera = sub_028c7d0(cameraId, &pConfig);
     if (pCamera != NULL && pCamera->field_30 == 0x32b86952)
         UNK_AT(float, pCamera, 0x208) = 10000.0f;
 }
@@ -416,8 +420,9 @@ void Unk_PlayerThrowObject::Update()
     UNK_VCALL(void, p11b0, 0x50)(p11b0);
 
     Process* pOwner = m_pOwner;
+    const I32 cameraId = UNK_AT(I32, pOwner, 0x27d4);
     const Unk_CameraConfig* pConfig = &g_158a780;
-    CameraControl* pCamera = sub_028c7d0(UNK_AT(I32, pOwner, 0x27d4), &pConfig);
+    CameraControl* pCamera = sub_028c7d0(cameraId, &pConfig);
     if (pCamera != NULL && pCamera->field_30 == 0x32b86952) {
         void* p = UNK_AT(void*, pOwner, 0x11b0);
         UNK_AT(float, pCamera, 0x208) = UNK_VCALL(bool, p, 0x30)(p) ? 20.0f : 10000.0f;

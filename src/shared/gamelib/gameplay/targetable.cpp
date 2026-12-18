@@ -40,15 +40,12 @@ Unk_Targetable* sub_07b0890(const Unk_ProcessHandle* pHandle)
 Unk_Targetable::Unk_Targetable(Process* pOwner)
 {
     field_314 = 0;
-    Unk_ProcessHandle h;
-    h.m_pRec = NULL;
-    h.m_id = 0;
+    Unk_EffHandle h;
     if (pOwner) {
         h.m_pRec = pOwner->m_pHandle;
         h.m_id = pOwner->field_8c;
     }
-    m_hOwner.m_pRec = h.m_pRec;
-    m_hOwner.m_id = h.m_id;
+    m_hOwner = h;
     m_validMask = 0;
     m_numSpots = 0;
     field_310 = 0;
