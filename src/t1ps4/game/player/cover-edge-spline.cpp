@@ -347,8 +347,10 @@ void Unk_CoverEdgeSpline::sub_0492100(const Unk_SplineLocator& loc, const Unk_Co
     *ppEdge0 = NULL;
     int32_t i = loc.m_segmentIndex;
     if (i >= 0 && (uint32_t)i <= m_coverWrapperList.m_size) {
-        *ppEdge0 = m_coverWrapperList.m_pData[i].m_pEdge0;
-        *ppEdge1 = m_coverWrapperList.m_pData[i].m_pEdge1;
+        // Q14: Fetch the wrapper once for both output edges.
+        const auto& entry = m_coverWrapperList.m_pData[(uint32_t)i];
+        *ppEdge0 = entry.m_pEdge0;
+        *ppEdge1 = entry.m_pEdge1;
     }
 }
 

@@ -317,22 +317,23 @@ void sub_068ccf0(ProjectileArrow* p)
 // @func 0x0068cfb0
 void sub_068cfb0()
 {
+    // Q14: resolve by reference so the record check precedes the ID load.
     for (auto& r : g_160eb40) {
-        auto p = (NdGameObject*)resolve(r.process);
+        auto p = (NdGameObject*)Unk_ProcessFromHandle(r.process);
         if (!p)
             continue;
         auto owner = (NdGameObject*)p->sub_07cdfc0();
         if (!owner) {
             sub_0a7f5b0(p);
         } else if (owner->vf_260() == 0xb049fcfc && Unk_TypeRecordIsA(owner->field_38, &g_1645f30)
-                   && !resolve(at<Unk_ProcessHandle>(owner, 0x3e0))) {
+                   && !Unk_ProcessFromHandle(at<Unk_ProcessHandle>(owner, 0x3e0))) {
             sub_0a7f5b0(p);
             sub_0a7f5b0(owner);
         }
     }
     for (auto& r : g_160ecb0) {
-        if (auto p = resolve(r.process)) {
-            if (resolve(r.owner) && sub_068c580(&r.skin))
+        if (auto p = Unk_ProcessFromHandle(r.process)) {
+            if (Unk_ProcessFromHandle(r.owner) && sub_068c580(&r.skin))
                 sub_068d2b0(&r);
             else
                 sub_0a7f5b0(p);
@@ -353,8 +354,9 @@ void sub_068d2b0(Unk_ArrowBinding* r)
 // @func 0x0068d460
 void sub_068d460()
 {
-    for (auto h : g_160f430)
-        if (auto p = (ProjectileArrow*)resolve(h))
+    // Q14: resolve by reference so the record check precedes the ID load.
+    for (const auto& h : g_160f430)
+        if (auto p = (ProjectileArrow*)Unk_ProcessFromHandle(h))
             if (!p->m_4c0)
                 p->sub_068d580();
 }
@@ -432,12 +434,13 @@ void sub_068d8b0(NdGameObject* p)
 // @func 0x0068dbd0
 void sub_068dbd0(Process* p)
 {
+    // Q14: resolve by reference so the record check precedes the ID load.
     for (auto& r : g_160eb40)
-        if (auto arrow = (NdGameObject*)resolve(r.process))
+        if (auto arrow = (NdGameObject*)Unk_ProcessFromHandle(r.process))
             if (arrow->sub_07cdfc0() == p)
                 kill(r.process);
     for (auto& r : g_160ecb0)
-        if (resolve(r.owner) == p)
+        if (Unk_ProcessFromHandle(r.owner) == p)
             kill(r.process);
 }
 

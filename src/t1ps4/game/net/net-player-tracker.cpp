@@ -116,14 +116,19 @@ void sub_0380b20(Character* actor)
     U32 index=at<U32>(actor,0x27d4);
     g_1598b2d[index]=1;
     auto h=Unk_NetHandleOf((Process*)actor);
-    Unk_BoxedValue params[4],result;
-    params[0].m_type=9;
-    sub_0becb40((void**)&params[0].m_value,g_1598b30+(U64)index*0x560);
-    for (int i=1;i<4;++i) {
-        params[i].m_type=0;
-        params[i].m_value=0;
-    }
-    sub_0a71ca0(&result,nullptr,0,0x32dd7fc4,h.m_pRec,h.m_id,params,params+1,params+2,params+3);
+    // Q14: separate the pointer argument from the three invalid boxes.
+    // The reply follows all four arguments on the stack.
+    Unk_BoxedValue param0, param1, param2, param3, result;
+    param0.m_type = 9;
+    sub_0becb40((void**)&param0.m_value, g_1598b30 + (U64)index * 0x560);
+    param1.m_type = 0;
+    param1.m_value = 0;
+    param2.m_type = 0;
+    param2.m_value = 0;
+    param3.m_type = 0;
+    param3.m_value = 0;
+    sub_0a71ca0(&result, nullptr, 0, 0x32dd7fc4, h.m_pRec, h.m_id,
+                &param0, &param1, &param2, &param3);
 }
 
 // @func 0x00381120
@@ -423,10 +428,18 @@ Unk_Vec4 sub_0388900(Unk_Tracker* t)
 // @func 0x00388930
 bool sub_0388930(Unk_Tracker* t,I32 index) { return ((bool*)((U8*)t+0x304))[index]; }
 
+// Q14: Validate the tracker record before loading the process ID.
+static Process* trackedActor(Unk_Tracker* t)
+{
+    if (!t->field_08)
+        return nullptr;
+    return actorOf(t);
+}
+
 // @func 0x00388940
 bool sub_0388940(Unk_Tracker* t)
 {
-    Process* actor=actorOf(t);
+    Process* actor=trackedActor(t);
     if (!actor || at<U32>(actor,0x30)!=0xf2c86c22)
         return false;
     auto* data=Unk_NetVSlot<void*(*)(Process*)>(actor,0x9a8)(actor);
@@ -436,14 +449,14 @@ bool sub_0388940(Unk_Tracker* t)
 // @func 0x00388a00
 bool sub_0388a00(Unk_Tracker* t)
 {
-    Process* actor=actorOf(t);
+    Process* actor=trackedActor(t);
     return actor && at<U32>(actor,0x30)==0xf2c86c22 && currentFrame()-at<I32>(actor,0x5f8)<600;
 }
 
 // @func 0x00388ac0
 bool sub_0388ac0(Unk_Tracker* t)
 {
-    Process* actor=actorOf(t);
+    Process* actor=trackedActor(t);
     return actor && at<U32>(actor,0x30)==0xf2c86c22 &&
            at<I32>(at<void*>(actor,0xb0),0x10)-at<I32>(actor,0x5f8)<150;
 }
@@ -481,14 +494,22 @@ bool sub_0388c60(Unk_Tracker* t)
         return true;
     if (at<U32>(a,0x30)==0xa5a63e9b && sub_0a7f180((Process*)a,0x4f875693))
         return true;
-    return at<U32>(a,0x30)==0xf2c86c22 &&
-           (sub_0a7f180((Process*)a,0xea3f5816) || sub_07c0330(a) || IsRagdollPhysicalized(a));
+    // Q14: route the last physical-state test through the same success path as the earlier checks.
+    if (at<U32>(a, 0x30) == 0xf2c86c22) {
+        if (sub_0a7f180((Process*)a, 0xea3f5816))
+            return true;
+        if (sub_07c0330(a))
+            return true;
+        if (IsRagdollPhysicalized(a))
+            return true;
+    }
+    return false;
 }
 
 // @func 0x00388d70
 bool sub_0388d70(Unk_Tracker* t)
 {
-    if (auto* p=actorOf(t))
+    if (auto* p=trackedActor(t))
         return (at<U8>(p,0x480)&1)!=0;
     return false;
 }
@@ -496,7 +517,7 @@ bool sub_0388d70(Unk_Tracker* t)
 // @func 0x00388e00
 bool sub_0388e00(Unk_Tracker* t)
 {
-    if (auto* p=actorOf(t))
+    if (auto* p=trackedActor(t))
         return (at<U8>(p,0x480)&4)!=0;
     return false;
 }
@@ -504,7 +525,7 @@ bool sub_0388e00(Unk_Tracker* t)
 // @func 0x00388e90
 bool sub_0388e90(Unk_Tracker* t)
 {
-    if (auto* p=actorOf(t))
+    if (auto* p=trackedActor(t))
         return (at<U8>(p,0x480)&2)!=0;
     return false;
 }

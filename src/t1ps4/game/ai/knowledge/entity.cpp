@@ -269,9 +269,10 @@ Unk_AiFrame sub_020b3c0(const Unk_AiEntity* pEntity, I32 index)
         r = stamps[index];
         return r;
     }
+    // Q14: Use strict comparisons so tied stamps retain the accumulated frame.
     r.m_value = kFrameNever;
-    r.m_value = Unk_FrameMax(stamps[2].m_value, r.m_value);
-    r.m_value = Unk_FrameMax(stamps[1].m_value, r.m_value);
+    r.m_value = stamps[2].m_value > r.m_value ? stamps[2].m_value : r.m_value;
+    r.m_value = stamps[1].m_value > r.m_value ? stamps[1].m_value : r.m_value;
     return r;
 }
 

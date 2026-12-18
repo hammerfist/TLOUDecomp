@@ -215,7 +215,10 @@ VoxProcess* sub_00185a0(Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1566048) ? (VoxProcess*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->field_38, &g_1566048))
+        return (VoxProcess*)p;
+    return NULL;
 }
 
 // @func 0x000185e0
@@ -224,7 +227,10 @@ const VoxProcess* sub_00185e0(const Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1566048) ? (const VoxProcess*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->field_38, &g_1566048))
+        return (const VoxProcess*)p;
+    return NULL;
 }
 
 // @func 0x00018620
@@ -289,7 +295,10 @@ VoxProcessSnapshot* sub_00196a0(ProcessSnapshot* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->m_pTypeRecord, &g_15660f8) ? (VoxProcessSnapshot*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->m_pTypeRecord, &g_15660f8))
+        return (VoxProcessSnapshot*)p;
+    return NULL;
 }
 
 // @func 0x000196e0
@@ -621,7 +630,10 @@ const VoxProcessSnapshot* sub_001bbc0(const ProcessSnapshot* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->m_pTypeRecord, &g_15660f8) ? (const VoxProcessSnapshot*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->m_pTypeRecord, &g_15660f8))
+        return (const VoxProcessSnapshot*)p;
+    return NULL;
 }
 
 // @func 0x0001bc00

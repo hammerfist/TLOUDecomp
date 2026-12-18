@@ -100,7 +100,8 @@ public:
     // The out-of-line Find (0x411b70) is also inlined everywhere else.
     Unk_NetInteractableEntry* FindInline(uint32_t userId)
     {
-        for (size_t i = 0; i <= kMaxNetInteractables - 1; i++) {
+        // Q14: Use this loop form to match the index and address calculation.
+        for (I32 i = 0; i <= kMaxNetInteractables - 1; i++) {
             if (m_pUserIds[i] == userId)
                 return &m_pEntries[i];
         }
@@ -255,7 +256,8 @@ found:
 void NetInteractableManager::RemoveNetInteractable(uint32_t userId, bool kill)
 {
     Unk_NetMsgMark();
-    for (size_t i = 0; i <= kMaxNetInteractables - 1; i++) {
+    // Q14: Use this loop form to match the index and address calculation.
+    for (I32 i = 0; i <= kMaxNetInteractables - 1; i++) {
         if (m_pUserIds[i] == userId) {
             if (kill)
                 sub_0a7f5c0(m_pEntries[i].m_pRec, m_pEntries[i].m_objId);
@@ -272,28 +274,36 @@ void NetInteractableManager::RemoveNetInteractable(uint32_t userId, bool kill)
 // within kOwnerTimeout of the last change; a stale foreign claim is released.
 bool NetInteractableManager::sub_0411a30(uint32_t userId, uint32_t owner0, uint32_t owner1)
 {
-    Unk_NetInteractableEntry* pEntry = FindInline(userId);
-    if (pEntry == NULL || pEntry->m_locked) {
-        Unk_NetMsgMark();
+    // Q14: keep the search index signed until the entry address is formed.
+    Unk_NetInteractableEntry* pEntry = NULL;
+    for (I32 i = 0; i < kMaxNetInteractables; ++i) {
+        if (m_pUserIds[i] == userId) {
+            pEntry = &m_pEntries[i];
+            break;
+        }
+    }
+    // Q14: Leave the locked or missing entry case last to match branch order.
+    if (pEntry && !pEntry->m_locked) {
+        int32_t frame = Unk_NetFrame();
+        if ((frame - pEntry->m_frame20) / kFramesPerUnit < kOwnerTimeout)
+            return false;
+
+        if ((pEntry->m_owner0 == 0 || pEntry->m_owner0 == owner0) &&
+            (pEntry->m_owner1 == 0 || pEntry->m_owner1 == owner1))
+            return true;
+        if (pEntry->m_owner0 == owner0 && pEntry->m_owner1 != owner1)
+            return false;
+
+        if ((frame - pEntry->m_ownerFrame) / kFramesPerUnit > kOwnerTimeout) {
+            sub_03f1850(g_15d5d40, pEntry->m_owner0);
+            Unk_NetMsgMark();
+            pEntry->m_owner0 = 0;
+            pEntry->m_owner1 = 0;
+            return true;
+        }
         return false;
     }
-    int32_t frame = Unk_NetFrame();
-    if ((frame - pEntry->m_frame20) / kFramesPerUnit < kOwnerTimeout)
-        return false;
-
-    if ((pEntry->m_owner0 == 0 || pEntry->m_owner0 == owner0) &&
-        (pEntry->m_owner1 == 0 || pEntry->m_owner1 == owner1))
-        return true;
-    if (pEntry->m_owner0 == owner0 && pEntry->m_owner1 != owner1)
-        return false;
-
-    if ((frame - pEntry->m_ownerFrame) / kFramesPerUnit > kOwnerTimeout) {
-        sub_03f1850(g_15d5d40, pEntry->m_owner0);
-        Unk_NetMsgMark();
-        pEntry->m_owner0 = 0;
-        pEntry->m_owner1 = 0;
-        return true;
-    }
+    Unk_NetMsgMark();
     return false;
 }
 

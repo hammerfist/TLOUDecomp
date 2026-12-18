@@ -398,12 +398,15 @@ U32 Dismemberment::sub_01b0100(const Unk_DmLimbDef** pOut)
         if (!(m_mask628 & (1ull << i)))
             continue;
         const Unk_DmLimbDef* pDef = m_limbs[i];
-        U32 j;
-        for (j = 0; j < n; j++) {
-            if (pOut[j] == pDef)
+        // Q14: Skip duplicate definitions immediately on a hit in the output prefix.
+        bool found = false;
+        for (U32 j = 0; j < n; ++j) {
+            if (pOut[j] == pDef) {
+                found = true;
                 break;
+            }
         }
-        if (j == n)
+        if (!found)
             pOut[n++] = pDef;
     }
     return n;
@@ -507,7 +510,8 @@ U32 Dismemberment::sub_01ad520(U32 id)
 // @func 0x001ad610
 Unk_ProcessHandle Dismemberment::sub_01ad610(U32 id,U32 joint)
 {
-    auto* p=owner();
+    // Q14: return an empty effect handle on the null record path before validating the character id.
+    auto* p = m_hChar.m_pRec ? owner() : nullptr;
     if (!p) return {};
     Unk_EffInfo info(0x5645883a,id,at<BoundFrame>(p,0xd0),joint!=0,0);
     return slot<Unk_ProcessHandle>(at<void*>(p,0x160),0x40,&info);
@@ -699,7 +703,8 @@ bool Dismemberment::sub_01af1f0(U32 id)
 bool Dismemberment::sub_01af370(U32 id)
 {
     if (id!=0x9c4fb3b0) return false;
-    auto* p=owner();
+    // Q14: test the owner record on its own branch before the id check so the false path can return directly.
+    auto* p = m_hChar.m_pRec ? owner() : nullptr;
     if (!p) return false;
     slot<void>(slot<void*>(p,0x370),0xf8,false);
     slot<void>(slot<void*>(p,0x370),0xc8);

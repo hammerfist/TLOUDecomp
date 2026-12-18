@@ -190,7 +190,8 @@ void Unk_PlayerMelee::Exit()
     if (Unk_NetIsNetGame()) {
         Unk_NetPlayerTracker* pTracker = sub_03f4800(g_15d5d40, pPlayer);
         if (pTracker != NULL && UNK_AT(U32, pTracker, 0x6c0) != 0) {
-            int32_t zero = 0;
+            // Q14: Align the local to match its stack slot.
+            alignas(8) int32_t zero = 0;
             sub_041c2f0(pTracker, &zero);
         }
     }

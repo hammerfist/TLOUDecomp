@@ -303,7 +303,8 @@ void Unk_RiderCtrl::vf_b0(U32 index)
 }
 
 // @func 0x0018ece0
-bool Unk_RiderCtrl::vf_b8() { return horse()!=nullptr; }
+// Q14: Check the horse handle before fetching its serial.
+bool Unk_RiderCtrl::vf_b8() { return (handle ? horse() : nullptr)!=nullptr; }
 
 // @func 0x0018ed70
 bool Unk_RiderCtrl::vf_c0() { return transition!=0; }

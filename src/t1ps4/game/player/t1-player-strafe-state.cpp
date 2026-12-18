@@ -1436,7 +1436,8 @@ void sub_0501b70(void* self)
     field<bool>(self, 0x130) = false;
     Character* player = field<Character*>(self, 0x118);
     if (!(field<uint8_t>(player, 0x40) & 4)) {
-        uint8_t value = sub_0472b10(at(player, 0x2528))[0x9b];
+        // Q14: Promote the byte to the destination width before fetching the control.
+        uint32_t value = sub_0472b10(at(player, 0x2528))[0x9b];
         void* control = sub_07dcc00(field<Character*>(self, 0x118));
         field<uint32_t>(sub_09fa7a0(control), 0x18) = value;
     }

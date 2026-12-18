@@ -668,8 +668,11 @@ void sub_07972d0(const EntitySpawner* p, Unk_DebugPrinter* pOut)
 // Clears noAutoBirth and sets 0x4000 (cleared again by the next kill or spawn).
 void sub_0797720(EntitySpawner* p)
 {
-    U32 f = (p->m_flags & 0xffbffd) + 0x4000;
-    p->m_flags = (p->m_flags & 0xff000000) | (f & 0xffffff);
+    // Q14: Update just the three flag bytes to leave the adjacent byte untouched.
+    U32 f = 0;
+    __builtin_memcpy(&f, &p->m_flags, 3);
+    f = (f & 0xffbffd) + 0x4000;
+    __builtin_memcpy(&p->m_flags, &f, 3);
 }
 
 // @func 0x00797750

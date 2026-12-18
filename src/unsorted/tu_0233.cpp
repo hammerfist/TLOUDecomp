@@ -26,11 +26,13 @@ void sub_01d4c00(Unk_AiLevel233* s)
 // @func 0x001d4c20
 void sub_01d4c20(Unk_AiLevel233* s,Process* p)
 {
-    sub_01d4c00(s);
-    if (p) {
-        s->owner.m_pRec=p->m_pHandle;
-        s->owner.m_id=p->field_8c;
-    }
+    // Q14: Select the handle before the ID to match the load order.
+    auto* record = p ? p->m_pHandle : nullptr;
+    U32 id = p ? p->field_8c : 0;
+    s->owner.m_pRec = record;
+    s->owner.m_id = id;
+    s->level = s->velocity = 0;
+    s->lastSignal = s->lastRise = s->lastFall = 0;
 }
 
 // @func 0x001d4c50

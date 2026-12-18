@@ -832,16 +832,19 @@ void NdMusicManager::vf_18(U32 mode)
         return;
     if (!(mode == 1 || mode == 2 || mode == 3 || mode == 4 || mode == 5 || mode == 8))
         return;
-    for (int i = 0; i < 2; ++i) {
-        Unk_MusicTrack& t = m_tracks[i];
-        const U32 h = t.m_hSound;
+    // Q14: Walk the two track records directly while stopping and resetting them.
+    Unk_MusicTrack* track = m_tracks;
+    int left = 2;
+    do {
+        const U32 h = track->m_hSound;
         if (h != 0) {
             sub_0718ff0(&g_1622210, h);
             sub_0721dd0(&g_1622210, h, 1, 0.0f, 0.0f);
-            t.m_hSound = 0;
+            track->m_hSound = 0;
         }
-        t.Reset();
-    }
+        track->Reset();
+        ++track;
+    } while (--left);
     if (m_hFading != 0) {
         sub_0718fb0(&g_1622210, m_hFading, 1, 0, 0);
         m_hFading = 0;

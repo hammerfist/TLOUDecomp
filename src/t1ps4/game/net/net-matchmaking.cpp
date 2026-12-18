@@ -9,7 +9,9 @@ using namespace Unk_Matchmaking;
 float sub_03c1420(U32 key, float fallback)
 {
     auto* v = (const float*)LookupPointerOrDefault(key,nullptr);
-    return v ? (1.0f>*v ? 1.0f : *v) : fallback;
+    // Q14: Keep the fallback path separate from the scalar maximum.
+    if (!v) return fallback;
+    return 1.0f > *v ? 1.0f : *v;
 }
 
 // @func 0x003c1450

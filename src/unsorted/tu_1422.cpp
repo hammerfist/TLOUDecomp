@@ -204,12 +204,20 @@ Unk_WaterBody* sub_0c1a080(void* pWaterMgr, const float* pPos)
     return NULL;
 }
 
+// Q14: Snapshot the whole source before updating the XY pair and then Z.
+static void SetBodyOffset(Unk_WaterBody* pBody, const Unk_Vec3* pOffset)
+{
+    const Unk_Vec3 offset = *pOffset;
+    __builtin_memcpy(&pBody->m_f0, &offset, offsetof(Unk_Vec3, z));
+    __builtin_memcpy(&pBody->m_f0.z, &offset.z, sizeof(offset.z));
+}
+
 // @func 0x00c1a0e0
 void sub_0c1a0e0(void* pWaterMgr, int32_t id, const Unk_Vec3* pOffset)
 {
     Unk_WaterBody* pBody = sub_0c19d40(pWaterMgr, id);
     if (pBody != NULL)
-        pBody->m_f0 = *pOffset;
+        SetBodyOffset(pBody, pOffset);
 }
 
 // @func 0x00c1a120
@@ -217,7 +225,7 @@ void sub_0c1a120(void* pWaterMgr, Unk_WaterBody* pBody, const Unk_Vec3* pOffset)
 {
     (void)pWaterMgr;
     if (pBody != NULL)
-        pBody->m_f0 = *pOffset;
+        SetBodyOffset(pBody, pOffset);
 }
 
 // @func 0x00c1a140
@@ -245,7 +253,7 @@ void sub_0c1a1b0(void* pWaterMgr, int32_t id20, const Unk_Vec3* pOffset)
 {
     Unk_WaterBody* pBody = sub_0c19d80(pWaterMgr, id20);
     if (pBody != NULL)
-        pBody->m_f0 = *pOffset;
+        SetBodyOffset(pBody, pOffset);
 }
 
 // @func 0x00c1a1f0

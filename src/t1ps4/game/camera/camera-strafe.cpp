@@ -469,7 +469,8 @@ ProbeFilter sub_02916c0(void* p)
         if (slot<Process*>(player,0x9b0)) attachment=slot<Process*>(player,0x9b0);
         if (sub_04a0870((Process*)player) && ref(player,0x1180)) target=slot<Process*>(ref(player,0x1180),0x88);
     }
-    ProbeFilter f;
+    // Q14: Match the stack alignment of this argument.
+    alignas(16) ProbeFilter f;
     f.mask=mask;
     f.flags=0x2000;
     assign(&f,0x10,attachment ? attachment : target);

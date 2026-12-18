@@ -295,7 +295,9 @@ uint32_t sub_05deac0(uint32_t level)
 bool sub_05e00a0(void* p)
 {
     auto data = at<uint8_t*>(p, 0);
-    return data && data[4] == 10 && !at<uint16_t>(data, 0);
+    // Q14: Match the branch order at the return.
+    if (data && data[4] == 10 && !at<uint16_t>(data, 0)) return true;
+    return false;
 }
 
 // @func 0x005e0ef0
@@ -326,7 +328,11 @@ bool sub_05e18c0(Process* p) { return at<uint8_t>(p, 0x290) >> 7; }
 // @func 0x005e2e90
 int sub_05e2e90(Process* p)
 {
-    return int(ctrl(p, 0) != nullptr) + int(ctrl(p, 1) != nullptr) + int(ctrl(p, 2) != nullptr);
+    // Q14: Accumulate the three occupancy flags in slot order.
+    int count = ctrl(p, 0) != nullptr;
+    for (int i = 1; i < 3; ++i)
+        if (ctrl(p, i)) ++count;
+    return count;
 }
 
 // @func 0x005e2ff0

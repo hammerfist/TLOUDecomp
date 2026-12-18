@@ -215,9 +215,11 @@ Unk_SndStreamContext *sub_0a42e90(int key)
         return NULL;
     sub_0a42d70();
     Unk_SndStreamContext *found = NULL;
-    for (int i = 0; i < kNumContexts; ++i) {
-        if (g_173f690[i].field_00 == key) {
-            found = &g_173f690[i];
+    for (int32_t i = 0; i < kNumContexts; ++i) {
+        // Q14: Use the unsigned array index for both the context key and the returned address.
+        const uint32_t index = static_cast<uint32_t>(i);
+        if (g_173f690[index].field_00 == key) {
+            found = &g_173f690[index];
             break;
         }
     }

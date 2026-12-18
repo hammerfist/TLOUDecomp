@@ -112,7 +112,8 @@ void Unk_NetMenuGameTypeInfo::Set(U32 gameType)
         if (entry.m_gameType != m_gameType)
             continue;
         U32 mapId = entry.m_mapId;
-        for (I64 j = 0; j < m_numMapInfos; j++) {
+        // Q14: Use a 32-bit counter for the scan bounded by the byte-sized map count.
+        for (int j = 0; j < m_numMapInfos; ++j) {
             if (*m_mapInfos[j].m_pMap == mapId)
                 goto next;   // already listed
         }

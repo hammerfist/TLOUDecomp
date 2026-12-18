@@ -168,8 +168,10 @@ void Unk_VisProbe::Probe(const Unk_VisBackground* pBackground, int mode, const U
     RECON_ASSERTF(!pBackground->m_pVisInfo || pBackground->m_pVisInfo->m_dictionarySize,
                   "!pBackground->GetVisInfo() || pBackground->GetVisInfo()->m_dictionarySize",
                   VIS_PROBE_FILE, "Probe", 0xe6, "Error: Bad visibility in level %s\n", pBackground->m_name);
-    const Locator* pLoc = (const Locator*)(Unk_IsRenderFrameJob() ? pBackground->m_locB0 : pBackground->m_loc90);
-    Decode(mode, pBackground->m_pVisInfo, pLoc, pPos, !(Unk_BackgroundFlags(pBackground) & 0x200));
+    // Q14: Select the locator in the argument list to match call setup.
+    Decode(mode, pBackground->m_pVisInfo,
+           (const Locator*)(Unk_IsRenderFrameJob() ? pBackground->m_locB0 : pBackground->m_loc90),
+           pPos, !(Unk_BackgroundFlags(pBackground) & 0x200));
 }
 
 // File-local view (types INFERRED): the object at g_1524a70 +0x08 (declared as padding in

@@ -468,7 +468,8 @@ Unk_ResItem *Unk_Package::sub_0a5c430(uint32_t typeId, const Unk_ResItem *pPrev)
         }
         return NULL;
     }
-    bool foundPrev = false;
+    // Q14: Carry the previous-item comparison as a full-width flag across iterations.
+    int foundPrev = 0;
     for (int64_t i = 0; i < numItems; i++) {
         uint8_t *pPage = (uint8_t *)field_008[pTable->field_28[i].m_page];
         if (pPage == NULL)

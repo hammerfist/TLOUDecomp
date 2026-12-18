@@ -641,9 +641,18 @@ Process* sub_08a8a80(Unk_ActionPack* base)
 // @func 0x0008a8b20
 bool sub_08a8b20(Unk_CoverActionPack* pack, Process* p)
 {
-    pack->field_160 = p ? reinterpret_cast<U64>(p->m_pHandle) : 0;
-    pack->field_168 = p ? p->field_8c : 0;
-    pack->field_170 = p ? frame(p) : 0xc0000000;
+    // Q14: Bind the record slot before copying the two handle words and reading the frame.
+    if (p) {
+        auto& record = pack->field_160;
+        Unk_ProcessHandle handle{p->m_pHandle, p->field_8c};
+        record = reinterpret_cast<U64>(handle.m_pRec);
+        pack->field_168 = handle.m_id;
+        pack->field_170 = frame(p);
+    } else {
+        pack->field_160 = 0;
+        pack->field_168 = 0;
+        pack->field_170 = 0xc0000000;
+    }
     return true;
 }
 

@@ -126,13 +126,14 @@ void Unk_T1365TimeBar::OnWheel(Unk_T1365Point p, int32_t delta)
     const float end = newS < 0.0f ? newLen : newE;
     float start;
     float stop;
-    if (end > length) {
+    // Q14: Keep the clamped end case last without changing the NaN comparison.
+    if (!(end > length)) {
+        start = 0.0f > newS ? 0.0f : newS;
+        stop = end;
+    } else {
         const float d = length - newLen;
         start = 0.0f > d ? 0.0f : d;
         stop = length;
-    } else {
-        start = 0.0f > newS ? 0.0f : newS;
-        stop = end;
     }
     m_start = start / GetLength();
     m_end = stop / GetLength();

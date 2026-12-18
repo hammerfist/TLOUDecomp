@@ -719,7 +719,9 @@ uint32_t sub_08e4200() { return g_16982c0.field_acc; }
 // @func 0x008e4210
 bool sub_08e4210()
 {
-    return (g_16982c0.m_pWorld != nullptr) & (Read919<float>(g_1524a70.field_18, 0x60) != 0.0f);
+    // Q14: Read the frame step before testing for a world.
+    const float frameStep = Read919<float>(g_1524a70.field_18, 0x60);
+    return (g_16982c0.m_pWorld != nullptr) & (frameStep != 0.0f);
 }
 
 // @func 0x008e4250

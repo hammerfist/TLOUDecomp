@@ -229,7 +229,9 @@ void* sub_0069180(void*,U32 id)
         sub_0c84a70("TreasureManager::FindTreasure: failed to find treasure list '*treasures*'");
         return nullptr;
     }
-    for (int i=0;i<list->count;++i) {
+    // Q14: Snapshot the number of entries before the search.
+    const auto countLimit = list->count;
+    for (int i = 0; i < countLimit; ++i) {
         auto* entry=list->entries+i;
         if (entry && entry->id==id) return entry;
     }
@@ -254,10 +256,26 @@ void* sub_0069210(void*,int index)
 bool sub_0069250(void* p,U32 id) { return indexOf(state(p),sub_0626d10(),id)>=0; }
 
 // @func 0x000692d0
-bool sub_00692d0(void* p,U32 id) { return indexOf(state(p),0,id)>=0; }
+bool sub_00692d0(void* p,U32 id) {
+    // Q14: Return on a matching ID without materializing its array index.
+    auto& m = state(p);
+    const auto side = 0;
+    for (U32 i = 0; i < m.count[side]; ++i) {
+        if (m.ids[side][i] == id) return true;
+    }
+    return false;
+}
 
 // @func 0x00069310
-bool sub_0069310(void* p,U32 id) { return indexOf(state(p),1,id)>=0; }
+bool sub_0069310(void* p,U32 id) {
+    // Q14: Return on a matching ID without materializing its array index.
+    auto& m = state(p);
+    const auto side = 1;
+    for (U32 i = 0; i < m.count[side]; ++i) {
+        if (m.ids[side][i] == id) return true;
+    }
+    return false;
+}
 
 // @func 0x00069340
 U32 sub_0069340(void* p,I32 kind)

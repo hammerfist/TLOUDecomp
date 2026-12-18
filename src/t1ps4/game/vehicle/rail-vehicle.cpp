@@ -491,7 +491,11 @@ void sub_065c350(RailVehicle* r)
     if (!sub_07dcc00(r)) {
         RECON_ASSERT_FAIL("GetAnimControl()",RAIL_VEHICLE_FILE,"Update","",0x37c);
     }
-    sub_07e0830(r,r->m_bit7 ? 2 : 3);
+    // Q14: Select the mode before calling the vehicle helper.
+    if (r->m_bit7)
+        sub_07e0830(r, 2);
+    else
+        sub_07e0830(r, 3);
     if (!r->m_bit8) sub_065c3f0(r);
     sub_065ca70(r);
     r->DebugDraw();

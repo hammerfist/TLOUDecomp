@@ -236,7 +236,11 @@ template<class T> static T read769(const Channels769* table,U32 key,U32 i,T fall
     if (j<0) return fallback;
     return *(const T*)((const char*)table->channels[j].values + i*4);   // 32-bit byte offset (shl edx,2)
 }
-static U32 wrap769(const Data769* d,U32 i){return d->field_28==i&&d->pad_14>>31?0:i;}
+// Q14: Test the loop flag in the high byte of the flags word.
+static U32 wrap769(const Data769* d,U32 i)
+{
+    return d->field_28 == i && (((const U8*)&d->pad_14)[3] & 0x80) ? 0 : i;
+}
 
 // @func 0x0078b620
 U32 sub_078b620(const Channels769* tab,U32 key,U32 i,U32 def)
@@ -247,9 +251,10 @@ U32 sub_078b620(const Channels769* tab,U32 key,U32 i,U32 def)
 // @func 0x0078b590
 U32 sub_078b590(const Data769* d,U32 key,U32 i,U32 def)
 {
-    U32 j=wrap769(d,i);
+    // Q14: Wrap the point index before testing the channel table.
+    const U32 point = wrap769(d,i);
     auto* tab=at769<Channels769*>(d,0x50);
-    return tab?sub_078b620(tab,key,j,def):0;
+    return tab?sub_078b620(tab,key,point,def):0;
 }
 
 // @func 0x0078b720
@@ -261,9 +266,10 @@ I32 sub_078b720(const Channels769* tab,U32 key,U32 i,I32 def)
 // @func 0x0078b690
 I32 sub_078b690(const Data769* d,U32 key,U32 i,I32 def)
 {
-    U32 j=wrap769(d,i);
+    // Q14: Wrap the point index before testing the channel table.
+    const U32 point = wrap769(d,i);
     auto* tab=at769<Channels769*>(d,0x50);
-    return tab?sub_078b720(tab,key,j,def):0;
+    return tab?sub_078b720(tab,key,point,def):0;
 }
 
 // @func 0x0078b820

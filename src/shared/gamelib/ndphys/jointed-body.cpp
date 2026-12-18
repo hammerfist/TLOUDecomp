@@ -195,9 +195,14 @@ void CopyToRagdollKeyframedOnly(const Unk_HkQsTransform* pose, const Unk_Jointed
 uint32_t sub_08d1380(void* resource)
 {
     uint32_t count = 0;
-    void* previous = NULL;
-    while ((previous = sub_0ffa970(resource, "RagdollInstance", previous)))
+    // Q14: fetch the first instance before counting, then look up its successor after each increment.
+    void* previous = sub_0ffa970(resource, "RagdollInstance", NULL);
+    if (!previous)
+        return 0;
+    do {
         ++count;
+        previous = sub_0ffa970(resource, "RagdollInstance", previous);
+    } while (previous);
     return count;
 }
 

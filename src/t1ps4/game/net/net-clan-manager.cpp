@@ -196,10 +196,11 @@ void* sub_0395590(void*)
 void* sub_0395610(void*, U32 id)
 {
     auto* list = missions();
-    for (I32 i=0; i<list->count; ++i) {
-        auto* entry = list->entry(i,0x28);
+    // Q14: Walk the mission rows by pointer and form the result from the matching index.
+    auto* entry = list->data;
+    for (I64 i=0; i<list->count; ++i, entry+=0x28) {
         if (at<U32>(entry,0)==id)
-            return entry;
+            return list->data + i*0x28;
     }
     return nullptr;
 }
@@ -687,18 +688,27 @@ void sub_03993a0(void* mgr,I32 before,I32 after)
     }
 }
 
+// Q14: Compute the word index in 32 bits before scaling it into the clan flag table.
+static inline bool ClanMemberFlag(U32 base, U32 member)
+{
+    U32 index = base + (member >> 5);
+    auto* flags = &at<U32>(g_15c1f80,0xd0);
+    return (flags[index] & (1u << (member&31))) != 0;
+}
+
 // @func 0x00399490
 void sub_0399490(void*,I32* dead,I32* sick,I32* hungry)
 {
     *dead = *sick = *hungry = 0;
+    // Q14: Form the complete word index before scaling into the clan bit table.
     for (I32 i=0; i<population(); ++i) {
-        if (!bit(0x6c7,i))
+        if (!ClanMemberFlag(0x6c7,i))
             continue;
-        if (bit(0x691,i))
+        if (ClanMemberFlag(0x691,i))
             ++*dead;
-        if (bit(0x6a2,i))
+        if (ClanMemberFlag(0x6a2,i))
             ++*sick;
-        if (bit(0x6b6,i))
+        if (ClanMemberFlag(0x6b6,i))
             ++*hungry;
     }
 }
@@ -739,9 +749,11 @@ const Unk_0399560Story* sub_0399690(void* mgr,I32 index)
 // @func 0x00399720
 bool sub_0399720(void*)
 {
-    for (I32 i=0; i<population(); ++i)
-        if (!bit(0x691,i))
+    for (I32 i=0; i<population(); ++i) {
+        // Q14: Form the word index before scaling it into the clan bit table.
+        if (!ClanMemberFlag(0x691,i))
             return false;
+    }
     return true;
 }
 
@@ -793,8 +805,9 @@ U32 sub_0399c90(void* mgr)
 I32 sub_0399ea0(void*)
 {
     I32 count = 0;
+    // Q14: Form the complete word index before scaling into the clan bit table.
     for (I32 i=0; i<population(); ++i)
-        if (!bit(0x691,i) && bit(0x6a2,i))
+        if (!ClanMemberFlag(0x691,i) && ClanMemberFlag(0x6a2,i))
             ++count;
     return count;
 }
@@ -803,8 +816,9 @@ I32 sub_0399ea0(void*)
 I32 sub_0399f30(void*)
 {
     I32 count = 0;
+    // Q14: Form the complete word index before scaling into the clan bit table.
     for (I32 i=0; i<population(); ++i)
-        if (!bit(0x691,i) && bit(0x6b6,i))
+        if (!ClanMemberFlag(0x691,i) && ClanMemberFlag(0x6b6,i))
             ++count;
     return count;
 }
@@ -812,7 +826,12 @@ I32 sub_0399f30(void*)
 // @func 0x00399fc0
 I32 sub_0399fc0(void*)
 {
-    return counts().healthy;
+    // Q14: Index all three flag ranges by word while counting healthy members.
+    I32 count = 0;
+    for (I32 i=0; i<population(); ++i)
+        if (!ClanMemberFlag(0x691,i) && !ClanMemberFlag(0x6a2,i) && !ClanMemberFlag(0x6b6,i))
+            ++count;
+    return count;
 }
 
 // @func 0x0039a070
@@ -1094,10 +1113,11 @@ void* sub_039bad0(void*)
 const U32* sub_039bb40(void*,U32 id)
 {
     auto* list = missions();
-    for (I32 i=0; i<list->count; ++i) {
-        auto* entry = list->entry(i,0x28);
-        if (at<U32>(entry,0x10)==id)
-            return (U32*)entry;
+    // Q14: Walk the mission IDs and calculate the matching entry by its index.
+    auto* entry = list->data;
+    for (I64 i = 0; i < list->count; ++i, entry += 0x28) {
+        if (at<U32>(entry,0x10) == id)
+            return (const U32*)(list->data + i * 0x28);
     }
     return nullptr;
 }
@@ -1112,7 +1132,9 @@ void* sub_039bbb0(void* mgr)
 void* GetMissionChoice(void* mgr,I32 index)
 {
     RECON_ASSERT(false,"false && \"obsolete\"",CLAN_FILE,"GetMissionChoice",0x8b2);
-    return (void*)sub_039bb40(mgr,stat(0x1bd4+4*index));
+    // Q14: Form the 32-bit stat index before scaling from the profile's +8 data area.
+    const U32 choice = U32(index) + 0x6f3u;
+    return (void*)sub_039bb40(mgr, stat(8 + sizeof(I32) * choice));
 }
 
 // @func 0x0039bcd0
@@ -1145,9 +1167,11 @@ void* sub_039bec0(void*,int* index)
 {
     *index = -1;
     auto* list = missions();
+    // Q14: Declare the wide progress index first so its initialization precedes the best entry.
+    I64 i = 0;
     void* best = nullptr;
-    for (I32 i=0; i<list->count; ++i) {
-        I32 value = progress(i);
+    for (; i<list->count; ++i) {
+        I32 value = (&progress(0))[i];
         if (value>*index) {
             *index = value;
             best = list->entry(i,0x28);

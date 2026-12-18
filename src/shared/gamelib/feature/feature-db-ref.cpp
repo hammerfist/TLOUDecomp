@@ -412,11 +412,11 @@ void sub_06ed3b0(void* pDb)
 // @func 0x006ed3f0
 void sub_06ed3f0(void* pDb)
 {
-    int32_t n = g_1620580;
-    for (int64_t i = 0; i < n; ++i) {
+    // Q14: move the last record into the gap before publishing the shorter count.
+    for (int64_t i = 0; i < g_1620580; ++i) {
         if (g_1620260[i] == pDb) {
-            g_1620580 = n - 1;
-            g_1620260[i] = g_1620260[n - 1];
+            g_1620260[i] = g_1620260[g_1620580 - 1];
+            --g_1620580;
             return;
         }
     }

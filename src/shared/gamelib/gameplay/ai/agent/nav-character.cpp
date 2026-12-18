@@ -530,7 +530,8 @@ void sub_08685d0(Character* p, I64 delta, uintptr_t lo, uintptr_t hi)
 {
     auto relocate = [=](size_t offset) {
         auto& addr = field<uintptr_t>(p, offset);
-        if (addr < hi && addr >= lo && addr) addr += delta;
+        // Q14: Test the lower bound first to match the relocation checks.
+        if (addr >= lo && addr && addr < hi) addr += delta;
     };
     if (auto* control = field<Unk_NavControl*>(p, 0x5f8)) {
         control->sub_089e040(delta, lo, hi);

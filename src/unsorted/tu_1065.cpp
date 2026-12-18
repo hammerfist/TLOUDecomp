@@ -17,9 +17,13 @@ template<class T> static inline T& at1065(void* p,int offset)
 // @func 0x009b4c20
 const Unk_AnimTreeKeyRecord* sub_09b4c20(const Unk_AnimTreeKeySource* actor,uint32_t key)
 {
-    if (actor)
-        for (int32_t i=0;i<int32_t(actor->m_numRecords);++i)
-            if (actor->m_pRecords[i].m_key==key) return actor->m_pRecords+i;
+    if (!actor) return nullptr;
+    // Q14: Check the signed count before advancing the record pointer and wide index.
+    if (int32_t(actor->m_numRecords) <= 0) return nullptr;
+    for (int64_t i = 0; i < int32_t(actor->m_numRecords); ++i) {
+        const auto* record = actor->m_pRecords + i;
+        if (record->m_key == key) return record;
+    }
     return nullptr;
 }
 

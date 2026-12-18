@@ -219,9 +219,11 @@ bool HasSameOrReverseTap(const Unk_ActionPack* pAp0, const Unk_ActionPack* pAp1)
                      SEARCH_MAP_PORTAL_FILE, "HasSameOrReverseTap", 0xdc);
         RECON_ASSERT(pAp1->m_type == kTraversalActionPack, "pAp1->GetType() == ActionPack::kTraversalActionPack",
                      SEARCH_MAP_PORTAL_FILE, "HasSameOrReverseTap", 0xdd);
-        uint32_t hAp0;
+        // Q14: Match the stack alignment of this argument.
+        alignas(8) uint32_t hAp0;
         sub_0898520(&hAp0, pAp0);
-        uint32_t hAp1;
+        // Q14: Match the stack alignment of this argument.
+        alignas(8) uint32_t hAp1;
         sub_0898520(&hAp1, pAp1);
         result = true;
         if (hAp1 != hAp0 && ApVf40(pAp0) != pAp1)

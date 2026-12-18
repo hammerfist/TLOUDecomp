@@ -35,10 +35,22 @@ static BoundFrame playerFrame(void* snapshot) {
 }
 
 // @func 0x001b2df0
-void sub_01b2df0() { g_157dee0.m_pRec=nullptr; g_157dee0.m_id=0; g_151a150=kNoDeadline; }
+void sub_01b2df0()
+{
+    // Q14: Reset the deadline before clearing the process handle fields.
+    g_151a150=kNoDeadline;
+    g_157dee0.m_pRec=nullptr;
+    g_157dee0.m_id=0;
+}
 
 // @func 0x001b2e20
-void sub_01b2e20() { g_157dee0.m_pRec=nullptr; g_157dee0.m_id=0; g_151a150=kNoDeadline; }
+void sub_01b2e20()
+{
+    // Q14: Reset the deadline before clearing the process handle fields.
+    g_151a150=kNoDeadline;
+    g_157dee0.m_pRec=nullptr;
+    g_157dee0.m_id=0;
+}
 
 // @func 0x001b2e50
 void sub_01b2e50()
@@ -95,7 +107,10 @@ bool sub_01b3c10(void* logic,Character* p)
     auto* action=slot<Process*>(other,0x7f8);
     if (action && (sub_05d51e0(action)==other || (sub_05d4110(action)[0x1b]&0x40))) return false;
     auto* npc=sub_0095be0((Process*)other);
-    return !npc || !sub_009cde0(npc);
+    // Q14: Share the final result between the absent NPC and failed NPC test.
+    bool result = false;
+    if (!npc || !sub_009cde0(npc)) result = true;
+    return result;
 }
 
 // @func 0x001b4e20
@@ -105,7 +120,8 @@ void sub_01b4e20(void* logic,Character* p)
     auto* settings=sub_01b50e0(logic,(Unk_Npc*)p);
     bool active=sub_01b52a0(logic,p,false);
     auto& flags=at<U32>(logic,0);
-    flags=(flags&~0x40000u)|(active<<18);
+    // Q14: Order the bit operations to match register allocation.
+    flags = (U32(active) << 18) | (flags & ~0x40000u);
     if (!active) {
         if (was) at<I32>(logic,0x64)=now(p)+(settings?(I32)(at<float>(settings,4)*300):1500);
         at<I32>(logic,0x5c)=at<I32>(logic,0x60)=kNeverBuddy;
@@ -214,7 +230,8 @@ void sub_01b6d60(void* logic,Character* p,Process* other)
     if (sub_0649970()==3) return;
     at<I32>(logic,0x44)=now(p);
     bool match=Unk_TypeRecordIsA(at<void*>(other,0x38),&g_15790d0);
-    at<U32>(logic,0)=(at<U32>(logic,0)&0xfffefbff)|(match<<16);
+    // Q14: Form the type-match bit before combining it with the preserved flags.
+    at<U32>(logic,0)=(match<<16)|(at<U32>(logic,0)&0xfffefbff);
 }
 
 // @func 0x001b6dd0

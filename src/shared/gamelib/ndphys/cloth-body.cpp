@@ -302,7 +302,19 @@ void sub_08ee570(Unk_ClothBody* p,int slot,Unk_RwBuffer* buf,Unk_GpuFormat f,U32
 
 // @func 0x008ee6b0
 void sub_08ee6b0(Unk_ClothBody* p,int slot,Unk_RwBuffer* buf,U64 addr,U32 bytes,U32 param)
-{ CBMakeBuffer(p,slot,buf,0,0,bytes,1,param,true,addr,0x1d1); }
+{
+    // Q14: Create the external buffer directly so the format temporary belongs to this call.
+    void* device=sub_0b3a610();
+    buf->CreateRawBuffer(device,Unk_GpuFormat(0),bytes,9,0x84,0,addr);
+    sub_0b2db90(buf,"cloth-compute-const-buffer");
+    sub_0b2ddd0(&buf->m_view,"cloth-compute-const-texture");
+    sub_0b2ddd0(&buf->m_rwView,"cloth-compute-const-rw-buffer");
+    void* view=(void*)buf->m_rwView.m_00;
+    sub_0dde5d0((CB<U32>(view,0)&3)==1 ? CB<void*>(view,8):nullptr,param);
+    if (slot<0) return;
+    RECON_ASSERT((size_t)slot<3,"apiSlot < ARRAY_COUNT(m_csConstBuf)",CB_FILE,"InitClothComputeConstantBuffer",0x1d1);
+    CB<void*[3]>(p,0x8e0)[slot]=buf->m_pMemory;
+}
 
 // @func 0x008ee7c0
 void sub_08ee7c0(Unk_ClothBody* p,int slot,Unk_RwBuffer* buf,U64 addr,U32 stride,U32 n,U32 param)
@@ -422,8 +434,15 @@ void sub_08ebae0(Unk_ClothBody* p)
 void sub_08edff0(Unk_ClothBody* p,intptr_t delta,uintptr_t lo,uintptr_t hi)
 {
     auto* col=CB<Unk_ClothCollider*>(p,0x158);
-    if (col) col->sub_08e64e0(delta,(char*)lo,(char*)hi);
-    const U32 offsets[]={0x158,0x4e0,0xf0,0xf8,0x100,0x108,0x130,0x138,0x140,0x110,0x118,0x120,0x128};
+    // Q14: Reload the collider after its relocation and check the reloaded byte address.
+    char* q=(char*)col;
+    if (col) {
+        col->sub_08e64e0(delta,(char*)lo,(char*)hi);
+        q = (char*)CB<Unk_ClothCollider*>(p,0x158);
+    }
+    if (q >= (char*)lo && q && q < (char*)hi)
+        CB<Unk_ClothCollider*>(p,0x158) = (Unk_ClothCollider*)(q + delta);
+    const U32 offsets[]={0x4e0,0xf0,0xf8,0x100,0x108,0x130,0x138,0x140,0x110,0x118,0x120,0x128};
     for (U32 off:offsets) {
         auto& addr=CB<uintptr_t>(p,off);
         if (addr && addr>=lo && addr<hi) addr+=delta;

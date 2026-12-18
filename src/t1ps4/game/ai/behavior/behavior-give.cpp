@@ -158,7 +158,11 @@ void BehaviorGive::vf_50(Unk_Npc* pNpc)
     field_a4 = 0;
     m_hItem.m_pRec = NULL;
     m_hItem.m_id = 0;
-    m_fsm.SetupNextState(ShouldFollow(pNpc) ? &g_1577618 : &g_1577600, NULL, 0);
+    // Q14: Schedule Follow and Stand in separate branches.
+    if (ShouldFollow(pNpc))
+        m_fsm.SetupNextState(&g_1577618, NULL, 0);
+    else
+        m_fsm.SetupNextState(&g_1577600, NULL, 0);
     BehaviorFsm::vf_50(pNpc);
 }
 
@@ -522,10 +526,13 @@ bool BehaviorGive::Follow::vf_30()
 {
     BehaviorGive* pSelf = Self();
     Behavior* pChild = pSelf->m_pChildBehavior;
-    if (pChild == NULL || pChild->m_status == Behavior::kStatusCompleted)
+    // Q14: Let a missing or completed child take the same state transition.
+    if (pChild && pChild->m_status != Behavior::kStatusCompleted) {
+        if (pChild->m_status == Behavior::kStatusFailed)
+            pSelf->sub_010dd90(0xcd61a278);
+    } else {
         pSelf->m_fsm.SetupNextState(&g_1577600, NULL, 0);
-    else if (pChild->m_status == Behavior::kStatusFailed)
-        pSelf->sub_010dd90(0xcd61a278);
+    }
     return true;
 }
 

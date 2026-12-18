@@ -152,9 +152,21 @@ static inline SsInstance* Unk_SsInstanceOf(Process* p)
 {
     if (p == NULL || (p->m_flags & 2))
         return NULL;
-    Unk_BoxedValue e0 = {0, 0, 0}, e1 = {0, 0, 0}, e2 = {0, 0, 0}, e3 = {0, 0, 0};
-    Unk_BoxedValue r;
-    sub_0a71ca0(&r, NULL, 0, kMsgGetSsInstance, p->m_pHandle, p->field_8c, &e0, &e1, &e2, &e3);
+    // Q14: reserve the reply before four distinct argument slots.
+    // Invalid arguments initialize just the type and payload.
+    auto* receiver = p->m_pHandle;
+    const U32 receiverId = p->field_8c;
+    Unk_BoxedValue r, param0, param1, param2, param3;
+    param0.m_type = 0;
+    param0.m_value = 0;
+    param1.m_type = 0;
+    param1.m_value = 0;
+    param2.m_type = 0;
+    param2.m_value = 0;
+    param3.m_type = 0;
+    param3.m_value = 0;
+    sub_0a71ca0(&r, nullptr, 0, kMsgGetSsInstance, receiver, receiverId,
+                &param0, &param1, &param2, &param3);
     return r.m_type ? (SsInstance*)((BoxedValue*)&r)->GetPointer() : NULL;
 }
 
@@ -577,17 +589,22 @@ void Deserialize(SsInstance* self, Unk_BitStream* pStream)
     pStream->sub_0bffad0((uint8_t*)&h, 0x100);
     if (h.m_varBytes > 0)
         pStream->sub_0bffad0(self->m_pVarData, h.m_varBytes);
-    for (U32 i = 0; i < h.m_numSlots; ++i) {
-        Unk_SsInstanceSlotSave r;
-        pStream->sub_0bffad0((uint8_t*)&r, 0x80);
-        Unk_SsInstSlot& slot = self->m_slots[i];
-        slot.m_kind = r.field_00;
-        slot.m_key = r.field_04;
-        *(U32*)&slot.m_value = r.field_08;   // low half only
-        slot.m_name = "<unknown>";
-        slot.m_sid = r.m_sid;
-        slot.m_index = 0;
-        slot.m_indexed = false;
+    // Q14: Walk the slots with a wide index, reading the ID before setting the fallback name.
+    if (h.m_numSlots) {
+        uint64_t i = 0;
+        do {
+            Unk_SsInstanceSlotSave r;
+            pStream->sub_0bffad0((uint8_t*)&r, 0x80);
+            Unk_SsInstSlot& slot = self->m_slots[i];
+            slot.m_kind = r.field_00;
+            slot.m_key = r.field_04;
+            __builtin_memcpy(&slot.m_value, &r.field_08, sizeof(r.field_08));   // low half only
+            const auto id = r.m_sid;
+            slot.m_name = "<unknown>";
+            slot.m_sid = id;
+            slot.m_index = 0;
+            slot.m_indexed = false;
+        } while (++i < h.m_numSlots);
     }
     self->m_stateId = h.m_stateId;
     self->field_40 = h.m_startFrame;
@@ -668,13 +685,15 @@ Process* sub_0764630(Process* p)
 void sub_0764670(SsInstance* self)
 {
     sub_0764980(self, 0, false);
-    if (Process* owner = Unk_SsOwner(self)) {
+    // Q14: Check the owner record on each lookup before reading its process ID.
+    auto ownerOf = [self]() { return self->m_pOwnerRec ? Unk_SsOwner(self) : nullptr; };
+    if (Process* owner = ownerOf()) {
         if (Process* go = Unk_SsGameObject(owner)) {
             ((U8*)go)[0x42] &= 0x5f;
             return;
         }
     }
-    sub_0a7f5b0(Unk_SsOwner(self));
+    sub_0a7f5b0(ownerOf());
 }
 
 StringId32 sub_076f610(const StateScript* s);         // state-script.cpp: m_nameId
@@ -878,11 +897,11 @@ bool sub_0764f70(StringId32 objectId, StringId32 key)
 // (ss-context.cpp GetScriptInstance, inlined).
 SsInstance* sub_0764fe0(StringId32 userId)
 {
-    if (userId != 0 && userId != 0xffb75566) {
-        Process* p = sub_0a7a3d0(&g_1769bb0, userId);
-        return Unk_SsInstanceOf(p);
-    }
-    return sub_07624b0(sub_0761c10(), -1);
+    // Q14: resolve zero and self through the current context before the process lookup.
+    if (userId == 0 || userId == 0xffb75566)
+        return sub_07624b0(sub_0761c10(), -1);
+    Process* p = sub_0a7a3d0(&g_1769bb0, userId);
+    return Unk_SsInstanceOf(p);
 }
 
 // Spawner tag value (0x79ea80) or NULL.
@@ -1220,7 +1239,16 @@ static inline const Unk_SsVarDecl* Unk_SsFindInstVar(SsInstance* self, StringId3
 // INFERRED: instance variable declaration by name.
 const Unk_SsVarDecl* sub_0765ce0(SsInstance* self, StringId32 name)
 {
-    return Unk_SsFindInstVar(self, name);
+    // Q14: Use this loop form to match the index and address calculation.
+    StateScript* s = Unk_SsScript(self);
+    if (s == NULL || (self->m_flags & 2) || s->m_pVars == NULL)
+        return NULL;
+    const Unk_SsVarTable* t = s->m_pVars;
+    auto entry = t->m_entries;
+    for (U32 i = 0; i < t->m_count; ++i, ++entry)
+        if (entry->m_name == name && (entry->m_flags & 1))
+            return entry;
+    return NULL;
 }
 
 // @func 0x00765d80
@@ -1766,8 +1794,12 @@ void sub_07684a0(SsInstance* self, Unk_Event* pEvent, bool immediate)
             StateScript* s = Unk_SsScript(self);
             if (s == NULL || !sub_076f7c0(s, msg)) {
                 s = Unk_SsScript(self);
-                if (s && sub_076f750(s, msg))
-                    sub_0768400(self, pEvent);
+                if (s && sub_076f750(s, msg)) {
+                    // Q14: The deferred path inlines the owner check and queue submission.
+                    Process* owner = Unk_SsOwner(self);
+                    if (owner)
+                        sub_0a72240(&g_176fdb0, pEvent, owner->m_pHandle, owner->field_8c);
+                }
                 return;
             }
         }

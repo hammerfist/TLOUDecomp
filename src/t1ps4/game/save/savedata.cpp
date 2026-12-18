@@ -42,9 +42,12 @@ const char* sub_06cbd70(U32 tag) {
 }
 static bool read687(Session687 s,U32 tag,void* out,Log687* log,U32 bytes) {
     Chunk687 h;
-    if (!(*s)->FindChunk(tag,&h)) return true;
-    log->sub_0a4ce10("%s\n",sub_06cbd70(tag));
-    return (*s)->Read(out,bytes);
+    // Q14: Share the success return between a missing chunk and a successful read.
+    if ((*s)->FindChunk(tag,&h)) {
+        log->sub_0a4ce10("%s\n",sub_06cbd70(tag));
+        if (!(*s)->Read(out,bytes)) return false;
+    }
+    return true;
 }
 
 // @func 0x006cde10
@@ -55,7 +58,8 @@ void sub_06cde10(void*,Session687 s,U32 tag,void* data) {
 
 // @func 0x006cf470
 bool sub_06cf470(void*,Session687 s,U32 major,void* data,Log687* log) {
-    return read687(s,major?110:100,data,log,0x3204);
+    // Q14: Select the original tag first for version zero.
+    return read687(s,major==0?100:110,data,log,0x3204);
 }
 
 // @func 0x006cde60
@@ -66,7 +70,8 @@ void sub_06cde60(void*,Session687 s,U32 tag,void* data) {
 
 // @func 0x006d03b0
 bool sub_06d03b0(void*,Session687 s,U32 major,void* data,Log687* log) {
-    return read687(s,major?130:120,data,log,0x238);
+    // Q14: Select the original tag first for version zero.
+    return read687(s,major==0?120:130,data,log,0x238);
 }
 
 // @func 0x006cdeb0
@@ -77,7 +82,8 @@ void sub_06cdeb0(void*,Session687 s,U32 tag,void* data) {
 
 // @func 0x006cdbf0
 bool sub_06cdbf0(void*,Session687 s,U32 major,void* data,Log687* log) {
-    return read687(s,major?150:140,data,log,0x58e0);
+    // Q14: Select the original tag first for version zero.
+    return read687(s,major==0?140:150,data,log,0x58e0);
 }
 
 // @func 0x006cdf00
@@ -88,7 +94,8 @@ void sub_06cdf00(void*,Session687 s,U32 tag,void* data) {
 
 // @func 0x006d0440
 bool sub_06d0440(void*,Session687 s,U32 major,void* data,Log687* log) {
-    return read687(s,major?170:160,data,log,0x4808);
+    // Q14: Select the original tag first for version zero.
+    return read687(s,major==0?160:170,data,log,0x4808);
 }
 
 // @func 0x006ce000
@@ -99,7 +106,8 @@ void sub_06ce000(void*,Session687 s,U32 tag,void* data) {
 
 // @func 0x006cf5e0
 bool sub_06cf5e0(void*,Session687 s,U32 major,void* data,Log687* log) {
-    return read687(s,major?210:200,data,log,0x2494);
+    // Q14: Select the original tag first for version zero.
+    return read687(s,major==0?200:210,data,log,0x2494);
 }
 
 // @func 0x006cdc80

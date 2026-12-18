@@ -284,19 +284,22 @@ void Unk_PlayerFace::Disable()
 // Desired face state; see the file comment.  Callers Update and Enable.
 StringId32 Unk_PlayerFace::GetDesiredState()
 {
-    if (g_1520284 != -1)
-        return g_1520284;
-    if (UNK_VCALL(bool, m_pOwner, 0x6c0)(m_pOwner))
-        return 0xa797591b;
-    void* p = UNK_VCALL(void*, m_pOwner, 0x7f8)(m_pOwner);
-    if (p && m_pOwner == sub_05d51e0(p))
-        return 0x9bf43792;
-    void* pObj = UNK_AT(void*, m_pOwner, 0x1100);
-    if (UNK_VCALL(bool, pObj, 0x78)(pObj))
-        return 0x9bf43792;
-    void* pInst = sub_09e2d20(sub_09fbd50(sub_09fad80(sub_07dcc00(m_pOwner))));
-    void* pOther = sub_04a0d90(m_pOwner);
-    if (pOther && m_frame < UNK_AT(I32, pInst, 4))
-        return UNK_AT(StringId32, pOther, 0x3c);
-    return m_value;
+    // Q14: Keep the default face state in the result until the owner checks finish.
+    StringId32 result = g_1520284;
+    if (result == -1) {
+        if (UNK_VCALL(bool, m_pOwner, 0x6c0)(m_pOwner))
+            return 0xa797591b;
+        void* p = UNK_VCALL(void*, m_pOwner, 0x7f8)(m_pOwner);
+        if (p && m_pOwner == sub_05d51e0(p))
+            return 0x9bf43792;
+        void* pObj = UNK_AT(void*, m_pOwner, 0x1100);
+        if (UNK_VCALL(bool, pObj, 0x78)(pObj))
+            return 0x9bf43792;
+        void* pInst = sub_09e2d20(sub_09fbd50(sub_09fad80(sub_07dcc00(m_pOwner))));
+        void* pOther = sub_04a0d90(m_pOwner);
+        if (pOther && m_frame < UNK_AT(I32, pInst, 4))
+            return UNK_AT(StringId32, pOther, 0x3c);
+        result = m_value;
+    }
+    return result;
 }

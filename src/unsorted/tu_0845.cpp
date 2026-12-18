@@ -117,21 +117,38 @@ bool sub_0830990(Item*, I32 msg)
 // @func 0x00830a10
 bool sub_0830a10(Item*, I32) { return false; }
 
-static bool sendTask(U32 message)
+// Q14: each menu callback dispatches its own constant message in place.
+// Resolve through the handle so a null record exits before reading the ID.
+template<U32 Message>
+static inline bool sendTask()
 {
-    Process* p = Unk_ProcessFromHandle(g_164a9c8.m_pRec, g_164a9c8.m_id);
+    Process* p = Unk_ProcessFromHandle(g_164a9c8);
     if (!p)
         return false;
-    Unk_BoxedValue reply, a = {}, b = {}, c = {}, d = {};
-    sub_0a71ca0(&reply, nullptr, 0, message, p->m_pHandle, p->field_8c, &a, &b, &c, &d);
+
+    // Q14: read the recipient before preparing the four empty arguments.
+    auto* receiver = p->m_pHandle;
+    const U32 receiverId = p->field_8c;
+
+    // PushParam ignores m_extra when the type is invalid.
+    Unk_BoxedValue a, b, c, d, reply;
+    a.m_type = 0;
+    a.m_value = 0;
+    b.m_type = 0;
+    b.m_value = 0;
+    c.m_type = 0;
+    c.m_value = 0;
+    d.m_type = 0;
+    d.m_value = 0;
+    sub_0a71ca0(&reply, nullptr, 0, Message, receiver, receiverId, &a, &b, &c, &d);
     return true;
 }
 
 // @func 0x00830a20
-bool sub_0830a20(Item*, I32 msg) { return msg == 4 && sendTask(0x17ee2ac8); }
+bool sub_0830a20(Item*, I32 msg) { return msg == 4 && sendTask<0x17ee2ac8>(); }
 
 // @func 0x00830b50
-bool sub_0830b50(Item*, I32 msg) { return msg == 4 && sendTask(0x2061c32f); }
+bool sub_0830b50(Item*, I32 msg) { return msg == 4 && sendTask<0x2061c32f>(); }
 
 // Express the camera quaternion in the level or player frame. The output
 // commands retain the conversions but no diagnostic print calls in this build.
@@ -356,7 +373,10 @@ void sub_0831610(bool refresh)
 // @func 0x00831670
 Unk_ScriptValue sub_0831670(int, Unk_ScriptValue*, const void*) { return Unk_SV(0); }
 
-static bool addTask(void* graph, U32 id, Menu* m, bool check)
+// Q14: each task menu callback embeds its own null-check policy and
+// passes its corresponding visitor directly to the graph traversal.
+template<bool Check>
+static inline bool addTask(void* graph, U32 id, Menu* m)
 {
     if (id == 0x9cab8bc3 || id == 0xb02f292d)
         return true;
@@ -365,10 +385,12 @@ static bool addTask(void* graph, U32 id, Menu* m, bool check)
         return true;
     }
     Def* d = sub_0832ba0(graph, id);
-    if (check && !d)
+    if (Check && !d)
         return true;
-    Menu* sub = menu(name(d));
-    sub_0833a30(d, 0x9cab8bc3, check ? sub_0832670 : sub_0831930, sub, false);
+    // Q14: allocate the submenu before reading the definition's name.
+    Menu* sub = (Menu*)::operator new(0xb0);
+    sub_0a2d900(sub, name(d), 0, 0);
+    sub_0833a30(d, 0x9cab8bc3, Check ? sub_0832670 : sub_0831930, sub, false);
     char label[128];
     snprintf(label, sizeof(label), "%s...", name(d));
     child(m, label, sub);
@@ -378,13 +400,13 @@ static bool addTask(void* graph, U32 id, Menu* m, bool check)
 // @func 0x00831680
 bool sub_0831680(void* graph, U32 id, void* m)
 {
-    return addTask(graph, id, (Menu*)m, false);
+    return addTask<false>(graph, id, (Menu*)m);
 }
 
 // @func 0x00831770
 bool sub_0831770(void* graph, U32 id, void* m)
 {
-    return addTask(graph, id, (Menu*)m, true);
+    return addTask<true>(graph, id, (Menu*)m);
 }
 // Empty hook in this build (single ret).
 
@@ -407,7 +429,8 @@ U32 sub_0831880()
 
 static Node* task(Item* i) { return at<Node*>(i, 0xa0); }
 static char* label(Item* i) { return (char*)i + 0xa8; }
-static void addEntry(Menu* parent, Node* n, const char* text, U32 id, Menu* sub = nullptr)
+// Q14: Inline this helper to match its callers.
+static inline void addEntry(Menu* parent, Node* n, const char* text, U32 id, Menu* sub = nullptr)
 {
     Item* i = (Item*)::operator new(sub ? 0xe8 : 0xf0);
     if (sub) {
@@ -470,7 +493,8 @@ void sub_0831e20(Item* i)
     ::operator delete(i);
 }
 
-static void measure(Item* item, I32 mode)
+// Q14: Inline this helper to match its callers.
+static inline void measure(Item* item, I32 mode)
 {
     U32 font = mode != 0;
     I32 width = sub_0bacdb0(font, label(item), 1.f);
@@ -521,7 +545,8 @@ void sub_0831fb0(Item* item, const char* prefix)
 }
 
 // The submenu and leaf renderers use different offsets for active and unavailable tasks.
-static U32 textColor(Item* item, bool leaf, I32& shift)
+// Q14: Inline this helper to match its callers.
+static inline U32 textColor(Item* item, bool leaf, I32& shift)
 {
     Node* n = task(item);
     shift = 0;

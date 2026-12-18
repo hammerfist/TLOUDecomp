@@ -2,8 +2,11 @@
 // t1ps4/src/game/player/player-push-object.cpp [V 0x4c5984].
 // Player::PushObject and Player::WeighDown registered at 0x4c7af0.
 #include "unk/player-push-object.h"
+#include "unk/assert.h"
 
 namespace {
+constexpr const char* kPushObjectFile =
+    "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-push-object.cpp";
 using Ctrl = Unk_PushCtrl;
 using Vec = Unk_Vec4;
 template<class T> T& at(void* p,size_t offset) { return *(T*)((U8*)p+offset); }
@@ -15,8 +18,11 @@ template<class R,class... A> R slot(void* p,size_t offset,A... args)
 inline Ctrl* ctrl(Process* p) { return at<Ctrl*>(p,0x11a8); }
 inline void save(Unk_ProcessHandle& h,Process* p)
 {
-    at<void*>(&h,0) = p ? p->m_pHandle : NULL;
-    at<U32>(&h,8) = p ? p->field_8c : 0;
+    // Q14: Select the handle before the ID to match the load order.
+    auto* rec = p ? p->m_pHandle : nullptr;
+    auto id = p ? p->field_8c : 0;
+    at<void*>(&h,0) = rec;
+    at<U32>(&h,8) = id;
 }
 inline Process* resolve(Unk_ProcessHandle& h)
 {
@@ -73,11 +79,29 @@ void Unk_PushCtrl::vf_18(intptr_t delta,uintptr_t lo,uintptr_t hi)
 }
 
 // @func 0x004c4490
-Unk_MoveAction* sub_04c4490(Ctrl* c) { return action490(c,0); }
+// Q14: Match the branch order at the return.
+Unk_MoveAction* sub_04c4490(Ctrl* c)
+{
+    auto* a = c->sub_07f4f20(0,false);
+    if (!a || a->m_id != 0) return nullptr;
+    return a;
+}
 // @func 0x004c44b0
-Unk_MoveAction* Unk_PushCtrl::vf_b0() { return action490(this,1); }
+// Q14: Match the branch order at the return.
+Unk_MoveAction* Unk_PushCtrl::vf_b0()
+{
+    auto* a = this->sub_07f4f20(0,false);
+    if (a && a->m_id == 1) return a;
+    return nullptr;
+}
 // @func 0x004c44d0
-Unk_MoveAction* Unk_PushCtrl::vf_b8() { return action490(this,2); }
+// Q14: Match the branch order at the return.
+Unk_MoveAction* Unk_PushCtrl::vf_b8()
+{
+    auto* a = this->sub_07f4f20(0,false);
+    if (a && a->m_id == 2) return a;
+    return nullptr;
+}
 // @func 0x004c44f0
 void Unk_PushCtrl::vf_30(Process* p) { save(object,p); }
 
@@ -121,9 +145,19 @@ bool sub_04c51c0(Ctrl* c,const Vec* step,float change)
     return !(length>0.01f) && !(__builtin_fabsf(change)>0.005f) && at<float>(c,0x580)>0;
 }
 // @func 0x004c5300
-bool sub_04c5300(float length) { return length>0.01f; }
+bool sub_04c5300(float value)
+{
+    // Q14: validate the nonnegative input before the linear threshold test.
+    RECON_ASSERT(value >= 0.f, "value >= 0.f", kPushObjectFile, "IsLinearValid", 0x3a9);
+    return value > 0.01f;
+}
 // @func 0x004c5360
-bool sub_04c5360(float change) { return change>0.005f; }
+bool sub_04c5360(float value)
+{
+    // Q14: validate the nonnegative input before the rotation threshold test.
+    RECON_ASSERT(value >= 0.f, "value >= 0.f", kPushObjectFile, "IsRotationValid", 0x3af);
+    return value > 0.005f;
+}
 // @func 0x004c63b0
 bool sub_04c63b0(Ctrl* c,float value) { return at<float>(c,0x588)>value; }
 // @func 0x004c63c0

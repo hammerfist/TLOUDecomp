@@ -171,9 +171,10 @@ void sub_05af0a0(Unk_05af120* list, I64 delta, uintptr_t lo, uintptr_t hi)
 // @func 0x005af120
 NpcSemaphore* sub_05af120(const Unk_05af120* list, U32 id)
 {
-    for (U32 i = 0; i < list->count; ++i)
-        if (list->data[i]->id == id)
-            return list->data[i];
+    // Q14: Walk the semaphore array with the end pointer as the loop bound.
+    for (auto* entryIt = list->data; entryIt != list->data + list->count; ++entryIt)
+        if ((*entryIt)->id == id)
+            return (*entryIt);
     return nullptr;
 }
 

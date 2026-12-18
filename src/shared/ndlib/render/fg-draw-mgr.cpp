@@ -252,7 +252,8 @@ bool Unk_FgDrawMgr::sub_0ac1010(const Unk_FgInstance* pInst, Unk_AnimData* pAnim
         return false;
     Fgdm_DrivenInstances* pDriven = Fgdm_Driven(pAnimData);
     const uint32_t index = (uint32_t)(pInst - m_head.m_pInstances);
-    for (uint64_t i = 0; i < pDriven->m_numDrivenInstances; ++i)
+    // Q14: Use a 32-bit loop index to match the driven-instance count.
+    for (uint32_t i = 0; i < pDriven->m_numDrivenInstances; ++i)
         if (pDriven->m_pDrivenInstances[i] == index)
             return true;
     return false;

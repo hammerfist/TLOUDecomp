@@ -354,12 +354,31 @@ void sub_0834e80(void* pMgr)
     ((Unk_TaskGraphMgr*)pMgr)->BumpChangeId();
 }
 
+// This TU's lookup key holds the same integer ID used by the table nodes.
+struct Unk_GraphEntryId
+{
+    uint32_t id;
+    Unk_GraphEntryId(uint32_t value) : id(value) {}
+};
+
+// Q14: Hash the lookup key itself and compare its ID in the bucket walk.
+static inline Unk_TaskGraphTable::Iter FindGraphEntry(Unk_TaskGraphTable& table, Unk_GraphEntryId key)
+{
+    uint32_t hash = sub_0c685e0(&key, sizeof(key), 0x811c9dc5u);
+    auto bucket = &table.m_buckets[(int32_t)(hash % table.m_numBuckets)];
+    for (auto node = *bucket; node; node = node->next) {
+        if (node->key == key.id)
+            return {bucket, node};
+    }
+    return table.End();
+}
+
 // @func 0x00834ea0
 // INFERRED: graph by id, or NULL.  (Callers in TU 850 / task.cpp declare the result as a node.)
 Unk_TaskGraph* sub_0834ea0(void* pMgr, U32 graphId)
 {
     Unk_TaskGraphMgr* m = (Unk_TaskGraphMgr*)pMgr;
-    Unk_TaskGraphTable::Iter it = m->m_graphs.Find(graphId);
+    Unk_TaskGraphTable::Iter it = FindGraphEntry(m->m_graphs, graphId);
     if (it.node == m->m_graphs.EndNode())
         return NULL;
     return it.node->value;
@@ -370,7 +389,7 @@ Unk_TaskGraph* sub_0834ea0(void* pMgr, U32 graphId)
 Unk_TaskGraph* sub_0834f10(void* pMgr)
 {
     Unk_TaskGraphMgr* m = (Unk_TaskGraphMgr*)pMgr;
-    Unk_TaskGraphTable::Iter it = m->m_graphs.Find(0x6e51b48f);
+    Unk_TaskGraphTable::Iter it = FindGraphEntry(m->m_graphs, 0x6e51b48f);
     if (it.node == m->m_graphs.EndNode())
         return NULL;
     return it.node->value;
@@ -381,7 +400,7 @@ Unk_TaskGraph* sub_0834f10(void* pMgr)
 Unk_TaskNode* sub_0834f80(void* pMgr, U32 graphId, StringId32 id1, StringId32 id2)
 {
     Unk_TaskGraphMgr* m = (Unk_TaskGraphMgr*)pMgr;
-    Unk_TaskGraphTable::Iter it = m->m_graphs.Find(graphId);
+    Unk_TaskGraphTable::Iter it = FindGraphEntry(m->m_graphs, graphId);
     if (it.node == m->m_graphs.EndNode())
         return NULL;
     Unk_TaskGraph* pGraph = it.node->value;
@@ -548,11 +567,16 @@ bool sub_08359e0(void* pMgr, StringId32 nodeId)
 {
     Unk_TaskGraphMgr* m = (Unk_TaskGraphMgr*)pMgr;
     Unk_TaskLink* head = &m->m_list48.m_head;
-    for (Unk_TaskLink* l = head->m_pNext; l != head; l = l->m_pNext) {
-        Unk_TaskNode* pNode = Unk_TaskList::NodeOf(l)->m_pInfo;
+    // Q14: read the first link before checking the sentinel and advance at the end of the search loop.
+    Unk_TaskLink* link = head->m_pNext;
+    if (link == head)
+        return false;
+    do {
+        Unk_TaskNode* pNode = Unk_TaskList::NodeOf(link)->m_pInfo;
         if (pNode->m_pDef->m_id == nodeId)
             return true;
-    }
+        link = link->m_pNext;
+    } while (link != head);
     return false;
 }
 
@@ -576,11 +600,16 @@ bool sub_0835a50(void* pMgr, U32 id)
 {
     Unk_TaskGraphMgr* m = (Unk_TaskGraphMgr*)pMgr;
     Unk_TaskLink* head = &m->m_list48.m_head;
-    for (Unk_TaskLink* l = head->m_pNext; l != head; l = l->m_pNext) {
-        Unk_TaskNode* pNode = Unk_TaskList::NodeOf(l)->m_pInfo;
+    // Q14: read the first link before checking the sentinel and advance at the end of the search loop.
+    Unk_TaskLink* link = head->m_pNext;
+    if (link == head)
+        return false;
+    do {
+        Unk_TaskNode* pNode = Unk_TaskList::NodeOf(link)->m_pInfo;
         if (pNode->m_id == id)
             return true;
-    }
+        link = link->m_pNext;
+    } while (link != head);
     return false;
 }
 

@@ -772,10 +772,13 @@ void sub_048f2c0(void* self)
 void sub_048f300(void* self)
 {
     field<void**>(self, 0) = vt_14b8810 + 2;
+    // Q14: keep the start of each pair while destroying the second chain, legs before arms.
+    auto& firstLeg = field<Unk_JointChainBase>(self, 0x1a0);
     field<Unk_JointChainBase>(self, 0x1e8).Unk_JointChainBase::~Unk_JointChainBase();
-    field<Unk_JointChainBase>(self, 0x1a0).Unk_JointChainBase::~Unk_JointChainBase();
+    firstLeg.Unk_JointChainBase::~Unk_JointChainBase();
+    auto& firstArm = field<Unk_JointChainBase>(self, 0x100);
     field<Unk_JointChainBase>(self, 0x150).Unk_JointChainBase::~Unk_JointChainBase();
-    field<Unk_JointChainBase>(self, 0x100).Unk_JointChainBase::~Unk_JointChainBase();
+    firstArm.Unk_JointChainBase::~Unk_JointChainBase();
     field<ICollCastJob>(self, 0x30).ICollCastJob::~ICollCastJob();
 }
 

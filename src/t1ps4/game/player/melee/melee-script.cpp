@@ -34,9 +34,11 @@ void visitLinks(const Unk_05f0b40* links, Visit visit)
     Unk_011c3f0 it;
     it.depth = 0;
     it.field_c8 = nullptr;
+    // Q14: Test the ID count before filling the initial traversal frame.
+    const auto count = links->ids->count;
     auto& root = it.frames[0];
     root = {links, links->ids->data, links->children->data};
-    if (!links->ids->count && links->children->count)
+    if (!count && links->children->count)
         sub_011c3f0(&it, false);
     while (root.id != root.node->ids->data + root.node->ids->count ||
            root.child != root.node->children->data + root.node->children->count) {

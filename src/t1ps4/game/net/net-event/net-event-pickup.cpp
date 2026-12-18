@@ -5,6 +5,9 @@
 #include "unk/net-interaction-events.h"
 
 using namespace Unk_InteractionEvents;
+// Q14: Inline this helper to match its callers.
+
+static inline void ReleasePickupEvent(Unk_GameNetEvent* event, Unk_AllocContext& releaseContext);
 
 #define PICKUP_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/net/net-event/net-event-pickup.cpp"
 
@@ -289,10 +292,9 @@ void sub_041d5e0(Process* who, U32 id)
     U32 member = t->vf_00();
     U32 actor = ActorId(who);
     Push();
-    // Q14: the allocation context is this function's own local, below the inlined
-    // Push/Release contexts in the frame [V].
-    Unk_AllocContext context = {0x14};
-    auto* event = new (&context, alignof(NetEventAbortInteract)) NetEventAbortInteract(member,actor,id);
+    Unk_AllocContext releaseContext;
+    Unk_AllocContext allocationContext = {0x14};
+    auto* event = new (&allocationContext, alignof(NetEventAbortInteract)) NetEventAbortInteract(member,actor,id);
     if (auto* e = sub_0411b70(&g_15deb40,id))
         e->m_frame20 = 0;
     if (owner->vf_18()) {
@@ -302,7 +304,7 @@ void sub_041d5e0(Process* who, U32 id)
             Mark();
         sub_03f74c0(g_15d5d40,event,obj);
     }
-    Release(event);
+    ReleasePickupEvent(event, releaseContext);
     PopAllocator();
 }
 
@@ -374,10 +376,9 @@ void sub_041da90(Process* who, StringId32 id, float delay)
     if (!obj || !owner || !t)
         return;
     Push();
-    // Q14: the allocation context is this function's own local, below the inlined
-    // Push/Release contexts in the frame [V].
-    Unk_AllocContext context = {0x14};
-    auto* event = new (&context, alignof(NetEventOnInteract)) NetEventOnInteract();
+    Unk_AllocContext releaseContext;
+    Unk_AllocContext allocationContext = {0x14};
+    auto* event = new (&allocationContext, alignof(NetEventOnInteract)) NetEventOnInteract();
     U32 actor = ActorId(who);
     U32 member = owner->vf_00();
     sub_041da50(event,member,t->vf_00(),actor,id,delay);
@@ -385,7 +386,7 @@ void sub_041da90(Process* who, StringId32 id, float delay)
         event->vf_20(nullptr);
     else
         sub_03f72e0(g_15d5d40,event,owner->vf_00());
-    Release(event);
+    ReleasePickupEvent(event, releaseContext);
     PopAllocator();
 }
 
@@ -445,16 +446,15 @@ void sub_041df00(Character*, U32 id, I32 value)
     if (!owner)
         return;
     Push();
-    // Q14: the allocation context is this function's own local, below the inlined
-    // Push/Release contexts in the frame [V].
-    Unk_AllocContext context = {0x14};
-    auto* event = new (&context, alignof(NetEventEndInteract)) NetEventEndInteract();
+    Unk_AllocContext releaseContext;
+    Unk_AllocContext allocationContext = {0x14};
+    auto* event = new (&allocationContext, alignof(NetEventEndInteract)) NetEventEndInteract();
     sub_041def0(event,owner->vf_00(),id,value);
     if (sub_07e6460(obj))
         event->vf_20(nullptr);
     else
         sub_03f72e0(g_15d5d40,event,owner->vf_00());
-    Release(event);
+    ReleasePickupEvent(event, releaseContext);
     PopAllocator();
 }
 
@@ -783,10 +783,11 @@ void NetEventSetInteractableAmmo::vf_20(Unk_NetEventConnection*)
     auto* e = sub_0411b70(&g_15deb40,m_14);
     if (!e)
         return;
-    auto* obj = sub_06be870(Unk_ProcessFromHandle(e->m_pRec,e->m_objId));
+    // Q14: Guard both process ID loads with the record test.
+    auto* obj = sub_06be870((e->m_pRec ? Unk_ProcessFromHandle(e->m_pRec,e->m_objId) : nullptr));
     if (obj) {
         Unk_NetVSlot<void(*)(ProcessWeaponBase*,I32,float)>(obj,0x6a8)(obj,m_18,1.0f);
-    } else if (auto* other = sub_06755c0(Unk_ProcessFromHandle(e->m_pRec,e->m_objId))) {
+    } else if (auto* other = sub_06755c0((e->m_pRec ? Unk_ProcessFromHandle(e->m_pRec,e->m_objId) : nullptr))) {
         *(I32*)((U8*)other+0x518) = m_18;
     }
 }
@@ -856,4 +857,15 @@ NetEventRemoveInteractable::~NetEventRemoveInteractable()
 // @func 0x0041f460 sym=_ZN27NetEventSetInteractableAmmoD0Ev
 NetEventSetInteractableAmmo::~NetEventSetInteractableAmmo()
 {
+}
+// Q14: Inline this helper to match its callers.
+
+static inline void ReleasePickupEvent(Unk_GameNetEvent* event, Unk_AllocContext& releaseContext)
+{
+    if (--event->m_refCount == 0) {
+        sub_0c7cfe0("",0,"");
+        releaseContext.field_00 = 0x14;
+        sub_0c7e290(&releaseContext);
+        delete event;
+    }
 }

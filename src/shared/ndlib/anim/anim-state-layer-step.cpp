@@ -39,8 +39,10 @@ static inline Unk_AnimStateInstance* StateLayer_CurrentInstance(Unk_AnimStateLay
 // Instance with this id, searching the newest track first.
 static inline Unk_AnimStateInstance* StateLayer_FindInstance(const Unk_AnimStateLayer* pLayer, uint32_t id)
 {
-    for (uint32_t i = 0; i < pLayer->m_numTracks; i++) {
-        Unk_AnimStateInstance* pInst = pLayer->m_ppTracks[pLayer->m_numTracks - 1 - i]->sub_09b7430(id);
+    // Q14: Keep the track table stable while rechecking the live count on each lookup.
+    auto* tracks = pLayer->m_ppTracks;
+    for (uint32_t i = 0; i < pLayer->m_numTracks; ++i) {
+        Unk_AnimStateInstance* pInst = tracks[pLayer->m_numTracks - i - 1]->sub_09b7430(id);
         if (pInst)
             return pInst;
     }
@@ -318,8 +320,10 @@ Unk_AnimStateInstanceTrack* sub_09fdab0(Unk_AnimStateLayer* pLayer)
 // @func 0x009fdbf0
 Unk_AnimStateInstanceTrack* sub_09fdbf0(Unk_AnimStateLayer* pLayer, const Unk_AnimStateInstance* pInst)
 {
+    // Q14: Keep the track array across calls while rereading the active count.
+    auto* tracks = pLayer->m_ppTracks;
     for (uint32_t i = 0; i < pLayer->m_numTracks; i++) {
-        Unk_AnimStateInstanceTrack* pTrack = pLayer->m_ppTracks[i];
+        Unk_AnimStateInstanceTrack* pTrack = tracks[i];
         if (pTrack->sub_09b79f0(pInst))
             return pTrack;
     }
@@ -331,8 +335,10 @@ bool sub_09fdc60(Unk_AnimStateLayer* pLayer, const Unk_AnimStateInstance* pInst)
 {
     if (!pInst)
         return false;
+    // Q14: Keep the track array across calls while rereading the active count.
+    auto* tracks = pLayer->m_ppTracks;
     for (uint32_t i = 0; i < pLayer->m_numTracks; i++) {
-        if (pLayer->m_ppTracks[i]->sub_09b7380(0) == pInst)
+        if (tracks[i]->sub_09b7380(0) == pInst)
             return true;
     }
     return false;

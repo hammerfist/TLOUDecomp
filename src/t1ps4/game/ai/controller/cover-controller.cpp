@@ -226,7 +226,8 @@ U32 Unk_CoverController::CtrlVf80()
 }
 
 enum CoverDelay { IgnoreDelay, CheckDelay, ClearDelay };
-static void requestCover(void* c,U32 id,CoverDelay delay,int action=0x20,bool checkState=true)
+// Q14: Inline this helper to match its callers.
+static inline void requestCover(void* c,U32 id,CoverDelay delay,int action=0x20,bool checkState=true)
 {
     if (checkState && sub_0197c20(c)==11) return;
     auto* npc=owner(c);
@@ -270,7 +271,19 @@ void sub_01986c0(void* c) { requestCover(c,0xe37b6360,ClearDelay); }
 void sub_01987c0(void* c) { requestCover(c,0xe37b6360,CheckDelay); }
 
 // @func 0x001992e0
-void sub_01992e0(void* c) { requestCover(c,0xd2808f2d,IgnoreDelay,0x20,false); }
+void sub_01992e0(void* c)
+{
+    // Q14: this request passes the owner directly to anim without the
+    // state, null-owner and delay gates in requestCover.
+    void* a = anim(owner(c));
+    auto* layer = a ? sub_09fad80(a) : nullptr;
+    if (!layer || !sub_09ccfd0(layer, 0xd2808f2d))
+        return;
+
+    BoundFrame ref = sub_0197870(c);
+    cover(c)->actions[0].sub_09c9120();
+    cover(c)->actions[0].Request(a, 0xd2808f2d, 1, &ref, -1);
+}
 
 // @func 0x0019db10
 void sub_019db10(void* c) { requestCover(c,0x3752caf3,IgnoreDelay,0x260,false); }
@@ -463,25 +476,31 @@ void Unk_CoverController::vf_b8()
     at<float>(this,0x3b0)=0;
     sub_019ceb0(this);
 }
-static void seekCover(void* c,int off,U32 id,float phase)
+// Q14: the action offset and transition ID are fixed in each seek routine.
+template<int Offset, U32 Id>
+static inline void seekCover(void* c, const float& requestedPhase)
 {
     owner(c);
-    if (!running(c,off)) return;
+    if (!running(c,Offset)) return;
     void* a=control(c);
-    phase=phase>1?1:phase<0?0:phase;
+    // Q14: read a stored phase after control lookup. The ordered upper
+    // test also selects 1.0 when the requested phase is unordered.
+    float phase = requestedPhase >= 0.0f ? requestedPhase : 0.0f;
+    if (!(requestedPhase <= 1.0f))
+        phase = 1.0f;
     if (sub_09fbd50(sub_09fad80(a))->sub_09e2e50()>=phase) return;
     owner(c);
-    at<AnimAction>(c,off).sub_09c80f0(a,id,nullptr,true,false,phase,.2f,.2f,1,2,0);
+    at<AnimAction>(c,Offset).sub_09c80f0(a,Id,nullptr,true,false,phase,.2f,.2f,1,2,0);
 }
 
 // @func 0x0019d870
-void sub_019d870(void* c,float phase) { seekCover(c,0x240,0x8d137f39,phase); }
+void sub_019d870(void* c,float phase) { seekCover<0x240, 0x8d137f39>(c, phase); }
 
 // @func 0x0019d960
 bool sub_019d960(void* c) { return running(c,0x240); }
 
 // @func 0x0019d970
-void sub_019d970(void* c) { seekCover(c,0x200,0x81c8a72b,at<float>(c,0x3ac)); }
+void sub_019d970(void* c) { seekCover<0x200, 0x81c8a72b>(c, at<float>(c,0x3ac)); }
 
 // @func 0x0019da60
 bool sub_019da60(void* c) { return running(c,0x200); }
@@ -1486,7 +1505,8 @@ void sub_019aa00(void* c,const void* source,Unk_ActionPack* pack,Unk_CoverQuery*
 }
 
 static bool pairedCover(Unk_ActionPack* pack) { return (at<U8>(pack,0xb4)&0x12)==2; }
-static bool partnerFrame(Unk_NavCharacter* npc,Unk_ActionPack* pack,BoundFrame& frame,Process*& partner,U32& overlay)
+// Q14: Inline this helper to match its callers.
+static inline bool partnerFrame(Unk_NavCharacter* npc,Unk_ActionPack* pack,BoundFrame& frame,Process*& partner,U32& overlay)
 {
     overlay=sub_0199450((Process*)npc,pack,&partner);
     if (!overlay || !partner || !sub_0bebb00(at<const void*>(partner,0x38),0xa5a63e9b)) return false;

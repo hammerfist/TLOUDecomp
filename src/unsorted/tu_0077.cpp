@@ -353,7 +353,19 @@ bool sub_0072310(Hint* h)
 // @func 0x000718c0
 void sub_00718c0(Hint* h)
 {
-    send77(handle(target77(h->listener)),0x6caa9903);
+    // Q14: resolve the listener before reserving four invalid argument slots and a reply.
+    auto receiver = handle(target77(h->listener));
+    Unk_BoxedValue param0, param1, param2, param3, ret;
+    param0.m_type = 0;
+    param0.m_value = 0;
+    param1.m_type = 0;
+    param1.m_value = 0;
+    param2.m_type = 0;
+    param2.m_value = 0;
+    param3.m_type = 0;
+    param3.m_value = 0;
+    sub_0a71ca0(&ret, nullptr, 0, 0x6caa9903, receiver.m_pRec, receiver.m_id,
+                &param0, &param1, &param2, &param3);
     h->plays=0;
     setTime77(&h->expiration,h->lifetime);
     if(h->delay==0) h->toOn();

@@ -37,6 +37,24 @@ static inline uint32_t StringCacheBucket(uint32_t key, int32_t numBuckets)
     return sub_0c685e0(&key, 4, 0x811c9dc5u) % (uint32_t)numBuckets;
 }
 
+// This file-local lookup key represents the ID passed to the cache's hash function.
+struct Unk_StringCacheKey {
+    uint32_t id;
+    Unk_StringCacheKey(uint32_t value) : id(value) {}
+};
+
+// Q14: hash and compare the same key object, reading the bucket count after hashing.
+static inline Unk_StringCacheNode *FindCacheKey(const Unk_StringCacheTable& table, Unk_StringCacheKey key)
+{
+    uint32_t hash = sub_0c685e0(&key, sizeof(key), 0x811c9dc5u);
+    int32_t bucket = (int32_t)(hash % (uint32_t)table.m_numBuckets);
+    Unk_StringCacheNode *n = table.m_buckets[bucket];
+    for (; n; n = n->next)
+        if (n->key == key.id)
+            return n;
+    return table.m_buckets[table.m_numBuckets];
+}
+
 // Inlined hashtable find: the matching node, or the end (sentinel) node.
 inline Unk_StringCacheNode *Unk_StringCacheTable::FindNode(uint32_t key) const
 {
@@ -144,7 +162,7 @@ void Unk_StringCacheTable::Init(int32_t numNodes, const char *file, uint32_t lin
 // Lookup by string id: the cached string, or NULL.  No callers.
 const char *Unk_StringCache::sub_0bfdb90(uint32_t sid) const
 {
-    Unk_StringCacheNode *n = m_table.FindNode(sid);
+    Unk_StringCacheNode *n = FindCacheKey(m_table, sid);
     if (n == m_table.m_buckets[m_table.m_numBuckets])
         return NULL;
     return m_buffer + (uint32_t)n->value;
@@ -157,7 +175,7 @@ const char *Unk_StringCache::sub_0bfdb90(uint32_t sid) const
 char *Unk_StringCache::Cache(const char *str)
 {
     uint32_t sid = StringToStringId(str, false);
-    Unk_StringCacheNode *n = m_table.FindNode(sid);
+    Unk_StringCacheNode *n = FindCacheKey(m_table, sid);
     if (n != m_table.m_buckets[m_table.m_numBuckets]) {
         char *p = m_buffer + (uint32_t)n->value;
         if (p)

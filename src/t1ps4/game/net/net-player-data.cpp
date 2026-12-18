@@ -24,8 +24,8 @@ void sub_03a59d0()
 // @func 0x003a5a30
 void sub_03a5a30(Unk_ProfileBlock* p)
 {
-    p->version=21;
-    memset(&p->length,0,0x5024);
+    // Q14: Initialize all fields in one pass, including the trailing storage.
+    *p = {21};
 }
 
 // @func 0x003a5a50

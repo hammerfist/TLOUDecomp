@@ -69,7 +69,9 @@ void Unk_PotentialTargets::sub_06e0a90(Process* p)
     }
     U32 i;
     for (i = 0; i < m_numTargets; i++) {
-        if (m_pHandles[i].ToProcess() == p)
+        // Q14: an empty slot skips the id lookup during the duplicate check.
+        const auto& handle = m_pHandles[i];
+        if ((handle.m_pRec ? handle.ToProcess() : nullptr) == p)
             return;
     }
     m_pHandles[m_numTargets] = Unk_AiProcessHandle(p->m_pHandle, p->field_8c);
@@ -314,15 +316,18 @@ U32 Unk_PotentialTargets::sub_06e1a30(const Unk_AiVec4& a, const Unk_AiVec4& b, 
 // that fetch the position remain).
 void Unk_PotentialTargets::sub_06e1d10()
 {
+    // Q14: skip empty handles before resolving the process in both the cleanup and debug passes.
     if (m_numTargets != 0) {
         for (I32 i = m_numTargets - 1; i >= 0; i--) {
-            if (m_pHandles[i].ToProcess() == NULL)
+            const auto& handle = m_pHandles[i];
+            if ((handle.m_pRec && handle.m_id ? handle.ToProcess() : nullptr) == NULL)
                 RemoveAt(i);
         }
     }
     if (g_1520460[0xb]) {
         for (U32 i = 0; i < m_numTargets; i++) {
-            Process* p = m_pHandles[i].ToProcess();
+            const auto& handle = m_pHandles[i];
+            Process* p = handle.m_pRec && handle.m_id ? handle.ToProcess() : nullptr;
             if (p == NULL)
                 continue;
             if (sub_07e0050(p) != NULL)

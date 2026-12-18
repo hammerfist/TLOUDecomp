@@ -969,9 +969,18 @@ void PushObject::sub_02e7310()
     sub_08f4010(ctrl);
     float value = ctrl->field_144;
     if (value > 0.f && Field<float>(this, 0xd00) == 0.f) {
-        Unk_BoxedValue object = {Field<U32>(this, 0xa8), 0, 3};
-        Unk_BoxedValue empty = {};
-        sub_0777390(&g_1642b90, 0x16382af1, &object, &empty, &empty, &empty);
+        // Q14: copy only the 32-bit object ID into the first of four distinct slots.
+        Unk_BoxedValue param0, param1, param2, param3;
+        const U32 objectId = Field<U32>(this, 0xa8);
+        param0.m_type = 3;
+        __builtin_memcpy(&param0.m_value, &objectId, sizeof(U32));
+        param1.m_type = 0;
+        param1.m_value = 0;
+        param2.m_type = 0;
+        param2.m_value = 0;
+        param3.m_type = 0;
+        param3.m_value = 0;
+        sub_0777390(&g_1642b90, 0x16382af1, &param0, &param1, &param2, &param3);
     }
     Field<float>(this, 0xd00) = value;
 }

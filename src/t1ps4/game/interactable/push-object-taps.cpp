@@ -163,7 +163,10 @@ void PushObject::sub_02d3de0()
 // @func 0x002d3f20
 bool PushObject::sub_02d3f20() const
 {
-    return ((m_flags & 0x1000) | g_15f5110[0x266]) != 0;
+    // Q14: Combine bit 12 of m_flags with the global setting as a byte.
+    const U8 flags = reinterpret_cast<const U8*>(&m_flags)[1];
+    const U8 mask = flags & 0x10;
+    return (mask | g_15f5110[0x266]) != 0;
 }
 
 // @func 0x002d6080

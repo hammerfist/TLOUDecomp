@@ -128,7 +128,9 @@ void sub_09864f0(Unk_SmallocAllocator* self, Unk_SmallocPool* pPool)
 {
     pPool->field_34 = 0;
     pPool->field_20 = 1;
-    g_1520b10((uint8_t*)pPool - self->field_0a);
+    // Q14: Recover the allocation base before loading the free hook.
+    auto* base = (uint8_t*)pPool - self->field_0a;
+    g_1520b10(base);
     pPool->field_20 = kPoolFreedMarker;
 }
 

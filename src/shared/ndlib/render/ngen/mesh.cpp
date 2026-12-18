@@ -2969,14 +2969,16 @@ void sub_0b74520(Unk_NgenSubMesh* pSub)
 // No callers in the image.
 bool sub_0b745f0(Unk_NgenSubMesh* pSub, Unk_GfxContext* pCtx, uint32_t a, uint32_t b)
 {
+    // Q14: Keep the slot table across the shader constant allocation.
+    auto slots = pSub->m_290;
     if (!(pSub->m_240 & 8))
         return false;
     if (!pSub->m_256)
         return false;
-    const int64_t s0 = pSub->m_290[0].m_stream;
+    const int64_t s0 = slots[0].m_stream;
     if (s0 < 0)
         return false;
-    const int64_t s1 = pSub->m_290[1].m_stream;
+    const int64_t s1 = slots[1].m_stream;
     if (s1 < 0)
         return false;
     const Unk_VertexStream* pStreams = pSub->m_20;
@@ -2985,9 +2987,9 @@ bool sub_0b745f0(Unk_NgenSubMesh* pSub, Unk_GfxContext* pCtx, uint32_t a, uint32
     p[0] = a;
     p[1] = (b << 16) | pSub->m_2e8;
     p[2] = numTriangles;
-    p[4] = pSub->m_290[0].m_offset;
+    p[4] = slots[0].m_offset;
     p[3] = pStreams[s0].m_stride;
-    p[6] = pSub->m_290[1].m_offset;
+    p[6] = slots[1].m_offset;
     p[5] = pStreams[s1].m_stride;
     sub_0b437d0(&pSub->m_2f0, pCtx, p, 0x20);
     return true;

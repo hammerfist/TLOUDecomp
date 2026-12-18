@@ -467,10 +467,15 @@ void CreateLightEnvUpdateJob(uint64_t arg)
     Unk_ForegroundLightEnvJob*    pJob    = (Unk_ForegroundLightEnvJob*)arg;
     Unk_ForegroundLightEnvParams* pParams = pJob->m_00;
     for (uint32_t i = pJob->m_10; i < pJob->m_14; i++) {
-        Unk_LightEnvRec* pRec = &pParams->m_10[i];
+        // Q14: Initialize the sample outputs before reading the record fields separately.
         uint32_t n = 0;
         float    f = 0.0f;
-        SampleForegroundLightEnv(pRec, pParams, &n, &f);
+        Unk_LightEnvRec* pRec = &pParams->m_10[i];
+        if ((pRec->m_38 & 0x4000000) && pRec->m_18) {
+            const auto index = pRec->m_28;
+            sub_0c26ea0((uint8_t*)pRec->m_18 + 0x40, pParams->m_18, pParams->m_20,
+                        &pParams->m_28[index], pRec->m_2c, pRec->m_00, pParams->m_70, 0, &n, &f);
+        }
         sub_0c23c80(pRec, pParams, pJob->m_08, n, f);
     }
 }

@@ -354,7 +354,10 @@ float ProcessPickup::sub_02d80e0() const
 // @func 0x002d8170
 bool ProcessPickup::vf_698(Process* pWho)
 {
-    return pWho && (pWho->field_30 == 0xa5a63e9b || sub_0095ba0(pWho));
+    // Q14: Keep the positive return inside the short-circuit test.
+    if (pWho && (pWho->field_30 == 0xa5a63e9b || sub_0095ba0(pWho)))
+        return true;
+    return false;
 }
 
 // @func 0x002d81a0

@@ -20,16 +20,26 @@ struct WaterTrack {
 };
 static_assert(sizeof(WaterTrack)==0x60,"water track stride");
 struct WaterTracks { WaterTrack tracks[30]; U32 count,skel,group; };
-static WaterTrack* reserveTrack(WaterTracks* mgr,U32 anim,U32 channel,int index,U8 flags) {
-    for (auto& t:mgr->tracks) if (!t.active) {
-        t.anim=anim; t.channel=channel;
-        t.index=index;
-        t.phase=0;
-        t.flags=(t.flags&~7)|flags;
-        return &t;
-    }
-    return nullptr;
+static inline void initTrack(WaterTrack* t,U32 anim,U32 channel,I32 index,I32 arg) {
+    t->anim=anim;
+    t->channel=channel;
+    t->index=index;
+    t->arg=arg;
+    t->phase=0;
 }
+
+static inline void initAnchoredTrack(WaterTrack* t,U32 anim,U32 channel,U32 anchor,const Unk_Vec4* scale) {
+    t->anim=anim;
+    t->channel=channel;
+    t->anchor=anchor;
+    t->index=0;
+    t->arg=0;
+    t->phase=0;
+    _mm_storeu_ps(t->scale,scale->m);
+    t->flags=(t->flags&~7)|6;
+    t->active=true;
+}
+
 static void releaseTrack(WaterTrack& t) {
     t.active=false;
     sub_076ed10(&t.action,0x6f86970a);
@@ -54,60 +64,90 @@ void sub_0c100a0(WaterTracks*) {}
 // @func 0x00c100b0
 void sub_0c100b0(void* base,U32 anim,U32 channel,I32 index,I32 arg,bool flag) {
     auto mgr=(WaterTracks*)base;
-    if (WaterTrack* t=reserveTrack(mgr,anim,channel,index,flag)) {
-        t->arg=arg;
+    // Q14: Search by index and set the active byte after the track fields.
+    for (U32 i=0;i<30;++i) {
+        WaterTrack* t=&mgr->tracks[i];
+        if (t->active) continue;
+        initTrack(t,anim,channel,index,arg);
+        t->flags=(t->flags&~7)|flag;
         t->active=true;
         ++mgr->count;
+        break;
     }
 }
 
 // @func 0x00c10110
 void sub_0c10110(void* base,U32 anim,U32 channel) {
     auto mgr=(WaterTracks*)base;
-    if (WaterTrack* t=reserveTrack(mgr,anim,channel,0,2)) {
-        t->arg=0;  // The clear at +4 spans both index and arg.
+    // Q14: Search by index and set the active byte after the track fields.
+    for (U32 i=0;i<30;++i) {
+        WaterTrack* t=&mgr->tracks[i];
+        if (t->active) continue;
+        initTrack(t,anim,channel,0,0);
+        t->flags=(t->flags&~7)|2;
         t->active=true;
         ++mgr->count;
+        break;
     }
-}
-static WaterTrack* anchored(WaterTracks* mgr,U32 anim,U32 channel,U32 anchor,const Unk_Vec4* scale) {
-    WaterTrack* t=reserveTrack(mgr,anim,channel,0,6);
-    if (t) {
-        t->anchor=anchor;
-        _mm_storeu_ps(t->scale,scale->m);
-        t->active=true;
-    }
-    return t;
 }
 
 // @func 0x00c10170
 void sub_0c10170(void* base,U32 anim,U32 channel,U32 anchor,const Unk_Vec4* scale) {
     auto mgr=(WaterTracks*)base;
-    if (anchored(mgr,anim,channel,anchor,scale)) ++mgr->count;
+    // Q14: Search by index and set the active byte after the track fields.
+    for (U32 i=0;i<30;++i) {
+        WaterTrack* t=&mgr->tracks[i];
+        if (t->active) continue;
+        initAnchoredTrack(t,anim,channel,anchor,scale);
+        ++mgr->count;
+        break;
+    }
 }
 
 // @func 0x00c101e0
 void sub_0c101e0(void* base,U32 anim,U32 channel,U32 anchor,const Unk_Vec4* scale,
                          const Unk_ProcessHandle* owner,int arg) {
     auto mgr=(WaterTracks*)base;
-    if (WaterTrack* t=anchored(mgr,anim,channel,anchor,scale)) {
+    // Q14: Search by index and set the active byte after the track fields.
+    for (U32 i=0;i<30;++i) {
+        WaterTrack* t=&mgr->tracks[i];
+        if (t->active) continue;
+        initAnchoredTrack(t,anim,channel,anchor,scale);
         sub_076ea40(&t->action,owner->m_pRec,owner->m_id,arg);
-        auto p=owner->m_pRec?owner->m_pRec->m_pProcess:nullptr;
-        sub_076ea00(&t->action,p && owner->m_id && p->field_8c==owner->m_id);
+        // Q14: Test the handle ID before loading the process from the record.
+        auto p=owner->m_pRec && owner->m_id ? owner->m_pRec->m_pProcess : nullptr;
+        sub_076ea00(&t->action,p && p->field_8c==owner->m_id);
         ++mgr->count;
+        break;
     }
 }
 
 // @func 0x00c102c0
 void sub_0c102c0(void* base,U32 anim) {
     auto mgr=(WaterTracks*)base;
-    for (auto& t:mgr->tracks) if (t.active && t.anim==anim) { releaseTrack(t); --mgr->count; break; }
+    // Q14: Keep the matching index for the action release while scanning active tracks.
+    for (U32 i=0;i<30;++i) {
+        auto& t=mgr->tracks[i];
+        if (t.active && t.anim==anim) {
+            releaseTrack(t);
+            --mgr->count;
+            break;
+        }
+    }
 }
 
 // @func 0x00c10310
 void sub_0c10310(void* base,U32 channel) {
     auto mgr=(WaterTracks*)base;
-    for (auto& t:mgr->tracks) if (t.active && t.channel==channel) { releaseTrack(t); --mgr->count; break; }
+    // Q14: Keep the matching index for the action release while scanning active tracks.
+    for (U32 i=0;i<30;++i) {
+        auto& t=mgr->tracks[i];
+        if (t.active && t.channel==channel) {
+            releaseTrack(t);
+            --mgr->count;
+            break;
+        }
+    }
 }
 
 // @func 0x00c10360
@@ -121,7 +161,11 @@ void sub_0c10360(void* base,I32 index) {
 
 // @func 0x00c103d0
 void sub_0c103d0(WaterTracks* mgr,bool keep) {
-    if (!keep) for (U32 i=0;i<mgr->count;++i) mgr->tracks[i].active=false;
+    if (!keep) {
+        // Q14: A signed index matches the original addressing of the 30 track slots.
+        for (int i = 0; i < mgr->count; ++i)
+            mgr->tracks[i].active = false;
+    }
 }
 template<class T> static T readAt(const void* p,size_t offset) { return *(const T*)((const U8*)p+offset); }
 static __m128 yzx(__m128 v) { return _mm_shuffle_ps(v,v,9); }

@@ -361,11 +361,13 @@ void SaveManager::sub_080b120(Unk_WindowContext* pWin)
 int SaveManager::sub_080b130(uint32_t slot)
 {
     const Unk_SaveMgrSlot& s = m_slots[slot];
-    if (s.m_status == 1 || s.m_status == 2)
+    // Q14: Read the status once for the range checks.
+    const auto status = s.m_status;
+    if (status == 1 || status == 2)
         return 1;
-    if (s.m_status == 3 || s.m_status == 4)
+    if (status == 3 || status == 4)
         return 4;
-    if (s.m_status == 5)
+    if (status == 5)
         return 2;
     return s.m_result;
 }

@@ -304,8 +304,13 @@ void sub_0a5ccc0()
 {
     I32 n = __atomic_load_n(&g_1757bf0, __ATOMIC_RELAXED);
     n = n <= 8 ? n : 8;
-    for (I64 i = 0; i < n; ++i)
-        sub_0a7f5c0(g_1757b70[i].m_pRec, g_1757b70[i].m_id);
+    // Q14: Guard the empty queue before iterating over the capped process count.
+    if (n > 0) {
+        I64 i = 0;
+        do {
+            sub_0a7f5c0(g_1757b70[i].m_pRec, g_1757b70[i].m_id);
+        } while (++i < n);
+    }
     __atomic_exchange_n(&g_1757bf0, 0, __ATOMIC_SEQ_CST);
 }
 

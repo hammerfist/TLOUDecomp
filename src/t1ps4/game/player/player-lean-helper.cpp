@@ -65,8 +65,10 @@ void SetupWallTopProbes(Unk_CastProbe90* kickProbe, const Unk_Vec4& groundPosWs,
                  "SetupWallTopProbes", 0x49);
     RECON_ASSERT(IsFinite3(upWs.m), "IsFinite(upWs)", PLAYER_LEAN_HELPER_FILE, "SetupWallTopProbes", 0x4a);
 
-    kickProbe->m_start.m = _mm_add_ps(_mm_mul_ps(upWs.m, _mm_set1_ps(5.0f)), groundPosWs.m);
-    kickProbe->m_dir.m = _mm_mul_ps(upWs.m, _mm_set1_ps(-3.5f));
+    // Q14: Read the up vector once before either probe field is written.
+    const __m128 up = upWs.m;
+    kickProbe->m_start.m = _mm_add_ps(_mm_mul_ps(up, _mm_set1_ps(5.0f)), groundPosWs.m);
+    kickProbe->m_dir.m = _mm_mul_ps(up, _mm_set1_ps(-3.5f));
     kickProbe->m_radius = 0.1f;
 
     RECON_ASSERT(IsFinite3(kickProbe->m_start.m), "IsFinite(kickProbe.m_pos)", PLAYER_LEAN_HELPER_FILE,

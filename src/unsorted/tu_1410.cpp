@@ -232,11 +232,12 @@ void* sub_0c0ca00(void* self)
 int sub_0c0ca50(void* ctx,int type,const Unk_JsonValue* value)
 {
     NameResult* result=(NameResult*)ctx;
-    if (type==11 && !strcmp(value->vu.str.value,"name"))
-        result->requested=1;
-    else if (type==10 && result->requested) {
+    // Q14: Handle the string value before the property-name case.
+    if (type == 10 && result->requested) {
         strncpy(result->name,value->vu.str.value,128);
-        result->requested=0;
+        result->requested = 0;
+    } else if (type == 11 && !strcmp(value->vu.str.value,"name")) {
+        result->requested = 1;
     }
     return 1;
 }
@@ -368,7 +369,12 @@ Entry* sub_0c0d140(void* self,const char* name)
 {
     State* s=(State*)self;
     if (sub_0c82090(&s->worker)) return nullptr;
-    return lookup(s,name);
+    // Q14: Compare the current entry first and advance it with the slot index.
+    Entry* entry = s->friends;
+    for (unsigned i = 0; i < s->count; ++i, ++entry) {
+        if (!strcmp(entry->friendData, name)) return entry;
+    }
+    return nullptr;
 }
 
 // @func 0x00c0d1c0
@@ -400,7 +406,15 @@ void* sub_0c0d260(void*)
 // @func 0x00c0d270
 uint8_t* sub_0c0d270(void* self,const Unk_NpId* id)
 {
-    return (uint8_t*)sub_0c0d140(self,id->data);
+    auto* s = (State*)self;
+    if (sub_0c82090(&s->worker)) return nullptr;
+    // Q14: Compare the current entry first and return its address directly.
+    Entry* entry = s->friends;
+    for (size_t i = 0; i < s->count; ++i, ++entry) {
+        if (!strcmp(entry->friendData, id->data))
+            return (uint8_t*)entry;
+    }
+    return nullptr;
 }
 
 // @func 0x00c0d2f0
@@ -409,9 +423,12 @@ void* sub_0c0d2f0(void* self,int sid)
     State* s=(State*)self;
     if (sub_0c82090(&s->worker))
         return nullptr;
-    for (unsigned i=0;i<s->count;i++)
-        if (StringToStringId(s->friends[i].friendData,true)==(unsigned)sid)
-            return &s->friends[i];
+    for (unsigned i = 0; i < s->count; ++i) {
+        // Q14: Return the entry whose name was hashed, without reloading the array.
+        auto& entry = s->friends[i];
+        if (StringToStringId(entry.friendData, true) == (unsigned)sid)
+            return &entry;
+    }
     return nullptr;
 }
 
@@ -424,8 +441,17 @@ void* sub_0c0d380(void* self,int sid)
 // @func 0x00c0d410
 int sub_0c0d410(void* self,const Unk_NpId* id)
 {
-    auto* entry=sub_0c0d140(self,id->data);
-    return entry ? entry-((State*)self)->friends : -1;
+    auto* s = (State*)self;
+    // Q14: Compare the stored name first and compute the index from the matching entry.
+    auto find = [s, id]() -> Entry* {
+        if (sub_0c82090(&s->worker)) return nullptr;
+        for (unsigned i = 0; i < s->count; ++i)
+            if (!strcmp(s->friends[i].friendData, id->data))
+                return &s->friends[i];
+        return nullptr;
+    };
+    auto* entry = find();
+    return entry ? entry - s->friends : -1;
 }
 
 // @func 0x00c0d4b0
@@ -434,9 +460,11 @@ Recent* sub_0c0d4b0(void* self,const Unk_NpId* id)
     State* s=(State*)self;
     if (sub_0c82090(&s->worker))
         return nullptr;
+    // Q14: Use the same recent-list base for the comparison and the returned entry.
+    auto* entriesBase = s->met;
     for (unsigned i=0;i<s->recentCount;i++)
-        if (!strcmp(s->met[i].id.data,id->data))
-            return &s->met[i];
+        if (!strcmp(entriesBase[i].id.data,id->data))
+            return &entriesBase[i];
     return nullptr;
 }
 

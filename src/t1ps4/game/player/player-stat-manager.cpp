@@ -429,15 +429,24 @@ bool sub_04f56a0(void*, Process* target, Process* source, bool filter)
     auto* object = reinterpret_cast<NdGameObject*>(target);
     if (!player || !g_1645f10.sub_07ce550(player->field_178, object->field_178))
         return false;
-    Unk_BoxedValue params[4];
-    for (auto& param : params) {
-        param.m_type = 0;
-        param.m_value = 0;
-    }
-    Unk_BoxedValue response;
-    sub_0a71ca0(&response, nullptr, 0, 0x160ec91c, target->m_pHandle, target->field_8c,
-                &params[0], &params[1], &params[2], &params[3]);
-    return !response.m_type || U8(response.m_value) != 0;
+    // Q14: reserve the return slot before four independently cleared boxes.
+    auto* receiver = target->m_pHandle;
+    const U32 receiverId = target->field_8c;
+    Unk_BoxedValue response, param0, param1, param2, param3;
+    param0.m_type = 0;
+    param0.m_value = 0;
+    param1.m_type = 0;
+    param1.m_value = 0;
+    param2.m_type = 0;
+    param2.m_value = 0;
+    param3.m_type = 0;
+    param3.m_value = 0;
+    sub_0a71ca0(&response, nullptr, 0, 0x160ec91c, receiver, receiverId,
+                &param0, &param1, &param2, &param3);
+    // Q14: both the invalid-type and true-payload tests run unconditionally.
+    const bool unanswered = !response.m_type;
+    const bool accepted = U8(response.m_value) != 0;
+    return unanswered || accepted;
 }
 
 // @func 0x004f6120

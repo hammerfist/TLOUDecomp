@@ -237,23 +237,6 @@ static inline void DecrementLoadingState()
     int64_t v = (int64_t)__sync_fetch_and_sub(&c->field_20, (uint64_t)1) - 1;
     sub_0c6a820(c, v);
 }
-static inline void WaitForCounter(Unk_JobHandle* c, int64_t value, uint32_t mode)
-{
-    bool isWorker = g_1aa4780 != NULL && sub_0c89bd0() < 6;
-    int64_t countdown = 1000;
-    while (!sub_0c875d0((int64_t)c->field_20, value, mode)) {
-        if (countdown > 1) {
-            --countdown;
-        } else {
-            puts("A really long job has been encountered. Is it deadlocked?");
-            countdown = 1000;
-        }
-        if (isWorker)
-            sub_0c89380(c, value, mode);
-        else
-            sub_0c823f0(1);
-    }
-}
 static inline void StartLoadingJob(void (*fn)(uint64_t))
 {
     Unk_JobDesc desc;
@@ -834,7 +817,8 @@ void GameLoadingCopyToHDD(uint64_t)
 void WaitForBinAvailability()
 {
     RECON_ASSERT(g_1643cd0 != NULL, "g_pGameLoadingState", s_file, "WaitForBinAvailability", 0x6b6);
-    WaitForCounter(g_1643cd0, 10, 1);
+    // Q14: call the out-of-line job wait at 0xc6b160.
+    sub_0c6b160(g_1643cd0, 10, 1);
 }
 
 // @func 0x0078ff10
@@ -842,7 +826,8 @@ void WaitForBinAvailability()
 void WaitForDataAvailability()
 {
     RECON_ASSERT(g_1643cd0 != NULL, "g_pGameLoadingState", s_file, "WaitForDataAvailability", 0x6bc);
-    WaitForCounter(g_1643cd0, 9, 1);
+    // Q14: call the out-of-line job wait at 0xc6b160.
+    sub_0c6b160(g_1643cd0, 9, 1);
 }
 
 // @func 0x0078ff70
@@ -850,7 +835,8 @@ void WaitForDataAvailability()
 void WaitForCoreAvailability()
 {
     RECON_ASSERT(g_1643cd0 != NULL, "g_pGameLoadingState", s_file, "WaitForCoreAvailability", 0x6c2);
-    WaitForCounter(g_1643cd0, 8, 1);
+    // Q14: call the out-of-line job wait at 0xc6b160.
+    sub_0c6b160(g_1643cd0, 8, 1);
 }
 
 // @func 0x0078ffd0
@@ -858,7 +844,8 @@ void WaitForCoreAvailability()
 void WaitForSteadyState()
 {
     RECON_ASSERT(g_1643cd0 != NULL, "g_pGameLoadingState", s_file, "WaitForSteadyState", 0x6c8);
-    WaitForCounter(g_1643cd0, 0, 0);
+    // Q14: call the out-of-line job wait at 0xc6b160.
+    sub_0c6b160(g_1643cd0, 0, 0);
 }
 
 // @func 0x00790e80
@@ -876,7 +863,8 @@ void sub_0790e80()
 // Waits until the initial mounts are done (state <= 7).
 void sub_0790ee0()
 {
-    WaitForCounter(g_1643cd0, 7, 1);
+    // Q14: call the out-of-line job wait at 0xc6b160.
+    sub_0c6b160(g_1643cd0, 7, 1);
 }
 
 // Common tail of the switch requests: clear the done flags and set state 6.

@@ -565,7 +565,9 @@ void Unk_RainMgr::sub_0c145b0()
 void Unk_RainMgr::sub_0c145c0(Unk_GfxContext* pCtx, void* a2, Unk_DrawItemTable* pList, void* a4, void* a5,
                               void* a6, void* a7, void* a8, uint32_t a9, int32_t pass, void* a11, void* a12)
 {
-    if (pass != 0x1a || !m_2504)
+    // Q14: Combine the rain enable flag with the render pass guard.
+    const int disabled = !m_2504;
+    if (pass != 0x1a || disabled)
         return;
     for (int i = 0; i < 2; i++) {
         Unk_RainUnit& u = m_units[i];

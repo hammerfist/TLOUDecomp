@@ -1409,7 +1409,10 @@ void Unk_FlameBalls::sub_0681c10(const Unk_FlameBall* ball) {
 
 // @func 0x00681c70
 bool ProcessWeapon_vf_6c8(ProcessWeapon* w) {
-    return w->Ammo()<(sub_06c0f30(w)==0xbae7bafd ? 50 : 1);
+    // Q14: Compare the loaded ammo count with each class-specific threshold.
+    const U32 id = sub_06c0f30(w);
+    const auto ammo = w->Ammo();
+    return id == 0xbae7bafd ? ammo < 50 : ammo <= 0;
 }
 
 // @func 0x006825c0
@@ -1503,7 +1506,8 @@ void ProcessWeapon::vf_670() { sub_0a802a0(this,&g_160e718); }
 I32 sub_06850c0(const Unk_AmmoDropList* list) {
     ScopedTempAllocator temp("",0,"");
     auto weights=new float[list->m_count];
-    for (int i=0;i<list->m_count;++i) weights[i]=list->m_pEntries[i].m_weight;
+    // Q14: Use this loop form to match the index and address calculation.
+    for (U32 i=0;i < U32(list->m_count);++i) weights[i]=list->m_pEntries[i].m_weight;
     return list->m_pEntries[sub_0104b50(0,list->m_count-1,weights,-1)].m_count;
 }
 
@@ -1660,8 +1664,11 @@ bool ProcessWeapon::sub_0684ba0(Process* player) {
     if (m_flags&4) return true;
     if (player) return g_15f5110[0x39] && !sub_037cd90();
     auto holder=Unk_HolderOf(this);
-    return holder && Unk_TypeRecordIsA(holder->field_38,(Unk_TypeRecord*)g_167af58) &&
-        (Unk_At<U8>(holder,0x494)&2);
+    // Q14: Use a common false return for a missing holder, failed type test or clear flag.
+    if (holder && Unk_TypeRecordIsA(holder->field_38,(Unk_TypeRecord*)g_167af58)) {
+        if (Unk_At<U8>(holder,0x494)&2) return true;
+    }
+    return false;
 }
 
 // @func 0x00684c90

@@ -267,7 +267,9 @@ bool Unk_HitController::vf_108()
 {
     if (a38.m_1c==1 || a58.m_1c==1 || a78.m_1c==1) return true;
     auto* ac=hitAnim(this);
-    return hitLayer(ac,0xa9e90e01) || hitLayer(ac,0xdc01ed50);
+    // Q14: Match the branch order at the return.
+    if (hitLayer(ac,0xa9e90e01) || hitLayer(ac,0xdc01ed50)) return true;
+    return false;
 }
 
 // @func 0x00168b30
@@ -350,7 +352,9 @@ void Unk_HitController::vf_190() { hitRequestState<0xfe2b7d2a>(this); }
 bool Unk_HitController::vf_198()
 {
     U32 id=sub_09cd890((Unk_AnimStateLayer*)sub_09fade0(hitAnim(this)));
-    return id==0x57037f5f || id==0x70fa84db || id==0x6b3a1ee2 || id==0xfb0ce100 || id==0xf35e33c;
+    // Q14: Match the branch order at the return.
+    if (!(id==0x57037f5f || id==0x70fa84db || id==0x6b3a1ee2 || id==0xfb0ce100 || id==0xf35e33c)) return false;
+    return true;
 }
 
 // @func 0x0016ad80
@@ -422,7 +426,8 @@ U32 sub_0166070(HC* c)
     struct Phase { float end; U32 id; };
     if (at<void*>(c->active,0x48) && at<I32>(c->active,0x50)>0) {
         float t=c->a38.GetAnimPhase(ac);
-        auto* phases=at<Phase*>(c->active,0x48);
+        // Q14: Read the phase table through the active entry after checking its count.
+        Phase* const& phases = at<Phase*>(c->active, 0x48);
         for (U32 i=0;i<at<U32>(c->active,0x50);++i)
             if (phases[i].end>=t) return phases[i].id==0xf114b39d?c->field_124:phases[i].id;
     }

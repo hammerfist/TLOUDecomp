@@ -305,8 +305,13 @@ void sub_03b36e0()
 // @func 0x003b42a0
 bool sub_03b42a0()
 {
-    return (at<U8>(sub_09b0ec0(g_1524a70.field_00),0x1cc)&8) &&
-           !sub_006ef60(g_156aed8,5) && !sub_006ef60(g_156aed8,6);
+    // Q14: Keep the two state checks inside the flag test.
+    if (at<U8>(sub_09b0ec0(g_1524a70.field_00),0x1cc)&8) {
+        if (sub_006ef60(g_156aed8,5) || sub_006ef60(g_156aed8,6))
+            return false;
+        return true;
+    }
+    return false;
 }
 
 // @func 0x003b42f0
@@ -805,10 +810,11 @@ void sub_03b5cc0(const I32* state)
 void sub_03b5d50(I32* state)
 {
     sub_03c8190(state);
-    if (*state==5)
-        at<U8>(state,0x11) = 0;
-    else
+    // Q14: Handle the general transition before the state 5 flag clear.
+    if (*state != 5)
         sub_03b5c80(state);
+    else
+        at<U8>(state,0x11) = 0;
 }
 
 // @func 0x003b6490

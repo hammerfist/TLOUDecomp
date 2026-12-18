@@ -74,10 +74,22 @@ void* sub_05ea400()
 // @func 0x005ea410
 const void* sub_05ea410(void*, Character* npc)
 {
-    Unk_BoxedValue ret, args[4] = {};
-    sub_0a71ca0(&ret, nullptr, 0, 0x6584ecf7, npc ? field<Unk_ProcessHandleRec*>(npc, 0x78) : nullptr,
-                npc ? field<U32>(npc, 0x8c) : 0, args, args + 1, args + 2, args + 3);
-    bool special = ret.m_type && (uint8_t)ret.m_value && sub_08671d0((Unk_NavCharacter*)npc) == 2;
+    auto* receiver = npc ? npc->m_pHandle : nullptr;
+    const U32 receiverId = npc ? npc->field_8c : 0;
+    // Q14: separate argument slots with only the type and payload initialized for empty arguments.
+    Unk_BoxedValue ret, a, b, c, d;
+    a.m_type = 0;
+    a.m_value = 0;
+    b.m_type = 0;
+    b.m_value = 0;
+    c.m_type = 0;
+    c.m_value = 0;
+    d.m_type = 0;
+    d.m_value = 0;
+    sub_0a71ca0(&ret, nullptr, 0, 0x6584ecf7, receiver, receiverId, &a, &b, &c, &d);
+    // Q14: read the low result byte only when the reply is valid.
+    const U8 enabled = ret.m_type ? uint8_t(ret.m_value) : 0;
+    bool special = enabled && sub_08671d0((Unk_NavCharacter*)npc) == 2;
     return sub_05ec450(special ? 0x801a7b90 : 0x327500f3, nullptr, nullptr);
 }
 

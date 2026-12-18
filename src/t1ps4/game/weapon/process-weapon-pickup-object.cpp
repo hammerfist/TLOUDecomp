@@ -138,11 +138,14 @@ I32 ProcessWeaponPickupObject::vf_60(Unk_ProcessSpawnInfo* info) {
     I32 status=ProcessWeaponBase::vf_60(info);
     if (status<=0) {
         sub_09f8750(sub_07dcc00(this),16);
-        at<void*>(body(),0x80)=&listener;
+        // Q14: Resolve the body before taking the address of its listener.
+        auto* pBody = body();
+        at<void*>(pBody, 0x80) = &listener;
         sub_09094f0(body(),true);
         sub_0909710(body(),false);
-        timer()=0;
     }
+    // Both status paths reach the timer reset at 0x69371f.
+    timer() = 0;
     if (m_weaponId==0xb2a7bceb && field_210) {
         sub_091c500(field_210,2);
         timer()=2;
@@ -377,7 +380,8 @@ void sub_0694d40(Unk_PickupListener*,RigidBody* self,void*,Unk_HkRigidBody* othe
 void sub_0694f10(Unk_PickupListener*,Pickup* p,U32 index,U32 first,U32 count) {
     auto composite=p->field_210;
     auto set=[&](U32 i) {
-        auto b=(RigidBody*)(at<U8*>(composite,0x48)+i*0x120);
+        // Q14: Scale the index at pointer width.
+        auto b=(RigidBody*)(at<U8*>(composite,0x48)+i*0x120ll);
         sub_0909570(b,1,1);
     };
     set(index);

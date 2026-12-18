@@ -160,7 +160,8 @@ RigidBody* sub_003bad0(void* owner,U32 id)
 {
     if(owner && id)
         for(U32 i=0;i<field<U32>(owner,0x10);i++) {
-            auto body=(RigidBody*)(field<U8*>(owner,0x48)+i*0x120);
+            // Q14: Scale the index at pointer width for the array lookup.
+            auto body=(RigidBody*)(field<U8*>(owner,0x48)+i*0x120ll);
             if(sub_0907650(body)==id) return body;
         }
     return nullptr;

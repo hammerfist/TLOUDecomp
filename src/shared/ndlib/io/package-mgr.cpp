@@ -1429,11 +1429,13 @@ void ReleaseLoadedVramPages(Unk_PackageMgr *mgr, void *const *pPages, uint32_t c
 {
     if (mgr->field_2d80->field_20 != 0)
         return;
+    // Q14: Use one base pointer for all slot lookups in this VRAM page release.
+    auto* entries = mgr->field_2798;
     for (; count != 0; count--, pPages++) {
         void **pSlot = NULL;
         for (uint32_t i = 0; i < Unk_PackageMgr::kMaxVramPages; i++) {
-            if (mgr->field_2798[i] == *pPages) {
-                pSlot = &mgr->field_2798[i];
+            if (entries[i] == *pPages) {
+                pSlot = &entries[i];
                 break;
             }
         }
@@ -1521,11 +1523,12 @@ void UpdateLoginPackage(Unk_PackageMgr *mgr)
     case kPackageStatusDoingLogin:
         UpdatePackage_Status_DoingLogin(mgr);
         break;
-    case kPackageStatusStalledByReplay:
-        pPackage->m_status = kPackageStatusLoaded;
+    // Q14: Handle loaded before replay-stalled packages so each branch clears the slot directly.
+    case kPackageStatusLoaded:
         mgr->field_2688 = NULL;
         break;
-    case kPackageStatusLoaded:
+    case kPackageStatusStalledByReplay:
+        pPackage->m_status = kPackageStatusLoaded;
         mgr->field_2688 = NULL;
         break;
     default:

@@ -106,10 +106,14 @@ Locator PushObject::sub_02dad80(StringId32 jointId)
 void PushObject::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
 {
     m_interactCtrl.vf_18(delta, lo, hi);
-    if (field_6e8)
-        sub_08f3fe0((Unk_FloatCtrl*)field_6e8, delta, lo, hi);
-    char* q = (char*)field_6e8;
-    if (q < (char*)hi && q >= (char*)lo && q)
+    // Q14: Reload the controller after relocation and compare its byte address with the bounds.
+    auto* controller=(Unk_FloatCtrl*)field_6e8;
+    char* q = (char*)controller;
+    if (controller) {
+        sub_08f3fe0(controller, delta, lo, hi);
+        q = (char*)field_6e8;
+    }
+    if (q >= (char*)lo && q && q < (char*)hi)
         field_6e8 = q + delta;
     NdSimpleObject::vf_10(delta, lo, hi);
 }
@@ -577,7 +581,9 @@ I32 Unk_PushInteractControl::vf_08(const void* obj,Unk_ProcessHandleRec* rec,U32
     if (self->m_flags&2) return 0;
     auto* def=self->sub_02da720();
     auto* list=def ? ptr(def,0xc0) : nullptr;
-    return list && at<I32>(list)>0 && self->sub_02df530(user) ? -1 : 1;
+    // Q14: Match the branch order at the return.
+    if (list && at<I32>(list)>0 && self->sub_02df530(user)) return -1;
+    return 1;
 }
 
 // @func 0x002dfa20

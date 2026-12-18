@@ -2767,7 +2767,8 @@ void sub_07e94c0(U8* pAnim)
 {
     sub_09ff2d0(g_172ad80, pAnim, 0);
     U64 size = (U64)*(U16*)(*(U8**)(pAnim + 0x28) + 0xc) * 0x30;
-    U32 align = 0x31;
+    // Q14: Align the local to match its stack slot.
+    alignas(16) U32 align = 0x31;
     void* p = sub_0c812c0(size, &align, 0x10);
     memcpy(p, *(void**)(pAnim + 0x108), size);
     *(void**)(pAnim + 0x110) = *(void**)(pAnim + 0x108);
@@ -3342,7 +3343,9 @@ void sub_07eb060(Unk_GoAmbientOccluders* ao, U32 n, U32 nc, U32 nv)
 void NdGameObject::vf_3c0(U64 a1, U64 a2)
 {
     U8* self = (U8*)this;
-    if (!(U32)a1 || *(void**)(self + 0x180))
+    // Q14: Test the existing helper pointer separately from the creation request.
+    const int hasHelper = *(void**)(self + 0x180) != NULL;
+    if (!(U32)a1 || hasHelper)
         return;
     *(U32*)(self + 0x190) = (U32)a1;
     *(U32*)(self + 0x194) = (U32)a2;

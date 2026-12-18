@@ -239,7 +239,9 @@ bool sub_027acd0(Manager314* p) {return vf<bool>(p,0x48,1,(Params313*)nullptr);}
 // @func 0x0027ace0
 bool sub_027ace0(Manager314* p,U32 i,Params313* params) {
     auto control=p->control();
-    return control && vf<bool>(p->slots[i],0x38,control,params);
+    // Q14: Share the false return between a missing control and a failed slot check.
+    if (!control || !vf<bool>(p->slots[i],0x38,control,params)) return false;
+    return true;
 }
 
 // @func 0x0027af60
@@ -325,7 +327,9 @@ void sub_027b260(Manager314* p,U32 id) {
 void sub_027b290(Manager314* p,const U32* ids) {
     if (auto c=p->control()) vf<void>(p->slots[0],0x50,ids,p->owner,c);
 }
-static bool active314(Manager314* p,U32 type) {
+// Q14: Specialize on the constant argument to inline the helper.
+template<U32 type>
+static bool active314(Manager314* p) {
     if (auto c=p->control()) for (auto slot:p->slots)
         if (auto def=sub_027ec80(vf<U32>(slot,0x60,c))) if (at<U32>((void*)def,0x80)==type) return true;
     return false;
@@ -335,13 +339,15 @@ static bool active314(Manager314* p,U32 type) {
 bool sub_027b2d0(Manager314* p) {return p->first;}
 
 // @func 0x0027b2e0
-bool sub_027b2e0(Manager314* p) {return active314(p,0xe83a8507);}
+// Q14: Specialize the helper on the constant argument for inlining.
+bool sub_027b2e0(Manager314* p) {return active314<0xe83a8507>(p);}
 
 // @func 0x0027b390
 bool sub_027b390(Manager314* p) {return p->second;}
 
 // @func 0x0027b3a0
-bool sub_027b3a0(Manager314* p) {return active314(p,0xa399fa92);}
+// Q14: Specialize the helper on the constant argument for inlining.
+bool sub_027b3a0(Manager314* p) {return active314<0xa399fa92>(p);}
 
 // @func 0x0027b450
 U32 sub_027b450(Manager314* p,U32 i) {
@@ -354,7 +360,11 @@ bool sub_027b490(Manager314* p,U32 i,I32 priority) {return vf<bool>(p->slots[i],
 
 // @func 0x0027b4b0
 bool sub_027b4b0(Manager314* p,U32 i,const Unk_Vec4& target) {
-    return vf<bool>(p->slots[i],0x78,&target,p->owner);
+    // Q14: Read the virtual method before fetching the owner.
+    auto* slot = p->slots[i];
+    using Method = bool (*)(void*, const Unk_Vec4*, Character*);
+    auto method = (*reinterpret_cast<Method**>(slot))[0x78 / sizeof(Method)];
+    return method(slot, &target, p->owner);
 }
 
 // @func 0x0027b4e0

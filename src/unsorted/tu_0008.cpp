@@ -14,8 +14,8 @@ void sub_00134e0(Unk_Event* ev,U32 msg,Unk_ProcessHandleRec* rec,U32 pid)
     ev->m_senderPid=pid;
     sub_0becd80(Unk_AsBoxed(&ev->m_response),Unk_AsBoxed(&g_17697c0));
     for (auto& v:ev->m_params) {
-        v.m_value=0;
-        v.m_type=0;
+        // Q14: Reset each event parameter by clearing its type before its value.
+        v.m_value = v.m_type = 0;
     }
     ev->m_numParams=0;
     ev->m_flags=0;
@@ -115,20 +115,66 @@ U64 sub_0012900(I32 key,float time)
     ((void(*)(Process*,float))(*(void***)proc)[52])(proc,time);
     return proc->field_8c;
 }
-static U64 send8(ScriptArgIterator& it,Process* p,U32 msg,bool query,const float* value=nullptr)
+// Q14: the script iterator precedes the reply and four argument slots
+// in each query. Empty arguments only write type and payload.
+template<U32 Message>
+static inline Unk_ScriptValue query8(int argc, Unk_ScriptValue* argv, const void* self)
 {
-    if (!p) return 0;
-    Unk_BoxedValue reply,args[4]={};
-    if (value) {
-        args[0].m_type=6;
-        memcpy(&args[0].m_value,value,4);
+    ScriptArgIterator it(argc, argv, self, 1);
+    auto* p = it.sub_0812670(g_1520710, g_1520714);
+    if (!p)
+        return Unk_SV(0);
+
+    auto* receiver = p->m_pHandle;
+    const U32 receiverId = p->field_8c;
+    Unk_BoxedValue reply, param0, param1, param2, param3;
+    param0.m_type = 0;
+    param0.m_value = 0;
+    param1.m_type = 0;
+    param1.m_value = 0;
+    param2.m_type = 0;
+    param2.m_value = 0;
+    param3.m_type = 0;
+    param3.m_value = 0;
+    sub_0a71ca0(&reply, nullptr, 0, Message, receiver, receiverId,
+                &param0, &param1, &param2, &param3);
+    if (reply.m_type == 1)
+        return Unk_SV(U8(reply.m_value));
+    auto* name = it.sub_0811900();
+    it.sub_08118f0("%s: Type mismatch from process; expected bool from object %s\n", name, p->vf_30());
+    return Unk_SV(0);
+}
+
+// Q14: notifications consume the arguments first and discard the reply.
+// Keep the four individual boxes between the iterator and the reply.
+template<U32 Message, bool HasValue = false>
+static inline Unk_ScriptValue notify8(int argc, Unk_ScriptValue* argv, const void* self)
+{
+    ScriptArgIterator it(argc, argv, self, HasValue ? 2 : 1);
+    auto* p = it.sub_0812670(g_1520710, g_1520714);
+    const float value = HasValue ? it.NextFloat(.1f, g_1520714) : 0.0f;
+    if (!p)
+        return Unk_SV(0);
+
+    auto* receiver = p->m_pHandle;
+    const U32 receiverId = p->field_8c;
+    Unk_BoxedValue param0, param1, param2, param3, reply;
+    if (HasValue) {
+        param0.m_type = 6;
+        memcpy(&param0.m_value, &value, sizeof(float));
+    } else {
+        param0.m_type = 0;
+        param0.m_value = 0;
     }
-    sub_0a71ca0(&reply,nullptr,0,msg,p->m_pHandle,p->field_8c,args,args+1,args+2,args+3);
-    if (!query) return 1;
-    if (reply.m_type==1) return U8(reply.m_value);
-    auto* name=it.sub_0811900();
-    it.sub_08118f0("%s: Type mismatch from process; expected bool from object %s\n",name,p->vf_30());
-    return 0;
+    param1.m_type = 0;
+    param1.m_value = 0;
+    param2.m_type = 0;
+    param2.m_value = 0;
+    param3.m_type = 0;
+    param3.m_value = 0;
+    sub_0a71ca0(&reply, nullptr, 0, Message, receiver, receiverId,
+                &param0, &param1, &param2, &param3);
+    return Unk_SV(1);
 }
 
 // @func 0x00011cf0
@@ -204,24 +250,35 @@ Unk_ScriptValue sub_0012a80(int argc,Unk_ScriptValue* argv,const void* self)
     auto* p=it.sub_0812670(g_1520710,g_1520714);
     if (!p) return Unk_SV(0);
     auto* from=GetContextProcess();
-    Unk_BoxedValue v[4]={};
-    sub_0a72150(from?from->m_pHandle:nullptr,from?from->field_8c:0,&g_176fe00,0x6f437411,
-                p->m_pHandle,p->field_8c,v,v+1,v+2,v+3);
+    // Q14: read sender and receiver before initializing four distinct empty arguments.
+    auto* sender = from ? from->m_pHandle : nullptr;
+    const U32 senderId = from ? from->field_8c : 0;
+    auto* receiver = p->m_pHandle;
+    const U32 receiverId = p->field_8c;
+    Unk_BoxedValue param0, param1, param2, param3;
+    param0.m_type = 0;
+    param0.m_value = 0;
+    param1.m_type = 0;
+    param1.m_value = 0;
+    param2.m_type = 0;
+    param2.m_value = 0;
+    param3.m_type = 0;
+    param3.m_value = 0;
+    sub_0a72150(sender, senderId, &g_176fe00, 0x6f437411, receiver, receiverId,
+                &param0, &param1, &param2, &param3);
     return Unk_SV(1);
 }
 
 // @func 0x00012b90
 Unk_ScriptValue sub_0012b90(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    ScriptArgIterator it(argc,argv,self,1);
-    return Unk_SV(send8(it,it.sub_0812670(g_1520710,g_1520714),0x2fd9036a,true));
+    return query8<0x2fd9036a>(argc, argv, self);
 }
 
 // @func 0x00012ce0
 Unk_ScriptValue sub_0012ce0(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    ScriptArgIterator it(argc,argv,self,1);
-    return Unk_SV(send8(it,it.sub_0812670(g_1520710,g_1520714),0x71580f30,true));
+    return query8<0x71580f30>(argc, argv, self);
 }
 
 // @func 0x00012e30
@@ -235,24 +292,19 @@ Unk_ScriptValue sub_0012e30(int argc,Unk_ScriptValue* argv,const void* self)
 // @func 0x00012e90
 Unk_ScriptValue sub_0012e90(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    ScriptArgIterator it(argc,argv,self,2);
-    auto* p=it.sub_0812670(g_1520710,g_1520714);
-    float value=it.NextFloat(.1f,g_1520714);
-    return Unk_SV(send8(it,p,0x60683ccb,false,&value));
+    return notify8<0x60683ccb, true>(argc, argv, self);
 }
 
 // @func 0x00012fb0
 Unk_ScriptValue sub_0012fb0(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    ScriptArgIterator it(argc,argv,self,1);
-    return Unk_SV(send8(it,it.sub_0812670(g_1520710,g_1520714),0xf5dbfaa7,false));
+    return notify8<0xf5dbfaa7>(argc, argv, self);
 }
 
 // @func 0x000130a0
 Unk_ScriptValue sub_00130a0(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    ScriptArgIterator it(argc,argv,self,1);
-    return Unk_SV(send8(it,it.sub_0812670(g_1520710,g_1520714),0x32be7c35,false));
+    return notify8<0x32be7c35>(argc, argv, self);
 }
 
 // @func 0x00013190

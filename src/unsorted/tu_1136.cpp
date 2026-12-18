@@ -43,9 +43,12 @@ void addPlugin(Buffer* b,int first,int last,uint32_t offset,uint32_t id)
     // Words 2 and 3 are cleared by one 8-byte untyped store: the image reloads b->words after
     // it [V 0xa1bbda, 0xa1bbe5].  Word 4 is not written.
     memset(&b->words[n+2], 0, 8);
-    b->words[n+5] = offset;
-    b->words[n+6] = end;
-    b->words[n+7] = id;
+    // Q14: Reload the word array after the clear, before forming the payload index.
+    auto* words = b->words;
+    uint32_t firstWord = n+5;
+    words[firstWord] = offset;
+    words[n+6] = end;
+    words[n+7] = id;
     b->used = n+8;
 }
 }

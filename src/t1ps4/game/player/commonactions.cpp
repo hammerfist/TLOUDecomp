@@ -144,7 +144,9 @@ void Unk_14b8c18::vf_08(Character* pPlayer)
         return;
     const uint32_t* pState = (const uint32_t*)sub_049dc80(pPlayer)->sub_07f4490(0x66be5a20);
     const uint32_t state = pState ? *pState : 0;
-    if (sub_09cd890(Unk_Layer(pPlayer, m_layerId)) == state)
+    // Q14: Resolve the player animation controller before reading the layer ID.
+    auto* pController = sub_07dcc00(pPlayer);
+    if (sub_09cd890(sub_09fa100(pController, m_layerId)) == state)
         m_state = 1;
 }
 
@@ -184,7 +186,9 @@ void Unk_14b8cc0::vf_08(Character* pPlayer)
 {
     if (m_state != 0)
         return;
-    if (sub_09cd890(Unk_Layer(pPlayer, m_layerId)) == m_stateId)
+    // Q14: Resolve the player animation controller before reading the layer ID.
+    auto* pController = sub_07dcc00(pPlayer);
+    if (sub_09cd890(sub_09fa100(pController, m_layerId)) == m_stateId)
         m_wasInState = 1;
     else if (m_wasInState != 0)
         m_state = 1;
@@ -206,7 +210,9 @@ void Unk_14b8ce8::vf_08(Character* pPlayer)
 {
     if (m_state != 0)
         return;
-    if (sub_09cd890(Unk_Layer(pPlayer, m_layerId)) == m_stateId)
+    // Q14: Resolve the player animation controller before reading the layer ID.
+    auto* pController = sub_07dcc00(pPlayer);
+    if (sub_09cd890(sub_09fa100(pController, m_layerId)) == m_stateId)
         m_wasInState = 1;
     else if (m_wasInState != 0)
         m_state = 1;
@@ -942,7 +948,9 @@ void Unk_14b8c40::vf_00(Character* pPlayer)
 // @func 0x0049a840
 void Unk_14b8c40::vf_08(Character* pPlayer)
 {
-    if (sub_09cd890(Unk_Layer(pPlayer, m_layerId)) != m_stateId)
+    // Q14: Resolve the player animation controller before reading the layer ID.
+    auto* pController = sub_07dcc00(pPlayer);
+    if (sub_09cd890(sub_09fa100(pController, m_layerId)) != m_stateId)
         return;
     RequestDesiredState(pPlayer);
     m_88 = sub_09fbd50(Unk_BaseLayer(pPlayer))->m_164;
@@ -951,7 +959,11 @@ void Unk_14b8c40::vf_08(Character* pPlayer)
 // @func 0x0049a8b0
 void Unk_14b8c98::vf_08(Character* pPlayer)
 {
-    if (m_state == 0 && sub_09cd890(Unk_Layer(pPlayer, m_layerId)) == m_stateId)
+    if (m_state != 0)
+        return;
+    // Q14: Resolve the player animation controller before reading the layer ID.
+    auto* pController = sub_07dcc00(pPlayer);
+    if (sub_09cd890(sub_09fa100(pController, m_layerId)) == m_stateId)
         m_state = 1;
 }
 
@@ -1080,7 +1092,11 @@ void Unk_14b8ee8::vf_00(Character* pPlayer)
 // @func 0x0049ae00
 void Unk_14b8f30::vf_08(Character* pPlayer)
 {
-    if (m_state == 0 && sub_09cd890(Unk_Layer(pPlayer, m_layerId)) == m_stateId)
+    if (m_state != 0)
+        return;
+    // Q14: Resolve the player animation controller before reading the layer ID.
+    auto* pController = sub_07dcc00(pPlayer);
+    if (sub_09cd890(sub_09fa100(pController, m_layerId)) == m_stateId)
         m_state = 1;
 }
 

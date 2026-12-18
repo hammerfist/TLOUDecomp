@@ -311,7 +311,8 @@ void sub_0b55940(Unk_GeoMeshInstGroup* g, int32_t count)
 {
     Unk_NgenMesh** old = g->m_10;
     g->m_10 = new Unk_NgenMesh*[count];
-    for (int64_t i = 0; i < count; i++) {
+    // Q14: Compare the low 32 bits of the array index against the entry count.
+    for (int64_t i = 0; int32_t(i) < count; i++) {
         if (i < g->m_08)
             g->m_10[i] = old[i];
         else

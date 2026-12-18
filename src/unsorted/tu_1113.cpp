@@ -210,7 +210,8 @@ Xform sub_09f6c60(const Cache* c,uint32_t i)
 
 static inline void bindMatrix(const Cache* c,Unk_Mat44* out,uint32_t i)
 {
-    auto* r=(const __m128*)sub_09bb0c0(skel(c))+3*i;
+    // Q14: Widen the unsigned bone index before computing the three-row stride.
+    auto* r = (const __m128*)sub_09bb0c0(skel(c)) + 3 * static_cast<size_t>(i);
     __m128 x=r[0],y=r[1],z=r[2],w=unitW();
     _MM_TRANSPOSE4_PS(x,y,z,w);
     out->row[0]=x;

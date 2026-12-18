@@ -158,7 +158,9 @@ void PushObject::sub_02e3700()
     sub_02e43f0();
     def=sub_02de460();
     field_4c4=sub_0104ae0(def[1],def[2]);
-    if (!vf_550()) sub_049c950(resolve(this,0x680));
+    // Q14: resolve the handle by reference to test the record before reading its ID.
+    if (!vf_550())
+        sub_049c950(Unk_ProcessFromHandle(at<Unk_ProcessHandle>(this, 0x680)));
 }
 
 void operator delete(void*) noexcept;
@@ -396,9 +398,11 @@ void PushObject::sub_02e7010(Unk_Vec4* a,Unk_Vec4* b)
 {
     if (at<U32>(this,0x6fc)-3<2) return;
     if (!sub_02e6740(a,b,true,at<U32>(this,0x724)) || !(m_flags&0x10000)) return;
-    if (dot(b->m,at<V>(this,0x710))<.9f) return;
+    // Q14: keep b across the first store and use the permuted pair first in the dot sum.
+    const V direction = b->m;
+    if (x(UnkV_Dot3P(direction, at<V>(this,0x710))) < .9f) return;
     at<V>(this,0x700)=a->m;
-    at<V>(this,0x710)=b->m;
+    at<V>(this,0x710)=direction;
 }
 
 // @func 0x002e9220

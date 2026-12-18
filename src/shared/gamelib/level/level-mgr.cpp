@@ -638,8 +638,9 @@ void LoadLevelDefs(Unk_LevelMgr* p)
 void* sub_07a0120(const Unk_LevelMgr* p, StringId32 id)
 {
     const ListArray<Level*>& list = List68(p);
-    for (U32 i = 0; i < list.m_size; ++i) {
-        void* r = sub_0799d50(list.m_pData[i], id);
+    // Q14: Advance through the level pointers and recheck the end after each call.
+    for (auto* level = list.m_pData; level != list.m_pData + list.m_size; ++level) {
+        void* r = sub_0799d50(*level, id);
         if (r != NULL)
             return r;
     }
@@ -1291,8 +1292,9 @@ void sub_07a2d20(Unk_LevelMgr* p, U32 a, const I32* pFrames)
 void sub_07a2da0(Unk_LevelMgr* p, U32 a)
 {
     const ListArray<Level*>& levels = LevelList(p);
-    for (U32 i = 0; i < levels.m_size; ++i)
-        sub_079d900(levels.m_pData[i], a);
+    // Q14: Advance through the level pointers and recheck the end after each call.
+    for (auto* level = levels.m_pData; level != levels.m_pData + levels.m_size; ++level)
+        sub_079d900(*level, a);
     MF<I32>(p, 0x8515c) = FrameNumber() + 0x1e;
 }
 
@@ -1300,8 +1302,9 @@ void sub_07a2da0(Unk_LevelMgr* p, U32 a)
 void sub_07a2e10(Unk_LevelMgr* p)
 {
     const ListArray<Level*>& levels = LevelList(p);
-    for (U32 i = 0; i < levels.m_size; ++i)
-        sub_079e4f0(levels.m_pData[i]);
+    // Q14: Advance through the level pointers and recheck the end after each call.
+    for (auto* level = levels.m_pData; level != levels.m_pData + levels.m_size; ++level)
+        sub_079e4f0(*level);
 }
 
 // @func 0x007a2e60

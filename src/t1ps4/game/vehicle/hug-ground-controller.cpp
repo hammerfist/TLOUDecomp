@@ -148,6 +148,9 @@ void HugGroundManager::SetUpCollCasts()
 // @func 0x0065ec60
 Process* HugGroundController::sub_065ec60()
 {
+    // Q14: Validate the handle record before fetching the process ID.
+    if (!field_08)
+        return NULL;
     return Unk_ProcessFromHandle(field_08, field_10);
 }
 
@@ -223,15 +226,20 @@ float HugGroundController::sub_0660730()
         pRec = pObject->m_pHandle;
         id = pObject->field_8c;
     }
-    Unk_BoxedValue ret, p0, p1, p2, p3;
-    p0.m_value = 0; p0.m_type = 0;
-    p1.m_value = 0; p1.m_type = 0;
-    p2.m_value = 0; p2.m_type = 0;
-    p3.m_value = 0; p3.m_type = 0;
-    sub_0a71ca0(&ret, NULL, 0, 0x80d9115e, pRec, id, &p0, &p1, &p2, &p3);
-    if (ret.m_type != 0)
-        return *(const float*)&ret.m_value;
-    return 0.0f;
+    // Q14: allocate the return box before four distinct invalid arguments.
+    Unk_BoxedValue ret, param0, param1, param2, param3;
+    param0.m_type = 0;
+    param0.m_value = 0;
+    param1.m_type = 0;
+    param1.m_value = 0;
+    param2.m_type = 0;
+    param2.m_value = 0;
+    param3.m_type = 0;
+    param3.m_value = 0;
+    sub_0a71ca0(&ret, NULL, 0, 0x80d9115e, pRec, id,
+                &param0, &param1, &param2, &param3);
+    // Q14: decode a float only for a valid reply and return zero otherwise.
+    return ret.m_type != 0 ? *(const float*)&ret.m_value : 0.0f;
 }
 
 // @func 0x00660860 sym=_ZN24HugSolidGroundControllerC2EP12NdGameObjectj

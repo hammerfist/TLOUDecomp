@@ -304,7 +304,11 @@ void SetDesiredLookAtPointWs(void* target,const Unk_Vec4& pos)
 {
     at<U32>(target,0)=2;
     at<Unk_Vec4>(target,0x20)=pos;
-    RECON_ASSERT(finiteLook(pos.m),"IsFinite(m_desiredLookAtPointWs)",LOOK_FILE,"SetDesiredLookAtPointWs",0x186);
+    // Q14: test xyz together, repeating z in the last lane so w does not affect the result.
+    const __m128 xyz = _mm_permute_ps(at<Unk_Vec4>(target,0x20).m, _MM_SHUFFLE(2, 2, 1, 0));
+    const __m128 exponent = _mm_set1_ps(__builtin_inff());
+    const __m128 invalid = _mm_cmpeq_ps(_mm_and_ps(xyz, exponent), exponent);
+    RECON_ASSERT(!_mm_movemask_ps(invalid),"IsFinite(m_desiredLookAtPointWs)",LOOK_FILE,"SetDesiredLookAtPointWs",0x186);
 }
 
 // @func 0x001c1000
@@ -583,7 +587,11 @@ bool sub_01c6560(void* s,Character* p,LookQuery* q)
 
 
 // @func 0x001c7970
-bool sub_01c7970(float yaw) { return fabsf(yaw)>=55 && fabsf(yaw)<=80; }
+bool sub_01c7970(float yaw)
+{
+    // Q14: Test the two signed yaw ranges separately to keep the early exit.
+    return (yaw >= 55 && yaw <= 80) || (yaw >= -80 && yaw <= -55);
+}
 
 // @func 0x001c66e0
 bool sub_01c66e0(void*,Character* p,const U16* pair,Unk_Vec4* result)
@@ -725,11 +733,16 @@ bool sub_01bf460(void* s,Character* p,LookQuery* q,bool force,bool debug)
     }
 }
 
-static void genericLook(void* s,LookQuery* q)
+static inline void genericLook(void* s,LookQuery* q)
 {
     auto* target=(U8*)s+0x170;
     switch (at<I32>(q,8)) {
-    case 1: sub_01c0f60(target,at<Unk_Vec4>(q,0x30),at<I32>(s,0x348)==1?0:10); break;
+    case 1: {
+        // Q14: select the angle before forming the direction argument.
+        const float angle = at<I32>(s,0x348) == 1 ? 0.0f : 10.0f;
+        sub_01c0f60(target, at<Unk_Vec4>(q,0x30), angle);
+        break;
+    }
     case 2: SetDesiredLookAtPointWs(target,at<Unk_Vec4>(q,0x20)); break;
     default: RECON_ASSERT(false,"0",LOOK_FILE,"GenericSetResult",0x338);
     }
@@ -752,7 +765,9 @@ void sub_01c4d60(void* s,LookQuery* q)
 {
     at<Unk_Vec4>(s,0x3b0)=at<Unk_Vec4>(q,0x20);
     at<U16>(s,0x380)=at<U16>(q,0x50);
-    memcpy((U8*)s+0x390,q->data+0x60,32);
+    // Q14: copy one vector at a time, loading the second only after the first store.
+    at<Unk_Vec4>(s,0x390) = at<Unk_Vec4>(q,0x60);
+    at<Unk_Vec4>(s,0x3a0) = at<Unk_Vec4>(q,0x70);
     genericLook(s,q);
 }
 

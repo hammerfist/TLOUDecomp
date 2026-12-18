@@ -141,7 +141,8 @@ Unk_ProcessHandle Unk_14c7450::vf_58()
 // @func 0x005fb270
 Process* Unk_14c7450::vf_60()
 {
-    return Unk_ProcessFromHandle(m_hChar.m_pRec, m_hChar.m_id);
+    // Q14: Test the record before loading its process ID.
+    return (m_hChar.m_pRec ? Unk_ProcessFromHandle(m_hChar.m_pRec, m_hChar.m_id) : nullptr);
 }
 
 // @func 0x005fb300

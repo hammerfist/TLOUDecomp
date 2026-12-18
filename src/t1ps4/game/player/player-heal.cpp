@@ -498,7 +498,8 @@ bool Unk_14b52e0::vf_80() const
 // @func 0x00446a20
 Process* Unk_14b52e0::vf_88()
 {
-    return m_hTarget.ToProcess();
+    // Q14: Guard the process lookup before reading the handle ID.
+    return (m_hTarget.m_pRec ? m_hTarget.ToProcess() : nullptr);
 }
 
 // @func 0x00446ab0
@@ -619,7 +620,8 @@ bool Unk_14b52e0::vf_b0(Process* pHealer, U32 a, const I32* pEnd)
 // @func 0x00446fe0
 bool Unk_14b52e0::vf_b8()
 {
-    return m_hHealer.ToProcess() != NULL;
+    // Q14: Guard the process lookup before reading the handle ID.
+    return (m_hHealer.m_pRec ? m_hHealer.ToProcess() : nullptr) != NULL;
 }
 
 // @func 0x00447070
@@ -675,7 +677,8 @@ U32 Unk_14b52e0::vf_e0() const
 // @func 0x004474e0
 Process* Unk_14b52e0::vf_e8()
 {
-    return m_hHealer.ToProcess();
+    // Q14: Guard the process lookup before reading the handle ID.
+    return (m_hHealer.m_pRec ? m_hHealer.ToProcess() : nullptr);
 }
 
 // @func 0x004477d0

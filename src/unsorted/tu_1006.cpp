@@ -308,8 +308,9 @@ void HavokRayCastJobDoRayCastWork(uint64_t arg)
 {
     auto task = (Unk_CastTask*)arg;
     auto batch = task->batch;
-    uint32_t last = task->first + 16;
-    if (last > batch->count) last = batch->count;
+    // Q14: Cap the batch count by the end of this sixteen-ray task.
+    uint32_t last = batch->count;
+    if (task->first + 16 < last) last = task->first + 16;
     for (uint32_t i = task->first; i < last; ++i)
         sub_097c980(batch, i);
 }

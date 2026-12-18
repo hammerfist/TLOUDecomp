@@ -127,7 +127,8 @@ U32 sub_06c97c0(MeleeWeapon* p) { return at<U32>(p->sub_06c10b0(),0); }
 // @func 0x006c97d0
 I32 sub_06c97d0(MeleeWeapon* p)
 {
-    return p->field_710 ? p->field_86c+at<U32>(p->sub_06c10b0(),4) : 0;
+    // Q14: Read the weapon field after resolving the entry.
+    return p->field_710 ? at<U32>(p->sub_06c10b0(),4)+p->field_86c : 0;
 }
 
 // @func 0x006c9dd0
@@ -270,9 +271,16 @@ void MeleeWeapon::vf_730(U16 mask,U32 bonus)
     field_710=mask;
     if (mask) {
         field_86c=bonus;
-        field_868=field_86c+at<U32>(sub_06c10b0(),4);
-    } else field_868=0;
-    sub_06c0c50(mask!=0);
+        // Q14: Read back the bonus after the call and pass the enable flag from each branch.
+        auto data=sub_06c10b0();
+        field_868=at<U32>(data,4)+field_86c;
+        sub_06c0c50(true);
+    } else {
+        // The zero-mask path clears both words with one 64-bit store.
+        field_868=0;
+        field_86c=0;
+        sub_06c0c50(false);
+    }
 }
 
 // @func 0x006cb6c0

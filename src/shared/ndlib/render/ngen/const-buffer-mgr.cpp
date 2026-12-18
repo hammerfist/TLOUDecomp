@@ -743,7 +743,10 @@ void sub_0b63aa0(Unk_CBufferPool* pPool, uint32_t keyHi)
 // @func 0x00b63ae0
 void sub_0b63ae0(Unk_CBufferPool* pPool)
 {
-    Unk_PoolMarkAllDirty(pPool);
+    // Q14: Use this loop form to match the index and address calculation.
+    for (uint64_t i = 0; i < pPool->m_count; ++i)
+        pPool->m_pEntries[i].m_dirty = true;
+    pPool->m_dirty = true;
 }
 
 // @func 0x00b63b20

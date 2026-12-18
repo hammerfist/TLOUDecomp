@@ -882,7 +882,8 @@ void WaitForJob()
 void sub_0010590(Unk_GfxContext* pCtx)
 {
     for (uint32_t i = 0; i < g_177f750.m_88; ++i)
-        RenderGrenadeArc(pCtx, (const Unk_RenderViewCtx*)(g_177f750.m_18 + i * 0x38));
+        // Q14: Scale the view index at pointer width before adding the context base.
+        RenderGrenadeArc(pCtx, (const Unk_RenderViewCtx*)(g_177f750.m_18 + static_cast<ptrdiff_t>(i) * 0x38));
 }
 
 // Callback of the main draw (argument b of sub_0a96dc0): the two passes of g_179f5d0 at the HUD

@@ -142,11 +142,12 @@ void Unk_14e3990::sub_07f1a00(void* pUnused, Unk_14e36d0* pCtrl, Unk_Vec4* pFoot
         cur = target;
         pCtrl->m_e74 = target;
     }
+    // Q14: finish the lower limit before computing either upper bound.
     const float lo0 = target - 0.3f;
     const float lo1 = y - 0.3f;
+    const float lo = lo0 < lo1 ? lo0 : lo1;
     const float hi0 = target + 0.3f;
     const float hi1 = y + 0.3f;
-    const float lo = lo0 < lo1 ? lo0 : lo1;
     const float hi = hi0 > hi1 ? hi0 : hi1;
     cur = cur > lo ? cur : lo;
     pCtrl->m_e74 = cur < hi ? cur : hi;
@@ -187,11 +188,12 @@ void Unk_14e3990::sub_07f1b70(void* pUnused, Unk_14e36d0* pCtrl, Unk_Vec4* pFoot
         cur = target;
         pCtrl->m_e78 = target;
     }
+    // Q14: finish the lower limit before computing either upper bound.
     const float lo0 = target - 0.3f;
     const float lo1 = y - 0.3f;
+    const float lo = lo0 < lo1 ? lo0 : lo1;
     const float hi0 = target + 0.3f;
     const float hi1 = y + 0.3f;
-    const float lo = lo0 < lo1 ? lo0 : lo1;
     const float hi = hi0 > hi1 ? hi0 : hi1;
     cur = cur > lo ? cur : lo;
     pCtrl->m_e78 = cur < hi ? cur : hi;

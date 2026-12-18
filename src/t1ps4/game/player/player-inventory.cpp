@@ -863,8 +863,10 @@ void* sub_045a0d0(uint32_t id)
 void* sub_045a160(uint32_t id)
 {
     const Unk_InvRecipeTable* pTable = RecipeTable();
-    for (I64 i = 0; i < (I32)pTable->m_count; i++)
-        if (pTable->m_pItems[i].m_id == id)
+    // Q14: Advance through the recipes while keeping the matching index for the return value.
+    auto* recipe = pTable->m_pItems;
+    for (I64 i = 0; i < (I32)pTable->m_count; ++i, ++recipe)
+        if (recipe->m_id == id)
             return (void*)&pTable->m_pItems[i];
     return NULL;
 }
@@ -1555,7 +1557,9 @@ void ProcessInventoryBackPack::Net::Update()
                  "../../shared/src\\gamelib/gameplay/nd-game-object.h", "GetNetController", 0x293);
     if (((Unk_NetController*)UNK_AT(void*, self, 0x2e0))->sub_0c04fb0((uint64_t)self)) {
         sub_0acfc90(sub_07e0050(self), -1);
-        Character* pPlayer = sub_046ef40(Unk_ProcessFromHandle(self->m_pTarget, self->m_targetId));
+        // Q14: Read the target ID only when the process record is present.
+        Process* target = self->m_pTarget ? Unk_ProcessFromHandle(self->m_pTarget, self->m_targetId) : nullptr;
+        Character* pPlayer = sub_046ef40(target);
         if (pPlayer && UNK_AT(void*, pPlayer, 0xfe0))
             sub_07aaa10(UNK_AT(void*, pPlayer, 0xfe0), 2);
     }
@@ -2010,7 +2014,11 @@ I32 Unk_14b6400::vf_100()
 U32 Unk_14b6400::vf_108(U32 id)
 {
     U32 cur = sub_0089950(&m_store, id);
-    while (cur != id) {
+    // Q14: reject a full cycle before entering the loop. Each subsequent
+    // step stops at either the original ID or a stationary cursor.
+    if (cur == id)
+        return id;
+    for (;;) {
         if (vf_140(sub_0088ed0(&m_store, cur)))
             return cur;
         U32 next = sub_0089950(&m_store, cur);
@@ -2026,7 +2034,11 @@ U32 Unk_14b6400::vf_108(U32 id)
 U32 Unk_14b6400::vf_110(U32 id)
 {
     U32 cur = sub_0089a10(&m_store, id);
-    while (cur != id) {
+    // Q14: reject a full cycle before entering the loop. Each subsequent
+    // step stops at either the original ID or a stationary cursor.
+    if (cur == id)
+        return id;
+    for (;;) {
         if (vf_140(sub_0088ed0(&m_store, cur)))
             return cur;
         U32 next = sub_0089a10(&m_store, cur);
@@ -2549,7 +2561,9 @@ bool Unk_14b6400::vf_250()
     if (!sub_0a7f180((Process*)m_pOwner, 0x3494d726))
         return false;
     U32 state = sub_09cd890(sub_09fad80(sub_07dcc00((NdGameObject*)m_pOwner)));
-    return state == 0xfd8a8902 || state == 0x2ab1f677;
+    // Q14: Match the branch order at the return.
+    if (state == 0xfd8a8902 || state == 0x2ab1f677) return true;
+    return false;
 }
 
 // @func 0x00462d20

@@ -68,8 +68,9 @@ void Unk_FileWriter_a4cd20::sub_0a4ce10(const char *fmt, ...)
 {
     if (!m_fh)
         return;
-    char buf[0x1000];
+    // Q14: Declare the argument list first to match the stack layout.
     va_list args;
+    char buf[0x1000];
     va_start(args, fmt);
     vsnprintf(buf, sizeof(buf), fmt, args);
     va_end(args);

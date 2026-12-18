@@ -88,8 +88,9 @@ int sub_080e4b0(Worker* w, bool flag) {
 
 // @func 0x0080e780
 void sub_080e780(Worker*,const char* fmt,...) {
-    char text[512];
+    // Q14: Declare the argument list before the formatting buffer to preserve stack layout.
     va_list ap;
+    char text[512];
     va_start(ap,fmt);
     vsnprintf(text,sizeof text,fmt,ap);
     va_end(ap);
@@ -172,7 +173,8 @@ char* sub_080f610(Worker* w,char* dst,size_t size,unsigned slot,const Story& sto
 // @func 0x0080f680
 bool sub_080f680(Worker* w,const char* name) {
     int count=at<int>(w,0x53c);
-    for (int i=0;i<count;++i)
+    // Q14: Use this loop form to match the index and address calculation.
+    for (ptrdiff_t i=0;i<count;++i)
         if (!strcasecmp((char*)w+0x298+32*i,name)) return true;
     return false;
 }
@@ -476,8 +478,9 @@ extern "C" int sceKernelSync();
 
 // @func 0x0080eac0
 void sub_080eac0(Worker*,const char* fmt,...) {
-    char text[512];
+    // Q14: Declare the argument list before the formatting buffer to preserve stack layout.
     va_list ap;
+    char text[512];
     va_start(ap,fmt);
     vsnprintf(text,sizeof text,fmt,ap);
     va_end(ap);

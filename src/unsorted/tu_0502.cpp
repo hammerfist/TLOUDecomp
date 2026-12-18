@@ -32,9 +32,19 @@ PlayerSnapshot* sub_04d6c60(Process* owner)
 // @func 0x004d6c80
 void* sub_04d6c80() { return &g_15eaab0; }
 // @func 0x004d6c90
-const PlayerSnapshot* sub_04d6c90(const ProcessSnapshot* p) { return cast502((ProcessSnapshot*)p); }
+// Q14: Spell out the type check to match the return sequence.
+const PlayerSnapshot* sub_04d6c90(const ProcessSnapshot* p)
+{
+    if (!p || !Unk_TypeRecordIsA(p->m_pTypeRecord, &g_15eaab0)) return nullptr;
+    return (const PlayerSnapshot*)p;
+}
 // @func 0x004d6cd0
-PlayerSnapshot* sub_04d6cd0(ProcessSnapshot* p) { return cast502(p); }
+// Q14: Spell out the type check to match the return sequence.
+PlayerSnapshot* sub_04d6cd0(ProcessSnapshot* p)
+{
+    if (!p || !Unk_TypeRecordIsA(p->m_pTypeRecord, &g_15eaab0)) return nullptr;
+    return (PlayerSnapshot*)p;
+}
 
 // @func 0x004d6d10 sym=_ZN14PlayerSnapshotC2EP7Processj
 PlayerSnapshot::PlayerSnapshot(Process* owner, StringId32 id)

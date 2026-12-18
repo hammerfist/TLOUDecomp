@@ -100,21 +100,24 @@ inline Pool* makePool(int count,int stride) {
     }
     return pool;
 }
+// Q14: Compare byte pointers so the upper bound is checked before the null test.
 template<class T> void shift(T*& p,I64 delta,uintptr_t lo,uintptr_t hi) {
-    if (p && (uintptr_t)p>=lo && (uintptr_t)p<hi) p=(T*)((U8*)p+delta);
+    U8* q=(U8*)p;
+    if (q>=(U8*)lo && q && q<(U8*)hi) p=(T*)(q+delta);
 }
-inline void relocate(Pool* pool,I64 delta,uintptr_t lo,uintptr_t hi) {
-    Link* roots[]={pool,&pool->free};
-    for (Link* root:roots) {
-        Link* p=root;
-        do {
-            Link* next=p->next;
-            shift(p->next,delta,lo,hi);
-            shift(p->prev,delta,lo,hi);
-            p=next;
-        } while (p && p!=root);
+inline void relocateList(Link* root,I64 delta,uintptr_t lo,uintptr_t hi) {
+    // Q14: Skip null lists and walk the original next links up to the sentinel.
+    Link* p=root->next;
+    if (!p) return;
+    while (p!=root) {
+        Link* next=p->next;
+        shift(p->next,delta,lo,hi);
+        shift(p->prev,delta,lo,hi);
+        p=next;
     }
-    shift(pool->storage,delta,lo,hi);
+    // Q14: Relocate both sentinel links after processing its members.
+    shift(root->next,delta,lo,hi);
+    shift(root->prev,delta,lo,hi);
 }
 inline CameraManagerSnapshot* checked(ProcessSnapshot* p) {
     if (!p) return nullptr;
@@ -311,6 +314,7 @@ I32 CameraManager::vf_60(Unk_ProcessSpawnInfo* info)
 // @func 0x00747d80
 void CameraManager::vf_10(I64 delta,uintptr_t lo,uintptr_t hi)
 {
+    // Q14: Shift each pool pointer after the call using the same byte range checks as the links.
     auto& a=at<Pool*>(this,0xc8);
     auto& b=at<Pool*>(this,0xd0);
     auto& c=at<Pool*>(this,0x2c0);
@@ -346,7 +350,12 @@ void CameraManager::RefreshSnapshot(ProcessSnapshot* p)
 }
 
 // @func 0x00747fb0
-CameraManagerSnapshot* sub_0747fb0(ProcessSnapshot* p) { return checked(p); }
+// Q14: Spell out the type check to match the return sequence.
+CameraManagerSnapshot* sub_0747fb0(ProcessSnapshot* p)
+{
+    if (!p || !Unk_TypeRecordIsA(p->m_pTypeRecord, &g_1637b50)) return nullptr;
+    return (CameraManagerSnapshot*)p;
+}
 
 // @func 0x00747ff0
 void sub_0747ff0(Unk_149c610* cb) { g_1637a70=cb; }
@@ -832,7 +841,8 @@ void sub_074b1a0(Mgr* m)
 }
 
 // @func 0x0074b2f0
-bool sub_074b2f0(Mgr* m) { return m->field_e8&1; }
+// Q14: Match the evaluation order of the return expression.
+U32 sub_074b2f0(Mgr* m) { return at<U32>(m,0xe8) & 1; }
 
 static void runPhase(Mgr* m,int slot)
 {
@@ -1086,8 +1096,13 @@ void sub_074da30(Mgr* m)
 // @func 0x0074dab0
 void sub_074dab0(Mgr* m)
 {
-    auto* pool=requests(m);
-    while (pool->next!=pool) recycle(pool,pool->next);
+    // Q14: Save the next request before recycling the current one and recheck the pool.
+    Link* p = requests(m)->next;
+    while (p != requests(m)) {
+        Link* next = p->next;
+        recycle(requests(m), p);
+        p = next;
+    }
 }
 
 // @func 0x0074db10
@@ -1112,8 +1127,10 @@ void sub_074dc40(Mgr* m,bool keep)
         sub_074dab0(m);
         sub_074db10(m);
     }
-    at<Blend>(m,0x2c8)=Blend();
-    at<Blend>(m,0x2c8).m_curve=2;
+    // Q14: Reset the blend time and assign the target curve directly.
+    auto& blend = at<Blend>(m,0x2c8);
+    blend.m_time.m_value = 0;
+    blend.m_curve = 2;
     at<U8>(m,0x115)=1;
 }
 
@@ -1141,8 +1158,13 @@ CameraControl* sub_074de20(Mgr* m,StringId32 id)
 // @func 0x0074df10
 void* sub_074df10(Mgr* m,U32 type)
 {
-    auto* c=sub_0748420(m,false);
-    return c && sub_0bebb00(at<Unk_TypeRecord*>(c,0x38),type)?c:nullptr;
+    // Q14: Scan the camera list with the inactive states excluded before the type check.
+    auto* root=cameras(m);
+    for (auto* p=root->prev;p!=root;p=p->prev) if (auto* c=camera(p)) {
+        int k=c->field_120;
+        if (k!=1 && k!=3 && k!=4) return sub_0bebb00(at<Unk_TypeRecord*>(c,0x38),type)?c:nullptr;
+    }
+    return nullptr;
 }
 
 // @func 0x0074e010
@@ -1303,7 +1325,9 @@ void sub_074ec90(Mgr* m,Blend b)
 {
     Pool* root=requests(m);
     for (Link* n=root->next;n!=root;n=n->next) at<U8>(n,0x38)=0;
-    ReapPersistentCameraRequests(m,&b);
+    // Q14: Copy the blend before reaping the cleared requests.
+    Blend copy=b;
+    ReapPersistentCameraRequests(m,&copy);
 }
 
 // @func 0x0074ecd0
@@ -1343,7 +1367,9 @@ Unk_TypeRecord* sub_074ee50() { return &g_1637b50; }
 // @func 0x0074ee60
 const CameraManagerSnapshot* sub_074ee60(const ProcessSnapshot* p)
 {
-    return checked((ProcessSnapshot*)p);
+    // Q14: Spell out the type check to match the return sequence.
+    if (!p || !Unk_TypeRecordIsA(p->m_pTypeRecord, &g_1637b50)) return nullptr;
+    return (const CameraManagerSnapshot*)p;
 }
 
 // @func 0x0074eea0 sym=_ZN13CameraManager6ActiveD2Ev
@@ -1386,11 +1412,26 @@ void CameraManager::Active::Tick(Mgr* m)
 }
 
 // @func 0x0074f0d0
-void sub_074f0d0(Pool* p,I64 d,uintptr_t lo,uintptr_t hi) { relocate(p,d,lo,hi); }
+void sub_074f0d0(Pool* p,I64 d,uintptr_t lo,uintptr_t hi) {
+    // Q14: Walk the active and free lists individually before relocating storage.
+    relocateList(p,d,lo,hi);
+    relocateList(&p->free,d,lo,hi);
+    shift(p->storage,d,lo,hi);
+}
 // @func 0x0074f1f0
-void sub_074f1f0(Pool* p,I64 d,uintptr_t lo,uintptr_t hi) { relocate(p,d,lo,hi); }
+void sub_074f1f0(Pool* p,I64 d,uintptr_t lo,uintptr_t hi) {
+    // Q14: Walk the active and free lists individually before relocating storage.
+    relocateList(p,d,lo,hi);
+    relocateList(&p->free,d,lo,hi);
+    shift(p->storage,d,lo,hi);
+}
 // @func 0x0074f310
-void sub_074f310(Pool* p,I64 d,uintptr_t lo,uintptr_t hi) { relocate(p,d,lo,hi); }
+void sub_074f310(Pool* p,I64 d,uintptr_t lo,uintptr_t hi) {
+    // Q14: Walk the active and free lists individually before relocating storage.
+    relocateList(p,d,lo,hi);
+    relocateList(&p->free,d,lo,hi);
+    shift(p->storage,d,lo,hi);
+}
 
 // @func 0x0074f430 sym=_GLOBAL__sub_I_camera_manager.cpp
 static void registerManager()

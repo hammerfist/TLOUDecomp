@@ -194,7 +194,9 @@ Node* sub_0a28e10(Node* root,const char* path) {
 
 // @func 0x00a28f70
 void sub_0a28f70(Node* p,const char* name) {
-    if (p->m_name && !(p->m_cfgFlags&1) && !strcmp(name,p->m_name)) p->vf_20();
+    // Q14: Evaluate the low configuration bit as a byte before comparing names.
+    const uint8_t canVisit = (p->m_cfgFlags & 1) == 0;
+    if (p->m_name && canVisit && !strcmp(name,p->m_name)) p->vf_20();
 }
 
 // @func 0x00a28fb0
@@ -379,7 +381,9 @@ void sub_0a29090(Item* it,I32 kind,const char* name,U64 data) {
 // @func 0x00a290f0
 void sub_0a290f0(Item* it,int mode) {
     int w=width(mode!=0,node(it)->m_name);
-    measure(it,w+44,fontHeight(mode!=0));
+    // Q14: Read the font height before adding the horizontal margin.
+    auto height=fontHeight(mode!=0);
+    measure(it,w+44,height);
 }
 
 // @func 0x00a291a0
@@ -467,7 +471,9 @@ static const char* dynamicLabel(Item* it) {
 // @func 0x00a296e0
 void sub_0a296e0(Item* it,int mode) {
     int w=width(mode!=0,dynamicLabel(it));
-    measure(it,w+44,fontHeight(mode!=0));
+    // Q14: Read the font height before adding the horizontal margin.
+    auto height=fontHeight(mode!=0);
+    measure(it,w+44,height);
 }
 
 // @func 0x00a297b0
@@ -1331,7 +1337,9 @@ Menu* sub_0a2d830(Item* it,int i) { return i==0?it->m_pSubMenu:nullptr; }
 // @func 0x00a2d840
 void sub_0a2d840(Item* it,const char* name) {
     Node* n=node(it);
-    if (n->m_name && !(n->m_cfgFlags&1) && !strcmp(name,n->m_name)) call<void>(it,0x20);
+    // Q14: Evaluate the low configuration bit as a byte before comparing names.
+    const uint8_t canVisit = (n->m_cfgFlags & 1) == 0;
+    if (n->m_name && canVisit && !strcmp(name,n->m_name)) call<void>(it,0x20);
     if (it->m_pSubMenu) call<void>(it->m_pSubMenu,0x30,name);
 }
 
@@ -1527,7 +1535,9 @@ Item* sub_0a2e120(Menu* m,int i) { return sub_0a2d410(m,i); }
 // @func 0x00a2e160
 void sub_0a2e160(Menu* m,const char* name) {
     Node* n=node(m);
-    if (n->m_name && !(n->m_cfgFlags&1) && !strcmp(name,n->m_name)) n->vf_20();
+    // Q14: Evaluate the low configuration bit as a byte before comparing names.
+    const uint8_t canVisit = (n->m_cfgFlags & 1) == 0;
+    if (n->m_name && canVisit && !strcmp(name,n->m_name)) n->vf_20();
     for (Item* it=first(m);it;it=nextItem(it)) call<void>(it,0x30,name);
 }
 
@@ -1702,7 +1712,9 @@ Menu* sub_0a304b0(U8* host,int index) {
 // @func 0x00a304f0
 void sub_0a304f0(U8* host,const char* name) {
     Node* n=node(host);
-    if (n->m_name && !(n->m_cfgFlags&1) && !strcmp(name,n->m_name)) n->vf_20();
+    // Q14: Evaluate the low configuration bit as a byte before comparing names.
+    const uint8_t canVisit = (n->m_cfgFlags & 1) == 0;
+    if (n->m_name && canVisit && !strcmp(name,n->m_name)) n->vf_20();
     for (Menu* m=rootMenu(host);m;m=nextMenu(m)) call<void>(m,0x30,name);
 }
 

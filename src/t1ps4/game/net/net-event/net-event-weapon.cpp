@@ -168,10 +168,17 @@ void sub_042a0c0(void* context,void* data,const void* hint)
 {
     if (g_15dee08[0x32]) {
         push();
-        Unk_AllocContext ctx = {0x14};
-        void* event = ::operator new(0x120,&ctx,16);
+        Unk_AllocContext releaseContext;
+        Unk_AllocContext allocationContext = {0x14};
+        auto* event = ::operator new(0x120, &allocationContext, 16);
         NetEventEmitProjectileBullet(event,context,data,hint);
-        broadcast(event);
+        sub_03f6e70(g_15d5d40,event);
+        if (!--at<U8>(event,10)) {
+            sub_0c7cfe0("",0,"");
+            releaseContext.field_00 = 0x14;
+            sub_0c7e290(&releaseContext);
+            invoke<void>(event,8);
+        }
         PopAllocator();
     }
 }
@@ -266,10 +273,17 @@ void sub_042a9d0(void* context,void* data,const void* hint)
 {
     if (g_15dee08[0x32]) {
         push();
-        Unk_AllocContext ctx = {0x14};
-        void* event = ::operator new(0x60,&ctx,16);
+        Unk_AllocContext releaseContext;
+        Unk_AllocContext allocationContext = {0x14};
+        auto* event = ::operator new(0x60, &allocationContext, 16);
         NetEventEmitArrow(event,context,data,hint);
-        broadcast(event);
+        sub_03f6e70(g_15d5d40,event);
+        if (!--at<U8>(event,10)) {
+            sub_0c7cfe0("",0,"");
+            releaseContext.field_00 = 0x14;
+            sub_0c7e290(&releaseContext);
+            invoke<void>(event,8);
+        }
         PopAllocator();
     }
 }
@@ -1195,7 +1209,8 @@ void* sub_042ee30(void* data,U8 index)
 {
     if (!data || index==31) return nullptr;
     void* list = at<void*>(data,0x210);
-    return list && index<at<U32>(list,16) ? at<U8*>(list,0x48)+index*0x120 : nullptr;
+    // Q14: Scale the body index at pointer width.
+    return list && index<at<U32>(list,16) ? at<U8*>(list,0x48)+size_t(index)*0x120 : nullptr;
 }
 
 // @func 0x0042ee70
@@ -1306,7 +1321,13 @@ void sub_042f700(Unk_NetAttack* attack,NetCharacter* character)
             void* event = ::operator new(0x90,&ctx,16);
             sub_042e610(event,data,obj,target);
             sub_03f6e70(g_15d5d40,event);
-            if (g_151f734[0x20]) sub_042f690(event);
+            if (g_151f734[0x20]) {
+                // Q14: The local event path inlines the two optional player lookups.
+                if (at<U32>(event,0x14)&1) sub_03f1850(g_15d5d40,at<U32>(event,0x18));
+                if (at<U32>(event,0x14)&2) sub_03f1850(g_15d5d40,at<U32>(event,0x1c));
+                sub_03eb320(g_15d5d40,at<U32>(event,0x20));
+                log();
+            }
             release(event);
             PopAllocator();
         }
@@ -1503,7 +1524,8 @@ void sub_0430420(void* event)
 void sub_0430450(void* event,Unk_BitStream* stream)
 {
     at<U32>(event,0x14) = stream->sub_0bfe560(7);
-    for (U32 i=0; i<at<U32>(event,0x14); ++i) {
+    // Q14: Use this loop form to match the index and address calculation.
+    for (size_t i=0; i<at<U32>(event,0x14); ++i) {
         stream->sub_0c00d50(&at<U32>(event,0x18+i*8));
         stream->sub_0bffa00(&at<float>(event,0x1c+i*8));
     }
@@ -1513,7 +1535,8 @@ void sub_0430450(void* event,Unk_BitStream* stream)
 void sub_04304b0(void* event,Unk_BitStream* stream)
 {
     stream->sub_0bfe4b0(at<U32>(event,0x14),7,true);
-    for (U32 i=0; i<at<U32>(event,0x14); ++i) {
+    // Q14: Use this loop form to match the index and address calculation.
+    for (size_t i=0; i<at<U32>(event,0x14); ++i) {
         stream->sub_0c00d40(at<U32>(event,0x18+i*8));
         stream->sub_0bff020(at<float>(event,0x1c+i*8));
     }

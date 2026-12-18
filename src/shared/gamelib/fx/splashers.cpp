@@ -271,7 +271,8 @@ static inline void Splasher_Relocate(void* pSlot, intptr_t delta, uintptr_t lo, 
 // 0x849730 and the native).
 static inline I32 Splasher_FindJoint(Unk_SplasherJoints* p, StringId32 id)
 {
-    for (I32 i = 0; i < p->m_count; ++i) {
+    // Q14: Promote the index before comparing it to the joint count.
+    for (I32 i = 0; ptrdiff_t(i) < p->m_count; ++i) {
         const Unk_SplasherJointsDef* pDef = *(Unk_SplasherJointsDef* const*)sub_00fad40(&p->m_def);
         if (pDef->m_joints[i].m_00 == id)
             return i;
@@ -797,7 +798,8 @@ bool sub_0846a70(Unk_SplasherJoints* p)
 // Index of the joint record whose +0x08 id is `id`, or -1.
 I32 sub_0846e30(Unk_SplasherJoints* p, StringId32 id)
 {
-    for (I32 i = 0; i < p->m_count; ++i) {
+    // Q14: Promote the index before comparing it to the count.
+    for (I32 i = 0; ptrdiff_t(i) < p->m_count; ++i) {
         const Unk_SplasherJointsDef* pDef = *(Unk_SplasherJointsDef* const*)sub_00fad40(&p->m_def);
         if (pDef->m_joints[i].m_08 == id)
             return i;

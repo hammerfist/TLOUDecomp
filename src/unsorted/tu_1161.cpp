@@ -13,7 +13,8 @@ void sub_0a32e70(void* wind,float base,float strength,float offset,float speed,f
     auto& o=config(wind);
     o.enabled=true;
     o.params={base,strength,offset,speed,wavelength,frequency,exponent,floor,bias};
-    o.direction={dir.x,dir.y,dir.z};
+    // Q14: copy the three direction floats together to retain the split 4-byte and 8-byte stores.
+    __builtin_memcpy(&o.direction, &dir, sizeof(o.direction));
 }
 
 // @func 0x00a32ee0

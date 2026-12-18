@@ -380,7 +380,10 @@ StringId32 CameraControlFollow::vf_2b0()
         return 0x25d7a833;
     if (field_8628 && !CallBoolSlot(GetPlayer(m_screenIndex), 0x3d0))
         return 0x5f3be7b9;
-    return (flag || tension) ? 0x666d61d5 : 0x4fb5ecb8;
+    // Q14: Return the tension setting before falling through to the default.
+    if (flag || tension)
+        return 0x666d61d5;
+    return 0x4fb5ecb8;
 }
 
 // @func 0x002ad1c0

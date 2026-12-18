@@ -195,23 +195,26 @@ int32_t Unk_CellOpenList<R>::Pop()
     R result = -1;
     if (m_count == 0)
         return result;
+    // Q14: Retain the cost array for the search and replacement of the selected cell.
+    float* costs = m_pCosts;
     float best = 3.40282347e+38f;
     int32_t iBest = -1;
     for (int64_t k = (int64_t)m_count - 1; k >= 0; k--) {
-        if (m_pCosts[k] < best) {
-            best = m_pCosts[k];
+        if (costs[k] < best) {
+            best = costs[k];
             iBest = (int32_t)k;
         }
     }
     if (iBest < 0)
         return result;
     const uint32_t last = m_count - 1u;
-    const uint16_t lastCell = m_pCells[last];
+    // Q14: Read the selected cell before the last cell fills its slot.
     result = (int16_t)m_pCells[iBest];
+    const uint16_t lastCell = m_pCells[last];
     m_pCells[iBest] = lastCell;
-    m_pCosts[iBest] = m_pCosts[last];
+    costs[iBest] = costs[last];
     m_pSlotOf[lastCell] = (uint16_t)iBest;
-    m_pCosts[last] = 3.40282347e+38f;
+    costs[last] = 3.40282347e+38f;
     m_count--;
     return result;
 }

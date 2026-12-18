@@ -97,9 +97,11 @@ bool Unk_GamePropControl::sub_00887f0()
     if (index < 0)
         return false;
     Process* pProp = sub_07a9990(index);
-    if (!pProp || !sub_07e0050(pProp))
-        return false;
-    return !sub_0ad0560(sub_07e0050(pProp), -1);
+    // Q14: Keep one result for the missing prop and the two component checks.
+    bool result = true;
+    if (!pProp || !sub_07e0050(pProp) || sub_0ad0560(sub_07e0050(pProp), -1))
+        result = false;
+    return result;
 }
 
 #include "unk/game-weapon.h"

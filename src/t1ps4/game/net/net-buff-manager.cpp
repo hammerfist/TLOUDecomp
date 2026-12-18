@@ -314,7 +314,10 @@ Unk_NetBuffIconDesc Unk_NetBuffManager::sub_038dc60(const Unk_NetBuffSource& sou
         d.m_iconIndex = -1;
     }
     d.field_20 = 0;
-    d.field_24 = -1;
-    d.field_28 = 1.0f;
+    // Q14: Write the icon tint and alpha as one pair after the extra field.
+    struct IconStyle { int32_t tint; float alpha; };
+    const IconStyle style{-1, 1.0f};
+    __builtin_memcpy(reinterpret_cast<U8*>(&d) + __builtin_offsetof(Unk_NetBuffIconDesc, field_24),
+                     &style, sizeof(style));
     return d;
 }

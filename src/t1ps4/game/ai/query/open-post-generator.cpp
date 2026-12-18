@@ -44,7 +44,9 @@ void sub_02325c0(void* settings,Character* npc,const V& center,float radius,floa
 // @func 0x002326e0
 void sub_02326e0(void* p,I32 mode)
 {
-    RECON_ASSERT(U32(mode)<=4,"mode == kCollectModeTarget || mode == kCollectModeBuddy || mode == kCollectModeSupport || mode == kCollectModeGoal || mode == kCollectModeSelf",
+    // Q14: Spell out the five modes named in the original assertion.
+    RECON_ASSERT(mode == 0 || mode == 1 || mode == 2 || mode == 3 || mode == 4,
+                 "mode == kCollectModeTarget || mode == kCollectModeBuddy || mode == kCollectModeSupport || mode == kCollectModeGoal || mode == kCollectModeSelf",
                  OPEN_POST_FILE,"SetCollectMode",0x5c);
     ((Open*)p)->mode=mode;
 }
@@ -65,7 +67,9 @@ I32 sub_0233760(const float* a,const float* b) {return *a<*b?-1:*a>*b?1:0;}
 U32 Unk_OpenPostGenerator::NumRaycastsPerPost()
 {
     RECON_ASSERT(m_bPreparedForKick,"m_bPreparedForKick",OPEN_POST_FILE,"NumRaycastsPerPost",0x1be);
-    return flags&2?4:0;
+    // Q14: Isolate the enable bit before scaling to four rays.
+    const U8 enabled = (flags >> 1) & 1;
+    return 4 * enabled;
 }
 
 // @func 0x002337e0

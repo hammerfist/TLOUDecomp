@@ -67,7 +67,22 @@ void sub_03cb6c0(U8* p,Unk_BitStream* bs)
 {
     bs->sub_0bff9e0(&at<I32>(p,0));
     bs->sub_0bff940(p+7);
-    sub_03cb5e0(p);
+    // Q14: The read path inlines the player lookup and copies both names.
+    auto* t=sub_03f1850(g_15d5d40,at<U32>(p,0));
+    if (t && t->vf_20(false)) {
+        p[6]=at<U8>(t,0x218);
+        p[10]=t->vf_18();
+        at<U32>(p,12)=at<U32>(t,0x1fc);
+        at<U32>(p,0x7c)=at<U32>(t,0x300);
+        strncpy((char*)p+0x18,(char*)t+0xe0,32);
+        p[0x37]=0;
+        strncpy((char*)p+0x38,(char*)t+0x120,64);
+        p[0x77]=0;
+    } else {
+        p[9]=1;
+        p[10]=0;
+        at<U32>(p,0)=0;
+    }
 }
 
 // @func 0x003cb790
@@ -109,12 +124,13 @@ void sub_03cb8a0(U8* p,Unk_BitStream* bs)
     bs->sub_0bfe770(p[0x20]);
     for (int i=0;i<p[0x20];++i) {
         bs->sub_0bfe770(p[0x21+i]);
-        bs->sub_0bfe8b0(at<U16>(p,0x9a+2*i));
+        // Q14: Use pointer-width offsets for both arrays of 16-bit values.
+        bs->sub_0bfe8b0(at<U16>(p,0x9a+2ll*i));
     }
     bs->sub_0bfe770(p[0x18a]);
     for (int i=0;i<p[0x18a];++i) {
         bs->sub_0bfe770(p[0x18b+i]);
-        bs->sub_0bfe8b0(at<U16>(p,0x1cc+2*i));
+        bs->sub_0bfe8b0(at<U16>(p,0x1cc+2ll*i));
     }
 }
 
@@ -224,7 +240,8 @@ void sub_03cc510(void* list)
 // @func 0x003cc580
 I32 sub_03cc580(void* list,U32 id)
 {
-    for (U32 i=0;i<at<U32>(list,0);++i)
+    // Q14: Use this loop form to match the index and address calculation.
+    for (size_t i = 0; i < at<U32>(list,0); ++i)
         if (at<U32>(row(list,i),0)==id)
             return i;
     return -1;
@@ -607,8 +624,9 @@ void sub_03cf080(void* p,Unk_NetPlayerTracker* a,Unk_NetPlayerTracker* b,void* d
 // @func 0x003cf190
 void sub_03cf190(void* p,Unk_NetPlayerTracker* a,Unk_NetPlayerTracker* b,void* d)
 {
-    for (U32 i=1;i<count(p);++i) {
-        auto& e=event(p,i);
+    // Q14: Keep the history index at pointer width.
+    for (size_t i=1;i<count(p);++i) {
+        auto& e=at<Event>(p,0xe4+sizeof(Event)*i);
         if ((I32)(at<U32>(d,0)-e.time)>750)
             return;
         if (e.source==at<U32>(d,0x34) && e.b==a->field_214 && e.a!=e.b && e.target!=at<U32>(d,0x30)) {

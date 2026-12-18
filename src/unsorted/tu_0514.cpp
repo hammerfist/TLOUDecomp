@@ -6,6 +6,7 @@
 #include "unk/player-nav-packs.h"
 #include "unk/player-nav-records.h"
 #include "unk/player-nav-character.h"
+#include "unk/behavior-params.h"
 #include <string.h>
 using namespace NavPackDetail;
 extern float g_1520270,g_1520274,g_1520278;
@@ -115,9 +116,10 @@ void Unk_14bbd98::vf_18()
 {
     auto* s = static_cast<PlayerPacks*>(this);
 
-    for (auto& h : s->packs) {
-        if (auto* pack = static_cast<Unk_ActionPack*>(sub_0898540(&h))) pack->vf_d8();
-        sub_0898520(&h,nullptr);
+    for (int i = 0; i < 10; ++i) {
+        if (auto* pack = static_cast<Unk_ActionPack*>(sub_0898540(&s->packs[i]))) pack->vf_d8();
+        // Q14: copy the empty handle from the temporary after releasing each pack.
+        s->packs[i] = Unk_ApHandle(nullptr).m_value;
     }
 }
 
@@ -214,12 +216,16 @@ void Unk_14bbd98::vf_20(PlayerBase* player)
 // @func 0x0004f1650
 void sub_04f1650(Unk_14bbd98* self, PlayerBase* player, Unk_ActionPack* pack)
 {
-    if (pack) pack->vf_d8();
-    sub_0898520(&static_cast<PlayerPacks*>(self)->selected,pack);
+    // Q14: a null pack skips both the virtual call and the handle update (je to the epilogue).
+    if (!pack)
+        return;
+    pack->vf_d8();
+    static_cast<PlayerPacks*>(self)->selected = Unk_ApHandle(pack).m_value;
 }
 
 // @func 0x0004f1690
 void sub_04f1690(Unk_14bbd98* self)
 {
-    sub_0898520(&static_cast<PlayerPacks*>(self)->selected,nullptr);
+    // Q14: construct a temporary handle before copying its word into the selected slot.
+    static_cast<PlayerPacks*>(self)->selected = Unk_ApHandle(nullptr).m_value;
 }

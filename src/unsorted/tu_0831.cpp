@@ -110,12 +110,16 @@ void sub_07fe1b0(Unk_07fde00* p, uint32_t a, uint32_t b)
 // @func 0x007fe1c0
 Unk_RegionNode* sub_07fe1c0(Unk_07fde00* p, Unk_Region* pRegion)
 {
+    // Q14: enter the search at the first active link before testing for the list sentinel.
+    Unk_RegionLink* pLink = p->m_list.m_active.m_pNext;
     Unk_RegionLink* pHead = &p->m_list.m_active;
-    for (Unk_RegionLink* pLink = pHead->m_pNext; pLink != pHead; pLink = pLink->m_pNext)
-    {
+    if (pLink == pHead)
+        return NULL;
+    do {
         if (NodeOf(pLink)->m_pRegion == pRegion)
             return NodeOf(pLink);
-    }
+        pLink = pLink->m_pNext;
+    } while (pLink != pHead);
     return NULL;
 }
 

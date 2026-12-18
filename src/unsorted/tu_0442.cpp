@@ -27,7 +27,8 @@ void sub_0414680(void* data)
 // @func 0x004146a0
 int sub_04146a0(const Unk_ReviveGroup* g,U32 id)
 {
-    for (U32 i=0; i<g->count; ++i)
+    // Q14: Use this loop form to match the index and address calculation.
+    for (size_t i=0; i<g->count; ++i)
         if (g->members[i].id==id)
             return i;
     return -1;

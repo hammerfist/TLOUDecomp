@@ -433,7 +433,8 @@ uint32_t sub_0afe000(Unk_MaterialTable* t, const char* name)
     Mt_Table* table = (Mt_Table*)t;
     int64_t n = table->m_numMaterials;
     for (int64_t i = 0; i < n; i++) {
-        const char* matName = Mt_GetName(table->m_aMaterial[i].m_material);
+        // Q14: Narrow the bounded index to match the material lookup.
+        const char* matName = Mt_GetName(table->m_aMaterial[static_cast<int>(i)].m_material);
         if (!matName)
             continue;
         uint32_t len = (uint32_t)strlen(name);

@@ -336,7 +336,8 @@ void TraversalActionPack::sub_08918a0(const Locator& locWs, const Unk_Vec4& p)
 const char* TraversalActionPack::sub_0891a60() const
 {
     // The default (0x5dd59832) and the result share one stack slot [V 0x891a68, 0x891aa8].
-    StringId32 id = 0x5dd59832;
+    // Q14: Align the local to match its stack slot.
+    alignas(8) StringId32 id = 0x5dd59832;
     if (EntitySpawner* pSpawner = sub_08789d0(this)) {
         const Unk_EntityDbValue* v = sub_079ea80(pSpawner->m_pProps, 0x1c0746f3);
         id = v ? sub_079eba0(v, &id) : 0x5dd59832;
@@ -460,7 +461,10 @@ bool TraversalActionPack::sub_0892470() const
 // INFERRED: both path nodes exist.
 bool TraversalActionPack::sub_0892680() const
 {
-    return m_pathNodeIds[0] != kInvalidNodeId && m_pathNodeIds[1] != kInvalidNodeId;
+    // Q14: Compare each path node ID separately before combining the validity flags.
+    const bool secondMissing = m_pathNodeIds[1] == kInvalidNodeId;
+    const bool firstMissing = m_pathNodeIds[0] == kInvalidNodeId;
+    return !(firstMissing || secondMissing);
 }
 
 // @func 0x008926b0

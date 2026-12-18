@@ -228,9 +228,11 @@ void Unk_BuddyLookAim::sub_01d3480(Character* pNpc, const Unk_AiEntity* pEntity,
         Unk_ProcessHandleRec* pRec = pEntity->field_38.m_pRec;
         U32 id = pEntity->field_38.m_id;
         if (pRec && id && pRec->m_pProcess && pRec->m_pProcess->field_8c == id) {
+            // Q14: Read the requested duration before updating the active target.
+            const auto frames = duration.m_value;
             field_04 = priority;
             field_00 = 3;
-            field_08 = Unk_BuddyNow(pNpc) + duration.m_value;
+            field_08 = Unk_BuddyNow(pNpc) + frames;
             field_90.m_pRec = pRec;
             field_90.m_id = id;
         }

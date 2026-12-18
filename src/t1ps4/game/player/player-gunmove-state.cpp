@@ -359,9 +359,11 @@ void Unk_GunMoveGrappleNpc::vf_a0()
     auto* p = player();
     alignas(16) U8 info[0x70];
     sub_02a5cb0(info, 12, &p->m_boundFrame, slot<void*>(p, 0x718));
+    // Q14: Read the camera index before setting up the config and blend outputs.
+    const U32 cameraIndex = at<U32>(p, 0x27d4);
     void* config = g_158a9b0;
     U64 blend = 0;
-    sub_028c780(at<U32>(p, 0x27d4), &config, 0, &blend, info);
+    sub_028c780(cameraIndex, &config, 0, &blend, info);
 }
 
 // @func 0x00489540

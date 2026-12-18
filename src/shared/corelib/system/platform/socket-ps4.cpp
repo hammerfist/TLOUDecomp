@@ -255,13 +255,18 @@ int sub_0c834f0(Unk_SocketData *sock, int backlog)
 // endpoint (address zero-extended), returns 0; otherwise returns the errno.
 int sub_0c83500(Unk_SocketData *sock, Unk_SocketData *client, Unk_NetAddress *peer)
 {
+    // Q14: fetch the listening descriptor before setting the address length.
+    const auto listener = sock->nativeHandle;
     Unk_SockaddrIn sa;
     uint32_t len = sizeof(sa);
-    int fd = accept(sock->nativeHandle, &sa, &len);
+    int fd = accept(listener, &sa, &len);
     if (fd > 0) {
         if (peer) {
-            peer->ip = __builtin_bswap32(sa.addr);
-            peer->port = __builtin_bswap16(sa.port);
+            // Q14: convert both address components before writing either output field.
+            const auto ip = __builtin_bswap32(sa.addr);
+            const auto port = __builtin_bswap16(sa.port);
+            peer->ip = ip;
+            peer->port = port;
         }
         client->nativeHandle = fd;
         *(uint8_t *)((char *)client + 4) = 0;
@@ -590,7 +595,8 @@ int ResolveAddressByName(Unk_NetAddress *out, const char *host, uint16_t port)
     int rid = sceNetResolverCreate("ResolveAddressByName", pool, 0);
     ret = -1;
     if (rid >= 0) {
-        uint32_t inAddr;
+        // Q14: Match the stack alignment of this argument.
+        alignas(8) uint32_t inAddr;
         ret = 0;
         if (sceNetResolverStartNtoa(rid, host, &inAddr, 0, 0, 0) >= 0) {
             out->ip = (int64_t)(int32_t)__builtin_bswap32(inAddr);

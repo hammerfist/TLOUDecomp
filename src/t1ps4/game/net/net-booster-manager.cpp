@@ -137,7 +137,8 @@ void* sub_04037a0(void* p,I32 i)
 const Unk_NetBoosterLevel* sub_0403800(void*,const void* b,I32 level)
 {
     if (!b || (U32)level>=at<U32>(b,8)) return nullptr;
-    return (const Unk_NetBoosterLevel*)(at<U8*>(b,16)+40LL*level);
+    // Q14: Use the same unsigned index for the bounds check and the byte offset.
+    return (const Unk_NetBoosterLevel*)(at<U8*>(b,16)+40LL * static_cast<U32>(level));
 }
 
 // @func 0x00403820
@@ -422,7 +423,8 @@ void SetInGameStoreCurrencyAvailable(void* p,U32 screen,I32 amount)
 bool GiveInGameStoreCurrency(void* p,U32 screen,I32 amount)
 {
     CHECK_SCREEN("GiveInGameStoreCurrency",0x3ae);
-    if (amount<=0 || !Unk_NetIsNetGame()) return false;
+    // Q14: Place the network game test before the amount check.
+    if (!Unk_NetIsNetGame() || amount<=0) return false;
     auto& u=state(p,screen);
     u.currency+=(U32)amount;
     auto t=sub_03ecb60(g_15d5d40,screen);
@@ -534,7 +536,8 @@ const char* sub_04052b0(void* p,void* b,U32 level)
 // @func 0x00405440
 void sub_0405440(void* p,U32 screen,U32 slot,U32 count)
 {
-    state(p,screen).ammo[slot]=count;
+    // Q14: Match the width of the index calculation.
+    state(p,screen).ammo[static_cast<I32>(slot)] = count;
 }
 
 // @func 0x00405460

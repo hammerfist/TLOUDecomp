@@ -225,7 +225,9 @@ int32_t Unk_Facebook::sub_098aa90(int32_t maxFriends)
     m_servers = new Unk_FacebookServer[16];
     field_140 = false;
     field_1e8 = false;
-    Unk_GetNdNetInfo()->field_f8 = m_token[0] != 0;
+    // Q14: Fetch the network status field before inspecting the token.
+    auto& hasToken = Unk_GetNdNetInfo()->field_f8;
+    hasToken = m_token[0] != 0;
     return 0;
 }
 

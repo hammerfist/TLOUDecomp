@@ -48,17 +48,18 @@ bool sub_00ed3d0(Process* proc){return sub_0a802a0(proc,&g_15757f0);}
 // @func 0x000ed3e0
 Character* sub_00ed3e0(Process* proc)
 {
-    if(!proc)return nullptr;
-    auto id=at<U32>(g_1575760,0x14);
-    auto bits=at<void*>(proc,0x38);
-    // The word offset is formed in 64 bits ((id>>3)&~7, 0xed3f6), not as a 32-bit offset.
-    // Q14: mask written first; fixes the bt operand registers (0xf8e0e).
-    auto word=*(U64*)((U8*)bits+0x20+8*(U64(id)>>6));
-    return (1ull<<(id&63))&word?(Character*)proc:nullptr;
+    // Q14: Spell out the type check to match the return sequence.
+    if (!proc || !Unk_TypeRecordIsA(proc->field_38, g_1575760)) return nullptr;
+    return (Character*)proc;
 }
 
 // @func 0x000ed420
-Character* sub_00ed420(Process* proc){return sub_00ed3e0(proc);}
+// Q14: Spell out the type check to match the return sequence.
+Character* sub_00ed420(Process* proc)
+{
+    if (!proc || !Unk_TypeRecordIsA(proc->field_38, g_1575760)) return nullptr;
+    return (Character*)proc;
+}
 static void unregister115(Character* n)
 {
     auto& index=at<U32>(n,0x3bc);
@@ -1224,8 +1225,18 @@ void sub_00f4cd0(Character* n,U32 id)
     if(auto body=at<Composite939*>(n,0x210))sub_091c500(body,0);
     if(auto layer=sub_09f9d20(sub_07dcc00((NdGameObject*)n),0x2dcf3713))
         sub_09f5120((AnimLayer*)layer, 0, 0.1f, 1);
-    Unk_BoxedValue actor={at<U32>(n,0xa8),0,3},arg={id,0,3},empty={};
-    sub_0777390(&g_1642b90,0xb4fddda5,&actor,&arg,&empty,&empty);
+    // Q14: copy both IDs as 32-bit payloads, then pass two separate invalid slots.
+    Unk_BoxedValue param0, param1, param2, param3;
+    const U32 actorId = at<U32>(n, 0xa8);
+    param0.m_type = 3;
+    __builtin_memcpy(&param0.m_value, &actorId, sizeof(U32));
+    param1.m_type = 3;
+    __builtin_memcpy(&param1.m_value, &id, sizeof(U32));
+    param2.m_type = 0;
+    param2.m_value = 0;
+    param3.m_type = 0;
+    param3.m_value = 0;
+    sub_0777390(&g_1642b90, 0xb4fddda5, &param0, &param1, &param2, &param3);
 }
 
 
@@ -1405,7 +1416,9 @@ bool sub_00fa990(SsAnimate* state,const Unk_SsAnimateRequest& req,U32 id,bool ad
     auto n=state->GetOwner();
     auto layer=slot<void*>(n,0x2d0);
     if(ok){
-        at<U32>(moveOf(n),0x180)=at<U32>((void*)&req,0x74);
+        // Q14: Fetch the movement object before reading the animation request field.
+        auto* move = moveOf(n);
+        at<U32>(move,0x180)=at<U32>((void*)&req,0x74);
         if(layer){
             U32 gesture=at<U32>((void*)&req,0x58);
             if(gesture)slot<void>(layer,0x98,gesture);

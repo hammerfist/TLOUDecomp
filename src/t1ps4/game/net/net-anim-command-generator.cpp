@@ -21,7 +21,9 @@ void sub_038ed60(void* self)
 // @func 0x0038f040
 void sub_038f040(AnimList* list)
 {
-    list->reset();
+    // Q14: Reset the sample array and count without touching structure padding.
+    __builtin_memset(list->items, 0, sizeof(list->items));
+    list->count = 0;
 }
 
 // @func 0x0038f060
@@ -391,10 +393,18 @@ bool sub_0392b70(const AnimList* a,const AnimList* b)
 // @func 0x00392bb0
 void sub_0392bb0(AnimList* list,U32 id,void* resource,bool reverse,float phase)
 {
-    RECON_ASSERTF(list->count<22,"m_numAnims < kMaxAnims",NET_GENERATOR_PATH,"AddAnim",
-                  0x617,"NetAnimList::AddAnim - too many animations");
-    if (list->count<22)
-        list->items[list->count++] = {id,resource,phase,reverse,false};
+    RECON_ASSERTF(list->count < 22, "m_numAnims < kMaxAnims", NET_GENERATOR_PATH, "AddAnim",
+                  0x617, "NetAnimList::AddAnim - too many animations");
+    if (list->count >= 22)
+        return;
+
+    // Q14: fill the fields at the current count before advancing the list.
+    list->items[list->count].id = id;
+    list->items[list->count].resource = resource;
+    list->items[list->count].position = phase;
+    list->items[list->count].reverse = reverse;
+    list->items[list->count].flag = false;
+    ++list->count;
 }
 
 // Mark the most recently collected sample of this animation.
@@ -439,10 +449,30 @@ void sub_03934d0(CommandPlayer*,U32,U32,U32,U32,float) {}
 // @func 0x003934e0
 void sub_03934e0(CommandPlayer*,U32,U32,U32,U32,float) {}
 
+static inline void* resolveSample(CommandPlayer* p, void* resource)
+{
+    p->field80 = 0;
+    if (!resource)
+        return nullptr;
+    auto* entry = at<U32*>(resource, 0x48);
+    if (!entry || !entry[1] || !at<void*>(resource, 0x28))
+        return nullptr;
+
+    p->field80 = entry[0];
+    auto* resolved = sub_09b9e20((Unk_9f99e0_Entry*)resource);
+    // Q14: keep the original resource as the fallback for a null resolution.
+    return resolved == nullptr ? resource : resolved;
+}
+
 // @func 0x003934f0
 void sub_03934f0(CommandPlayer* p,void* resource,U32,float phase)
 {
-    collect(p,resource,phase);
+    void* clip = resolveSample(p, resource);
+    if (!clip)
+        return;
+    const U32 id = p->field80;
+    auto* list = reinterpret_cast<AnimList*>(p->output);
+    sub_0392bb0(list, id, clip, true, phase);
 }
 
 // @func 0x00393640
@@ -470,7 +500,12 @@ void sub_03936c0(CommandPlayer*) {}
 // @func 0x003936d0
 void sub_03936d0(CommandPlayer* p,void* resource,U32,float phase,U32)
 {
-    collect(p,resource,phase);
+    void* clip = resolveSample(p, resource);
+    if (!clip)
+        return;
+    const U32 id = p->field80;
+    auto* list = reinterpret_cast<AnimList*>(p->output);
+    sub_0392bb0(list, id, clip, true, phase);
 }
 
 // @func 0x00393820
@@ -481,7 +516,8 @@ void sub_0393820(CommandPlayer*,U32,U32,U32) {}
 void sub_0393830(CommandPlayer* p,U32 a,U32 b,U32 out,U32 mode,float f)
 {
     sub_0c85090(2,0xffffffff);
-    U32 base = p->fields[0];
+    // Q14: Use the base field directly when forming the three logged channel indices.
+    const U32& base = p->fields[0];
     sub_0c84c70(2,"\t AnimCmdBlend: [%s], Blend %1.2f, Left %d, Right %d, Out %d \n",
                  mode==1 ? "blend" : "additive",f,a+base,b+base,out+base);
 }
@@ -490,7 +526,8 @@ void sub_0393830(CommandPlayer* p,U32 a,U32 b,U32 out,U32 mode,float f)
 void sub_03938b0(CommandPlayer* p,U32 a,U32 b,U32 out,U32 mode,float f)
 {
     sub_0c85090(2,0xffffffff);
-    U32 base = p->fields[0];
+    // Q14: Use the base field directly when forming the three logged channel indices.
+    const U32& base = p->fields[0];
     sub_0c84c70(2,"\t AnimCmdBlend100: [%s] %f, Left %d, Right %d, Out %d \n",
                  mode==1 ? "blend" : "additive",f,a+base,b+base,out+base);
 }
@@ -551,10 +588,10 @@ void sub_0393aa0(CommandPlayer*)
 void sub_0393ad0(CommandPlayer* p,void* clip,U32 out,float phase,U32)
 {
     sub_0c85090(2,0xffff55ff);
-    U32 base = p->fields[0];
+    // Q14: read the output base after the clip name lookup.
     sub_0c84c70(2,"\t AnimCmdRetarget: [%s] [%s] [%s], Phase %1.2f / 1.00, Out %d \n",
                  at<const char*>(clip,0),sub_09d1400(at<U32>(clip,0x40)),
-                 at<const char*>(clip,0x38),phase,out+base);
+                 at<const char*>(clip,0x38),phase,out + p->fields[0]);
 }
 
 // @func 0x00393b40
@@ -574,20 +611,46 @@ void sub_0393b90(CommandPlayer*)
 }
 
 // ICE command writer (0x14b0380). Command lengths are in 32-bit words.
+// Q14: The first word is serialized as two adjacent 16-bit fields.
+static void writeCommandHeader(U32* dst, U16 opcode, U16 words)
+{
+    auto* header = reinterpret_cast<U8*>(dst);
+    __builtin_memcpy(header, &opcode, sizeof(opcode));
+    __builtin_memcpy(header + sizeof(opcode), &words, sizeof(words));
+}
+
+// Q14: Emit two 16-bit header fields, then the channel word, before advancing the count.
+static void appendBreakCommand(CommandBuffer& buffer, U16 opcode, U32 channel)
+{
+    const U32 index = buffer.count;
+    U32* data = buffer.data;
+    writeCommandHeader(&data[index], opcode, 2);
+    data[index + 1] = channel;
+    buffer.count = index + 2;
+    buffer.high = buffer.high > channel ? buffer.high : channel;
+}
+
+static void appendMixCommand(CommandBuffer& buffer, U32 a, U32 b, U32 out, U32 mode, float f)
+{
+    // Q14: Keep offsets in word indices and update the high channel after the full command.
+    const U32 index = buffer.count;
+    U32* data = buffer.data;
+    writeCommandHeader(&data[index], 9, 6);
+    data[index + 1] = a;
+    data[index + 2] = b;
+    data[index + 3] = out;
+    data[index + 4] = mode;
+    __builtin_memcpy(&data[index + 5], &f, sizeof(f));
+    buffer.count = index + 6;
+    U32 high = buffer.high > a ? buffer.high : a;
+    high = high > b ? high : b;
+    buffer.high = high > out ? high : out;
+}
+
 // @func 0x00393bc0
 void sub_0393bc0(CommandPlayer* p,U32 a,U32 b,U32 out,U32 mode,float f)
 {
-    U32 base = p->fields[0];
-    auto& buffer = *p->output;
-    auto* cmd = buffer.append(9,6,a+base);
-    cmd[2] = b+base;
-    cmd[3] = out+base;
-    cmd[4] = mode;
-    __builtin_memcpy(cmd+5,&f,4);
-    if (buffer.high<cmd[2])
-        buffer.high = cmd[2];
-    if (buffer.high<cmd[3])
-        buffer.high = cmd[3];
+    appendMixCommand(*p->output, p->fields[0] + a, p->fields[0] + b, p->fields[0] + out, mode, f);
 }
 
 // @func 0x00393c30
@@ -596,56 +659,87 @@ void sub_0393c30(CommandPlayer* p,U32 a,U32 b,U32 out,U32 mode,float f)
     sub_0393bc0(p,a,b,out,mode,f);
 }
 
+static void appendClipCommand(CommandBuffer& buffer, void* clip, float frame, U32 channel)
+{
+    // Q14: Write the complete payload by word index before advancing the command buffer.
+    const U32 index = buffer.count;
+    U32* data = buffer.data;
+    writeCommandHeader(&data[index], 8, 5);
+    __builtin_memcpy(&data[index + 1], &clip, sizeof(clip));
+    data[index + 3] = channel;
+    __builtin_memcpy(&data[index + 4], &frame, sizeof(frame));
+    buffer.count = index + 5;
+    buffer.high = buffer.high > channel ? buffer.high : channel;
+}
+
 // @func 0x00393ca0
 void sub_0393ca0(CommandPlayer* p,void* clip,U32 out,float phase)
 {
     checkChannel(p,out,"AnimCmdClip",0x4a);
-    out += p->fields[0];
     if (!clip) {
-        p->output->append(13,2,out);
+        appendBreakCommand(*p->output, 13, p->fields[0] + out);
         return;
     }
-    float frame = frameCountMinusOne(clip)*phase;
-    auto* cmd = p->output->append(8,5,out);
-    __builtin_memcpy(cmd+1,&clip,8);
-    cmd[3] = out;
-    __builtin_memcpy(cmd+4,&frame,4);
+    appendClipCommand(*p->output, clip, frameCountMinusOne(clip) * phase, p->fields[0] + out);
 }
 
 // @func 0x00393dc0
 void sub_0393dc0(CommandPlayer* p,U32 out)
 {
-    p->output->append(10,2,p->fields[0]+out);
+    appendBreakCommand(*p->output, 10, p->fields[0] + out);
 }
 
 // @func 0x00393e00
 void sub_0393e00(CommandPlayer* p,U32 out)
 {
     checkChannel(p,out,"AnimCmdBreakBindPose",0x7e);
-    p->output->append(13,2,p->fields[0]+out);
+    appendBreakCommand(*p->output, 13, p->fields[0] + out);
 }
 
 // @func 0x00393ec0
 void sub_0393ec0(CommandPlayer* p,U32 out)
 {
     checkChannel(p,out,"AnimCmdBreakEmptyPose",0x87);
-    p->output->append(11,2,p->fields[0]+out);
+    appendBreakCommand(*p->output, 11, p->fields[0] + out);
+}
+
+static void appendCopyCommand(CommandBuffer& buffer, U32 src, U32 dest)
+{
+    // Q14: Keep offsets in word indices and update the high channel after the full command.
+    const U32 index = buffer.count;
+    U32* data = buffer.data;
+    writeCommandHeader(&data[index], 15, 3);
+    data[index + 1] = src;
+    data[index + 2] = dest;
+    buffer.count = index + 3;
+    U32 high = buffer.high > src ? buffer.high : src;
+    buffer.high = high > dest ? high : dest;
 }
 
 // @func 0x00393f80
 void sub_0393f80(CommandPlayer* p,U32 src,U32 dest)
 {
-    U32 base = p->fields[0];
-    auto& buffer = *p->output;
-    buffer.append(15,3,src+base)[2] = dest+base;
-    if (buffer.high<dest+base)
-        buffer.high = dest+base;
+    appendCopyCommand(*p->output, p->fields[0] + src, p->fields[0] + dest);
 }
 
 // @func 0x00393fd0
 void sub_0393fd0(CommandPlayer* p)
 {
     sub_0393f80(p,1,0);
+}
+
+static void appendRetargetCommand(CommandBuffer& buffer, U32 channel, void* first, void* second)
+{
+    // Q14: Write the complete payload by word index before advancing the command buffer.
+    const U32 index = buffer.count;
+    U32* data = buffer.data;
+    writeCommandHeader(&data[index], 12, 8);
+    data[index + 1] = channel;
+    __builtin_memcpy(&data[index + 2], &first, sizeof(first));
+    __builtin_memset(&data[index + 4], 0, sizeof(U64));
+    __builtin_memcpy(&data[index + 6], &second, sizeof(second));
+    buffer.count = index + 8;
+    buffer.high = buffer.high > channel ? buffer.high : channel;
 }
 
 // @func 0x00394020
@@ -656,14 +750,10 @@ void sub_0394020(CommandPlayer* p,void* clip,U32 out,float phase,U32 skeleton)
     float last = frameCountMinusOne(clip);
     bool ok = sub_09f3d50(clip,sub_09d13b0(skeleton),&first,&second,last*phase);
     out += p->fields[0];
-    if (!ok) {
-        p->output->append(13,2,out);
-        return;
-    }
-    auto* cmd = p->output->append(12,8,out);
-    __builtin_memcpy(cmd+2,&first,8);
-    cmd[4] = cmd[5] = 0;
-    __builtin_memcpy(cmd+6,&second,8);
+    if (ok)
+        appendRetargetCommand(*p->output, out, first, second);
+    else
+        appendBreakCommand(*p->output, 13, out);
 }
 
 // @func 0x00394170

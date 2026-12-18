@@ -226,7 +226,9 @@ bool Unk_NdHud::sub_0af4030(Unk_NdHudManagedElement* pElem)
     const uint32_t id = pElem->m_08;
     const bool always = id == 0xffffffffu;
     const bool inMask = (m_08 & id) != 0;
-    return pElem->sub_0af46e0() && (always || inMask);
+    // Q14: Combine the always-visible and mask tests before the element check.
+    const int visibleByMask = always || inMask;
+    return pElem->sub_0af46e0() && visibleByMask;
 }
 
 // @func 0x00af3fb0 sym=_ZN9Unk_NdHud11sub_0af3fb0EPv
@@ -382,8 +384,12 @@ bool Unk_NdHud::sub_0af4690(uint32_t id)
     const uint32_t n = m_40;
     for (uint32_t i = 0; i < n; i++) {
         Unk_NdHudManagedElement* pElem = m_48[i];
-        if (pElem->m_08 == id)
-            return sub_0af4030(pElem);
+        // Q14: Return immediately on success and stop at the first matching ID on failure.
+        if (pElem->m_08 == id) {
+            if (sub_0af4030(pElem))
+                return true;
+            break;
+        }
     }
     return false;
 }
@@ -1133,9 +1139,10 @@ Unk_NdHudRect4 sub_0af7b00(const Unk_NdHudRect4* a, const Unk_NdHudRect4* b, flo
 {
     const float s = 1.0f - t;
     Unk_NdHudRect4 r;
+    // Q14: Interpolate width first so the coordinate pair is evaluated together.
+    r.m_w = s * a->m_w + t * b->m_w;
     r.m_x = s * a->m_x + t * b->m_x;
     r.m_y = s * a->m_y + t * b->m_y;
-    r.m_w = s * a->m_w + t * b->m_w;
     r.m_h = s * a->m_h + t * b->m_h;
     return r;
 }

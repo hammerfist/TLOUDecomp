@@ -63,7 +63,8 @@ public:
 
 Unk_TypeRecord g_16457a0;
 U8   g_1645770;        // debug: refresh the name buffer every update [I]
-char g_1645780[0x20];  // name buffer ("%u" of the process id)
+// Q14: The debug-name buffer is private to this tracker and addressed directly.
+static char g_1645780[0x20];  // name buffer ("%u" of the process id)
 
 static inline bool Unk_ParticleAlive(const Unk_ParticleRef& r)
 {
@@ -93,7 +94,9 @@ I32 NdSimpleParticleTracker::vf_60(Unk_ProcessSpawnInfo* pSpawn)
     RECON_ASSERT(owner.m_pRec && owner.m_id && owner.m_pRec->m_pProcess &&
                      owner.m_pRec->m_pProcess->field_8c == owner.m_id,
                  "pInfo->m_particleOwner.HandleValid()", kFile, "Init", 0x27);
-    Unk_ProcessFromHandle(owner.m_pRec, owner.m_id);   // result unused (access hooks only)
+    // Q14: Guard the process ID load with the record test.
+    if (owner.m_pRec)
+        Unk_ProcessFromHandle(owner.m_pRec, owner.m_id);   // result unused (access hooks only)
     const RigidBody* body = pInfo->m_body.ToBody();
     m_bound = pInfo->m_bound;
     m_frame = BoundFrame(pInfo->m_loc, Unk_Binding(body));

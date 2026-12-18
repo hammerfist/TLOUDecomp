@@ -366,14 +366,16 @@ float AnimAction::GetAnimPhase(const void* pAnimControl) const
         return -1.0f;
     const AnimLayer* pLayer = sub_09fab20(pAnimControl, m_layerId);
     RECON_ASSERT(pLayer, "pLayer", ANIM_ACTION_FILE, "GetAnimPhase", 0x1a3);
-    if (pLayer->m_type == 1)
-        return sub_09e0140(sub_09b5ee0(static_cast<const Unk_AnimSimpleLayer*>(pLayer)));
-    if (pLayer->m_type == 2)
-    {
-        if (const Unk_AnimStateInstance* pInst = GetTransitionDestInstance(pAnimControl))
-            return pInst->sub_09e2e50();
+    // Q14: Leave the direct return last to match the branch order.
+    if (pLayer->m_type != 1) {
+        if (pLayer->m_type == 2)
+        {
+            if (const Unk_AnimStateInstance* pInst = GetTransitionDestInstance(pAnimControl))
+                return pInst->sub_09e2e50();
+        }
+        return -1.0f;
     }
-    return -1.0f;
+    return sub_09e0140(sub_09b5ee0(static_cast<const Unk_AnimSimpleLayer*>(pLayer)));
 }
 
 // @func 0x009c8c00
@@ -385,14 +387,16 @@ float AnimAction::GetMayaMaxFrame(const void* pAnimControl) const
         return -1.0f;
     const AnimLayer* pLayer = sub_09fab20(pAnimControl, m_layerId);
     RECON_ASSERT(pLayer, "pLayer", ANIM_ACTION_FILE, "GetMayaMaxFrame", 0x1c2);
-    if (pLayer->m_type == 1)
-        return (float)sub_09e01d0(sub_09b5ee0(static_cast<const Unk_AnimSimpleLayer*>(pLayer)));
-    if (pLayer->m_type == 2)
-    {
-        if (const Unk_AnimStateInstance* pInst = GetTransitionDestInstance(pAnimControl))
-            return sub_09b6c50(pInst);
+    // Q14: Leave the direct return last to match the branch order.
+    if (pLayer->m_type != 1) {
+        if (pLayer->m_type == 2)
+        {
+            if (const Unk_AnimStateInstance* pInst = GetTransitionDestInstance(pAnimControl))
+                return sub_09b6c50(pInst);
+        }
+        return -1.0f;
     }
-    return -1.0f;
+    return (float)sub_09e01d0(sub_09b5ee0(static_cast<const Unk_AnimSimpleLayer*>(pLayer)));
 }
 
 // @func 0x009c8d40
@@ -404,14 +408,16 @@ float AnimAction::GetAnimFrame(const void* pAnimControl) const
         return -1.0f;
     const AnimLayer* pLayer = sub_09fab20(pAnimControl, m_layerId);
     RECON_ASSERT(pLayer, "pLayer", ANIM_ACTION_FILE, "GetAnimFrame", 0x1e1);
-    if (pLayer->m_type == 1)
-        return sub_09d0690(sub_09b5ee0(static_cast<const Unk_AnimSimpleLayer*>(pLayer)));
-    if (pLayer->m_type == 2)
-    {
-        if (const Unk_AnimStateInstance* pInst = GetTransitionDestInstance(pAnimControl))
-            return sub_09b6bb0(pInst);
+    // Q14: Leave the direct return last to match the branch order.
+    if (pLayer->m_type != 1) {
+        if (pLayer->m_type == 2)
+        {
+            if (const Unk_AnimStateInstance* pInst = GetTransitionDestInstance(pAnimControl))
+                return sub_09b6bb0(pInst);
+        }
+        return -1.0f;
     }
-    return -1.0f;
+    return sub_09d0690(sub_09b5ee0(static_cast<const Unk_AnimSimpleLayer*>(pLayer)));
 }
 
 // @func 0x009c8e80

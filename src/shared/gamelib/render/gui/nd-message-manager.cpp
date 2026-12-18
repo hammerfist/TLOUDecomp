@@ -129,6 +129,32 @@ static inline Unk_NdMessage* MsgFind(StringId32 id)
     Unk_NdMessageTable::Iter it = g_1677038.Find(id);
     return it.node != g_1677038.EndNode() ? &it.node->value : NULL;
 }
+// Local lookup key for this TU's message wrappers. The table stores plain StringId32 values.
+struct MsgKey
+{
+    StringId32 id;
+    MsgKey(StringId32 value) : id(value) {}
+};
+
+// Q14: Use the ID object for both hashing and the equality check.
+static inline Unk_NdMessageTable::Iter MsgLookup(MsgKey key)
+{
+    uint32_t hash = sub_0c685e0(&key, sizeof(key), 0x811c9dc5u);
+    auto& table = g_1677038;
+    auto bucket = &table.m_buckets[(int32_t)(hash % table.m_numBuckets)];
+    for (auto node = *bucket; node; node = node->next) {
+        if (node->key == key.id)
+            return {bucket, node};
+    }
+    return table.End();
+}
+
+static inline Unk_NdMessage* MsgFindEntry(MsgKey key)
+{
+    auto it = MsgLookup(key);
+    return it.node != g_1677038.EndNode() ? &it.node->value : NULL;
+}
+
 // Slot copy of the 0x14 data bytes (the 4 padding bytes are not copied [V 0x8418e5]).
 static inline void MsgSlotCopy(Unk_NdMessageSlot* d, const Unk_NdMessageSlot* s)
 {
@@ -248,7 +274,7 @@ uint32_t sub_0841540()
 // Show the message with this id (sub_0841650); false when it was not shown.
 bool sub_0841560(Unk_NdMessageManager* self, uint32_t sid)
 {
-    return sub_0841650(self, MsgFind(sid));
+    return sub_0841650(self, MsgFindEntry(sid));
 }
 
 // @func 0x008415e0
@@ -256,7 +282,7 @@ bool sub_0841560(Unk_NdMessageManager* self, uint32_t sid)
 Unk_NdMessage* sub_08415e0(Unk_NdMessageManager* self, StringId32 id)
 {
     (void)self;
-    return MsgFind(id);
+    return MsgFindEntry(id);
 }
 
 // @func 0x00841650
@@ -372,7 +398,7 @@ bool sub_0841650(Unk_NdMessageManager* self, Unk_NdMessage* pMsg)
 // id is not checked (the store goes to NULL +0x18).
 bool sub_0841af0(Unk_NdMessageManager* self, StringId32 id, uint32_t a)
 {
-    Unk_NdMessage* pMsg = MsgFind(id);
+    Unk_NdMessage* pMsg = MsgFindEntry(id);
     pMsg->m_18 = a;
     return sub_0841650(self, pMsg);
 }
@@ -474,10 +500,19 @@ void sub_0841e00(Unk_NdMessageManager* self, Unk_ProcessHandle owner)
 // Hide all slots ('all'), or those whose definition lacks flag 0x40.
 void sub_0842020(Unk_NdMessageManager* self, bool all)
 {
-    for (uint32_t i = 0; i < 4; ++i) {
-        const Unk_NdMessage* pMsg = self->m_slots[i].m_pMsg;
-        if (pMsg && pMsg->m_pDef && (all || !(pMsg->m_pDef->m_flags & 0x40)))
-            sub_0841c80(self, i);
+    // Q14: select the hide-all pass once so it never needs to read definition flags.
+    if (all) {
+        for (uint32_t i = 0; i < 4; ++i) {
+            const Unk_NdMessage* pMsg = self->m_slots[i].m_pMsg;
+            if (pMsg && pMsg->m_pDef)
+                sub_0841c80(self, i);
+        }
+    } else {
+        for (uint32_t i = 0; i < 4; ++i) {
+            const Unk_NdMessage* pMsg = self->m_slots[i].m_pMsg;
+            if (pMsg && pMsg->m_pDef && !(pMsg->m_pDef->m_flags & 0x40))
+                sub_0841c80(self, i);
+        }
     }
 }
 
@@ -1192,10 +1227,15 @@ bool sub_0844380(Unk_NdMessageManager* self, uint32_t index, Unk_NdMessage* pOut
 bool sub_0844430(Unk_NdMessageManager* self, StringId32 id, Unk_NdMessage* pOut)
 {
     (void)self;
-    const Unk_NdMessage* pMsg = MsgFind(id);
+    const Unk_NdMessage* pMsg = MsgFindEntry(id);
     if (!pMsg)
         return false;
-    *pOut = *pMsg;
+    // Q14: The two 32-bit fields are copied separately between the two block copies.
+    memcpy(pOut, pMsg, offsetof(Unk_NdMessage, m_18));
+    memcpy(&pOut->m_18, &pMsg->m_18, sizeof(pOut->m_18));
+    memcpy(&pOut->m_1c, &pMsg->m_1c, sizeof(pOut->m_1c));
+    const size_t owner = offsetof(Unk_NdMessage, m_hOwner);
+    memcpy((char*)pOut + owner, (const char*)pMsg + owner, sizeof(*pOut) - owner);
     return true;
 }
 
@@ -1203,7 +1243,7 @@ bool sub_0844430(Unk_NdMessageManager* self, StringId32 id, Unk_NdMessage* pOut)
 void sub_08444c0(Unk_NdMessageManager* self, StringId32 id, int32_t count, uint32_t flags)
 {
     (void)self;
-    Unk_NdMessage* pMsg = MsgFind(id);
+    Unk_NdMessage* pMsg = MsgFindEntry(id);
     if (pMsg) {
         pMsg->m_count = count;
         pMsg->m_flags = flags;
@@ -1214,7 +1254,7 @@ void sub_08444c0(Unk_NdMessageManager* self, StringId32 id, int32_t count, uint3
 void sub_0844540(Unk_NdMessageManager* self, StringId32 id, uint32_t bits)
 {
     (void)self;
-    Unk_NdMessage* pMsg = MsgFind(id);
+    Unk_NdMessage* pMsg = MsgFindEntry(id);
     if (pMsg)
         pMsg->m_flags |= bits;
 }
@@ -1223,7 +1263,7 @@ void sub_0844540(Unk_NdMessageManager* self, StringId32 id, uint32_t bits)
 void sub_08445a0(Unk_NdMessageManager* self, StringId32 id, uint32_t bits)
 {
     (void)self;
-    Unk_NdMessage* pMsg = MsgFind(id);
+    Unk_NdMessage* pMsg = MsgFindEntry(id);
     if (pMsg)
         pMsg->m_flags &= ~bits;
 }
@@ -1286,7 +1326,10 @@ Unk_ScriptValue sub_0844740(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_08448b0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    sub_0841d70(MsgMgr(), it.NextStringId(g_1520710, g_1520714));
+    // Q14: Read the script message ID before resolving the manager.
+    const auto messageId = it.NextStringId(g_1520710, g_1520714);
+    const auto manager = MsgMgr();
+    sub_0841d70(manager, messageId);
     return Unk_SV(0);
 }
 
@@ -1295,7 +1338,7 @@ Unk_ScriptValue sub_08448b0(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_0844920(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    Unk_NdMessage* pMsg = MsgFind(it.NextStringId(g_1520710, g_1520714));
+    Unk_NdMessage* pMsg = MsgFindEntry(it.NextStringId(g_1520710, g_1520714));
     if (pMsg)
         pMsg->m_flags &= ~1u;
     return Unk_SV(0);
@@ -1306,7 +1349,7 @@ Unk_ScriptValue sub_0844920(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_08449d0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    Unk_NdMessage* pMsg = MsgFind(it.NextStringId(g_1520710, g_1520714));
+    Unk_NdMessage* pMsg = MsgFindEntry(it.NextStringId(g_1520710, g_1520714));
     if (pMsg)
         pMsg->m_flags |= 1;
     return Unk_SV(0);
@@ -1317,7 +1360,7 @@ Unk_ScriptValue sub_08449d0(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_0844a80(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    Unk_NdMessage* pMsg = MsgFind(it.NextStringId(g_1520710, g_1520714));
+    Unk_NdMessage* pMsg = MsgFindEntry(it.NextStringId(g_1520710, g_1520714));
     if (pMsg)
         pMsg->m_flags |= 2;
     return Unk_SV(0);
@@ -1328,7 +1371,7 @@ Unk_ScriptValue sub_0844a80(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_0844b30(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    Unk_NdMessage* pMsg = MsgFind(it.NextStringId(g_1520710, g_1520714));
+    Unk_NdMessage* pMsg = MsgFindEntry(it.NextStringId(g_1520710, g_1520714));
     if (pMsg)
         pMsg->m_flags &= ~2u;
     return Unk_SV(0);

@@ -279,7 +279,8 @@ void Unk_147b138::StopWallAnims()
     sub_09fb640(sub_07dcc00(m_pOwner), 0xcc6cf18, 1, 0.2f);
     sub_09fb640(sub_07dcc00(m_pOwner), 0xf4a46d3, 1, 0.2f);
     sub_09fb640(sub_07dcc00(m_pOwner), 0xa4c69580, 1, 0.2f);
-    m_25c = 0.0f;
+    // Q14: Clear the first hand weight independently before the other three stores.
+    memset(&m_25c, 0, sizeof(m_25c));
     m_268 = 0.0f;
     m_258 = 0.0f;
     m_264 = 0.0f;

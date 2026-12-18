@@ -371,12 +371,14 @@ static inline Unk_935JointList* JointList(const RigidBody* body)
 // @func 0x00907c10
 int32_t sub_0907c10(const RigidBody* body)
 {
-    if (BodyKind(body) == 2)
-        return Field<uint16_t>(body, 0xf4);
-    if (BodyKind(body) == 3)
-        return Entity(body) ? JointList(body)->joints[0].index : -1;
-    void* data = Field<void*>(body, 0xe8);
-    return data ? Field<int32_t>(data, 0x20) : -1;
+    // Q14: Keep the kind-2 return after handling the other body kinds.
+    if (BodyKind(body) != 2) {
+        if (BodyKind(body) == 3)
+            return Entity(body) ? JointList(body)->joints[0].index : -1;
+        void* data = Field<void*>(body, 0xe8);
+        return data ? Field<int32_t>(data, 0x20) : -1;
+    }
+    return Field<uint16_t>(body, 0xf4);
 }
 
 // @func 0x00907c70
@@ -1589,11 +1591,11 @@ void sub_090f660(Unk_CastNode* node)
 // @func 0x0090f680
 void sub_090f680(Unk_CastNode* node)
 {
-    float radius = node->width * 0.5f;
-    node->xmin = node->x - radius;
-    node->zmin = node->z - radius;
-    node->xmax = node->x + radius;
-    node->zmax = node->z + radius;
+    // Q14: Form each bound from its center and half the width in that operand order.
+    node->xmin = node->x - node->width * 0.5f;
+    node->zmin = node->z - node->width * 0.5f;
+    node->xmax = node->x + node->width * 0.5f;
+    node->zmax = node->z + node->width * 0.5f;
 }
 
 // This image has one cached node and one linked-list block, at

@@ -662,18 +662,20 @@ float Unk_SplineTracker::DetermineDistancePastTransferPoint_m(const Unk_SplineTr
     const Unk_CatmullRom* s = Unk_ResolveSpline(m_spline);
     if (!s)
         return -1.0f;
-    if (t->m_mode == 2)
-        return d - sub_0785ea0(s);
-    if (t->m_mode != 1)
-        return -1.0f;
-    const float past = d - t->m_point;
-    if (!sub_0785810(s))
-        return past;
-    const float len = sub_0785ea0(s);
-    const float distancePast_m = past < 0.0f ? past + len : past;
-    RECON_ASSERT(distancePast_m >= 0.0f, "distancePast_m >= 0.0f", SPLINE_TRACKER_FILE,
-                 "DetermineDistancePastTransferPoint_m", 0x170);
-    return len * 0.25f < distancePast_m ? distancePast_m - len : distancePast_m;
+    // Q14: Leave the direct return last to match the branch order.
+    if (t->m_mode != 2) {
+        if (t->m_mode != 1)
+            return -1.0f;
+        const float past = d - t->m_point;
+        if (!sub_0785810(s))
+            return past;
+        const float len = sub_0785ea0(s);
+        const float distancePast_m = past < 0.0f ? past + len : past;
+        RECON_ASSERT(distancePast_m >= 0.0f, "distancePast_m >= 0.0f", SPLINE_TRACKER_FILE,
+                     "DetermineDistancePastTransferPoint_m", 0x170);
+        return len * 0.25f < distancePast_m ? distancePast_m - len : distancePast_m;
+    }
+    return d - sub_0785ea0(s);
 }
 
 // @func 0x007c6380
@@ -946,7 +948,8 @@ static Unk_ScriptValue sub_07c73c0(int argc, Unk_ScriptValue* argv, const void* 
     if (pSpline) {
         sub_0776450(&g_1642b90, 1, "spline-activate '%s' -> %s", sub_0784d80(pSpline), active ? "#t" : "#f");
         r = 1;
-        pSpline->m_flags = ((pSpline->m_flags & ~4) | (active << 2)) ^ 4;
+        // Q14: Order the bit operations to match register allocation.
+        pSpline->m_flags = ((active << 2) | (pSpline->m_flags & ~4)) ^ 4;
     }
     return Unk_SV(r);
 }

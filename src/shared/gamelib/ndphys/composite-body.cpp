@@ -1202,9 +1202,20 @@ void sub_0922520(Composite939* self, bool enable, I32 joint)
 // @func 0x00922620
 void sub_0922620(Composite939* self, bool enable, I32 joint)
 {
-    for (U32 i = 0; i < self->m_numBodies; ++i) {
-        auto body = self->m_pBodies[i].AsBody();
-        if (joint < 0 || joint == sub_0907c10(body)) {
+    // Q14: select the joint-filtered path before iterating. The all-body
+    // path advances at pointer width and does not query joint ids.
+    if (joint >= 0) {
+        for (U32 i = 0; i < self->m_numBodies; ++i) {
+            auto body = self->m_pBodies[i].AsBody();
+            if (joint == sub_0907c10(body)) {
+                auto& flags = Field939<U16>(body, 0x104);
+                flags = (flags & ~2) | (enable ? 2 : 0);
+                sub_090bd60(body, enable);
+            }
+        }
+    } else {
+        for (U64 i = 0; i < self->m_numBodies; ++i) {
+            auto body = self->m_pBodies[i].AsBody();
             auto& flags = Field939<U16>(body, 0x104);
             flags = (flags & ~2) | (enable ? 2 : 0);
             sub_090bd60(body, enable);
@@ -1215,13 +1226,24 @@ void sub_0922620(Composite939* self, bool enable, I32 joint)
 // @func 0x00922720
 void sub_0922720(Composite939* self, U32 motion, I32 joint, bool reset)
 {
-    for (U32 i = 0; i < self->m_numBodies; ++i) {
-        auto body = self->m_pBodies[i].AsBody();
-        if (sub_0907c10(body) == joint) {
-            if (reset)
+    // Q14: test reset once after the empty-body check and advance after each body.
+    if (!self->m_numBodies)
+        return;
+    U32 i = 0;
+    if (reset) {
+        do {
+            auto body = self->m_pBodies[i].AsBody();
+            if (sub_0907c10(body) == joint) {
                 sub_090ab60(body);
-            sub_0908d70(body, motion);
-        }
+                sub_0908d70(body, motion);
+            }
+        } while (++i < self->m_numBodies);
+    } else {
+        do {
+            auto body = self->m_pBodies[i].AsBody();
+            if (sub_0907c10(body) == joint)
+                sub_0908d70(body, motion);
+        } while (++i < self->m_numBodies);
     }
 }
 

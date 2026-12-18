@@ -371,7 +371,12 @@ namespace {
 template<class Action> bool selection74(I32 msg,bool objects,Action action)
 {
     if (msg==4) {
-        Unk_ProcessHandleOut handles[512]={};
+        Unk_ProcessHandleOut handles[512];
+        // Q14: Initialise the two handle fields in order, leaving padding alone.
+        for (auto& h : handles) {
+            h.m_pRec=nullptr;
+            h.m_id=0;
+        }
         auto sel=sub_0a73e90();
         U32 count=objects?sub_0a75b90(sel,handles,512):sub_0a75ae0(sel,handles,512);
         for (U32 i=0;i<count;++i)
@@ -615,12 +620,6 @@ U32 sub_0be8930(U32);
 void* LookupPointerOrDefault(U32,void*);
 Process* sub_0a75a60(StringIdSelection*);
 namespace {
-void send74(Process* p,U32 id)
-{
-    Unk_BoxedValue result,args[4]={};
-    sub_0a71ca0(&result,nullptr,0,id,p?p->m_pHandle:nullptr,p?p->field_8c:0,
-                args,args+1,args+2,args+3);
-}
 void appendName(char* text,const char* name)
 {
     size_t len=strlen(text);
@@ -648,14 +647,51 @@ Unk_AnimOverlays* overlays(NdGameObject* obj)
 }
 }
 
+// Q14: these callbacks send a fixed event to every selected process.
+// Initialize just the record and ID in each handle, leaving padding alone.
+template<U32 Message>
+static bool sendSelection74(I32 msg)
+{
+    if (msg == 4) {
+        Unk_ProcessHandleOut handles[512];
+        for (auto& h : handles) {
+            h.m_pRec = nullptr;
+            h.m_id = 0;
+        }
+        auto* selection = sub_0a73e90();
+        const U32 count = sub_0a75ae0(selection, handles, 512);
+        for (U32 i = 0; i < count; ++i) {
+            auto* p = Unk_ProcessFromHandle(handles[i].m_pRec, handles[i].m_id);
+            if (!p)
+                continue;
+            // Q14: use four distinct argument slots followed by the reply.
+            // Invalid arguments initialize just the type and payload.
+            auto* receiver = p->m_pHandle;
+            const U32 receiverId = p->field_8c;
+            Unk_BoxedValue param0, param1, param2, param3, result;
+            param0.m_type = 0;
+            param0.m_value = 0;
+            param1.m_type = 0;
+            param1.m_value = 0;
+            param2.m_type = 0;
+            param2.m_value = 0;
+            param3.m_type = 0;
+            param3.m_value = 0;
+            sub_0a71ca0(&result, nullptr, 0, Message, receiver, receiverId,
+                        &param0, &param1, &param2, &param3);
+        }
+    }
+    return true;
+}
+
 // @func 0x0006cf50
-bool sub_006cf50(void*,I32 msg) { return selection74(msg,false,[](Process* p) { send74(p,0xad4bb9d5); }); }
+bool sub_006cf50(void*,I32 msg) { return sendSelection74<0xad4bb9d5>(msg); }
 
 // @func 0x0006d130
-bool sub_006d130(void*,I32 msg) { return selection74(msg,false,[](Process* p) { send74(p,0xa51f87ea); }); }
+bool sub_006d130(void*,I32 msg) { return sendSelection74<0xa51f87ea>(msg); }
 
 // @func 0x0006d310
-bool sub_006d310(void*,I32 msg) { return selection74(msg,false,[](Process* p) { send74(p,0xc77d26ae); }); }
+bool sub_006d310(void*,I32 msg) { return sendSelection74<0xc77d26ae>(msg); }
 
 // @func 0x0006d4f0
 bool sub_006d4f0(void*,I32 msg)
@@ -663,7 +699,24 @@ bool sub_006d4f0(void*,I32 msg)
     if (msg==4) {
         NdGameObject* objects[1024];
         I32 count=sub_07d8740(objects,1024);
-        for (I32 i=0;i<count;++i) send74(objects[i],0xad4bb9d5);
+        for (I32 i = 0; i < count; ++i) {
+            Process* p = objects[i];
+            // Q14: use four distinct argument slots followed by the reply.
+            // Invalid arguments initialize just the type and payload.
+            auto* receiver = p ? p->m_pHandle : nullptr;
+            const U32 receiverId = p ? p->field_8c : 0;
+            Unk_BoxedValue param0, param1, param2, param3, result;
+            param0.m_type = 0;
+            param0.m_value = 0;
+            param1.m_type = 0;
+            param1.m_value = 0;
+            param2.m_type = 0;
+            param2.m_value = 0;
+            param3.m_type = 0;
+            param3.m_value = 0;
+            sub_0a71ca0(&result, nullptr, 0, 0xad4bb9d5, receiver, receiverId,
+                        &param0, &param1, &param2, &param3);
+        }
     }
     return true;
 }

@@ -311,8 +311,11 @@ void NdParticleTracker::vf_168(const char* pMessage)
 // INFERRED: set the followed object.
 void NdParticleTracker::sub_07c36a0(Process* pTarget)
 {
-    m_hTarget.m_pRec = pTarget ? pTarget->m_pHandle : NULL;
-    m_hTarget.m_id = pTarget ? pTarget->field_8c : 0;
+    // Q14: Select the handle before the ID to match the load order.
+    auto* rec = pTarget ? pTarget->m_pHandle : nullptr;
+    auto id = pTarget ? pTarget->field_8c : 0;
+    m_hTarget.m_pRec = rec;
+    m_hTarget.m_id = id;
 }
 
 // @func 0x007c36d0 sym=_ZL25NdParticleTracker_FactoryPvS_

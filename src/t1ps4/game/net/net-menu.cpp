@@ -318,9 +318,10 @@ void sub_040aa70(Unk_NetMenuEvent* e)
 void sub_040aaa0(Unk_NetMenuEvent* e)
 {
     switch (e->event) {
-    case 2: if (!e->m_5c) e->text = sub_03fda80(int(e->value)); break;
+    // Q14: Place case 2 last to retain the observed order of the three event tests.
     case 7: e->value = 1; break;
     case 8: if (*(int*)(g_15d5d40 + 0x57a8)) e->value = 0; break;
+    case 2: if (!e->m_5c) e->text = sub_03fda80(int(e->value)); break;
     }
 }
 
@@ -411,6 +412,22 @@ static inline T& nmField(void* ptr, unsigned offset)
 static inline float nmClamp(float value)
 {
     return value > 0 ? (value < 1 ? value : 1) : 0;
+}
+
+// Q14: Copy the texture table and the tint/alpha pair in record order, one store per pair.
+static inline void netMenuTexture(Unk_031cd10Params& p, const Unk_HudTexRef& ref)
+{
+    p.m_00 = 5;
+    Unk_TextureMap* texture = nullptr;
+    memcpy(p.m_08, &texture, sizeof(texture));
+    p.m_08[2] = 0;
+    memcpy(reinterpret_cast<U8*>(&p) + __builtin_offsetof(Unk_031cd10Params, m_08[3]),
+           &ref.m_table, sizeof(ref.m_table));
+    p.m_1c = ref.m_index;
+    p.m_20 = 0;
+    struct IconStyle { int32_t tint; float alpha; };
+    const IconStyle style{-1, 1.0f};
+    memcpy(reinterpret_cast<U8*>(&p) + __builtin_offsetof(Unk_031cd10Params, m_24), &style, sizeof(style));
 }
 
 static void nmImage(Unk_031cd10Params& p, int kind)
@@ -538,10 +555,7 @@ void sub_040c950(Unk_NetMenuEvent* e)
 {
     if (e->event != 4) return;
     auto tex = sub_0af54e0(0x8e5cca6e, 1);
-    nmImage(e->params, 5);
-    e->params.m_08[3] = tex.m_words[0];
-    e->params.m_18 = tex.m_words[1];
-    e->params.m_1c = tex.m_index;
+    netMenuTexture(e->params, tex);
 }
 
 // @func 0x0040c9b0
@@ -1153,9 +1167,7 @@ void sub_040f590(Unk_NetMenuEvent* e)
         e->text = sub_0be50f0(&g_1a89460, 0x9cf5354f);
     } else if (e->event == 4) {
         auto ref = sub_0af54e0(0xcbe5f247, 1);
-        netMenuImage(e->params, nullptr, 5);
-        memcpy(&e->params.m_08[3], &ref.m_table, 8);
-        e->params.m_1c = ref.m_index;
+        netMenuTexture(e->params, ref);
     } else if (e->event == 21 && e->m_60 == 3) {
         e->m_44 = 0xff00bfff;
     }

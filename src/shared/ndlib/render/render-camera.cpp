@@ -409,8 +409,9 @@ bool sub_0aa9870(const Unk_RenderCamera* pCam, Unk_Vec4f* pPlane, const Unk_Vec4
 // Near plane at dist (the camera's near distance when 0).
 void sub_0aa9900(const Unk_RenderCamera* pCam, Unk_Vec4f* pPlane, float dist)
 {
-    __m128 dir = UnkR_Load(pCam->m_220);
+    // Q14: Load position before direction to preserve the operand order of the dot product.
     __m128 pos = UnkR_Load(pCam->m_230);
+    __m128 dir = UnkR_Load(pCam->m_220);
     if (dist == 0.0f)
         dist = pCam->m_248;
     // Q14: swapped-pair sum order
@@ -1325,18 +1326,22 @@ void sub_0aadd90(const Unk_RenderCamera* pCam, const float* pIn, float* pOut)
 // Display pixel to view-plane slopes x / P00 and -y / P11.  No caller found.
 void sub_0aade40(const Unk_RenderCamera* pCam, float* pX, float* pY, float sx, float sy)
 {
+    // Q14: Fetch the projection before either output is written.
+    const auto projection = pCam->m_080;
     *pX = ((sx + sx) / (float)g_179f820.field_08 + -1.0f)
-        * _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(pCam->m_080.row[0].m[0])));
+        * _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(projection.row[0].m[0])));
     *pY = -(((sy + sy) / (float)g_179f820.field_0c + -1.0f)
-            * _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(pCam->m_080.row[1].m[1]))));
+            * _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(projection.row[1].m[1]))));
 }
 
 // @func 0x00aadee0
 // sub_0aade40 for the 1280 x 720 virtual screen.  No caller found.
 void sub_0aadee0(const Unk_RenderCamera* pCam, float* pX, float* pY, float sx, float sy)
 {
-    *pX = ((sx + sx) / 1280.0f + -1.0f) * _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(pCam->m_080.row[0].m[0])));
-    *pY = -(((sy + sy) / 720.0f + -1.0f) * _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(pCam->m_080.row[1].m[1]))));
+    // Q14: Fetch the projection before either output is written.
+    const auto projection = pCam->m_080;
+    *pX = ((sx + sx) / 1280.0f + -1.0f) * _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(projection.row[0].m[0])));
+    *pY = -(((sy + sy) / 720.0f + -1.0f) * _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(projection.row[1].m[1]))));
 }
 
 // ---------------------------------------------------------------------------------------------

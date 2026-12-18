@@ -84,7 +84,18 @@ bool sub_038cad0(Unk_NetReservations* list,const char* name,U32 group)
 // @func 0x0038ce80
 bool sub_038ce80(Unk_NetReservations* list,const char* name)
 {
-    return releaseReservation(list,name);
+    // Q14: Use this loop form to match the index and address calculation.
+    auto entry = list->slots;
+    for (U32 i = 0; i < list->capacity; ++i, ++entry) {
+        auto& slot = *entry;
+        if (slot.occupied && !strcmp(slot.name,name)) {
+            Unk_ReservationLog();
+            slot.occupied = false;
+            return true;
+        }
+    }
+    Unk_ReservationLog();
+    return false;
 }
 
 // @func 0x0038cf20

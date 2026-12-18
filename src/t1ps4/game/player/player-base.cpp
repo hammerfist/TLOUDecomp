@@ -1634,7 +1634,8 @@ bool PlayerBase::sub_046c600(U32 slot) const
 // @func 0x0046c6b0
 bool PlayerBase::sub_046c6b0(U32 slot) const
 {
-    I32 armor = ArmorOfSlot(slot);
+    // Q14: Slot 1 selects armor 0, slot 0 selects armor 1, and other slots have no armor.
+    const I32 armor = slot == 1 ? 0 : slot == 0 ? 1 : -1;
     if (armor == -1)
         return false;
     return m_hasArmor[armor];
@@ -2060,7 +2061,8 @@ bool PlayerBase::vf_9b8(I32 slot)
 // @func 0x0046dd40
 I32 PlayerBase::sub_046dd40(U32 slot) const
 {
-    return ArmorOfSlot(slot);
+    // Q14: Match the branch order at the return.
+    return slot == 1 ? 0 : (slot == 0 ? 1 : -1);
 }
 
 // Removes the armor of look slot 0 / 1.  m_pArmor is not tested.
@@ -2069,7 +2071,8 @@ bool PlayerBase::vf_9c0(I32 slot)
 {
     if (!m_isCustomPlayer)
         return false;
-    I32 armor = ArmorOfSlot(slot);
+    // Q14: Slot 1 selects armor 0, slot 0 selects armor 1, and other slots have no armor.
+    const I32 armor = slot == 1 ? 0 : slot == 0 ? 1 : -1;
     if (armor == -1)
         return false;
     m_hasArmor[armor] = false;
@@ -2081,7 +2084,8 @@ bool PlayerBase::vf_9c0(I32 slot)
 // @func 0x0046ddd0
 float PlayerBase::vf_9c8(I32 slot)
 {
-    I32 armor = ArmorOfSlot(slot);
+    // Q14: Slot 1 selects armor 0, slot 0 selects armor 1, and other slots have no armor.
+    I32 armor = slot == 1 ? 0 : slot == 0 ? 1 : -1;
     if (armor == -1)
         return 0.0f;
     const Unk_PlayerArmor* aArmor = (const Unk_PlayerArmor*)vf_8f0();

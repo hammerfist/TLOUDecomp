@@ -138,7 +138,19 @@ void sub_0285e90() {}
 void sub_0285ea0(Unk_EngineSound* s,Process* p)
 {
     s->config=&g_151a218;
-    sub_0283c70(s,p);
+    // Q14: Inline truck initialization after selecting its configuration.
+    sub_0283a70(s,p);
+    if (!s->config) {
+        sub_0c84610(6);
+        sub_0c84a70("ERROR: EngineSoundTruck failed initialization.\n");
+        s->enabled=false;
+        return;
+    }
+    s->rpm=s->config->initial;
+    s->state=0;
+    s->gear=0;
+    s->bump=0;
+    s->previous=0;
 }
 
 // @func 0x00285fb0

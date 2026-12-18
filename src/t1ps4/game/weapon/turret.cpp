@@ -17,7 +17,11 @@ void sub_06ae790(Unk_TurretList* list)
 {
     for (auto& h:list->field_00) set(&h,0,nullptr);
     list->m_numTurrets=0;
-    for (auto& h:list->field_00) set(&h,0,nullptr);
+    // Q14: index the second clear so the initial pass unrolls and the reset stays a loop.
+    for (size_t index = 0; index < sizeof(list->field_00) / sizeof(*list->field_00); ++index) {
+        auto& h = list->field_00[index];
+        set(&h,0,nullptr);
+    }
 }
 
 // @func 0x006aea30
@@ -189,10 +193,11 @@ void Turret::vf_7a0(const Unk_Vec4* pos,const Unk_Vec4* vel,bool flag)
 // @func 0x006b0b30
 void Turret::vf_7a8(float pitch,float yaw)
 {
-    if (field_9f8&4) {
-        field_9f8&=~0x10;
-        m_desiredPitch=pitch;
-        m_desiredYaw=yaw;
+    auto& flags = *reinterpret_cast<U8*>(&field_9f8);
+    if (flags & 4) {
+        m_desiredPitch = pitch;
+        m_desiredYaw = yaw;
+        flags &= ~0x10;
     }
 }
 

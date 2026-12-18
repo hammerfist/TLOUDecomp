@@ -226,7 +226,8 @@ void BehaviorSearchRegroup::Idle::OnEnter() {
     auto b=(BehaviorSearchRegroup*)m_pSelf;
     b->flags|=1;
     b->started=now().m_value;
-    auto n=b->m_pNpc;
+    // Q14: Reload the behavior after reading the current time.
+    auto n=((BehaviorSearchRegroup*)m_pSelf)->m_pNpc;
     sub_0869fc0((Character*)n,-1);
     sub_0229e70(searchKnowledge(n),6,now());
 }

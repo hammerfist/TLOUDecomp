@@ -52,7 +52,10 @@ bool sub_0280250(ScriptArgIterator it,Process* obj,U32 id,U32 kind,Process* targ
     }
     return true;
 }
-static Unk_ScriptValue gesture326(int argc,Unk_ScriptValue* argv,const void* self,bool wait) {
+// Q14: Specialize on the constant argument to inline the helper.
+template<bool wait>
+static Unk_ScriptValue gesture326(int argc, Unk_ScriptValue* argv, const void* self)
+{
     ScriptArgIterator it(argc,argv,self,4);
     auto obj=it.sub_0812670(g_1520710,g_1520714);
     U32 id=it.NextStringId(g_1520710,g_1520714);
@@ -63,10 +66,12 @@ static Unk_ScriptValue gesture326(int argc,Unk_ScriptValue* argv,const void* sel
 }
 
 // @func 0x00280120
-Unk_ScriptValue sub_0280120(int argc,Unk_ScriptValue* argv,const void* self) {return gesture326(argc,argv,self,false);}
+// Q14: Specialize the helper on the constant argument for inlining.
+Unk_ScriptValue sub_0280120(int argc,Unk_ScriptValue* argv,const void* self) {return gesture326<false>(argc, argv, self);}
 
 // @func 0x00280540
-Unk_ScriptValue sub_0280540(int argc,Unk_ScriptValue* argv,const void* self) {return gesture326(argc,argv,self,true);}
+// Q14: Specialize the helper on the constant argument for inlining.
+Unk_ScriptValue sub_0280540(int argc,Unk_ScriptValue* argv,const void* self) {return gesture326<true>(argc, argv, self);}
 
 // @func 0x00280670
 Unk_ScriptValue sub_0280670(int argc,Unk_ScriptValue* argv,const void* self) {

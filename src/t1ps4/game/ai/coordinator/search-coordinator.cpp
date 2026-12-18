@@ -268,6 +268,8 @@ static Character* oldest235(Group* g,I32 offset,I32 region=0)
     Character* list[8];
     U32 count=sub_01e5a90(g,list,8);
     Character* best=nullptr;
+    // Q14: Track the first candidate with a separate flag before comparing frames.
+    bool found = false;
     I32 oldest=none;
     for(U32 i=0;i<count;++i){
         auto n=list[i];
@@ -279,9 +281,14 @@ static Character* oldest235(Group* g,I32 offset,I32 region=0)
         auto knowledge=at<void*>(n,0xf40);
         if(!knowledge)continue;
         I32 frame=at<I32>(at<void*>(knowledge,0x118),offset);
-        if(!best||frame<oldest){
-            best=n;
-            oldest=frame;
+        if (!found) {
+            found = true;
+            oldest = frame;
+            best = n;
+        }
+        if (frame < oldest) {
+            oldest = frame;
+            best = n;
         }
     }
     return best;
@@ -300,8 +307,8 @@ Character* sub_01da1b0(Group* g){return oldest235(g,0xac4);}
 void sub_01da480(Group* g)
 {
     if(auto n=sub_01da120(g)){
-        at<Unk_ProcessHandleRec*>(g,0xe0)=n->m_pHandle;
-        at<U32>(g,0xe8)=n->field_8c;
+        // Q14: Read both handle fields before updating the selected member.
+        at<Unk_ProcessHandle>(g, 0xe0) = Unk_ProcessHandle{n->m_pHandle, n->field_8c};
     }
 }
 

@@ -152,7 +152,8 @@ bool sub_01a7690(Character* n)
 Samples* sub_01a76e0(Samples* dst,const Samples* src)
 {
     for(int i=0;i<32;++i)dst->ids[i]=src->ids[i];
-    for(int i=0;i<32;++i)dst->weights[i]=src->weights[i];
+    // Q14: copy the weights as a block between the two element-wise copies.
+    __builtin_memmove(dst->weights, src->weights, sizeof(dst->weights));
     for(int i=0;i<32;++i)dst->points[i]=src->points[i];
     dst->count=src->count;
     return dst;

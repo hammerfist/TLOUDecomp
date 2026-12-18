@@ -557,7 +557,9 @@ Unk_BgAabb BgGeometryPrimitiveProxy::sub_0a9bf80(int32_t iMesh, int32_t iSub) co
 // @func 0x00a9c0c0
 Unk_BgXformBox BgGeometryPrimitiveProxy::sub_0a9c0c0(int32_t iMesh, int32_t iSub) const
 {
-    if (iSub < 0 || !g_181a770[0x3dc])
+    // Q14: Combine the submesh setting with the negative-index fallback.
+    const int useMesh = !g_181a770[0x3dc];
+    if (iSub < 0 || useMesh)
         return sub_0a9bdd0(iMesh);
     const Unk_NgenMesh* m = GetMeshInstance(m_pBgGeometry->m_10, iMesh);
     const uint8_t* sm = GetSubMeshInstance(m, iSub);

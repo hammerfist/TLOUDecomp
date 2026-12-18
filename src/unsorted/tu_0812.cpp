@@ -86,17 +86,18 @@ void sub_07d16c0(const void* pCtx, Unk_MoveCandidate* pCand, U32 n)
 {
     (void)pCtx;
     for (; n; n--, pCand++) {
+        // Q14: Preserve the other rejection bits when setting the distance flag.
         const U32 rej = pCand->m_reject;
         if (rej)
             continue;
         const float a = *(const float*)(pCand->m_pInfo + 0x30);
         if (a >= 0.0f && a * a > pCand->m_distSq) {
-            *(U8*)&pCand->m_reject = (U8)(rej | 4);
+            *(U8*)&pCand->m_reject |= 4;
             continue;
         }
         const float b = *(const float*)(pCand->m_pInfo + 0x34);
         if (b >= 0.0f && pCand->m_distSq > b * b)
-            *(U8*)&pCand->m_reject = (U8)(rej | 4);
+            *(U8*)&pCand->m_reject |= 4;
     }
 }
 

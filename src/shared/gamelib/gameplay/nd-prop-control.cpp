@@ -314,8 +314,8 @@ Unk_PropControl::~Unk_PropControl()
 void Unk_PropControl::sub_07a8100(const void* pSource)
 {
     const Unk_PropSetIdSource* s = (const Unk_PropSetIdSource*)pSource;
-    for (int i = 0; i < 8; i++)
-        m_setIds[i] = s->m_setIds[i];
+    // The eight set IDs form one 32-byte block.
+    __builtin_memcpy(m_setIds, s->m_setIds, sizeof(m_setIds));
     m_numSets = s->m_numSets;
 }
 
@@ -391,7 +391,8 @@ I32 Unk_PropControl::DeterminePropCapacity(const Unk_SpawnInfo_14ed1f0* pInfo,
                 StringId32 id = 0;
                 if (r->m_pValue)
                 {
-                    StringId32 def = 0;
+                    // Q14: Align the local to match its stack slot.
+                    alignas(8) StringId32 def = 0;
                     id = sub_079eba0(r->m_pValue, &def);
                 }
                 const Unk_PropDef* const* pp = (const Unk_PropDef* const*)sub_0bc4820(pPropMap, id);
@@ -916,8 +917,9 @@ bool Unk_PropControl::vf_20(U32 type)
 // @func 0x007aa380
 static void sub_07aa380(NdGameObject* pSelf, void* unused, ...)
 {
-    char buf[0x400];
+    // Q14: Declare the argument list first to match the stack layout.
     va_list args;
+    char buf[0x400];
     va_start(args, unused);
     vsprintf(buf, "Telling JointedBody @ 0x%.8X to ignore %d props\n", args);
     va_end(args);

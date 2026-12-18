@@ -281,8 +281,13 @@ void sub_066d270(void* obj,I64 delta,uintptr_t lo,uintptr_t hi)
 {
     auto m=(Motion*)obj;
     auto adjust=[&](void*& p,int offset) {
-        if (p && offset) slot<void>(p,offset,delta,lo,hi);
-        relocate(p,delta,lo,hi);
+        // Q14: Skip null virtual targets and check the reloaded byte pointer against both bounds.
+        if (offset) {
+            if (!p) return;
+            slot<void>(p,offset,delta,lo,hi);
+        }
+        char* q=(char*)p;
+        if (q && q >= (char*)lo && q < (char*)hi) p=q+delta;
     };
     relocate(at<void*>(m,0xb8),delta,lo,hi);
     adjust(m->turn,0x10);

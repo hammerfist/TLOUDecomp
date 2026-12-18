@@ -79,15 +79,11 @@ bool Unk_TraversalController::sub_015d250() const
 void Unk_TraversalController::sub_015d260()
 {
     Unk_NavCharacter* pChar = GetCharacter();
-    void* pAc = sub_07dcc00(Unk_NavCharProcess(pChar));
-    m_actionC0.Request(pAc, 0xfa5eb96e, 0, NULL, -1.0f);
+    m_actionC0.Request(sub_07dcc00(Unk_NavCharProcess(pChar)), 0xfa5eb96e, 0, NULL, -1.0f);
     m_actionC0.sub_09c9120();
     m_flags10 = 0;
-    // One 8-byte store in the image [V 0x15d2aa]: the original id is probably one 64-bit
-    // value; Unk_NavId's three members give three stores here.
-    m_hMesh220.m_id.m_index = 0;
-    m_hMesh220.m_id.m_unique = 0;
-    m_hMesh220.m_id.m_iPoly = 0;
+    // Q14: Clear the complete eight-byte mesh ID after the action request.
+    __builtin_memset(&m_hMesh220.m_id, 0, sizeof(m_hMesh220.m_id));
 }
 
 // @func 0x0015d2c0

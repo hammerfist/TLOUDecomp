@@ -10,7 +10,10 @@ void sub_08a8e60(void* self)
     auto* q = static_cast<RequestQueues*>(self);
     __atomic_exchange_n(&q->lock,0,__ATOMIC_SEQ_CST);
     q->state = 0;
-    memset(q->normal,0,0x308);
+    // Q14: Reset both request lists and the selection counter.
+    memset(q->normal, 0, sizeof(q->normal));
+    memset(q->urgent, 0, sizeof(q->urgent));
+    q->tick = 0;
 }
 
 // @func 0x0008a8e90

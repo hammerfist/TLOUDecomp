@@ -45,7 +45,9 @@ static inline void Unk_ReadLock(volatile I64* p)
 {
     for (;;) {
         const I64 v = *p & 0x7fffffffffffffffLL;
-        if (__sync_val_compare_and_swap(p, v, v + 1) == v)
+        auto observed = v;
+        __atomic_compare_exchange_n(p, &observed, v + 1, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+        if (observed == v)
             break;
     }
     __builtin_ia32_lfence();
@@ -171,8 +173,9 @@ Unk_Vec4 SmokeBombList::sub_07c4450(I32 i)
 // @func 0x007c44b0
 float SmokeBombList::sub_07c44b0(I32 i)
 {
+    const I64 index = i; // Q14: Widen the signed slot before acquiring the read lock.
     Unk_ReadLock(&m_lock);
-    const float r = m_radius[i];
+    const float r = m_radius[index];
     Unk_ReadUnlock(&m_lock);
     return r;
 }

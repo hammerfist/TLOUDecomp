@@ -367,11 +367,10 @@ void sub_0b97c20(const void* pUnused, uint16_t* pList, uint32_t* pCount, uint16_
 {
     (void)pUnused;
     const uint32_t n = *pCount;
-    if (n != 0 && pList[n - 1] == value)
-        return;
-    if (n < capacity) {
-        *pCount = n + 1;
-        pList[n] = value;
+    // Q14: Reject a duplicate before checking for space in the list.
+    if (n && pList[n - 1] == value) return;
+    if (*pCount < capacity) {
+        pList[(*pCount)++] = value;
     }
 }
 

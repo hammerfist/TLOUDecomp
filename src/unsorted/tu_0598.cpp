@@ -636,7 +636,10 @@ bool sub_05ff9a0(void* p)
     case 0x812ac4c3: case 0xe1939f43: case 0xf60bc7de:
         return true;
     case 0xbc9990a7:
-        if (auto* a = action(p)) return !(sub_05d4110(a)[0x18] & 4);
+        // Q14: Use the same success path when the action is absent or its flag is clear.
+        if (auto* a = action(p)) {
+            if (sub_05d4110(a)[0x18] & 4) return false;
+        }
         return true;
     default: return false;
     }

@@ -12,8 +12,9 @@ int ComparePlayer(const void* a,const void* b)
         "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/agent/npc-manager.cpp",
         "ComparePlayer",0x6fd);
     auto index=g_1575550+1;
-    auto x=_mm_loadu_ps((const float*)a+index*4);
-    auto y=_mm_loadu_ps((const float*)b+index*4);
+    // Q14: Compute the vector stride at pointer width.
+    auto x=_mm_loadu_ps((const float*)a+static_cast<ptrdiff_t>(index) * 4);
+    auto y=_mm_loadu_ps((const float*)b+static_cast<ptrdiff_t>(index) * 4);
     if (_mm_movemask_ps(_mm_cmplt_ps(x,y))==15) return -1;
     return _mm_movemask_ps(_mm_cmplt_ps(y,x))==15;
 }
@@ -58,14 +59,26 @@ template<class R,class... Args> static R mgrCall(void* p,int offset,Args... args
     using F = R(*)(void*,Args...);
     return (*(F**)p)[offset/8](p,args...);
 }
-static U8* limbo(Unk_NpcManager* m,I32 i)
+// Q14: Preserve the full search index when calculating the limbo record address.
+static U8* limbo(Unk_NpcManager* m,I64 i)
 {
-    return (U8*)m+0x550+I64(i)*0x270;
+    return (U8*)m+0x550+i*0x270;
 }
 static I32 numLimbo(Unk_NpcManager* m)
 {
     return mgrAt<I32>(m,0x5350);
 }
+// Q14: Walk the record IDs and compute the indexed address only on a hit.
+static U8* findLimboByIndex(Unk_NpcManager* m,U32 id)
+{
+    U8* record = limbo(m,0);
+    for (I64 i=0; i<numLimbo(m); ++i, record += 0x270) {
+        if (mgrAt<U32>(record,4) == id)
+            return limbo(m,i);
+    }
+    return nullptr;
+}
+
 static U8* findLimbo(Unk_NpcManager* m,U32 id)
 {
     for (I32 i=0; i<numLimbo(m); ++i) {
@@ -264,7 +277,9 @@ struct Awareness109 {
 bool ApplyAwarenessRecord(Unk_NpcManager*,Character*,const Awareness109*);
 void sub_00d0e90(void*,const Awareness109*);
 
-static void validateLimbo109(U8* p,const char* fn,int line)
+// Q14: Specialize on the constant argument to inline the helper.
+template<int line>
+static void validateLimbo109(U8* p, const char* fn)
 {
     RECON_ASSERT(mgrAt<Unk_Binding>(p,0x100).sub_0a7b770(),
                  "limboRecord.m_defendPoint.GetBinding().IsSignatureValid()",MANAGER_FILE,fn,line);
@@ -501,9 +516,15 @@ bool sub_00c9e40(Unk_NpcManager* m)
 // @func 0x000c9ef0
 void sub_00c9ef0(Unk_NpcManager* m,bool enabled,float seconds)
 {
-    bool valid = seconds>=0 && seconds != 3.40282347e+38f;
-    mgrAt<I32>(m,0x350) = valid ? I32(seconds*300) : 3000;
-    mgrAt<bool>(m,0x354) = valid && enabled;
+    // Q14: Initialize both timeout defaults before testing the requested duration.
+    I32 ticks = 3000;
+    bool active = false;
+    if (seconds>=0 && seconds != 3.40282347e+38f) {
+        ticks = I32(seconds*300);
+        active = enabled;
+    }
+    mgrAt<I32>(m,0x350) = ticks;
+    mgrAt<bool>(m,0x354) = active;
 }
 
 // @func 0x000c9f30
@@ -561,7 +582,8 @@ void sub_00cae90(Unk_NpcManager* m)
     for (U32 i=0; i<m->m_numNpc; ++i) {
         auto n = sub_00c9250(m,i);
         if (n && !mgrCall<bool>(n,0x6c0))
-            sub_00b6100((Character*)n,mgrAt<I64>(g_156a480,0x30) % m->m_numNpc == i);
+            // Q14: Widen the NPC index before comparing it to the signed remainder.
+            sub_00b6100((Character*)n,I64(i) == mgrAt<I64>(g_156a480,0x30) % m->m_numNpc);
     }
 }
 
@@ -600,7 +622,8 @@ void sub_00cbdc0(Unk_NpcManager* m,void* out)
         auto planner = mgrAt<Unk_SearchPathPlanner*>(mgrAt<void*>(p,0xf40),0x120);
         if (sub_0220ad0(planner)) {
             auto path = GetBestTranslatedSearchGraphPath(planner);
-            mgrAt<void*>(out,8+8*count++) = path;
+            // Q14: Sign-extend the path index before scaling it into the 16-entry table.
+            mgrAt<void*[16]>(out,8)[count++] = path;
             RECON_ASSERT((U32)count<=16,"m_npcCount >= 0 && m_npcCount <= kMaxNpcCount",
                          ".\\game/ai/knowledge/search-path-planner.h","AddSingleNpcPath",0x13f);
         }
@@ -665,9 +688,10 @@ void sub_00ce3b0(Unk_NpcManager* m)
     for (U32 i=0; i<m->m_numNpc; ++i) {
         auto p = sub_00c9250(m,i);
         if (p && Unk_TypeRecordIsA(p->field_38,&g_15790d0) && !mgrCall<bool>(p,0x6c0)) {
-            ++eligible;
+            // Q14: Update the enabled count before advancing the total eligible count.
             if (mgrAt<U32>(p,0x44c8)==1)
                 ++enabled;
+            ++eligible;
         }
     }
     mgrAt<U32>(m,0x5380) = eligible>2 ? eligible/2 : 0;
@@ -710,8 +734,9 @@ I32 sub_00cfcd0(const void* a,const void* b)
 // @func 0x000cfe80
 void sub_00cfe80(Unk_NpcManager* m,U32 id,bool flag)
 {
-    if (auto p = findLimbo(m,id))
-        p[0x44] = (p[0x44]&~16) | (flag<<4);
+    // Q14: Shift the flag before merging it with the current bits.
+    if (auto p = findLimboByIndex(m,id))
+        p[0x44] = (flag<<4) | (p[0x44]&~16);
 }
 
 // @func 0x000cfee0
@@ -882,7 +907,18 @@ bool sub_00d10e0(Unk_NpcManager* m,Character* n,U32 id,Process* target,const Unk
 // @func 0x000d1380
 Unk_ProcessHandle sub_00d1380(Unk_NpcManager* m,U32 index)
 {
-    return npcHandle109(m,index);
+    // Q14: Keep the record and ID in separate locals so the empty handle clears the ID first.
+    RECON_ASSERT(index<8,"index < kMaxNpcCount",MANAGER_FILE,"GetNpcHandle",0xd9f);
+    RECON_ASSERT(index<m->m_numNpc,"index < GetNumNpc()",MANAGER_FILE,"GetNpcHandle",0xda0);
+    Unk_ProcessHandleRec* rec = nullptr;
+    U32 id = 0;
+    if (index < m->m_numNpc) {
+        const auto& h =
+            reinterpret_cast<const Unk_ProcessHandle*>(reinterpret_cast<const U8*>(m)+0xc8)[index];
+        rec = h.m_pRec;
+        id = h.m_id;
+    }
+    return {rec, id};
 }
 
 // @func 0x000d15f0
@@ -927,7 +963,7 @@ void RemoveDeadLimboNpcsBySpawner(Unk_NpcManager* m,U32 id)
         return;
     for (I32 i=0; i<numLimbo(m); ++i) {
         auto p = limbo(m,i);
-        validateLimbo109(p,"RemoveDeadLimboNpcsBySpawner",0x107d);
+        validateLimbo109<0x107d>(p, "RemoveDeadLimboNpcsBySpawner");
         if (mgrAt<U32>(p,0)==id && (p[0x44]&1))
             RemoveLimboRecord(m,i--);
     }
@@ -1144,6 +1180,8 @@ void sub_00d3a60(Unk_NpcManager* m,Character* n)
     U32 count = mgrAt<U32>(m,0x537c);
     auto limit = mgrAt<U32>(m,0x5380);
     auto& enabled = mgrAt<U32>(n,0x44c8);
+    // Q14: Share the count update across the two limit checks.
+    U32 next = count;
     if (enabled == 1) {
         if (count <= limit)
             return;
@@ -1195,7 +1233,7 @@ void RemoveLimboNpcsByUserId(Unk_NpcManager* m,U32 id)
         return;
     for (I32 i=0; i<numLimbo(m); ++i) {
         auto p = limbo(m,i);
-        validateLimbo109(p,"RemoveLimboNpcsByUserId",0x1069);
+        validateLimbo109<0x1069>(p, "RemoveLimboNpcsByUserId");
         if (mgrAt<U32>(p,4)==id)
             RemoveLimboRecord(m,i--);
     }
@@ -1255,7 +1293,7 @@ bool sub_00d4bd0(Unk_NpcManager* m,U32 id,Process** out)
     *out = nullptr;
     for (I32 i=numLimbo(m)-1; i>=0; --i) {
         auto p = limbo(m,i);
-        validateLimbo109(p,"TryRestoreNpcFromLimbo",0x11f1);
+        validateLimbo109<0x11f1>(p, "TryRestoreNpcFromLimbo");
         if (mgrAt<U32>(p,4)==id)
             return RestoreFromLimbo(m,i,nullptr,out);
     }
@@ -1268,7 +1306,7 @@ bool sub_00d4d10(Unk_NpcManager* m,U32 id,const Locator* loc,Process** out)
     *out = nullptr;
     for (I32 i=numLimbo(m)-1; i>=0; --i) {
         auto p = limbo(m,i);
-        validateLimbo109(p,"TryRestoreSpawnerFromLimbo",0x1205);
+        validateLimbo109<0x1205>(p, "TryRestoreSpawnerFromLimbo");
         if (mgrAt<U32>(p,0)==id)
             return RestoreFromLimbo(m,i,loc,out);
     }
@@ -1280,7 +1318,7 @@ bool sub_00d4e50(Unk_NpcManager* m,U32 id,bool dead)
 {
     for (I32 i=0; i<numLimbo(m); ++i) {
         auto p = limbo(m,i);
-        validateLimbo109(p,"IsAliveOrDeadInLimbo",0x1217);
+        validateLimbo109<0x1217>(p, "IsAliveOrDeadInLimbo");
         if (mgrAt<U32>(p,0)==id)
             return (p[0x44]&1)==dead;
     }
@@ -1292,7 +1330,7 @@ void LogoutSpawner(Unk_NpcManager* m,EntitySpawner* spawner)
 {
     for (I32 i=numLimbo(m)-1; i>=0; --i) {
         auto p = limbo(m,i);
-        validateLimbo109(p,"LogoutSpawner",0x122a);
+        validateLimbo109<0x122a>(p, "LogoutSpawner");
         if (mgrAt<U32>(p,0)==spawner->m_nameId)
             RemoveLimboRecord(m,i);
     }
@@ -1305,7 +1343,7 @@ void RestoreCheckpoint(Unk_NpcManager* m,const void* data)
     for (I32 i=0; i<numLimbo(m); ++i) {
         auto p = limbo(m,i);
         mgrAt<void*>(p,0x58) = nullptr;
-        validateLimbo109(p,"RestoreCheckpoint",0x1277);
+        validateLimbo109<0x1277>(p, "RestoreCheckpoint");
         if (!sub_07a0730(Unk_GetLevelMgr(),mgrAt<U32>(p,0)))
             RemoveLimboRecord(m,i--);
         else if ((p[0x44]&0x11)==0x11) {
@@ -1658,19 +1696,21 @@ void ProcessVisionChecksResults(Unk_NpcManager* m)
 void sub_00cd410(Unk_NpcManager* m)
 {
     sub_084f2d0(&g_1678cb0);
+    // Q14: Compare the widened NPC index to the frame remainder.
     for (U32 i=0; i<m->m_numNpc; ++i) {
         auto p = sub_00c9250(m,i);
         if (p && !mgrCall<bool>(p,0x6c0))
-            sub_00b6100((Character*)p,mgrAt<I64>(g_156a480,0x30)%m->m_numNpc==i);
+            sub_00b6100((Character*)p,I64(i) == mgrAt<I64>(g_156a480,0x30) % m->m_numNpc);
     }
     sub_00cb080(m);
     sub_00cd550(m);
+    // Q14: Compare the widened NPC index to the frame remainder.
     for (U32 i=0; i<m->m_numNpc; ++i) {
         auto p = sub_00c9250(m,i);
         if (!p)
             continue;
         auto& flags = mgrAt<U16>(p,0x5f0);
-        flags = (flags&~1) | (mgrAt<I64>(g_156a480,0x30)%m->m_numNpc==i);
+        flags = (I64(i) == mgrAt<I64>(g_156a480,0x30) % m->m_numNpc) | (flags&~1);
         if (mgrAt<U16>(p,0x40)&0x8000) {
             sub_0a7e220(p,"",0,"");
             sub_086d590((Unk_NavCharacter*)p);
@@ -1865,7 +1905,7 @@ void OnDeath(Unk_NpcManager* m,Process* n)
     mgrAt<U32>(record,0) = mgrCall<U32>(n,0x190);
     mgrAt<Locator>(record,0x20) = mgrAt<BoundFrame>(n,0xd0).GetLocatorWs();
     record[0x44] |= 1;
-    validateLimbo109(record,"OnDeath",0xaba);
+    validateLimbo109<0xaba>(record, "OnDeath");
     AddLimboRecord(m,record);
 }
 
@@ -3296,7 +3336,7 @@ bool RestoreFromLimbo(Unk_NpcManager* m,I32 index,const Locator* loc,Process** o
     alignas(16) U8 record[0x270] = {};
     copyLimbo109<true>(record,limbo(m,index));
     RECON_ASSERT(out,"ppOutProc",MANAGER_FILE,"RestoreFromLimbo",0x1178);
-    validateLimbo109(record,"RestoreFromLimbo",0x1179);
+    validateLimbo109<0x1179>(record, "RestoreFromLimbo");
     *out = nullptr;
     auto userId = mgrAt<U32>(record,4);
     if (record[0x44]&1) {

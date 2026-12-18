@@ -491,11 +491,12 @@ void sub_0723d40(Arm725* m) { if (ready725(m)) sub_0735620(); }
 
 // @func 0x00723d50
 void* sub_0723d50(void* m,const char* name) { return ready725(m) ? (void*)sub_07355d0(name) : nullptr; }
-static I32 bankError725(I32 code) { return code<0 ? kError725 : 0; }
 
 // @func 0x00723d70
 I32 sub_0723d70(Arm725* m,U64 ticket) {
-    return ready725(m) ? bankError725(sub_0735600(ticket)) : kError725;
+    // Q14: Treat a missing bank and a failed operation as the same error.
+    if (!ready725(m) || sub_0735600(ticket) < 0) return kError725;
+    return 0;
 }
 
 // @func 0x00723da0
@@ -506,25 +507,33 @@ void sub_0723da0(Arm725* m,Info729* info,U64 ticket) {
 
 // @func 0x00724850
 I32 sub_0724850(Arm725* m,U32 size,U8 a,U8 b) {
-    return ready725(m) ? bankError725(sub_0735640(size,a,b)) : kError725;
+    // Q14: Treat a missing bank and a failed operation as the same error.
+    if (!ready725(m) || sub_0735640(size,a,b) < 0) return kError725;
+    return 0;
 }
 
 // @func 0x00724880
 I32 sub_0724880(Arm725* m,void** data,U32* size) {
     *data=nullptr;
     *size=0;
-    return ready725(m) ? bankError725(sub_07356c0(data,size)) : kError725;
+    // Q14: Keep the default error result when the bank is not ready.
+    if (!ready725(m) || sub_07356c0(data,size) < 0) return kError725;
+    return 0;
 }
 
 // @func 0x007248c0
 I32 sub_07248c0(Arm725* m) {
-    return ready725(m) ? bankError725(sub_0735720()) : kError725;
+    // Q14: Treat a missing bank and a failed operation as the same error.
+    if (!ready725(m) || sub_0735720() < 0) return kError725;
+    return 0;
 }
 
 // @func 0x007248e0
 I32 sub_07248e0(Arm725* m,bool* done) {
     *done=true;
-    return ready725(m) ? bankError725(sub_0735770(done)) : kError725;
+    // Q14: Keep the default error result when the bank is not ready.
+    if (!ready725(m) || sub_0735770(done) < 0) return kError725;
+    return 0;
 }
 
 // @func 0x00724910

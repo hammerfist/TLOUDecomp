@@ -57,12 +57,18 @@ Unk_Targetable::Unk_Targetable(Process* pOwner)
 // @func 0x007b0b00
 Process* Unk_Targetable::sub_07b0b00()
 {
+    // Q14: Check the owner record before reading its ID.
+    if (!m_hOwner.m_pRec)
+        return NULL;
     return Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
 }
 
 // @func 0x007b0b90
 Process* Unk_Targetable::sub_07b0b90() const
 {
+    // Q14: Check the owner record before reading its ID.
+    if (!m_hOwner.m_pRec)
+        return NULL;
     return Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
 }
 

@@ -55,7 +55,8 @@ SV sub_077a720(int argc, SV* argv, const void* self)
     return Unk_SVPtr(d);
 }
 
-static Box* lookup(Iter& it, bool readFlag)
+// Q14: Inline this helper to match its callers.
+static inline Box* lookup(Iter& it, bool readFlag)
 {
     Dict* d = (Dict*)it.sub_0811b90(g_1520710, g_1520714);
     U32 key = it.NextStringId(g_1520710, g_1520714);
@@ -117,8 +118,10 @@ SV sub_077ad90(int argc, SV* argv, const void* self)
     if (target && src) {
         U64 count = src->m_count;
         FactEntry* entries = src->m_entries;
-        for (U64 i = 0; i < count; ++i)
-            sub_0007480(target, &entries[i]);
+        // Q14: walk the original entry range with a cursor and a fixed end pointer.
+        auto* entriesEnd = entries + count;
+        for (auto* entryIt = entries; entryIt != entriesEnd; ++entryIt)
+            sub_0007480(target, entryIt);
     }
     return Unk_SV(0);
 }
@@ -195,7 +198,8 @@ SV sub_077b350(int argc, SV* argv, const void* self)
     return Unk_SVPtr(nextDict(it));
 }
 
-static Box* resolve(Iter& it, bool warn)
+// Q14: Inline this helper to match its callers.
+static inline Box* resolve(Iter& it, bool warn)
 {
     U32 dict = it.NextStringId(warn ? g_1520710 : g_1647b94, g_1520714);
     U32 fact = it.NextStringId(g_1520710, g_1520714);

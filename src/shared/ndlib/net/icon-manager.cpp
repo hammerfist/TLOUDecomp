@@ -779,8 +779,10 @@ int sub_0994d20()
 // Releases the loaded http textures and clears every http slot's name.
 void Unk_IconManager::sub_0994d30()
 {
-    for (uint32_t i = 0; i < 16; ++i) {
-        Unk_Icon& icon = field_6e70[i];
+    // Q14: walking the icon pointer gives the original 0x1c8-byte stride and 0x1c80 end test.
+    auto* it = field_6e70;
+    for (uint32_t remaining = 16; remaining > 0; --remaining, ++it) {
+        Unk_Icon& icon = *it;
         if (icon.m_name[0] && icon.m_state == kIconLoaded) {
             sub_0afa960(&icon.m_tex, 1);
             icon.m_state = kIconNone;

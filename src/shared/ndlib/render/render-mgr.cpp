@@ -1726,7 +1726,11 @@ void sub_0a95080(Rm_RenderJobPool* pPool, const Rm_RenderJobParams* pInit, void*
                  const Rm_ShadowLightList* pList, void* const* ppArg, bool below, uint32_t limit)
 {
     uint32_t n = 0;
-    for (uint64_t i = 0; i < pList->m_count; i++)
+    // Q14: Handle an empty list first, then test the light count after each iteration.
+    uint64_t i = 0;
+    if (i >= pList->m_count)
+        return;
+    do
     {
         const Rm_ShadowLight* pLight = pList->m_lights ? pList->m_lights[i] : NULL;
         uint16_t type = (pLight->m_flags >> 4) & 7;
@@ -1758,7 +1762,8 @@ void sub_0a95080(Rm_RenderJobPool* pPool, const Rm_RenderJobParams* pInit, void*
             }
             n += 6;
         }
-    }
+        ++i;
+    } while (i < pList->m_count);
 }
 
 // @func 0x00a89520

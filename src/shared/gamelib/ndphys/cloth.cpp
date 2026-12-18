@@ -185,11 +185,22 @@ void sub_09395f0()
 {
     for (void** p=sub_09393a0();*p;++p) {
         Process* owner=ClothAt<Process*>(*p,0x4e0);
-        Unk_BoxedValue ret,arg={},a={},b={},c={};
-        arg.m_value=ClothAt<U32>(ClothAt<void*>(*p,0x150),4);
-        arg.m_type=3;
-        sub_0a71ca0(&ret,NULL,0,0xeab205f0,owner?owner->m_pHandle:NULL,
-                    owner?owner->field_8c:0,&arg,&a,&b,&c);
+        // Q14: capture the recipient and the 32-bit ID before writing the
+        // four distinct argument slots.
+        auto* receiver = owner ? owner->m_pHandle : nullptr;
+        const U32 receiverId = owner ? owner->field_8c : 0;
+        Unk_BoxedValue param0, param1, param2, param3, ret;
+        const U32 objectId = ClothAt<U32>(ClothAt<void*>(*p, 0x150), 4);
+        param0.m_type = 3;
+        __builtin_memcpy(&param0.m_value, &objectId, sizeof(objectId));
+        param1.m_type = 0;
+        param1.m_value = 0;
+        param2.m_type = 0;
+        param2.m_value = 0;
+        param3.m_type = 0;
+        param3.m_value = 0;
+        sub_0a71ca0(&ret, NULL, 0, 0xeab205f0, receiver, receiverId,
+                    &param0, &param1, &param2, &param3);
     }
 }
 

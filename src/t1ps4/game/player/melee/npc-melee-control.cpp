@@ -257,7 +257,8 @@ Unk_ProcessHandle Unk_14c5220::vf_58()
 // @func 0x005c3f70
 Process* Unk_14c5220::vf_60()
 {
-    return resolve(npc);
+    // Q14: Test the handle record before fetching the process ID.
+    return (npc.m_pRec ? resolve(npc) : nullptr);
 }
 
 // @func 0x005c4000
@@ -314,7 +315,8 @@ bool Unk_14c5220::vf_a8()
 // @func 0x005c42d0
 bool Unk_14c5220::vf_b0()
 {
-    auto* p = resolve(npc);
+    // Q14: Test the handle record before fetching the process ID.
+    auto* p = (npc.m_pRec ? resolve(npc) : nullptr);
     const bool ok = Unk_14c4430::vf_b0();
     if (ok) {
         vf_c8(field<BoundFrame>(p, 0xd0).GetLocatorWs());
@@ -593,7 +595,8 @@ void Unk_14c5220::sub_05c6990(bool)
 // @func 0x005c6c10
 float Unk_14c5220::sub_05c6c10()
 {
-    auto* p = resolve(npc);
+    // Q14: Test the handle record before fetching the process ID.
+    auto* p = (npc.m_pRec ? resolve(npc) : nullptr);
     animation.Update(animControl(p));
     if (animation.m_status != 0x10)
         return -1.0f;

@@ -398,7 +398,11 @@ void sub_0565c60(void* move, Character* player)
 void sub_0565d40(void* action, Character* player)
 {
     sub_049a390(action,player);
-    slot<void>(field<void*>(player,0x11a0),field<int>(action,0x48)==5 ? 0xc0 : 0xb8);
+    auto* target = field<void*>(player,0x11a0);
+    if (field<int>(action,0x48) == 5)
+        slot<void>(target,0xc0);
+    else
+        slot<void>(target,0xb8);
 }
 
 static void* carryMove(Process* obj)

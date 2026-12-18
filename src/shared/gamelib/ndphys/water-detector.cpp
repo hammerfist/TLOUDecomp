@@ -183,6 +183,8 @@ void Unk_WaterProbeMgr::sub_0948290()
     if (m_numProbes == 0)
         return;
     Unk_JobDesc desc;
+    // Q14: Set the entry point before clearing the remaining job descriptor fields.
+    desc.field_00 = JobEntry;
     desc.field_08 = 0;
     desc.field_10[0] = 0;
     desc.field_10[1] = 0;
@@ -190,7 +192,6 @@ void Unk_WaterProbeMgr::sub_0948290()
     desc.field_10[3] = 0;
     desc.field_10[4] = 0;
     desc.field_38 = 0;
-    desc.field_00 = JobEntry;
     sub_0c6ad30(&desc, 1, &m_pJobCounter, "", 0, "", 6, 0x3f);
 }
 

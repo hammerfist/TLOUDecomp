@@ -344,8 +344,10 @@ void Unk_DebugAnimChannels::vf_18(Unk_AnimArtGroup* pGroup)
 {
     int64_t numEntries = pGroup->m_numEntries;
     Unk_AnimArtGroupEntry* pEntries = pGroup->m_pEntries;
-    for (int64_t i = 0; i != numEntries; i++) {   // count-down loop: runs until the counter is 0
-        Unk_9f99e0_Entry** ppItem = pEntries[i].m_ppItem;
+    // Q14: Walk the art group up to its one-past-the-end entry.
+    const auto* end = pEntries + numEntries;
+    for (auto* entry = pEntries; entry != end; ++entry) {
+        Unk_9f99e0_Entry** ppItem = entry->m_ppItem;
         if (!ppItem)
             continue;
         Unk_9f99e0_Entry* pItem = *ppItem;

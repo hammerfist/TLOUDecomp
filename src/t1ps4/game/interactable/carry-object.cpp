@@ -263,7 +263,10 @@ Process* CarryObject::sub_02c1f90()
 {
     if (field_668) {
         Unk_NetPlayerTracker* pTracker = sub_03f1850(g_15d5d40, field_668);
-        return pTracker ? Unk_ProcessFromHandle(pTracker->field_08, pTracker->field_10) : NULL;
+        // Q14: Check the tracker and its record before reading the process ID.
+        if (!pTracker || !pTracker->field_08)
+            return NULL;
+        return Unk_ProcessFromHandle(pTracker->field_08, pTracker->field_10);
     }
     Process* p = Unk_FromPair(field_670);
     if (p)
@@ -2845,7 +2848,9 @@ void CarryObject::NetMove::OnEvent(Unk_Event* pEvent)
         if (pEvent->m_numParams == 3) {
             const float t = Unk_ParamF32(pEvent, 0);
             BoundFrame frame(*Unk_ParamFrame(pEvent, 1));
-            ((Unk_NetSimpleSnapshot*)p->field_570)->vf_00(frame, Unk_ParamU32(pEvent, 2), t);
+            // Q14: Read the third event parameter before fetching the snapshot receiver.
+            const auto value = Unk_ParamU32(pEvent, 2);
+            ((Unk_NetSimpleSnapshot*)p->field_570)->vf_00(frame, value, t);
         }
     } else if (pEvent->m_message == 0x58d035eb) {
         if (pEvent->m_numParams == 1) {

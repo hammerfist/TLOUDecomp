@@ -97,8 +97,10 @@ int32_t sub_0088ea0(const Unk_InvStore* self, uint32_t id)
 const Unk_InvItem* sub_0088ed0(const Unk_InvStore* self, uint32_t id)
 {
     const Unk_InvItemTable* pTable = Inv_Table(self);
+    // Q14: Resolve the item from the matching index in the inventory table.
+    const auto* items = pTable->m_pItems;
     for (int64_t i = 0; i < pTable->m_count; ++i) {
-        if (pTable->m_pItems[i].m_id == id)
+        if (items[i].m_id == id)
             return &pTable->m_pItems[i];
     }
     return NULL;
@@ -270,6 +272,8 @@ int32_t sub_0089660(const Unk_InvStore* self, uint32_t id)
 // @func 0x00897a0
 bool sub_00897a0(const Unk_InvStore* self, uint32_t kind)
 {
+    // Q14: Stop on the first insufficient count and return the accumulated availability result.
+    bool result = true;
     for (int64_t i = 0; i < 0x38; ++i) {
         uint32_t id = self->m_ids[i];
         if (id == 0)
@@ -277,10 +281,12 @@ bool sub_00897a0(const Unk_InvStore* self, uint32_t kind)
         const Unk_InvItem* pItem = sub_0088ed0(self, id);
         if (pItem == NULL || pItem->m_kind != kind)
             continue;
-        if (self->m_counts[i] < (uint32_t)sub_00890a0(self, (uint32_t)i, pItem))
-            return false;
+        if (self->m_counts[i] < (uint32_t)sub_00890a0(self, (uint32_t)i, pItem)) {
+            result = false;
+            break;
+        }
     }
-    return true;
+    return result;
 }
 
 // @func 0x0089850
@@ -380,8 +386,10 @@ const Unk_InvItem* sub_0089b70(const Unk_InvStore* self, uint32_t id)
 const Unk_InvItem* sub_0089bd0(const Unk_InvStore* self, uint32_t id)
 {
     const Unk_InvItemTable* pTable = Inv_Table(self);
+    // Q14: Resolve the item from the matching index in the inventory table.
+    const auto* items = pTable->m_pItems;
     for (int64_t i = 0; i < pTable->m_count; ++i) {
-        if (pTable->m_pItems[i].m_id == id)
+        if (items[i].m_id == id)
             return &pTable->m_pItems[i];
     }
     return NULL;

@@ -364,7 +364,9 @@ float sub_0225b50(Planner*,const Path* path,const V* point)
 // @func 0x00225b80
 bool sub_0225b80(Planner*,Character* npc,bool skip)
 {
-    return !skip && !(at<float>(sub_00b8630(npc),0x80)>=__FLT_MAX__);
+    // Q14: The comparison loads FLT_MAX indirectly from the shared constant.
+    extern const float g_112f01c;   // [V] FLT_MAX
+    return !skip && !(at<float>(sub_00b8630(npc),0x80)>=g_112f01c);
 }
 
 

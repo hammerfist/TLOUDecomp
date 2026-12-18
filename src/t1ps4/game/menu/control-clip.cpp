@@ -705,9 +705,25 @@ bool Unk_14a7f50::vf_58()
     const Unk_MenuClipPage* pPage = sub_0306180(m_id);
     if (!pPage)
         return false;
+    // Q14: The first-index test is inlined in the page walk.
+    auto selectable = [](const Unk_MenuClip* pClip, Unk_MenuDataSource* pDs) {
+        if (!pClip->m_81)
+            return false;
+        if (sub_0305930(pClip, 0, pDs))
+            return false;
+
+        uint32_t ids[4];
+        int n = sub_0304340(pClip, ids);
+        for (int i = 0; i < n; i++)
+        {
+            if (!pDs->vf_168(ids[i], 0))
+                return false;
+        }
+        return true;
+    };
     for (int i = 0; i < pPage->m_count; i++)
     {
-        if (sub_0305a10(&pPage->m_clips[i], 0, ((const Unk_14a7f50*)this)->GetDataSource()))
+        if (selectable(&pPage->m_clips[i], ((const Unk_14a7f50*)this)->GetDataSource()))
             return true;
     }
     return false;

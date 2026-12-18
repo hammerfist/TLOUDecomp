@@ -220,7 +220,9 @@ static void* inventory119(void* p)
 U32 sub_0105710(Process* p)
 {
     if (!p) return 0;
-    if (is119(p,0xc45de637)) return sub_0a7f180(p,0xff44a856)?0:sub_06c0f30(p);
+    // 0x10574f takes the zero-result path when the property is absent.
+    if (is119(p, 0xc45de637))
+        return sub_0a7f180(p, 0xff44a856) ? sub_06c0f30(p) : 0;
     if (is119(p,0x262e333b)) return at<U8>(p,0x425)&1?0:at<U32>(p,0x500);
     if (is119(p,0x5904944a)) {
         auto entry=((ItemPickup*)p)->sub_02c0c90();
@@ -229,11 +231,21 @@ U32 sub_0105710(Process* p)
     if (!is119(p,0x5969341b)) return 0;
     auto target=from119(p,0x3e0);
     if (!target || !is119(target,0xac6f8fdd)) return 0;
-    auto rec=target->m_pHandle;
-    U32 id=target->field_8c;
-    Unk_BoxedValue item={0,0,9},value,unused[3]={};
-    sub_0becb40((void**)&item.m_value,p);
-    sub_0a71ca0(&value,nullptr,0,0xc10c134c,rec,id,&item,unused,unused+1,unused+2);
+    // Q14: read the recipient before boxing p and reserve the return
+    // slot ahead of the pointer argument and three invalid arguments.
+    auto* receiver = target->m_pHandle;
+    const U32 receiverId = target->field_8c;
+    Unk_BoxedValue value, param0, param1, param2, param3;
+    param0.m_type = 9;
+    sub_0becb40((void**)&param0.m_value, p);
+    param1.m_type = 0;
+    param1.m_value = 0;
+    param2.m_type = 0;
+    param2.m_value = 0;
+    param3.m_type = 0;
+    param3.m_value = 0;
+    sub_0a71ca0(&value, nullptr, 0, 0xc10c134c, receiver, receiverId,
+                &param0, &param1, &param2, &param3);
     return value.m_type?(U32)value.m_value:0;
 }
 
@@ -405,7 +417,9 @@ const char* sub_0106040(I32 i)
 I32 sub_0106060(void* item)
 {
     if (item && sub_06c1070(item)) return 4;
-    return item && ((ProcessWeaponBase*)item)->sub_06c1390()?3:2;
+    // Q14: Match the branch order at the return.
+    if (item && ((ProcessWeaponBase*)item)->sub_06c1390()) return 3;
+    return 2;
 }
 I32 sub_01061e0(NdGameObject*);
 
@@ -731,8 +745,21 @@ bool sub_01073e0(Process* p,U32 id,float a,float b)
     sub_0766040(a,vars,0x82a42925);
     sub_0766040(b,vars,0x351aafe2);
     auto obj=(Process*)script;
-    Unk_BoxedValue ret,args[4]={};
-    sub_0a71ca0(&ret,nullptr,0,0x0cfbdd92,obj->m_pHandle,obj->field_8c,args,args+1,args+2,args+3);
+    // Q14: read the recipient before setting up four separate invalid arguments.
+    // PushParam skips these, so only type and payload are initialized.
+    auto* receiver = obj->m_pHandle;
+    const U32 receiverId = obj->field_8c;
+    Unk_BoxedValue param0, param1, param2, param3, ret;
+    param0.m_type = 0;
+    param0.m_value = 0;
+    param1.m_type = 0;
+    param1.m_value = 0;
+    param2.m_type = 0;
+    param2.m_value = 0;
+    param3.m_type = 0;
+    param3.m_value = 0;
+    sub_0a71ca0(&ret, nullptr, 0, 0x0cfbdd92, receiver, receiverId,
+                &param0, &param1, &param2, &param3);
     return true;
 }
 
@@ -1060,8 +1087,9 @@ bool sub_0108c00(Unk_NavMesh* mesh)
     if (!mesh) return false;
     auto spawner=sub_07a0730(at<Unk_LevelMgr*>(&g_1524a70,0x48),at<U32>(mesh,0x108));
     if (!spawner || !at<void*>(spawner,0x70)) return false;
-    auto v=sub_079ea80(at<Unk_EntityDbTable*>(spawner,0x68),0x14c4c3b4);
+    // Q14: Initialize the fallback value before looking up the entity database entry.
     bool fallback=false;
+    auto v=sub_079ea80(at<Unk_EntityDbTable*>(spawner,0x68),0x14c4c3b4);
     return v && sub_079eb50(v,&fallback);
 }
 

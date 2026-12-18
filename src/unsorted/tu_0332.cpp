@@ -42,8 +42,11 @@ void* CameraControlNetDeath_TypeFactory(void*,void* p) {
 Unk_CameraBlend CameraControlNetDeath::vf_188(const Unk_CameraStartInfo& info) {
     sub_0742b10(info);
     auto target=Unk_ProcessFromHandle(info.m_hTarget);
-    field_d0.m_pRec=target ? target->m_pHandle : nullptr;
-    field_d0.m_id=target ? target->field_8c : 0;
+    // Q14: Load both handle fields before storing either one.
+    auto record = target ? target->m_pHandle : nullptr;
+    auto processId = target ? target->field_8c : 0;
+    field_d0.m_pRec = record;
+    field_d0.m_id = processId;
     field_e8.b3=1;
     auto& h=static_cast<const Unk_NetDeathStart&>(info).focus;
     focus.m_id=h.m_id;
@@ -85,8 +88,11 @@ void* CameraControlNetFollow_TypeFactory(void*,void* p) {
 // @func 0x00286f80
 Unk_CameraBlend CameraControlNetFollow::vf_188(const Unk_CameraStartInfo& info) {
     auto t=Unk_ProcessFromHandle(info.m_hTarget);
-    field_d0.m_pRec=t ? t->m_pHandle : nullptr;
-    field_d0.m_id=t ? t->field_8c : 0;
+    // Q14: Load both handle fields before storing either one.
+    auto record = t ? t->m_pHandle : nullptr;
+    auto processId = t ? t->field_8c : 0;
+    field_d0.m_pRec = record;
+    field_d0.m_id = processId;
     Unk_CameraBlend blend;
     blend.m_time.m_value=150;
     blend.m_curve=2;

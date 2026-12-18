@@ -1068,7 +1068,9 @@ void ProjectileProcess::Active::Enter()
 void ProjectileProcess::Active::Update()
 {
     ProjectileProcess* pSelf = (ProjectileProcess*)m_pOwner;
-    pSelf->UpdateMovement(sub_08e41b0());
+    // Q14: Read the simulation step before dispatching UpdateMovement.
+    const float dt = sub_08e41b0();
+    pSelf->UpdateMovement(dt);
     if (g_15dee08[0x32])
     {
         const I32 frame = g_156a480->field_250;

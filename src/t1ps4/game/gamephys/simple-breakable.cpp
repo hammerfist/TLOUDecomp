@@ -234,7 +234,9 @@ __attribute__((used)) static void* SimpleBreakable_Factory(void* a, void* b)
 I32 SimpleBreakable::vf_60(Unk_ProcessSpawnInfo* pInfo)
 {
     const I32 result = NdSimpleObject::vf_60(pInfo);
-    if (result <= 0 && Unk_NetIsNetGame())
+    // Q14: Test the saved network state alongside the initialisation result.
+    const bool netGame = Unk_NetIsNetGame();
+    if (result <= 0 && netGame)
         sub_02ba260();
     return result;
 }

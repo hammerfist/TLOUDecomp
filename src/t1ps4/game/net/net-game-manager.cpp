@@ -11,10 +11,27 @@ void sub_03eb170(void* mgr) { sub_03ff880(mgr); }
 // @func 0x003eb180
 int sub_03eb180() { return 71; }
 
+// Q14: Use the rule record stride for the validated table index.
+static U8* selectedRule(void* mgr)
+{
+    using Rule = U8[0x78];
+    const auto* list = (const Table*)LookupPointerOrDefault(0x3b9a067d, nullptr);
+    if (!list) return nullptr;
+    const I32 index = field<I16>(mgr, 0x5740);
+    if (index < 0 || index >= list->count) return nullptr;
+    return reinterpret_cast<Rule*>(list->entries)[index];
+}
+
+// Q14: Read the selected rule at +0x0c, using zero if the lookup failed.
+static U32 ruleField0c(const U8* entry)
+{
+    return entry ? field<U32>(entry, 12) : 0;
+}
+
 // @func 0x003eb200
 bool sub_03eb200(void* mgr)
 {
-    auto* entry = rules(mgr);
+    auto* entry = selectedRule(mgr);
     return !entry || field<U32>(entry,12)<2;
 }
 
@@ -193,15 +210,20 @@ I32* sub_03eede0(I32* out)
 }
 
 // @func 0x003ef9d0
-int sub_03ef9d0() { return (sub_03ed940(g_15d5d40)&~1u)==2 ? 1 : 500; }
+int sub_03ef9d0() { return (ruleField0c(selectedRule(g_15d5d40))&~1u)==2 ? 1 : 500; }
 
 // @func 0x003efa30
-int sub_03efa30() { return (sub_03ed940(g_15d5d40)&~1u)==2 ? 5 : 1000; }
+int sub_03efa30() { return (ruleField0c(selectedRule(g_15d5d40))&~1u)==2 ? 5 : 1000; }
 
 // @func 0x003f0420
 bool sub_03f0420(void*)
 {
-    return !g_151dc18 && (Unk_NetInfo4a8()==1 || g_151f734[0xc9]);
+    // Q14: read both network conditions once the global guard permits the query.
+    if (g_151dc18)
+        return false;
+    const bool mode = Unk_NetInfo4a8() == 1;
+    const bool flag = g_151f734[0xc9] != 0;
+    return mode || flag;
 }
 
 // @func 0x003f0460
@@ -210,7 +232,7 @@ bool sub_03f0460(void*,U32 team) { return team<2; }
 // @func 0x003f0470
 I32 sub_03f0470(void* mgr)
 {
-    return sub_03ed940(mgr)>1 ? 99 : field<I32>(mgr,0x59d8);
+    return ruleField0c(selectedRule(mgr))>1 ? 99 : field<I32>(mgr,0x59d8);
 }
 
 // @func 0x003f04d0
@@ -324,7 +346,9 @@ I32 sub_03f5bc0(void*,void*,void*,I32 index,I32 current,const I32* values,bool f
 {
     if (index==-1)
         return 0;
-    return index==current || flag ? values[2] : values[3];
+    // Q14: Match the branch order at the return.
+    if (index==current || flag) return values[2];
+    return values[3];
 }
 
 // @func 0x003f6960
@@ -445,7 +469,7 @@ void sub_03f8ce0(void* mgr,I32 state)
 // @func 0x003f8dc0
 I32 sub_03f8dc0(void* mgr)
 {
-    auto* entry=rules(mgr);
+    auto* entry = selectedRule(mgr);
     return entry && field<U32>(entry,12)>1 ? 2 : field<U8>(mgr,0x59ed);
 }
 
@@ -478,7 +502,9 @@ void sub_03f9530(void* mgr)
 {
     sub_0a307a0(&g_1568970,nullptr);
     sub_0a30870(&g_1568970,0);
-    sub_03d9650(field<U32>(mgr,0x5758),field<U32>(mgr,0x575c),field<U32>(mgr,0x5764),5);
+    // Q14: Read the two consecutive settings together before invoking the network callback.
+    const U64 pair = field<U64>(mgr, 0x5758);
+    sub_03d9650(static_cast<U32>(pair), static_cast<U32>(pair >> 32), field<U32>(mgr, 0x5764), 5);
 }
 
 // @func 0x003f9580
@@ -486,7 +512,9 @@ void sub_03f9580(void* mgr)
 {
     sub_0a307a0(&g_1568970,nullptr);
     sub_0a30870(&g_1568970,0);
-    sub_03d9650(field<U32>(mgr,0x5758),field<U32>(mgr,0x575c),field<U32>(mgr,0x5764),6);
+    // Q14: Read the two consecutive settings together before invoking the network callback.
+    const U64 pair = field<U64>(mgr, 0x5758);
+    sub_03d9650(static_cast<U32>(pair), static_cast<U32>(pair >> 32), field<U32>(mgr, 0x5764), 6);
 }
 
 // @func 0x003fa0c0
@@ -554,8 +582,11 @@ I32 sub_03fb8a0(void*,U32 id)
 // @func 0x003fbdd0
 bool sub_03fbdd0(void* mgr)
 {
-    auto* t=field<void*>(g_15d5d40,0x48);
-    return field<U32>(mgr,0x57ac)==3 && t && field<U32>(t,0x214)==field<U32>(mgr,0x5750);
+    // Q14: Check the manager state before looking up the current entry.
+    if (field<U32>(mgr, 0x57ac) != 3) return false;
+    auto* t = field<void*>(g_15d5d40, 0x48);
+    if (t && field<U32>(t, 0x214) == field<U32>(mgr, 0x5750)) return true;
+    return false;
 }
 
 // @func 0x003fbe00
@@ -648,7 +679,8 @@ U32 sub_03fc690(U32 color,bool swap)
 const void* sub_03fce00(void*,I32 i)
 {
     auto* list=(const Table*)LookupPointer(0x5a4731d2);
-    return i>=0 && list && i<list->count ? list->entries+i*0x28 : nullptr;
+    // Q14: Compute the byte offset at pointer width.
+    return i>=0 && list && i<list->count ? list->entries+size_t(i)*0x28 : nullptr;
 }
 
 // @func 0x003fd4e0
@@ -732,7 +764,7 @@ void sub_03fec50(U8* sequence)
 // @func 0x003feeb0
 I32 sub_03feeb0(void* mgr)
 {
-    auto* entry=rules(mgr);
+    auto* entry = selectedRule(mgr);
     return entry && field<I32>(entry,12)==1 ? 1 : field<I32>(mgr,0x59f0);
 }
 
@@ -761,7 +793,7 @@ int sub_03ff870() { return 0; }
 // @func 0x003eb190
 bool sub_03eb190()
 {
-    return g_15dee08[0x32] && sub_03ed940(g_15d5d40)>1;
+    return g_15dee08[0x32] && ruleField0c(selectedRule(g_15d5d40))>1;
 }
 
 // @func 0x003eb250
@@ -1171,7 +1203,7 @@ bool sub_03ff380(void* mgr,Process* obj)
 {
     if (!g_15dee08[0x32])
         return true;
-    return !sub_0a7f180(obj,0x88c59470) && sub_03ed940(mgr)-2u>2;
+    return !sub_0a7f180(obj,0x88c59470) && ruleField0c(selectedRule(mgr))-2u>2;
 }
 
 // @func 0x003ff7a0
@@ -1262,32 +1294,53 @@ const U8* sub_03fb450(void*,I32 id)
     return nullptr;
 }
 
+// INFERRED: the subtask list indexes fixed-size rows (0x80-byte stride).
+struct SubtaskRow {
+    U8 bytes[0x80];
+};
+
+// Q14: these field accessors validate the current subtask in place, including
+// the list and index assertions from GetCurrentNetSubtask (0x3f2950).
+template<class T, int Offset>
+static inline T ReadSubtaskField(void* mgr, T fallback)
+{
+    auto* list = sub_03f8390(mgr);
+    RECON_ASSERT(list, "pSubtasks", GAME_MGR_FILE, "GetCurrentNetSubtask", 0xed6);
+    if (!list)
+        return fallback;
+    auto& index = field<I32>(mgr, 0x575c);
+    RECON_ASSERT(index >= 0 && index < list->count,
+                 "m_subtaskIndex >= 0 && m_subtaskIndex < pSubtasks->m_count", GAME_MGR_FILE,
+                 "GetCurrentNetSubtask", 0xeda);
+    if (index < 0 || index >= list->count)
+        return fallback;
+    auto* rows = reinterpret_cast<SubtaskRow*>(list->entries);
+    auto* row = rows + index;
+    return row ? field<T>(row, Offset) : fallback;
+}
+
 // @func 0x003fc840
 U32 sub_03fc840(void* mgr)
 {
-    auto* row=sub_03f2950(mgr);
-    return row ? field<U32>(row,0x38) : 0;
+    return ReadSubtaskField<U32, 0x38>(mgr, 0);
 }
 
 // @func 0x003fca10
 bool sub_03fca10(void* mgr)
 {
-    auto* row=sub_03f2950(mgr);
-    return row && field<U8>(row,0x31);
+    return ReadSubtaskField<U8, 0x31>(mgr, 0) != 0;
 }
 
 // @func 0x003fcae0
 I32 sub_03fcae0(void* mgr,I32)
 {
-    auto* row=sub_03f2950(mgr);
-    return row ? field<I32>(row,0x20) : 1;
+    return ReadSubtaskField<I32, 0x20>(mgr, 1);
 }
 
 // @func 0x003fcd30
 bool sub_03fcd30(void* mgr)
 {
-    auto* row=sub_03f2950(mgr);
-    return !row || field<U8>(row,0x54);
+    return ReadSubtaskField<U8, 0x54>(mgr, 1) != 0;
 }
 
 // @func 0x003ff1b0
@@ -1344,7 +1397,8 @@ void sub_03ec480(void* mgr)
 void sub_03eca40(void* mgr,U32 index)
 {
     for (int i=0;i<8;++i)
-        for (int off=0x21c;off<=0x22c;off+=8)
+        // Q14: Compute the byte offset at pointer width.
+        for (size_t off=0x21c;off<=0x22c;off+=8)
             field<U32>(tracker(mgr,i),off+4*(I32)index)=0;
 }
 
@@ -1357,16 +1411,20 @@ void sub_03ec930(void* mgr,Unk_NetPlayerTracker* player)
 // @func 0x003ed9b0
 bool sub_03ed9b0(void* mgr,I32* delay)
 {
-    for (int i=0;i<8;++i) {
+    // Q14: Scan the eight unsigned tracker indices, stopping at the first unmet delay.
+    bool ready = true;
+    for (U32 i = 0; i < 8; ++i) {
         auto* t=tracker(mgr,i);
         if (!active(t))
             continue;
         bool a=sub_0384e30(t) && (I32)(field<U32>(g_156a480,0x250)-field<U32>(t,0x270))>=*delay;
         bool b=sub_0388d70(t) && (I32)(field<U32>(g_156a480,0x250)-field<U32>(t,0x268))>=*delay;
-        if (!a && !b)
-            return false;
+        if (!a && !b) {
+            ready = false;
+            break;
+        }
     }
-    return true;
+    return ready;
 }
 
 // @func 0x003ee2b0
@@ -1512,13 +1570,26 @@ void sub_03f7930(void* mgr,U32 id)
     field<U8*>(mgr,0x56f0)=node;
 }
 
+static inline bool hasCurrentSubtask(void* mgr)
+{
+    auto* list=sub_03f8390(mgr);
+    RECON_ASSERT(list,"pSubtasks",GAME_MGR_FILE,"GetCurrentNetSubtask",0xed6);
+    if (!list)
+        return false;
+    auto& index=field<I32>(mgr,0x575c);
+    RECON_ASSERT(index>=0 && index<list->count,"m_subtaskIndex >= 0 && m_subtaskIndex < pSubtasks->m_count",GAME_MGR_FILE,"GetCurrentNetSubtask",0xeda);
+    // Q14: Sign extend the index before computing the entry address for the null check.
+    return index>=0 && index<list->count && list->entries+128ll*index != nullptr;
+}
+
 // @func 0x003f8bd0
 void sub_03f8bd0(void* mgr,I32* a,I32* b)
 {
     *a=field<I32>(mgr,0x5758);
     *b=field<I32>(mgr,0x575c);
-    auto* subtask=sub_03f2950(mgr);
-    RECON_ASSERT(subtask,"GetCurrentNetSubtask() != NULL",GAME_MGR_FILE,"GetNetTask",0xea8);
+    // Q14: GetNetTask checks the current subtask bounds inline.
+    bool valid=hasCurrentSubtask(mgr);
+    RECON_ASSERT(valid,"GetCurrentNetSubtask() != NULL",GAME_MGR_FILE,"GetNetTask",0xea8);
 }
 
 // @func 0x003f97d0
@@ -1598,13 +1669,18 @@ void sub_03fdb40(void* mgr,U32 id)
 // @func 0x003fdd90
 bool sub_03fdd90(void* mgr)
 {
-    auto* row=(U8*)sub_03f2950(mgr);
-    if (row && row[0x3d])
+    // Q14: validate the subtask in place before checking the respawn delay.
+    if (ReadSubtaskField<U8, 0x3d>(mgr, 0))
         return false;
     I32 elapsed;
     sub_03edb40(&elapsed,mgr);
-    return elapsed>=1500 && !field<U8>(mgr,0x5c38) && !field<I32>(mgr,0x57b0)
-        && (*(bool(***)(void*))mgr)[5](mgr);
+    if (elapsed < 1500)
+        return false;
+    if (field<U8>(mgr, 0x5c38))
+        return false;
+    if (field<I32>(mgr, 0x57b0))
+        return false;
+    return (*(bool(***)(void*))mgr)[5](mgr);
 }
 
 // @func 0x003fe3c0
@@ -1636,11 +1712,15 @@ void sub_03fe3c0(void* p,U32 id,U32 def,I32 value,bool removed)
 // @func 0x003fe730
 void sub_03fe730(void* p,Process* obj)
 {
-    for (I32 i=0;i<field<I32>(p,0x708);++i)
-        if (resolve(p,0x408+i*24)==obj) {
-            field<U64>(p,0x408+i*24)=0;
-            field<U32>(p,0x410+i*24)=0;
+    for (I32 i = 0; i < field<I32>(p, 0x708); ++i) {
+        // Q14: an empty record compares as a null process without reading the id.
+        const auto offset = 0x408 + i * 24;
+        auto* record = field<Unk_ProcessHandleRec*>(p, offset);
+        if ((record ? resolve(p, offset) : nullptr) == obj) {
+            field<U64>(p, offset) = 0;
+            field<U32>(p, offset + 8) = 0;
         }
+    }
 }
 
 // @func 0x003ff290
@@ -1675,7 +1755,20 @@ float sub_03ff560(void* mgr,U32 flip)
 // @func 0x003ff670
 Unk_NetPlayerTracker* sub_03ff670(void* mgr,U32 id)
 {
-    return sub_03f1850(mgr,id);
+    // Q14: keep the eight-way lookup here so the signed slot index
+    // remains available for the final stride and -1 check.
+    I32 index = -1;
+    if (id) {
+        for (I32 i = 0; i < 8; ++i) {
+            if (tracker(mgr, i)->vf_00() == id) {
+                index = i;
+                break;
+            }
+        }
+    }
+    if (index == -1)
+        return nullptr;
+    return reinterpret_cast<Unk_NetPlayerTracker*>(static_cast<U8*>(mgr) + 0x60 + ptrdiff_t(index) * 0xad0);
 }
 
 // @func 0x003ef8b0
@@ -2115,7 +2208,7 @@ void sub_03f74c0(void* mgr,void* event,NdGameObject* obj)
         return;
     for (int i=0;i<8;++i) {
         auto* t=tracker(mgr,i);
-        if (getTracker(obj)!=t)
+        if (t != getTracker(obj))
             continue;
         if (local(t))
             sub_03b02a0((Unk_NetEvent*)event,-0.05f);

@@ -63,8 +63,8 @@ void Unk_PlayerInventory::Enter()
 {
     auto* p = static_cast<Character*>(m_pOwner);
     invController(p)->vf_40();
-    auto target = GetDefaultCameraLookAtPoint(p);
-    m_lookAt = BoundFrame(target, p->sub_07cdf80());
+    // Q14: Pass the look-at point as a temporary for the frame constructor.
+    m_lookAt = BoundFrame(GetDefaultCameraLookAtPoint(p), p->sub_07cdf80());
     m_80 = _mm_setzero_ps();
     m_90 = m_91 = false;
     if (invController(p)->vf_248() != 1)
@@ -297,9 +297,21 @@ void Unk_InventoryCloseAction::sub_0466870(Character* player, bool notify)
     int index = sub_07a96d0(props, 2);
     if (index < 0) return;
     auto target = Unk_NetHandleOf(sub_07a9990(props, index));
-    Unk_BoxedValue reply, args[4] = {};
-    sub_0a71ca0(&reply, nullptr, 0, 0xc67dabf7, target.m_pRec, target.m_id,
-                &args[0], &args[1], &args[2], &args[3]);
+    // Q14: read the recipient before setting up four separate invalid arguments.
+    // PushParam skips these, so only type and payload are initialized.
+    auto* receiver = target.m_pRec;
+    const U32 receiverId = target.m_id;
+    Unk_BoxedValue param0, param1, param2, param3, reply;
+    param0.m_type = 0;
+    param0.m_value = 0;
+    param1.m_type = 0;
+    param1.m_value = 0;
+    param2.m_type = 0;
+    param2.m_value = 0;
+    param3.m_type = 0;
+    param3.m_value = 0;
+    sub_0a71ca0(&reply, nullptr, 0, 0xc67dabf7, receiver, receiverId,
+                &param0, &param1, &param2, &param3);
 }
 
 U32 g_15dfbf8;

@@ -1331,7 +1331,8 @@ void sub_0ab49a0(Unk_1525fb0* self, Unk_GfxContext* pCtx, uint32_t pass, uint32_
     (void)a3;
     (void)a5;
     if (b6) {
-        if (mode - 1 <= 2 && pass == 0 && end > start)
+        // Q14: Order the pass and mode tests to retain the observed early exits.
+        if (pass == 0 && end > start && mode - 1 <= 2)
             sub_0abd6e0(g_17a1290, pCtx, 0x26, 0, 0, false);
         if (pass == 3 && (mode | 2) == 7) {
             const uint8_t* pFrame = *(uint8_t* const*)(sub_09b1f00() + 0xe8);
@@ -1351,7 +1352,8 @@ void sub_0ab49a0(Unk_1525fb0* self, Unk_GfxContext* pCtx, uint32_t pass, uint32_
         if (pass == 3 && (int32_t)mode >= 6)
             sub_0abd6e0(g_17a1290, pCtx, 9, 0, 0, false);
     }
-    sub_0b2f710(pCtx, g_1526120[0x6f] ? 1 : 5);
+    // Q14: Select primitive 5 on the zero flag branch.
+    sub_0b2f710(pCtx, !g_1526120[0x6f] ? 5 : 1);
     if (start < end) {
         if (pCounter) {
             for (int32_t i = start; i < end; i++) {

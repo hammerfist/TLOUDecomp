@@ -334,11 +334,12 @@ StringId32 SsAnimate::sub_075d7d0()
 const char* SsAnimate::sub_075d7e0()
 {
     switch (m_layer) {
+    // Q14: Order the independent layer cases to preserve the original comparison sequence.
+    case 0xdca0c18:  return "s_script-gesture-1";
+    case 0x90b11af:  return "s_script-gesture-0";
     case 0x892ac1:   return "s_script-gesture-2";
     case 0x4483776:  return "s_script-gesture-3";
     case 0x7339d08c: return "base";
-    case 0xdca0c18:  return "s_script-gesture-1";
-    case 0x90b11af:  return "s_script-gesture-0";
     }
     return "???";
 }
@@ -1287,6 +1288,31 @@ void HandleEventAnimate(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl)
     sub_0bedd70(msg, Unk_IdName(p->m_animId));
 }
 
+// Q14: choose the filtered traversal once per layer, keeping the per-animation
+// owner lookup out of the unfiltered loop. The exclusive end is checked after
+// each visit once the range is known to be nonempty.
+template<class Apply>
+static void VisitAnimations(Unk_SsAnimateController* ctrl, I32 first, I32 last, I32 filter, Apply apply)
+{
+    if (first >= last)
+        return;
+    if (filter != 0) {
+        I32 i = first;
+        do {
+            SsAnimate* a = ctrl->GetAnimate(i);
+            if (a && sub_07e1bc0(a->GetOwner(), filter, a->m_layer))
+                apply(a);
+        } while (++i != last);
+    } else {
+        I32 i = first;
+        do {
+            SsAnimate* a = ctrl->GetAnimate(i);
+            if (a)
+                apply(a);
+        } while (++i != last);
+    }
+}
+
 // @func 0x00760a30
 // Stop animation (params: layer, optional fade-out time, optional filter).
 void sub_0760a30(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl)
@@ -1304,16 +1330,28 @@ void sub_0760a30(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl)
     pCtrl->GetIndices(&idx);
     I32 first, last;
     sub_0760440(layer, &idx, &first, &last);
-    for (I32 i = first; i < last; ++i) {
-        SsAnimate* a = pCtrl->GetAnimate(i);
-        if (a == NULL)
-            continue;
-        if (filter != 0 && !sub_07e1bc0(a->GetOwner(), filter, a->m_layer))
-            continue;
+    // Q14: select the owner filter and fade mode outside the traversal.
+    if (first >= last)
+        return;
+    auto fadeOut = [fade](SsAnimate* a) {
         a->m_flags |= 1;
-        if (0.0f < fade)
-            a->m_request.m_fadeOut = fade;
+        a->m_request.m_fadeOut = fade;
         sub_0776940(&g_1642b90, a->GetOwner(), 0, 0.0f);
+    };
+    auto stop = [](SsAnimate* a) {
+        a->m_flags |= 1;
+        sub_0776940(&g_1642b90, a->GetOwner(), 0, 0.0f);
+    };
+    if (filter != 0) {
+        if (fade > 0.0f)
+            VisitAnimations(pCtrl, first, last, filter, fadeOut);
+        else
+            VisitAnimations(pCtrl, first, last, filter, stop);
+    } else {
+        if (fade > 0.0f)
+            VisitAnimations(pCtrl, first, last, 0, fadeOut);
+        else
+            VisitAnimations(pCtrl, first, last, 0, stop);
     }
 }
 
@@ -1331,14 +1369,9 @@ void sub_0760cc0(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl)
     pCtrl->GetIndices(&idx);
     I32 first, last;
     sub_0760440(layer, &idx, &first, &last);
-    for (I32 i = first; i < last; ++i) {
-        SsAnimate* a = pCtrl->GetAnimate(i);
-        if (a == NULL)
-            continue;
-        if (filter != 0 && !sub_07e1bc0(a->GetOwner(), filter, a->m_layer))
-            continue;
+    VisitAnimations(pCtrl, first, last, filter, [&](SsAnimate* a) {
         a->vf_38()->m_speed = speed;
-    }
+    });
 }
 
 // @func 0x00760e40
@@ -1356,19 +1389,14 @@ void sub_0760e40(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl)
     pCtrl->GetIndices(&idx);
     I32 first, last;
     sub_0760440(layer, &idx, &first, &last);
-    for (I32 i = first; i < last; ++i) {
-        SsAnimate* a = pCtrl->GetAnimate(i);
-        if (a == NULL)
-            continue;
-        if (filter != 0 && !sub_07e1bc0(a->GetOwner(), filter, a->m_layer))
-            continue;
+    VisitAnimations(pCtrl, first, last, filter, [&](SsAnimate* a) {
         void* pLayer = sub_09fa100(sub_07dcc00(a->GetOwner()), a->m_layer);
         if (pLayer) {
             void* pInst = sub_09fbd50(pLayer);
             if (pInst)
                 sub_09e2e60(pInst, value);
         }
-    }
+    });
 }
 
 // @func 0x00761030
@@ -1386,19 +1414,14 @@ void sub_0761030(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl)
     pCtrl->GetIndices(&idx);
     I32 first, last;
     sub_0760440(layer, &idx, &first, &last);
-    for (I32 i = first; i < last; ++i) {
-        SsAnimate* a = pCtrl->GetAnimate(i);
-        if (a == NULL)
-            continue;
-        if (filter != 0 && !sub_07e1bc0(a->GetOwner(), filter, a->m_layer))
-            continue;
+    VisitAnimations(pCtrl, first, last, filter, [&](SsAnimate* a) {
         void* pAc = sub_07dcc00(a->GetOwner());
         if (pAc) {
             void* pLayer = sub_09fa100(pAc, a->m_layer);
             if (pLayer)
                 sub_09f5120((AnimLayer*)pLayer, target, time, true);
         }
-    }
+    });
 }
 
 // @func 0x00761230
@@ -1408,11 +1431,16 @@ void sub_0761230(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl)
     float value = *(const float*)&Unk_EventParam(pEvent, 0)->m_value;
     Unk_SsAnimateIndices idx;
     pCtrl->GetIndices(&idx);
-    for (I32 i = idx.m_layer2First; i < idx.m_layer2Last; ++i) {
+    // Q14: keep the layer end across playback calls and test the next index after each update.
+    const I32 last = idx.m_layer2Last;
+    I32 i = idx.m_layer2First;
+    if (i >= last)
+        return;
+    do {
         SsAnimate* a = pCtrl->GetAnimate(i);
         if (a)
             a->vf_38()->field_10 = value;
-    }
+    } while (++i < last);
 }
 
 // @func 0x007612c0

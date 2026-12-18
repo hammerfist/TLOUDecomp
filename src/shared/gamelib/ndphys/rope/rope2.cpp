@@ -466,8 +466,10 @@ void sub_094efb0(Unk_Rope2* r)
 // @func 0x0094f000
 void sub_094f000(Unk_Rope2* r, uint32_t first, uint32_t last, const __m128* step)
 {
+    // Q14: Use the rope flag table captured at the start of this pass.
+    const auto* flags = r->flags;
     for (uint32_t i = first; i <= last; ++i)
-        if (!(r->flags[i] & 3)) r->positions[i] += r->velocities[i] * *step;
+        if (!(flags[i] & 3)) r->positions[i] += r->velocities[i] * *step;
 }
 
 // @func 0x0094f1e0
@@ -612,8 +614,10 @@ void sub_094da90(Unk_Rope2* r)
 // @func 0x0094db70
 void sub_094db70(Unk_Rope2* r)
 {
+    // Q14: Capture the inclusive end and integration step before updating the rope.
+    const uint32_t last = r->count - 1;
     __m128 step = r->step;
-    sub_094f000(r,0,r->count-1,&step);
+    sub_094f000(r, 0, last, &step);
 }
 
 // @func 0x0094dbd0

@@ -1260,7 +1260,10 @@ bool sub_04532e0(MoveActionController* c)
 bool sub_0453300(MoveActionController* c)
 {
     auto* a = c->sub_07f4f20(0, false);
-    return a && a->m_id == 3 && finishing(a);
+    // Q14: Keep the positive return inside the short-circuit test.
+    if (a && a->m_id == 3 && finishing(a))
+        return true;
+    return false;
 }
 
 // @func 0x000453330

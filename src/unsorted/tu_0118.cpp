@@ -49,10 +49,14 @@ V sub_00ff430(void* p,U32 mode)
 // @func 0x000ff4f0
 void sub_00ff4f0(void* p,U32 user,U32 id,float a,float b)
 {
-    auto proc=user?(Process*)sub_07dbfd0(sub_0a7a3d0(&g_1769bb0,user)):nullptr;
+    Process* proc = nullptr;
+    if (user) proc = (Process*)sub_07dbfd0(sub_0a7a3d0(&g_1769bb0,user));
+    // Q14: Resolve the complete process handle before writing either field.
+    auto* record = proc ? proc->m_pHandle : nullptr;
+    const U32 processId = proc ? proc->field_8c : 0;
     auto& h=at<Unk_ProcessHandle>(p,0);
-    h.m_pRec=proc?proc->m_pHandle:nullptr;
-    h.m_id=proc?proc->field_8c:0;
+    h.m_pRec = record;
+    h.m_id = processId;
     at<U32>(p,0x20)=id;
     at<float>(p,0x24)=a;
     at<float>(p,0x28)=b;

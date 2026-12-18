@@ -204,7 +204,20 @@ ScopedTempAllocator::ScopedTempAllocator(const char* file, int line, const char*
 // Block of a job / thread key, or NULL.  No lock (callers: TU 1130).
 AllocatorHeap* sub_0c79540(int64_t jobId)
 {
-    return Lookup(jobId);
+    // Q14: capture the end sentinel before hashing and compare the same key used for the bucket.
+    auto** buckets = g_1aa9d08.m_buckets;
+    int count = g_1aa9d08.m_numBuckets;
+    auto* end = buckets[count];
+    int64_t key = jobId;
+    uint32_t hash = sub_0c685e0(&key, sizeof(key), 0x811c9dc5u);
+    int32_t bucket = (int32_t)(hash % (uint32_t)g_1aa9d08.m_numBuckets);
+    auto* node = g_1aa9d08.m_buckets[bucket];
+    for (; node; node = node->next)
+        if (node->key == key)
+            break;
+    if (!node)
+        node = g_1aa9d08.EndNode();
+    return node == end ? NULL : node->value;
 }
 
 // @func 0x00c795d0

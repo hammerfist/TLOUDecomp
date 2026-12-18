@@ -450,6 +450,25 @@ uint32_t UnGuardedGetNumEntries(Unk_TexDictMgr *self, uint32_t generation)
     return self->m_numTextureEntries[generation & 1];
 }
 
+// Local lookup key for this TU. The table stores the numerical ID.
+struct Unk_TextureIndexKey
+{
+    uint32_t id;
+    Unk_TextureIndexKey(uint32_t value) : id(value) {}
+};
+
+// Q14: Hash the lookup key itself and compare its ID during the bucket walk.
+static inline Unk_TexDictTable::Iter FindTextureIndex(const Unk_TexDictTable& table, Unk_TextureIndexKey key)
+{
+    uint32_t hash = sub_0c685e0(&key, sizeof(key), 0x811c9dc5u);
+    auto bucket = &table.m_buckets[(int32_t)(hash % table.m_numBuckets)];
+    for (auto node = *bucket; node; node = node->next) {
+        if (node->key == key.id)
+            return {bucket, node};
+    }
+    return table.End();
+}
+
 // Index of a texture id in the lookup buffers, 0xffffffff if absent.  Caller: sub_0b099d0.
 // @func 0x00ac98a0
 uint32_t UnGuardedFindTextureIndex(Unk_TexDictMgr *self, uint32_t id, uint32_t generation)
@@ -458,7 +477,7 @@ uint32_t UnGuardedFindTextureIndex(Unk_TexDictMgr *self, uint32_t id, uint32_t g
                  "generation == m_dictionaryGeneration", TDM_FILE, "UnGuardedFindTextureIndex",
                  0x1a3);
     const Unk_TexDictTable &table = self->m_tables[self->m_dictionaryGeneration & 1];
-    TdmIter it = table.Find(id);
+    TdmIter it = FindTextureIndex(table, id);
     if (it.node == table.EndNode())
         return 0xffffffffu;
     return it.node->value;
@@ -478,7 +497,7 @@ void UnGuardedFindTextureIndexAndDictionary(Unk_TexDictMgr *self, uint32_t *pInd
     *pPackageId = 0;
     *pData = 0xffffffffffffffffull;
     const Unk_TexDictTable &table = self->m_tables[lookup];
-    TdmIter it = table.Find(id);
+    TdmIter it = FindTextureIndex(table, id);
     if (it.node != table.EndNode()) {
         *pIndex = it.node->value;
         *pPackageId = self->m_entries[lookup][*pIndex]->m_packageId;

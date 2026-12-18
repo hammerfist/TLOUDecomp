@@ -216,7 +216,8 @@ void sub_041fb10(U32 amount, I32 index)
 CarryObject* sub_041fd70(U32 member, U32 object)
 {
     if (auto* t = sub_03f1850(g_15d5d40,member)) {
-        auto* p = sub_03aded0(Unk_ProcessFromHandle(t->field_08,t->field_10));
+        // Q14: Test the record before loading its process ID.
+        auto* p = sub_03aded0((t->field_08 ? Unk_ProcessFromHandle(t->field_08,t->field_10) : nullptr));
         if (p) {
             auto* carry = Unk_NetVSlot<CarryObject*(*)(Process*)>(p,0x9a8)(p);
             if (carry)
@@ -587,7 +588,8 @@ void NetEventSyncCarryObjects::vf_10(Unk_BitStream* stream)
 void NetEventSyncCarryObjects::vf_18(Unk_BitStream* stream)
 {
     stream->sub_0bfe4b0(m_14,5,true);
-    for (U32 i=0; i<m_14; ++i) {
+    // Q14: Use this loop form to match the index and address calculation.
+    for (size_t i=0; i<m_14; ++i) {
         auto& e = m_entries[i];
         stream->sub_0c00d40(e.m_00);
         stream->sub_0c00d40(e.m_04);
@@ -775,7 +777,8 @@ bool WalkFillCarryObjectStands(Process* p, void* data)
     RECON_ASSERT(pickup,"pPickup",CARRY_FILE,"WalkFillCarryObjectStands",0x364);
     auto& e = event->m_entries[event->m_14];
     e.m_00 = p->field_a8;
-    e.m_04 = pickup->m_locked;
+    // Q14: Copy the stored lock byte directly into the event flag.
+    memcpy(&e.m_04, &pickup->m_locked, sizeof(e.m_04));
     ++event->m_14;
     return true;
 }

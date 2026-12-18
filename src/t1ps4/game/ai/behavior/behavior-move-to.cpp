@@ -408,7 +408,21 @@ BehaviorMoveTo::~BehaviorMoveTo()
 // Slot +0x80: take a new parameter block (no type check).  Also in BehaviorShootMoving's vtable.
 void BehaviorMoveTo::vf_80(const Params* pParams)
 {
-    m_params = *pParams;
+    // Q14: Preserve the look/aim assignment and the surrounding parameter field order.
+    auto* dest = reinterpret_cast<U8*>(&m_params);
+    const auto* src = reinterpret_cast<const U8*>(pParams);
+    m_params.m_typeId = pParams->m_typeId;
+    m_params.m_pos = pParams->m_pos;
+    m_params.m_hAp = pParams->m_hAp;
+    m_params.field_30 = pParams->field_30;
+    __builtin_memcpy(dest + 0x40, src + 0x40, 0x10);
+    m_params.m_lookAim = pParams->m_lookAim;
+    m_params.field_90 = pParams->field_90;
+    m_params.field_9c = pParams->field_9c;
+    __builtin_memcpy(dest + 0x94, src + 0x94, sizeof(U64));
+    m_params.field_a0 = pParams->field_a0;
+    m_params.field_b0 = pParams->field_b0;
+    __builtin_memcpy(dest + 0xc0, src + 0xc0, 2);
 }
 
 // 0x1576910: a dword zeroed by the static initialiser, not otherwise used here (UNRESOLVED).

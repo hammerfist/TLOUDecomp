@@ -117,7 +117,9 @@ Character* sub_01e3d40(Pair238* p,Character* n){
 Character* sub_01e3eb0(Pair238* p,Character* n){
     auto a=read238(p->leader),b=read238(p->member);
     if(a==n&&b&&!slot<bool>(b,0x6c0))return b;
-    return b==n&&a&&!slot<bool>(a,0x6c0)?a:nullptr;
+    // Q14: Match the branch order at the return.
+    if (b==n&&a&&!slot<bool>(a,0x6c0)) return a;
+    return nullptr;
 }
 
 
@@ -125,7 +127,9 @@ Character* sub_01e3eb0(Pair238* p,Character* n){
 Character* sub_01e3fe0(Pair238* p,Character* n){
     auto a=read238(p->leader),b=read238(p->member);
     if(a==n&&b&&sub_00a4b70(b))return b;
-    return b==n&&a&&sub_00a4b70(a)?a:nullptr;
+    // Q14: Match the branch order at the return.
+    if (b==n&&a&&sub_00a4b70(a)) return a;
+    return nullptr;
 }
 
 
@@ -146,27 +150,45 @@ U32 sub_01e4230(Pair238* p){return p->leaderId;}
 // @func 0x001e4240
 bool sub_01e4240(Pair238* p,Character* n,Character* m){
     auto a=read238(p->leader),b=read238(p->member);
-    return (a==n&&b==m)||(b==n&&a==m);
+    // Q14: test leader then member in both orders, short-circuiting the direct match.
+    return (a == n && b == m) || (a == m && b == n);
 }
 
 
 // @func 0x001e4360
 bool sub_01e4360(Pair238* p,U32 a,U32 b){
-    return a&&b&&((p->leaderId==a&&p->memberId==b)||(p->memberId==a&&p->leaderId==b));
+    if (!a || !b) return false;
+    // Q14: Read both 32-bit IDs separately and accept either order.
+    U32 leaderId;
+    __builtin_memcpy(&leaderId, &p->leaderId, sizeof(leaderId));
+    const U32 memberId = p->memberId;
+    return (leaderId == a && memberId == b) || (memberId == a && leaderId == b);
 }
 
 
 // @func 0x001e4390
-Character* sub_01e4390(Pair238* p){
-    if(alive238(p->leader))return read238(p->leader);
-    return alive238(p->member)?read238(p->member):nullptr;
+Character* sub_01e4390(Pair238* p)
+{
+    // Q14: resolve the handles in leader-first order, validating each
+    // before the state check and resolving the chosen participant again.
+    if (read238(p->leader) && !slot<bool>(read238(p->leader), 0x6c0))
+        return read238(p->leader);
+    if (read238(p->member) && !slot<bool>(read238(p->member), 0x6c0))
+        return read238(p->member);
+    return nullptr;
 }
 
 
 // @func 0x001e45f0
-Character* sub_01e45f0(Pair238* p){
-    if(active238(p->leader))return read238(p->leader);
-    return active238(p->member)?read238(p->member):nullptr;
+Character* sub_01e45f0(Pair238* p)
+{
+    // Q14: resolve the handles in leader-first order, validating each
+    // before the state check and resolving the chosen participant again.
+    if (read238(p->leader) && sub_00a4b70(read238(p->leader)))
+        return read238(p->leader);
+    if (read238(p->member) && sub_00a4b70(read238(p->member)))
+        return read238(p->member);
+    return nullptr;
 }
 
 
@@ -212,7 +234,8 @@ void sub_01e49f0(Pair238* p){
 
 // @func 0x001e4a20
 void sub_01e4a20(Pair238* p,Unk_AiFrame frame){
-    p->frame44=frame.m_value;
+    // Q14: Copy the frame value independently for both destinations.
+    memcpy(&p->frame44, &frame.m_value, sizeof(p->frame44));
     p->frame48=frame.m_value;
 }
 
@@ -275,7 +298,10 @@ bool sub_01e4c10(Pair238* p,Character* n){
 // @func 0x001e4d20
 bool sub_01e4d20(Pair238* p,Character*){
     auto a=read238(p->leader),b=read238(p->member);
-    return (!a||!sub_00a4b70(a)||(p->flags&1))&&(!b||!sub_00a4b70(b)||(p->flags&2));
+    // Q14: Check the leader and member in order, exiting on the first missing flag.
+    if (a && sub_00a4b70(a) && !(p->flags & 1)) return false;
+    if (b && sub_00a4b70(b) && !(p->flags & 2)) return false;
+    return true;
 }
 
 
@@ -339,7 +365,10 @@ void sub_01e50c0(Pair238* p,Character* n,bool flag){
 // @func 0x001e51e0
 bool sub_01e51e0(Pair238* p){
     auto a=read238(p->leader),b=read238(p->member);
-    return (!a||!sub_00a4b70(a)||(p->flags&4))&&(!b||!sub_00a4b70(b)||(p->flags&8));
+    // Q14: Check the leader and member in order, exiting on the first missing flag.
+    if (a && sub_00a4b70(a) && !(p->flags & 4)) return false;
+    if (b && sub_00a4b70(b) && !(p->flags & 8)) return false;
+    return true;
 }
 
 
@@ -719,7 +748,10 @@ Character* sub_01f59b0(Group* g,const V* point){
     Character* found=nullptr;
     float best=__FLT_MAX__;
     for(U32 i=0;i<size;++i){
-        float d=square238(point->m-pos238(available[i]).m);
+        // Q14: Keep the position local and add the permuted pair first in the distance sum.
+        const auto position = pos238(available[i]);
+        const Vec delta = point->m - position.m;
+        float d = UnkV_Dot3P(delta, delta)[0];
         if(d<best){best=d;found=available[i];}
     }
     return found;
@@ -2928,7 +2960,9 @@ Unk_SearchRegion* sub_01ec590(Group* g,U32 id){return sub_01f5320(g,id);}
 
 // @func 0x001ed710
 bool sub_01ed710(Group* g){
-    return at<I32>(g,0x51a0)>0&&tick()-at<I32>(g,0x51a0)<9000;
+    // Q14: Match the branch order at the return.
+    if (at<I32>(g,0x51a0)>0&&tick()-at<I32>(g,0x51a0)<9000) return true;
+    return false;
 }
 
 

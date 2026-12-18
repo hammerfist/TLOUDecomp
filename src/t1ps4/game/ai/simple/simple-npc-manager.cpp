@@ -107,7 +107,12 @@ void sub_00fd1a0(void*,Character* n,U32 index) {sub_06df7b0(g_16155a0,n,index);}
 I32 sub_00fd1b0(void*)
 {
     I32 count=0;
-    for(U32 i=0;i<512;++i)if(npc(i))++count;
+    // Q14: Check the fixed slot limit after counting the current NPC.
+    U32 i = 0;
+    do {
+        if (npc(i))
+            ++count;
+    } while (++i < 512);
     return count;
 }
 

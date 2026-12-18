@@ -392,12 +392,16 @@ void Unk_CompositeBodyPenetration::sub_0979560()
 {
     for (U32 i = 0; i < m_numProbes; i++) {
         U32 from = m_pProbes[i].m_from;
-        U32 state = field_20[m_numProbes + i];
+        // Q14: resolve the probe body before loading the state, then select the saved layer on a miss.
         Unk_RigidBodyData* pBody = &m_pBody->m_pBodies[from];
+        U32 state = field_20[m_numProbes + i];
         U32 layer = pBody->m_layer;
         if (layer != 13)
             field_18[from] = layer;
-        sub_0909670(pBody->AsBody(), (state == 1 || state == 2) ? 13 : field_18[from]);
+        if (state == 1 || state == 2)
+            sub_0909670(pBody->AsBody(), 13);
+        else
+            sub_0909670(pBody->AsBody(), field_18[from]);
     }
 }
 

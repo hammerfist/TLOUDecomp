@@ -91,7 +91,8 @@ void sub_06df4f0(void*) {
 // @func 0x006df720
 Process* sub_06df720(void* p,U32 i) {
     auto& e=registry704(p)->entries[i];
-    return Unk_ProcessFromHandle(e.rec,e.id);
+    // Q14: Check the record before loading its ID to match the early exit.
+    return (e.rec ? Unk_ProcessFromHandle(e.rec,e.id) : nullptr);
 }
 
 // @func 0x006df500

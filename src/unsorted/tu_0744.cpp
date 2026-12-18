@@ -54,7 +54,11 @@ bool sub_0752bb0(const Unk_PivotInfo* info,BoundFrame* frame)
 // @func 0x00752c30
 void CameraControlPivot::sub_0752c30(Process* p,const BoundFrame& value)
 {
-    assign(field_d0,p);
+    // Q14: Resolve both handle fields before updating the camera pivot.
+    auto* record = p ? p->m_pHandle : nullptr;
+    U32 id = p ? p->field_8c : 0;
+    field_d0.m_pRec = record;
+    field_d0.m_id = id;
     frame=value;
     field_e8.m_all|=8;
 }

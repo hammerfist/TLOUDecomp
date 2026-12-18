@@ -410,8 +410,14 @@ void sub_0b7ff60(Unk_ParticleRenderer* pThis, void* pMaterial)
 void sub_0b80030(Unk_ParticleRenderer* pThis, Unk_MaterialTable* pTable)
 {
     uint16_t n = pTable->count;
-    for (uint32_t i = 0; i != n; i++)
-        sub_0b7ff60(pThis, EntryMaterial(TableMaterial(pTable, i)));
+    // Q14: The table walk inlines the two pool loops of sub_0b7ff60.
+    for (uint32_t i = 0; i != n; i++) {
+        void* material = EntryMaterial(TableMaterial(pTable, i));
+        Unk_PartRendererView* r = View(pThis);
+        for (int v = 0; v < 2; v++)
+            for (int j = 0; j < 4; j++)
+                sub_0b6c010(material, &r->m_pPools[v][j], 1);
+    }
 }
 
 // ---- UpdateStaticJobData (render-50) ----
@@ -1238,7 +1244,12 @@ void sub_0b82db0(Unk_PartRenderState* pState, void* pArg, uint64_t* pData)
         if (!p->m_pMaterial)
             return;
         sub_0b6c010(p->m_pMaterial, StateBinding(pState), 3);
-        sub_0b7ff60(pRenderer, p->m_pMaterial);
+        // Q14: Capture the material before unbinding its eight pools.
+        void* material = p->m_pMaterial;
+        Unk_PartRendererView* r = View(pRenderer);
+        for (int v = 0; v < 2; v++)
+            for (int i = 0; i < 4; i++)
+                sub_0b6c010(material, &r->m_pPools[v][i], 1);
     } else {
         if (!p->m_pTable)
             return;

@@ -157,8 +157,12 @@ void sub_0a6f0a0(Process* parent, Process* child)
         return;
     }
     Process* last = first;
-    for (Process* n; (n = sub_0a7dd20(last)) != NULL; )
-        last = n;
+    // Q14: Use this loop form to match the index and address calculation.
+    for (;;) {
+        Process* next = sub_0a7dd20(last);
+        if (next) last = next;
+        else break;
+    }
     child->field_60 = NULL;
     sub_0a6f020(child, last);   // INFERRED: the original keeps the NULL test of the setter
     last->field_60 = child->m_pHandle;

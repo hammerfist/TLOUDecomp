@@ -484,9 +484,10 @@ Igs_FindByName(uint32_t count, const Igs_Entry* entries, void** table, const cha
     return NULL;
 }
 
+// Q14: Read the count after validating the ID and the shader table only on a hit.
 // Look-up by name id.  Original behaviour kept: the message gets "" instead of the id.
 static inline __attribute__((always_inline)) void**
-Igs_FindByNameId(uint32_t count, const Igs_Entry* entries, void** table, uint32_t nameId, const char* func,
+Igs_FindByNameId(const uint32_t& count, const Igs_Entry* entries, void** const& table, uint32_t nameId, const char* func,
                  uint32_t line, const char* message)
 {
     if (!nameId)
@@ -591,8 +592,10 @@ static inline uint64_t Igs_ShaderKey(const void* pShader)
 void** sub_0a9a730(void* pLib, uint64_t key)
 {
     Igs_ShaderLib* lib = Igs(pLib);
-    for (uint64_t i = 0; i < lib->m_vsCount; ++i)
-        if (Igs_ShaderKey(*(void**)lib->m_vsShaders[i]) == key)
+    // Q14: Walk shader slots by pointer and use the matching index for the result.
+    auto* slot = lib->m_vsShaders;
+    for (uint64_t i = 0; i < lib->m_vsCount; ++i, ++slot)
+        if (Igs_ShaderKey(*(void**)(*slot)) == key)
             return &lib->m_vsShaders[i];
     return NULL;
 }
@@ -602,8 +605,10 @@ void** sub_0a9a730(void* pLib, uint64_t key)
 void** sub_0a9a780(void* pLib, uint64_t key)
 {
     Igs_ShaderLib* lib = Igs(pLib);
-    for (uint64_t i = 0; i < lib->m_ps.m_count; ++i)
-        if (Igs_ShaderKey(*(void**)lib->m_ps.m_shaders[i]) == key)
+    // Q14: Walk shader slots by pointer and use the matching index for the result.
+    auto* slot = lib->m_ps.m_shaders;
+    for (uint64_t i = 0; i < lib->m_ps.m_count; ++i, ++slot)
+        if (Igs_ShaderKey(*(void**)(*slot)) == key)
             return &lib->m_ps.m_shaders[i];
     return NULL;
 }
@@ -613,8 +618,10 @@ void** sub_0a9a780(void* pLib, uint64_t key)
 void** sub_0a9a7d0(void* pLib, uint64_t key)
 {
     Igs_ShaderLib* lib = Igs(pLib);
-    for (uint64_t i = 0; i < lib->m_cs.m_count; ++i)
-        if (Igs_ShaderKey(((void**)lib->m_cs.m_shaders[i])[1]) == key)
+    // Q14: Walk shader slots by pointer and use the matching index for the result.
+    auto* slot = lib->m_cs.m_shaders;
+    for (uint64_t i = 0; i < lib->m_cs.m_count; ++i, ++slot)
+        if (Igs_ShaderKey(((void**)(*slot))[1]) == key)
             return &lib->m_cs.m_shaders[i];
     return NULL;
 }

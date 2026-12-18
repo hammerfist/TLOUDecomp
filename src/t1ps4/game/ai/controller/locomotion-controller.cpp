@@ -770,8 +770,12 @@ bool Unk_LocoHandoff::vf_80(Unk_AnimStateInstance* inst)
 {
     auto ch=owner->GetCharacter();
     auto args=stateArg<Unk_NavCharAnimNotify>(owner);
-    return inst && at<U32>(inst,0x164)==sub_0874db0(args,(NdGameObject*)ch) &&
-        (at<U8>(inst,0xf8)&8) && args->field_04>=0 && inst->sub_09e2e50()>=args->field_04;
+    // Q14: Check the instance ID before testing the notification flag and frame.
+    if (inst && at<U32>(inst,0x164)==sub_0874db0(args,(NdGameObject*)ch)) {
+        if ((at<U8>(inst,0xf8)&8) && args->field_04>=0 && inst->sub_09e2e50()>=args->field_04)
+            return true;
+    }
+    return false;
 }
 
 // @func 0x0018a1c0
@@ -1360,7 +1364,9 @@ bool sub_0175920(Locomotion* c)
     auto d=c->current();
     if (d==&g_157dd20) return true;
     if (d==&g_157dca8) return c->state()->vf_60();
-    if (d==&g_157dd08 || d==&g_157dd38 || d==&g_157dd50 || d==&g_157dd68)
+    // Q14: Query the current state at each movement test.
+    if (c->current()==&g_157dd08 || c->current()==&g_157dd38 ||
+        c->current()==&g_157dd50 || c->current()==&g_157dd68)
         return !at<bool>(c,0x7c);
     return false;
 }
@@ -1624,7 +1630,8 @@ void* PickMoveSetToRefreshDistInfo(void* node)
             if (auto result=PickMoveSetToRefreshDistInfo(childMoveSet(node,i))) return result;
         break;
     case 0xb173a6c8:
-        if (auto info=at<U8*>(node,0x20)) return *info?nullptr:node;
+        // Q14: Test for a zero info byte before selecting the node.
+        if (auto info=at<U8*>(node,0x20)) return *info == 0 ? node : nullptr;
         break;
     default:
         RECON_ASSERTF(false,"false",LOCO_FILE,"PickMoveSetToRefreshDistInfo",0xefa,
@@ -2515,7 +2522,10 @@ void sub_017ce60(Locomotion* c)
     if (!ctrl) return;
     auto layers=at<Unk_AnimOverlays*>(ac,0x48);
     auto id=sub_0108c90(slot<const char*>(ch,0xa80),"weapon-up-down","up");
-    float active=layers->IsOverlaySet(id)?1:0;
+    // Q14: Select the overlay weight in separate set and unset paths.
+    float active;
+    if (layers->IsOverlaySet(id)) active = 1;
+    else active = 0;
     slot<void>(ctrl,0x130,c->state()->vf_58(),active);
 }
 

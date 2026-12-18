@@ -106,15 +106,19 @@ void sub_093ba30(Skel962* skel, const __m128* transform, U32 upDampingMul)
 // @func 0x0093bb10
 void sub_093bb10(Skel962* skel, float value)
 {
+    // Q14: Cache the body array before iterating with a signed index.
+    auto bodies = Field962<Body962**>(skel, 0x10);
     for (U32 i = 0, n = skel->m_numBodies; i < n; ++i)
-        Field962<U16>(EntityS962(skel, i), 0x214) = Pack962(value);
+        Field962<U16>(bodies[I32(i)], 0x214) = Pack962(value);
 }
 
 // @func 0x0093bb50
 void sub_093bb50(Skel962* skel, float value)
 {
+    // Q14: Cache the body array before iterating with a signed index.
+    auto bodies = Field962<Body962**>(skel, 0x10);
     for (U32 i = 0, n = skel->m_numBodies; i < n; ++i)
-        Field962<U16>(EntityS962(skel, i), 0x282) = Pack962(value);
+        Field962<U16>(bodies[I32(i)], 0x282) = Pack962(value);
 }
 
 // @func 0x0093bb90
@@ -294,8 +298,10 @@ bool sub_09401e0(const Rag962* self, U32 index)
 {
     if (!index || !g_1520ac4) return false;
     auto states = Field962<void*>(self, 0x128);
+    // Q14: Preserve the first index at pointer width before adding the second range offset.
+    const U64 first = index;
     auto entries = Field962<U32*>(states, 0x10);
-    return (entries[index] | entries[index + Field962<U32>(states, 8)]) != 0;
+    return (entries[first] | entries[index + Field962<U32>(states, 8)]) != 0;
 }
 
 // @func 0x009406c0
@@ -461,8 +467,14 @@ void sub_09429d0(Rag962* self, U32 id, float blend)
     auto& current = Field962<U32>(self, 0x27c);
     if (current == id) return;
     auto& settings = Field962<void*>(self, 0x280);
-    settings = id ? LookupPointerOrDefault(id, nullptr) : nullptr;
-    if (!id || settings) current = id;
+    // Q14: Clearing the settings resets both fields even without a lookup.
+    if (id) {
+        settings = LookupPointerOrDefault(id, nullptr);
+        if (settings) current = id;
+    } else {
+        settings = nullptr;
+        current = 0;
+    }
     sub_09458e0(self, blend);
 }
 
@@ -521,12 +533,16 @@ void Unk_14e87b8::vf_d8()
 void sub_09443e0(Rag962* self, I32 body)
 {
     auto skel = (Skel962*)self->field_50;
+    // Q14: Resolve the signed body index before looking up its joint.
+    I32 index = -1;
     for (I32 i = 0; i < Field962<I32>(skel, 0x38); ++i) {
         if (skel->field_30[i] == body) {
-            sub_0942c20(self, Field962<I16*>(skel->field_40, 0x18)[i]);
-            return;
+            index = i;
+            break;
         }
     }
+    if (index >= 0)
+        sub_0942c20(self, Field962<I16*>(skel->field_40, 0x18)[index]);
 }
 
 // @func 0x00945580
@@ -643,14 +659,19 @@ Unk_14e87b8::~Unk_14e87b8()
 // @func 0x0093fd50
 void sub_093fd50(Def962* def, U32 index, U32 joint, float value)
 {
-    __builtin_memset(def, 0, 0x30);
+    // Q14: Clear the independent vector and scalar fields around the joint metadata.
+    Field962<U32>(def, 0x10) = 0;
+    Field962<U32>(def, 0x14) = 0;
     Field962<U32>(def, 0x30) = index;
     def->m_jointId = joint;
-    Field962<float>(def, 0x38) = value;
+    __builtin_memset(def, 0, 0x10);
     Field962<float>(def, 0x3c) = 1.f;
+    Field962<float>(def, 0x38) = value;
     auto& flags = Field962<U8>(def, 0x44);
     flags = (flags & ~7) | 1;
     Field962<U32>(def, 0x40) = 0;
+    __builtin_memset((U8*)def + 0x18, 0, 0x10);
+    Field962<U64>(def, 0x28) = 0;
 }
 
 static inline void* Allocate962(size_t size)

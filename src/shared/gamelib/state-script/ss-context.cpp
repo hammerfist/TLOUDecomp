@@ -230,8 +230,12 @@ void BeginExec(SsContext* pCtx, SsInstance* pInst, Unk_SsGroupInstance* pGroup, 
     pCtx->m_contextStack[pCtx->m_curStackIndex].m_pGroupInst = pGroup;
     pCtx->m_contextStack[pCtx->m_curStackIndex].m_pTrackInst = pTrack;
     Unk_SsContextFrame& frame = pCtx->m_contextStack[pCtx->m_curStackIndex];
-    frame.m_pEventProcRec = pEventProcess ? pEventProcess->m_pHandle : NULL;
-    frame.m_eventProcPid = pEventProcess ? pEventProcess->field_8c : 0;
+    // Q14: Take the record reference before loading both words of the event handle.
+    auto& recOut = frame.m_pEventProcRec;
+    Unk_ProcessHandle handle{pEventProcess ? pEventProcess->m_pHandle : nullptr,
+                             pEventProcess ? pEventProcess->field_8c : 0};
+    recOut = handle.m_pRec;
+    frame.m_eventProcPid = handle.m_id;
     pCtx->m_contextStack[pCtx->m_curStackIndex].m_pEvent = pEvent;
 }
 
@@ -251,8 +255,10 @@ void EndExec(SsContext* pCtx)
     pCtx->m_contextStack[pCtx->m_curStackIndex].m_pScriptInst = NULL;
     pCtx->m_contextStack[pCtx->m_curStackIndex].m_pGroupInst = NULL;
     pCtx->m_contextStack[pCtx->m_curStackIndex].m_pTrackInst = NULL;
-    pCtx->m_contextStack[pCtx->m_curStackIndex].m_pEventProcRec = NULL;
-    pCtx->m_contextStack[pCtx->m_curStackIndex].m_eventProcPid = 0;
+    // Q14: Address the event process record and PID through one frame reference.
+    Unk_SsContextFrame& frame = pCtx->m_contextStack[pCtx->m_curStackIndex];
+    frame.m_pEventProcRec = NULL;
+    frame.m_eventProcPid = 0;
     pCtx->m_contextStack[pCtx->m_curStackIndex].m_pEvent = NULL;
     --pCtx->m_curStackIndex;
 }

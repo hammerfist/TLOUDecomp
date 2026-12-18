@@ -436,7 +436,14 @@ void DynamicIdGroup::sub_07b35e0()
 // @func 0x007b3610
 U32 DynamicIdGroup::sub_07b3610()
 {
-    return Total();
+    // Q14: Count the current group first, then visit any remaining groups.
+    U32 total = 0;
+    const DynamicIdGroup* group = this;
+    do {
+        total += group->m_count;
+        group = group->Next();
+    } while (group);
+    return total;
 }
 
 // @func 0x007b3640
@@ -619,13 +626,14 @@ bool DynamicIdGroup::sub_07b3c80(DynamicIdGroup* pRoot, U32 i, U32 base)
 // @func 0x007b3d00 sym=_Z11sub_07b3d00P14DynamicIdGroupm
 bool sub_07b3d00(DynamicIdGroup* g, U64 id)
 {
-    if (!g)
-        return false;
-    for (DynamicIdGroup* p = g; p; p = p->Next()) {
-        for (I64 k = 0; k < (I32)p->m_count; k++) {
-            if (p->m_items[k] == id) {
-                g->sub_07b3b00(p, (U32)k);
-                return true;
+    // Q14: guard the entire traversal so a null starting group skips it.
+    if (g) {
+        for (DynamicIdGroup* p = g; p; p = p->Next()) {
+            for (I64 k = 0; k < (I32)p->m_count; ++k) {
+                if (p->m_items[k] == id) {
+                    g->sub_07b3b00(p, (U32)k);
+                    return true;
+                }
             }
         }
     }
@@ -761,7 +769,10 @@ void sub_07b4420()
 void sub_07b4430()
 {
     Process* p = sub_0a7dd00(g_1769bb0.field_a8);
-    while (p) {
+    // Q14: test for an empty list once, then advance through the saved next process.
+    if (!p)
+        return;
+    do {
         const bool isGroup = Unk_TypeRecordIsA(p->field_38, &g_1644d98);
         Process* next = sub_0a7dd20(p);
         if (p && isGroup) {
@@ -769,7 +780,7 @@ void sub_07b4430()
             sub_0a7f5b0(p);
         }
         p = next;
-    }
+    } while (p);
 }
 
 // @func 0x007b44c0 sym=_ZN14Unk_IdGroupRefC2Ej

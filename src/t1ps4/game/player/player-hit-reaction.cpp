@@ -59,8 +59,9 @@ int sub_053e620(void*,Unk_NetAttack* a)
 // @func 0x0053e680
 bool sub_053e680(void* info,Unk_NetAttack* attack,NetCharacter* p)
 {
-    U32 flags = at<U32>(info,0x10);
-    bool special = at<U8>(info,0x26);
+    // Q14: Bind the fields by reference to read the special byte before the flag word.
+    const U32& flags = at<U32>(info, 0x10);
+    const U8& special = at<U8>(info, 0x26);
     if ((!special && (flags&0x200)) || (flags&0x800))
         return false;
     if (!(flags&0x38) && special)
@@ -170,14 +171,15 @@ void Unk_HitCtrl::vf_18(intptr_t delta,uintptr_t lo,uintptr_t hi)
 // @func 0x0053fd80
 void Unk_HitCtrl::vf_30()
 {
-    void* move = (U8*)m_pOwner+0x2528;
+    // Q14: Read the current owner again for each move-mode call.
+    auto move = [this]() { return (U8*)m_pOwner + 0x2528; };
     if (mode) {
-        sub_0473160(move,false,false);
-        sub_0472bc0(move,true);
-        sub_04724c0(move,sub_0472860(move));
+        sub_0473160(move(), false, false);
+        sub_0472bc0(move(), true);
+        sub_04724c0(move(), sub_0472860(move()));
     }
     mode = false;
-    float t = *(const float*)LookupPointer(sub_0473060(move) ? 0x0afa52a7 : 0xe4742e8c);
+    float t = *(const float*)LookupPointer(sub_0473060(move()) ? 0x0afa52a7 : 0xe4742e8c);
     if (!sub_03eb190())
         sub_0a75080(&stamp,t);
 }
@@ -189,7 +191,9 @@ void Unk_HitCtrl::vf_38() {} // ret
 bool Unk_HitCtrl::vf_48()
 {
     auto* layer = sub_09fad80(sub_07dcc00(m_pOwner));
-    return layer && (sub_09cd890(layer)==0x16a1bfe8 || sub_09cd890(layer)==0x16a1bfe8);
+    // Q14: Match the branch order at the return.
+    if (layer && (sub_09cd890(layer)==0x16a1bfe8 || sub_09cd890(layer)==0x16a1bfe8)) return true;
+    return false;
 }
 
 // @func 0x00540340

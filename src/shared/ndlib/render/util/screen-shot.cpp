@@ -466,7 +466,11 @@ void ScreenShotAct::sub_0ba2c40(bool first)
 {
     if (sub_0aebc70((const Unk_RenderOptions*)g_181a770))
         return;
-    strcpy(m_40, first ? m_48 : m_50);
+    // Q14: Keep a separate copy for each source string.
+    if (first)
+        strcpy(m_40, m_48);
+    else
+        strcpy(m_40, m_50);
 }
 
 // @func 0x00ba2c80
@@ -1034,7 +1038,11 @@ void ScreenShotAct::sub_0ba40c0(int32_t index)
 void ScreenShotAct::sub_0ba4160(bool left)
 {
     sprintf(m_pSnapshotPathName, "%s/tmp/%s", m_58, m_60);
-    strcpy(m_20, left ? "left" : "right");
+    // Q14: Copy each side name in its own branch.
+    if (left)
+        strcpy(m_20, "left");
+    else
+        strcpy(m_20, "right");
     m_13 = true;
 }
 

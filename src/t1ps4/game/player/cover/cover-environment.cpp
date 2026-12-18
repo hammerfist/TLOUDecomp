@@ -68,8 +68,8 @@ bool sub_06078f0(Unk_ProcessHandle h, NdGameObject* pObj, const void* pC)
 // No callers.  The qword store of 0 covering size and capacity precedes the capacity store.
 void Unk_CoverPtrList16::sub_0608010()
 {
-    m_list.m_size = 0;
-    m_list.m_allocSize = 0;
+    // Q14: Clear the two list counters together for a single store.
+    __builtin_memset(&m_list, 0, sizeof(m_list.m_size) + sizeof(m_list.m_allocSize));
     m_list.m_allocSize = 0x10;
     m_list.m_pData = m_buffer;
 }

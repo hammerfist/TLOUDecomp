@@ -22,7 +22,8 @@ void sub_0735db0()
     g_162cda0[0] = 1.0f;
     g_162cda0[1] = 1.0f;
     g_162cda0[2] = 1.0f;
-    float def = 1.0f;
+    // Q14: bind the default to a temporary so the three limits are stored separately.
+    const float& def = 1.0f;
     sub_0bcbaa0(&g_1520540, &def);
 }
 

@@ -1911,11 +1911,15 @@ bool sub_0779320(Process* p, void* pData)
 bool sub_0779370(Process* p, void* pData)
 {
     const Unk_SsReloadArgs* args = (const Unk_SsReloadArgs*)pData;
-    if (p == NULL || args->m_pScript == NULL || p->field_30 != 0xb80f53f8u)
+    if (p == NULL)
+        return true;
+    // Q14: Reuse the script captured before the two group lookups.
+    auto script = args->m_pScript;
+    if (script == NULL || p->field_30 != 0xb80f53f8u)
         return true;
     Unk_SsGroupInstance* g = &((SsTrackGroupProcess*)p)->m_group;
-    if (sub_07740d0(g) == sub_076f610(args->m_pScript))
-        sub_0773f30(g, args->m_pScript, args->m_moduleId);
+    if (sub_07740d0(g) == sub_076f610(script))
+        sub_0773f30(g, script, args->m_moduleId);
     return true;
 }
 
