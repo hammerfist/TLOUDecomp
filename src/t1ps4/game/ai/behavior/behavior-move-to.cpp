@@ -384,7 +384,7 @@ void BehaviorMoveTo::sub_010cba0(Unk_Npc* pNpc, const Unk_Vec4* pPos)
     Unk_Vec4 pos = *pPos;
     if (m_params.field_c0) {
         __m128 d = _mm_sub_ps(pos.m, m_params.field_b0.m);
-        if (!(_mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(d, d))) > kMinMove * kMinMove))
+        if (!(_mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(d, d))) > kMinMove * kMinMove))   // Q14: swapped-pair add order
             return;
     }
     m_params.field_b0 = pos;

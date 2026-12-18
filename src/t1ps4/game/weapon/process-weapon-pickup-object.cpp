@@ -385,12 +385,18 @@ void sub_0694f10(Unk_PickupListener*,Pickup* p,U32 index,U32 first,U32 count) {
     if (p && p->field_30==0x0c8e0c46 && !(p->m_748&16)) p->vf_770();
 }
 
+// Q14: speed() with the original's add operand order in the dot product (Dot3P).
+static inline float speedP(RigidBody* b) {
+    auto v=sub_0909b20(b).m;
+    return UnkV_SafeSqrt(UnkV_Dot3P(v,v))[0];
+}
+
 // @func 0x00694fe0
 bool sub_0694fe0(void*,Pickup* p) {
     if (!sub_0a7f180(p,0xae76715f)) return false;
     auto state=(ProcessWeaponPickupObject::Thrown*)sub_0a7dd80(p);
     auto owner=(Pickup*)state->m_pOwner;
-    return ticks(owner)-state->start<150 || sub_06c0f30(owner)==0x95578cb4 || speed(owner->body())>1;
+    return ticks(owner)-state->start<150 || sub_06c0f30(owner)==0x95578cb4 || speedP(owner->body())>1;
 }
 
 // @func 0x006950e0

@@ -58,7 +58,8 @@ bool sub_04ccb60(const Unk_04ccb60_Rec* p)
     if (!(p->field_5a & 4))
         return false;
     __m128 d = _mm_sub_ps(p->field_10.m, p->field_00.m);
-    float len = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+    // Q14: swapped-pair dot form (vaddps operand order, 0x4ccb8a).
+    float len = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(d, d)));
     // Both comparisons are evaluated (seta / seta / or) [V 0x4ccbe2].
     return (1.0f > len) | (len - p->field_40 > 0.1f);
 }

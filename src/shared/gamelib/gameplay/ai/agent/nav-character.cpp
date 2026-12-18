@@ -17,6 +17,19 @@ static inline Unk_Vec4 TranslationWs(BoundFrame& frame)
     return frame.GetLocatorWs().m_pos;
 }
 
+// Q14: UnkQ_InvRotate with the second product of the first cross product evaluated first.
+static inline __m128 InvRotateB(__m128 q, __m128 v)
+{
+    __m128 b = _mm_mul_ps(q, _mm_permute_ps(v, 9));
+    __m128 t = _mm_sub_ps(_mm_mul_ps(_mm_permute_ps(q, 9), v), b);
+    __m128 u = _mm_permute_ps(t, 9);
+    __m128 c = _mm_mul_ps(q, t);
+    __m128 wu = _mm_mul_ps(UnkV_Splat3(q), u);
+    __m128 f = _mm_sub_ps(_mm_permute_ps(c, 9), _mm_mul_ps(q, _mm_permute_ps(u, 9)));
+    __m128 g = _mm_add_ps(wu, _mm_permute_ps(f, 9));
+    return _mm_add_ps(v, _mm_add_ps(g, g));
+}
+
 // @func 0x000866f20
 void* sub_0866f20(void*, void*)
 {
@@ -97,7 +110,8 @@ U32 sub_08671d0(Unk_NavCharacter* p)
 void sub_0867230(void* entry, Character* p, const Unk_Vec4* pos)
 {
     auto* parent = field<BoundFrame>(p, 0xd0).GetParentSpace();
-    auto local = UnkQ_InvRotate(parent->m_rot.m, _mm_sub_ps(pos->m, parent->m_pos.m));
+    const __m128 offset = _mm_sub_ps(pos->m, parent->m_pos.m);
+    auto local = InvRotateB(parent->m_rot.m, offset);
     _mm_storeu_ps(&field<float>(entry, 0x60), local);
     field<U8>(entry, 0x58) = 1;
 }
@@ -834,7 +848,8 @@ void* sub_0869610(Character* p)
 void sub_0869620(Character* p, const Unk_Vec4* pos)
 {
     auto* parent = field<BoundFrame>(p, 0xd0).GetParentSpace();
-    Unk_Vec4 local = UnkQ_InvRotate(parent->m_rot.m, _mm_sub_ps(pos->m, parent->m_pos.m));
+    const __m128 offset = _mm_sub_ps(pos->m, parent->m_pos.m);
+    Unk_Vec4 local = InvRotateB(parent->m_rot.m, offset);
     sub_08693d0(p, &local);
 }
 
@@ -876,7 +891,8 @@ bool sub_08698b0(Unk_NavCharacter* p, const Unk_Vec4* pos, float threshold)
 void sub_08699c0(Character* p, const Unk_Vec4* pos, const Unk_NavMoveParams* params)
 {
     auto* parent = field<BoundFrame>(p, 0xd0).GetParentSpace();
-    Unk_Vec4 local = UnkQ_InvRotate(parent->m_rot.m, _mm_sub_ps(pos->m, parent->m_pos.m));
+    const __m128 offset = _mm_sub_ps(pos->m, parent->m_pos.m);
+    Unk_Vec4 local = InvRotateB(parent->m_rot.m, offset);
     sub_0869710(p, &local, params);
 }
 
@@ -1242,7 +1258,8 @@ Unk_Vec4 sub_086aee0(Character* p)
     if (i < 2) return _mm_loadu_ps(reinterpret_cast<float*>(&entries[i][0x60]));
     auto pos = sub_086afb0(p);
     auto* parent = field<BoundFrame>(p, 0xd0).GetParentSpace();
-    return UnkQ_InvRotate(parent->m_rot.m, _mm_sub_ps(pos.m, parent->m_pos.m));
+    const __m128 offset = _mm_sub_ps(pos.m, parent->m_pos.m);
+    return InvRotateB(parent->m_rot.m, offset);
 }
 
 // @func 0x00086afb0
@@ -1523,7 +1540,7 @@ U32 sub_086c220(Unk_NavCharacter* p)
             auto other = TranslationWs(ref);
             auto pos = TranslationWs(field<BoundFrame>(p, 0xd0));
             auto delta = _mm_sub_ps(pos.m, other.m);
-            distance = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(delta, delta)));
+            distance = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(delta, delta))); // Q14: swapped-pair add order
         }
         if (field<float>(g_15207a0, 8) > distance) id = 0;
     }

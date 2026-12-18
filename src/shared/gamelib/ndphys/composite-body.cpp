@@ -282,8 +282,8 @@ void sub_091a390(Composite939* self, RigidBody* body, I32 joint)
         fx = nullptr;
     }
     const U32 count = Field939<U32>(self, 0xb8);
-    auto entries = Field939<FxEntry939*>(self, 0xc0);
     for (U64 i = 0; i < count; ++i) {
+        FxEntry939* entries = Field939<FxEntry939*>(self, 0xc0);
         if (entries[i].joint == joint) {
             sub_0930d10(entries[i].fx, body);
             fx = entries[i].fx;

@@ -109,7 +109,8 @@ void Unk_14b7a18::sub_04773b0(Character* pPlayer, Unk_PlayerJoypad* pJoypad)
 float sub_0477520(Unk_Vec4 dir, const Process* p)
 {
     const Locator loc = UNK_AT(BoundFrame, p, 0xd0).GetLocatorWs();
-    const __m128 d = UnkV_Dot3(QuatAxisX(loc.m_rot.m), dir.m);
+    // Q14: swapped-pair dot form (vaddps operand order, 0x4775b9).
+    const __m128 d = UnkV_Dot3P(QuatAxisX(loc.m_rot.m), dir.m);
     const float degrees = _mm_cvtss_f32(d) * 45.0f;
     return degrees * sub_0a74fc0()->m_deltaTime * 0.01745329238f;
 }

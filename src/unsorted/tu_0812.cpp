@@ -140,7 +140,8 @@ void sub_07d2070(const U8* pCtx, bool inside, const U8* pTarget, Unk_MoveCandida
         if (rej)
             continue;
         const __m128 d = _mm_sub_ps(pCand->field_b0.m, target);
-        const bool within = UnkV_AllTrue(_mm_cmplt_ps(UnkV_Dot3(d, d), rSq));
+        // Q14: dot products add the swapped pair second (vaddps x, t, swapped).
+        const bool within = UnkV_AllTrue(_mm_cmplt_ps(UnkV_Dot3P(d, d), rSq));
         if (within == inside)
             *(U8*)&pCand->m_reject = (U8)(rej | 1);
     }
@@ -174,7 +175,8 @@ bool sub_07d2350(const U8* pCtx, const Unk_MoveCandidate* pCand)
     if (0.0f > lim)
         return true;
     const __m128 v = pCand->field_d0.m;
-    const __m128 dir = UnkV_NormalizeOr(v, UnkV_Dot3(v, v), _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
+    // Q14: dot products add the swapped pair second (vaddps x, t, swapped).
+    const __m128 dir = UnkV_NormalizeOr(v, UnkV_Dot3P(v, v), _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
     const __m128 m = _mm_mul_ps(dir, ((const Unk_Vec4*)(pCtx + 0xc0))->m);
     return _mm_cvtss_f32(_mm_add_ps(UnkV_Splat0(m), UnkV_Splat2(m))) >= lim;
 }
@@ -666,8 +668,9 @@ U32 sub_07d1d40(const Unk_MoveCandidate* items, U32 count, const Unk_Vec4* targe
         CandidateMatrix(matrix, q, items[i]);
         __m128 delta = _mm_sub_ps(matrix.row[3].m, target->m);
         delta = _mm_blend_ps(delta, _mm_setzero_ps(), 10);
-        __m128 dir = UnkV_NormalizeOr(delta, UnkV_Dot3(delta, delta), _mm_setzero_ps());
-        float d = _mm_cvtss_f32(UnkV_Dot3(dir, MoveForward(q.m)));
+        // Q14: dot products add the swapped pair second (vaddps x, t, swapped).
+        __m128 dir = UnkV_NormalizeOr(delta, UnkV_Dot3P(delta, delta), _mm_setzero_ps());
+        float d = _mm_cvtss_f32(UnkV_Dot3P(dir, MoveForward(q.m)));
         if (d > score) {
             best = i;
             score = d;
@@ -705,9 +708,10 @@ bool sub_07d2100(const U8* ctx, const Locator* loc, const Unk_Vec4* dir, const U
     __m128 axis = dir->m;
     if (FlatLength(delta) > *(const float*)(ctx + 0x9c)) {
         delta = _mm_blend_ps(delta, _mm_setzero_ps(), 2);
-        axis = UnkV_NormalizeOr(delta, UnkV_Dot3(delta, delta), MoveForward(loc->m_rot.m));
+        // Q14: dot products add the swapped pair second (vaddps x, t, swapped).
+        axis = UnkV_NormalizeOr(delta, UnkV_Dot3P(delta, delta), MoveForward(loc->m_rot.m));
     }
-    return _mm_cvtss_f32(UnkV_Dot3(axis, dir->m)) > limit;
+    return _mm_cvtss_f32(UnkV_Dot3P(axis, dir->m)) > limit;
 }
 
 // @func 0x007d2400

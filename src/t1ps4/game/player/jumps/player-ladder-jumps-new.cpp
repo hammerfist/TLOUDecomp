@@ -830,17 +830,24 @@ bool sub_0597950(Unk_14c21e0* self, Unk_JumpController* ctrl, const Unk_Vec4& po
         return false;
     ctrl->m_pOwner->vf_1a0();
     self->m_pos = pos;
-    self->m_rot = ctrl->m_pOwner->m_boundFrame.GetLocatorWs().m_rot;
+    // INFERRED: a rotation helper; its inlined locator has a frame slot the later locals reuse.
+    auto rotationWs = [](BoundFrame& bf) { return bf.GetLocatorWs().m_rot; };
+    self->m_rot = rotationWs(ctrl->m_pOwner->m_boundFrame);
     if (!sub_0597c40(self, ctrl->m_pOwner->vf_1a0()))
         return false;
 
-    if (dot(axisY(self->m_edge.sub_06ec2c0().m), dir->m) < 0.0f)
+    // Q14: swapped-pair add order of the dot product.
+    if (_mm_cvtss_f32(UnkV_HSum3P(axisY(self->m_edge.sub_06ec2c0().m) * dir->m)) < 0.0f)
         return false;
     if (!at<uint8_t>(g_156a488, 0x352d) && !(self->m_edge.GetFlags() & 2))
         return false;
     if (g_15f5110[0x1e0]) {
-        self->m_frame.GetLocatorWs();
-        self->m_frame.GetLocatorWs();
+        // Three locators whose uses are not in this build.  The first two are temporaries with
+        // their own frame slots (read through a member); the third is a discarded result and
+        // reuses the slot of the rotation helper's locator [V 0x597994, 0x597ac1..0x597adc].
+        // INFERRED: which member the first two were read through.
+        (void)self->m_frame.GetLocatorWs().m_pos;
+        (void)self->m_frame.GetLocatorWs().m_pos;
         self->m_frame.GetLocatorWs();
     }
     return true;
@@ -1079,18 +1086,20 @@ bool sub_0598a70(Unk_14c21e0*, const Locator& loc, void* src, LadderEdge* out)
     if (count <= 0)
         return false;
     __m128 forward = axisZ(loc.m_rot.m);
-    float y = _mm_cvtss_f32(UnkV_Splat1(loc.m_pos.m));
+    // The height stays a splatted vector across the loop [V 0x598b14: 16-byte spill].
+    __m128 y = UnkV_Splat1(loc.m_pos.m);
     float high = -1000000.0f;
     int found = -1;
     for (int i = 0; i < count; ++i) {
         const auto* edge = &edges->entries[i].edge;
         if (!sub_044c7a0(edge))
             continue;
-        __m128 wall = edge->GetWallNormal(_mm_setr_ps(0, 1, 0, 0)).m;
-        if (dot(forward, wall) < 0.707f)
+        Unk_Vec4 wall = edge->GetWallNormal(_mm_setr_ps(0, 1, 0, 0));
+        // Q14: swapped-pair add order of the dot product.
+        if (UnkV_AllTrue(_mm_cmplt_ps(UnkV_Dot3P(forward, wall.m), _mm_set1_ps(0.707f))))
             continue;
         float h = _mm_cvtss_f32(UnkV_Splat1(edge->sub_06eb560().m));
-        if (y > h)
+        if (_mm_cvtss_f32(y) > h)
             continue;
         if (h > high) {
             found = i;
@@ -1099,10 +1108,11 @@ bool sub_0598a70(Unk_14c21e0*, const Locator& loc, void* src, LadderEdge* out)
     }
     if (found < 0)
         return false;
-    const auto& edge = edges->entries[found];
+    const auto& edge = edges->entries[(uint32_t)found];   // zero-extended index [V 0x598bfa]
     copyEdge(&out->edge, edge.edge);
     out->point = edge.point;
-    return high > y + 0.25f && y + 1.5f > high;
+    // Q14: both compares are evaluated (no branch) [V 0x598c52..0x598c5c].
+    return (high > _mm_cvtss_f32(y) + 0.25f) & (_mm_cvtss_f32(y) + 1.5f > high);
 }
 
 // @func 0x00598c80
@@ -1549,7 +1559,8 @@ void sub_059a770(Unk_14c3250* self, Unk_FeatureEdgeRef& edge, Locator& edgeLocat
     edgeLocator = self->m_frame.GetLocatorWs();
     Locator adjusted = sub_0495670(edgeLocator, &edge);
     __m128 d = edgeLocator.m_pos.m - adjusted.m_pos.m;
-    RECON_ASSERT(UnkV_AllTrue(_mm_cmplt_ps(UnkV_SafeSqrt(UnkV_Dot3(d, d)), _mm_set1_ps(0.01f))),
+    // Q14: swapped-pair add order of the dot product.
+    RECON_ASSERT(UnkV_AllTrue(_mm_cmplt_ps(UnkV_SafeSqrt(UnkV_Dot3P(d, d)), _mm_set1_ps(0.01f))),
                  "Dist(adjustedLoc.GetTranslation(), edgeLocator.GetTranslation()) < Scalar(0.01f)",
                  LADDER_FILE, "GetEdgeData", 0x578);
 }

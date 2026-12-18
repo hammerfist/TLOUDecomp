@@ -2203,9 +2203,9 @@ void sub_079e6f0(const Level* pLevel)
 bool sub_079e780(const Level* pLevel)
 {
     const LevelRaw* r = R(pLevel);
-    if ((U32)(r->m_state - 7) >= 2 || r->m_pMaterialTable == NULL)
-        return false;
-    return sub_0afefb0(r->m_pMaterialTable);
+    if ((U32)(r->m_state - 7) < 2 && r->m_pMaterialTable != NULL)
+        return sub_0afefb0(r->m_pMaterialTable);
+    return false;
 }
 
 // @func 0x0079e7b0

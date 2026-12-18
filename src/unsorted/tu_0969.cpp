@@ -98,7 +98,8 @@ inline __m128 Combine(__m128 a, __m128 b, __m128 p, float radius)
     if (_mm_movemask_ps(x) || _mm_movemask_ps(y))
         return UnkV_AllTrue(_mm_cmplt_ps(y,x)) ? a : b;
     __m128 v = a*x+b*y;
-    __m128 n = XYZ(v*UnkV_RsqrtNR(UnkV_Dot3(v,v)));
+    // Q14: the dot product adds the swapped pair second (vaddps x, t, swapped).
+    __m128 n = XYZ(v*UnkV_RsqrtNR(UnkV_Dot3P(v,v)));
     return _mm_blend_ps(n,_mm_setzero_ps()-UnkV_Dot3(Point(p-v),n)-r,8);
 }
 

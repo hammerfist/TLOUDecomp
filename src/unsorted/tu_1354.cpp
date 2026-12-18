@@ -47,6 +47,15 @@ struct Unk_T1354V2f
     float m_x, m_y;
 };
 
+// Appends one 4-byte field at the write cursor and advances it.  The store is a byte copy:
+// the cursor is reloaded after every store and the next field is read only after the
+// cursor update, so the stores may alias both [V 0xba65a7, 0xba65b1].
+static inline void T1354_Write4(uint32_t** pp, uint32_t value)
+{
+    memcpy(*pp, &value, 4);
+    ++*pp;
+}
+
 // @func 0x00ba6590
 void sub_0ba6590(Unk_T1354Channel* c, int32_t type, int32_t xSamp, int32_t ySamp, bool pLinear)
 {
@@ -60,14 +69,10 @@ void sub_0ba6590(Unk_T1354Channel* c, int32_t type, int32_t xSamp, int32_t ySamp
 // Writes the channel fields in file order: type, pLinear (+ reserved), xSampling, ySampling.
 void sub_0ba65a0(const Unk_T1354Channel* c, uint32_t** pp)
 {
-    **pp = (uint32_t)c->m_type;
-    ++*pp;
-    **pp = c->m_pLinear;
-    ++*pp;
-    **pp = (uint32_t)c->m_xSamp;
-    ++*pp;
-    **pp = (uint32_t)c->m_ySamp;
-    ++*pp;
+    T1354_Write4(pp, (uint32_t)c->m_type);
+    T1354_Write4(pp, (uint32_t)c->m_pLinear);
+    T1354_Write4(pp, (uint32_t)c->m_xSamp);
+    T1354_Write4(pp, (uint32_t)c->m_ySamp);
 }
 
 // @func 0x00ba65e0
@@ -89,14 +94,10 @@ void sub_0ba6610(Unk_T1354Box2i* b, int32_t xMin, int32_t yMin, int32_t xMax, in
 // @func 0x00ba6620
 void sub_0ba6620(const Unk_T1354Box2i* b, uint32_t** pp)
 {
-    **pp = (uint32_t)b->m_xMin;
-    ++*pp;
-    **pp = (uint32_t)b->m_yMin;
-    ++*pp;
-    **pp = (uint32_t)b->m_xMax;
-    ++*pp;
-    **pp = (uint32_t)b->m_yMax;
-    ++*pp;
+    T1354_Write4(pp, (uint32_t)b->m_xMin);
+    T1354_Write4(pp, (uint32_t)b->m_yMin);
+    T1354_Write4(pp, (uint32_t)b->m_xMax);
+    T1354_Write4(pp, (uint32_t)b->m_yMax);
 }
 
 // @func 0x00ba6660
@@ -109,10 +110,8 @@ void sub_0ba6660(Unk_T1354V2f* v, float x, float y)
 // @func 0x00ba6670
 void sub_0ba6670(const Unk_T1354V2f* v, uint32_t** pp)
 {
-    **pp = *(const uint32_t*)&v->m_x;
-    ++*pp;
-    **pp = *(const uint32_t*)&v->m_y;
-    ++*pp;
+    T1354_Write4(pp, *(const uint32_t*)&v->m_x);
+    T1354_Write4(pp, *(const uint32_t*)&v->m_y);
 }
 
 // @func 0x00ba6690

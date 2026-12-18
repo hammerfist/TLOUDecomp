@@ -181,9 +181,10 @@ struct Unk_972Edge {
 // @func 0x00954c40
 void PrepareEdge(const Unk_RopeContacts* c, uint32_t i, const void* unused, Unk_972Edge* edge)
 {
+    // Q14: every Dot3 here adds the swapped pair first (UnkV_Dot3P), as the original does.
     __m128 a = c->planes[i], b = c->planes[i+1];
     __m128 axis = Cross(a,b);
-    __m128 len = UnkV_SafeSqrt(UnkV_Dot3(axis,axis));
+    __m128 len = UnkV_SafeSqrt(UnkV_Dot3P(axis,axis));
     __m128 zero = _mm_setzero_ps();
     if (_mm_cvtss_f32(len) <= 0.001f) {
         edge->bisector = edge->transverse = zero;
@@ -191,7 +192,7 @@ void PrepareEdge(const Unk_RopeContacts* c, uint32_t i, const void* unused, Unk_
     }
     axis *= UnkV_RecipNR(len);
     __m128 n = a+b;
-    __m128 l = UnkV_SafeSqrt(UnkV_Dot3(n,n));
+    __m128 l = UnkV_SafeSqrt(UnkV_Dot3P(n,n));
     RECON_ASSERTF(_mm_cvtss_f32(l) > 0.001f,"l > 0.001f",
         "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/ndphys/rope/rope2-edge-detection.cpp",
         "PrepareEdge",400,"Rope has hit a too sharp edge. The collision at this point is probably not right");
@@ -199,10 +200,10 @@ void PrepareEdge(const Unk_RopeContacts* c, uint32_t i, const void* unused, Unk_
     __m128 from = zero-a*UnkV_Splat3(c->planes[i]);
     __m128 to = zero-b*UnkV_Splat3(c->planes[i+1]);
     __m128 tangent = Cross(axis,a);
-    __m128 pos = from+tangent*UnkV_Dot3(b,to-from)*UnkV_RecipNR(UnkV_Dot3(b,tangent));
-    edge->bisector = _mm_blend_ps(n,zero-UnkV_Dot3(n,pos),8);
+    __m128 pos = from+tangent*UnkV_Dot3P(b,to-from)*UnkV_RecipNR(UnkV_Dot3P(b,tangent));
+    edge->bisector = _mm_blend_ps(n,zero-UnkV_Dot3P(n,pos),8);
     __m128 transverse = Cross(axis,n);
-    edge->transverse = _mm_blend_ps(transverse,zero-UnkV_Dot3(transverse,pos),8);
+    edge->transverse = _mm_blend_ps(transverse,zero-UnkV_Dot3P(transverse,pos),8);
 }
 
 namespace {

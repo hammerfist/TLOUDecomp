@@ -70,7 +70,8 @@ void sub_04ea040(PlayerCover::Rater* self)
 // @func 0x0004ea070
 bool sub_04ea070(PlayerCover::Rater* self, const Unk_Vec4& a, const Unk_Vec4& b)
 {
-    return !(dot(a.m,b.m)<-4.37113883e-8f);
+    // Q14: swapped-pair dot form (vaddps operand order).
+    return !(_mm_cvtss_f32(UnkV_Dot3P(a.m,b.m))<-4.37113883e-8f);
 }
 
 // @func 0x0004ea0a0

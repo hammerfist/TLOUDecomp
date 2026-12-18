@@ -52,6 +52,12 @@ static inline __m128 Unk_Length(__m128 v)
     return UnkV_SafeSqrt(UnkV_Dot3(v, v));
 }
 
+// Q14: the same length with the swapped-pair add order of the velocity setters.
+static inline __m128 Unk_LengthP(__m128 v)
+{
+    return UnkV_SafeSqrt(UnkV_Dot3P(v, v));
+}
+
 static inline double Unk_X(__m128 v) { return _mm_cvtss_f32(v); }
 static inline double Unk_Y(__m128 v) { return _mm_cvtss_f32(_mm_movehdup_ps(v)); }
 static inline double Unk_Z(__m128 v) { return _mm_cvtss_f32(_mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(v), 1))); }
@@ -150,10 +156,10 @@ void SetVelocityFromDelta(Unk_NdPlayerCollision* self, const Unk_Vec4& delta)
     if (GetProcessDeltaTime() > 0.0001f) {
         const __m128 dt = _mm_set1_ps(GetProcessDeltaTime());
         self->m_velocity = _mm_mul_ps(UnkV_RecipNR(dt), delta.m);
-        RECON_ASSERT(IsFinite3(self->m_velocity.m) && IsFiniteV(Unk_Length(self->m_velocity.m)),
+        RECON_ASSERT(IsFinite3(self->m_velocity.m) && IsFiniteV(Unk_LengthP(self->m_velocity.m)),
                      "IsFinite(m_velocity) && IsFinite(Length(m_velocity))", ND_PLAYER_COLLISION_FILE,
                      "SetVelocityFromDelta", 0x5c);
-        RECON_ASSERT(_mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(self->m_velocity.m, self->m_velocity.m))) < 1e14f,
+        RECON_ASSERT(_mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(self->m_velocity.m, self->m_velocity.m))) < 1e14f,
                      "LengthSqr(m_velocity) < Sqr(1e7f)", ND_PLAYER_COLLISION_FILE,
                      "SetVelocityFromDelta", 0x5d);
     } else {
@@ -166,10 +172,10 @@ void SetVelocityFromDelta(Unk_NdPlayerCollision* self, const Unk_Vec4& delta)
 void SetVelocity(Unk_NdPlayerCollision* self, const Unk_Vec4& vel)
 {
     self->m_velocity = vel;
-    RECON_ASSERT(IsFinite3(self->m_velocity.m) && IsFiniteV(Unk_Length(self->m_velocity.m)),
+    RECON_ASSERT(IsFinite3(self->m_velocity.m) && IsFiniteV(Unk_LengthP(self->m_velocity.m)),
                  "IsFinite(m_velocity) && IsFinite(Length(m_velocity))", ND_PLAYER_COLLISION_FILE,
                  "SetVelocity", 0x68);
-    RECON_ASSERT(_mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(self->m_velocity.m, self->m_velocity.m))) < 1e14f,
+    RECON_ASSERT(_mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(self->m_velocity.m, self->m_velocity.m))) < 1e14f,
                  "LengthSqr(m_velocity) < Sqr(1e7f)", ND_PLAYER_COLLISION_FILE, "SetVelocity", 0x69);
 }
 

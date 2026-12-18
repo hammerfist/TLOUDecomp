@@ -637,7 +637,8 @@ Unk_T1359Vec sub_0baa6a0(const float* pPixel, const Unk_T1359Vec& q)
     // Q14: q is read before the position; the image loads [q] before view +0x230.
     const Unk_T1359F4 qv = T1359_Load(q.m_v);
     const Unk_T1359F4 pos = T1359_Load(pView->m_230);
-    const Unk_T1359F4 depth = UnkV_Dot3(qv - pos, T1359_Load(pView->m_220));
+    // Q14: the dot product adds the swapped pair second (vaddps x, t, swapped).
+    const Unk_T1359F4 depth = UnkV_Dot3P(qv - pos, T1359_Load(pView->m_220));
     const Unk_T1359F4 r = pos + depth * dir;
     Unk_T1359Vec out;
     memcpy(out.m_v, &r, sizeof(out.m_v));

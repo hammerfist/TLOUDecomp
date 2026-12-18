@@ -115,7 +115,7 @@ void sub_00098e0(void)
 using Pool2=Unk_AllocatorPool_14f47b0;
 using Base2=Unk_Allocator_14f44d8;
 extern unsigned char g_1556320[];
-extern bool g_15659ca;
+static bool g_15659ca;   // TU-owned: read directly (cmp byte [rip + g]) [V 0x955b]
 static Base2* alloc2(uint32_t addr) { return (Base2*)(g_1556320+(addr-0x1556320)); }
 static Pool2* pool2(uint32_t addr) { return (Pool2*)alloc2(addr); }
 static Base2* lookup2(uint32_t id) {
@@ -191,7 +191,7 @@ void sub_00094c0() {
 
 // @func 0x00009550
 void sub_0009550() {
-    if(g_15659ca) for(unsigned i=0;i<67;i++) if(auto a=lookup2(i)) a->vf_40();
+    if(g_15659ca) for(uint64_t i=0;i<67;i++) if(auto a=lookup2(i)) a->vf_40();   // 64-bit counter (inc rbx)
 }
 
 // @func 0x000098f0

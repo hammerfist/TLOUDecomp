@@ -241,9 +241,10 @@ void sub_09f6ee0(void* p,Unk_Mat44* out,int32_t i)
 V sub_09f7040(const Unk_Mat44* m)
 {
     auto x=m->row[0].m,y=m->row[1].m,z=m->row[2].m;
-    auto a=UnkV_SafeSqrt(UnkV_Dot3(x,x));
-    auto b=UnkV_SafeSqrt(UnkV_Dot3(y,y));
-    auto c=UnkV_SafeSqrt(UnkV_Dot3(z,z));
+    // Q14: dot products add the swapped pair second (vaddps x, t, swapped).
+    auto a=UnkV_SafeSqrt(UnkV_Dot3P(x,x));
+    auto b=UnkV_SafeSqrt(UnkV_Dot3P(y,y));
+    auto c=UnkV_SafeSqrt(UnkV_Dot3P(z,z));
     return V(_mm_unpackhi_ps(_mm_unpackhi_ps(a,c),b));
 }
 

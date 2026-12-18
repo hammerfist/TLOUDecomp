@@ -176,7 +176,6 @@ static_assert(sizeof(Unk_JobSystem) == 0x4f80, "js");
 
 extern Unk_JobSystem*    g_1aa4780;   // the job system
 extern Unk_JobNameRecord* g_1aa4758;  // head of the job-name list
-extern bool              g_1aa4788;   // set while the large fibers are first started
 
 // ---- job-system.cpp (TU 1480) ----
 void        sub_0c689f0(void* p);                                  // 0xc689f0

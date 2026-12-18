@@ -70,7 +70,8 @@ static inline __m128 Unk_QuatAxisZ(__m128 q)
 static inline __m128 Unk_Dist(__m128 a, __m128 b)
 {
     __m128 d = _mm_sub_ps(b, a);
-    return UnkV_SafeSqrt(UnkV_Dot3(d, d));
+    // Q14: swapped-pair add order of the dot product.
+    return UnkV_SafeSqrt(UnkV_Dot3P(d, d));
 }
 
 // Rotation about +Y by `angle` radians: only the half-angle sine and cosine survive in the image

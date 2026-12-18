@@ -158,7 +158,8 @@ static inline void ScreenShotCam_Aim(CameraControlScreenShot* self)
     self->m_228 = _mm_cvtss_f32(_mm_shuffle_ps(target, target, 0xaa));
     const __m128 sq = _mm_mul_ps(d, d);
     const __m128 pairs = _mm_add_ps(sq, _mm_permute_ps(sq, 0x39));
-    const __m128 lenSq = UnkV_Splat0(_mm_add_ps(_mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(sq), 1)), pairs));
+    // Q14: swapped-pair sum order (as UnkV_HSum3P) [V 0xba20f9].
+    const __m128 lenSq = UnkV_Splat0(_mm_add_ps(_mm_permute_ps(sq, 0x4e), pairs));
     const __m128 r = UnkV_RsqrtNR(lenSq);
     self->m_1e4 = _mm_cvtss_f32(_mm_and_ps(_mm_mul_ps(lenSq, r), _mm_cmple_ps(_mm_set1_ps(1.17549435e-38f), lenSq)));
     const __m128 n = _mm_mul_ps(d, r);

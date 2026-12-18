@@ -14,6 +14,7 @@
 // Not reconstructed: none.  Data not reproduced: g_153cff0 (curve control points).
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 #include <x86intrin.h>
 
 #include "unk/nd-tu-statics.h"
@@ -169,7 +170,8 @@ void sub_0c0f630(uint8_t* p, uint32_t unused, Unk_Vec4f* pOut, float* pOutF)
     __m128 v;
     if (pRec) {
         v = _mm_loadu_ps((const float*)(pRec + 0x10));
-        *pOutF = *(const float*)pRec;
+        // The distance is copied as raw bits (mov eax / mov [rbx], eax) [V 0xc0f653].
+        memcpy(pOutF, pRec, sizeof(float));
     } else {
         v = _mm_setr_ps(0.0f, -1.0f, 0.0f, 0.0f);
         *pOutF = 50.0f;

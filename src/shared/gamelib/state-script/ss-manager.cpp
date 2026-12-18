@@ -625,7 +625,10 @@ Unk_SsScriptIter sub_0775b80(Unk_SsManager* pMgr)
 Unk_SsScriptIter sub_0775bc0(Unk_SsManager* pMgr)
 {
     (void)pMgr;
-    return g_163b5f0.End();
+    // Q14: End() written out with pointer-plus-index (bucket array loaded before the count).
+    Unk_SsScriptTable::Node** pEnd = g_163b5f0.m_buckets + (int32_t)g_163b5f0.m_numBuckets;
+    Unk_SsScriptIter it = { pEnd, *pEnd };
+    return it;
 }
 
 // @func 0x00775be0

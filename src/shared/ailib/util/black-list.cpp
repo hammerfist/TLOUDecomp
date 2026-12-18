@@ -90,7 +90,8 @@ bool Unk_BlackList::Contains(const Unk_Vec4& point) const
 {
     for (int i = 0; i < m_numPoints; i++) {
         __m128 d = _mm_sub_ps(point.m, m_points[i].m);
-        float distSq = _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(d, d)));
+        // Q14: swapped-pair add order of the original's horizontal sum.
+        float distSq = _mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(d, d)));
         if (distSq < m_radiusSq[i])
             return true;
     }

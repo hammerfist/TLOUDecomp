@@ -143,7 +143,7 @@ Unk_BodyKeyValue g_1575568[1];
 static inline float Unk_DistSqr3(__m128 a, __m128 b)
 {
     __m128 d = _mm_sub_ps(a, b);
-    return _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(d, d)));
+    return _mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(d, d)));   // Q14: swapped-pair add order
 }
 
 // The process of a slot's handle, with the access hooks (inlined everywhere).

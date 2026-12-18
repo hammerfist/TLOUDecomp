@@ -1716,15 +1716,18 @@ Unk_ScriptValue sub_052a8a0(int argc, Unk_ScriptValue* argv, const void* self)
     auto* b = static_cast<NdLocatableObject*>(args.sub_0812890(g_1520710, g_1520714));
     if (!a || !b)
         return Unk_SV(0);
-    const __m128 pa = a->m_boundFrame.GetLocatorWs().m_pos.m;
-    const __m128 pb = b->m_boundFrame.GetLocatorWs().m_pos.m;
+    // INFERRED: a position helper; its inlined locators share one frame slot [V 0x52a91a, 0x52a936].
+    auto positionWs = [](BoundFrame& bf) { return bf.GetLocatorWs().m_pos; };
+    const __m128 pa = positionWs(a->m_boundFrame).m;
+    const __m128 pb = positionWs(b->m_boundFrame).m;
     const __m128 diff = _mm_mul_ps(_mm_sub_ps(pa, pb), _mm_setr_ps(1, 0, 1, 0));
-    const __m128 dir = UnkV_NormalizeOr(diff, UnkV_Dot3(diff, diff), _mm_setr_ps(0, 0, 1, 0));
-    Locator loc;
-    loc.m_pos.m = _mm_blend_ps(pb, _mm_max_ps(UnkV_Splat1(pb), UnkV_Splat1(pa)), 2);
-    loc.m_rot = sub_0c6e230(_mm_sub_ps(_mm_setzero_ps(), dir), _mm_setr_ps(0, 1, 0, 0), true);
+    // Q14: swapped-pair add order of the dot product.
+    const __m128 dir = UnkV_NormalizeOr(diff, UnkV_Dot3P(diff, diff), _mm_setr_ps(0, 0, 1, 0));
+    const __m128 pos = _mm_blend_ps(pb, _mm_max_ps(UnkV_Splat1(pb), UnkV_Splat1(pa)), 2);
+    Unk_Vec4 rot = sub_0c6e230(_mm_sub_ps(_mm_setzero_ps(), dir), _mm_setr_ps(0, 1, 0, 0), true);
     Unk_AllocContext context = {11};
-    auto* result = new (sub_0c81270(0x60, &context, 16)) BoundFrame(loc, a->sub_07cdf80());
+    // The locator is built at the constructor call [V 0x52aa59].
+    auto* result = new (sub_0c81270(0x60, &context, 16)) BoundFrame(Locator(pos, rot.m), a->sub_07cdf80());
     args.sub_0811990(result);
     return Unk_SVPtr(result);
 }
@@ -1761,7 +1764,8 @@ Unk_ScriptValue sub_052ae70(int argc, Unk_ScriptValue* argv, const void* self)
         return Unk_SV(0);
     }
     const __m128 velocity = _mm_loadu_ps(&field<float>(player, 0x230));
-    const __m128 n = UnkV_Dot3(velocity, velocity);
+    // Q14: swapped-pair add order of the dot product.
+    const __m128 n = UnkV_Dot3P(velocity, velocity);
     const __m128 speed = _mm_mul_ps(n, UnkV_RsqrtNR(n));
     return Unk_SVFloat(_mm_cvtss_f32(_mm_and_ps(speed, _mm_cmple_ps(_mm_set1_ps(FLT_MIN), n))));
 }
@@ -2187,11 +2191,12 @@ Unk_ScriptValue sub_052be50(int argc, Unk_ScriptValue* argv, const void* self)
     const auto a = field<BoundFrame>(npc, 0xd0).GetLocatorWs();
     const auto b = field<BoundFrame>(player, 0xd0).GetLocatorWs();
     const __m128 delta = _mm_blend_ps(_mm_sub_ps(b.m_pos.m, a.m_pos.m), _mm_setzero_ps(), 2);
-    const __m128 square = UnkV_Dot3(delta, delta);
+    // Q14: swapped-pair add order of the dot products.
+    const __m128 square = UnkV_Dot3P(delta, delta);
     const __m128 inv = UnkV_RsqrtNR(square);
     if (!(maskedLength(square, inv) < 2.0f))
         return Unk_SV(0);
-    const __m128 dot = UnkV_Dot3(forwardVector(a.m_rot.m), _mm_mul_ps(delta, inv));
+    const __m128 dot = UnkV_Dot3P(forwardVector(a.m_rot.m), _mm_mul_ps(delta, inv));
     return Unk_SV(_mm_cvtss_f32(dot) > 0.5f);
 }
 

@@ -395,9 +395,13 @@ bool sub_05b2880(Process* npc, Unk_PathFindResults* result, float distance)
     if (!(distance < 20.0f) || !field<U8>(result, 0x426))
         return false;
     auto& transform = field<BoundFrame>(npc, 0xd0);
-    __m128 delta = _mm_sub_ps(result->m_points[1].m, transform.GetLocatorWs().m_pos.m);
-    __m128 direction = UnkV_NormalizeOr(delta, UnkV_Dot3(delta, delta), _mm_setzero_ps());
-    __m128 q = transform.GetLocatorWs().m_rot.m;
+    // INFERRED: position and rotation helpers; their inlined locators share one frame slot.
+    auto positionWs = [](BoundFrame& bf) { return bf.GetLocatorWs().m_pos; };
+    auto rotationWs = [](BoundFrame& bf) { return bf.GetLocatorWs().m_rot; };
+    __m128 delta = _mm_sub_ps(result->m_points[1].m, positionWs(transform).m);
+    // Q14: swapped-pair add order of the dot products.
+    __m128 direction = UnkV_NormalizeOr(delta, UnkV_Dot3P(delta, delta), _mm_setzero_ps());
+    __m128 q = rotationWs(transform).m;
     __m128 x = _mm_permute_ps(q, 0), y = _mm_permute_ps(q, 0x55);
     __m128 z = _mm_permute_ps(q, 0xaa), w = _mm_permute_ps(q, 0xff);
     __m128 fx = _mm_add_ps(_mm_mul_ps(x, z), _mm_mul_ps(w, y));
@@ -405,7 +409,9 @@ bool sub_05b2880(Process* npc, Unk_PathFindResults* result, float distance)
     __m128 fz = _mm_sub_ps(_mm_setzero_ps(), _mm_add_ps(_mm_mul_ps(x, x), _mm_mul_ps(y, y)));
     __m128 half = _mm_unpackhi_ps(_mm_unpackhi_ps(fx, fz), fy);
     __m128 forward = _mm_add_ps(_mm_add_ps(half, half), _mm_setr_ps(0, 0, 1, 0));
-    return _mm_movemask_ps(_mm_cmplt_ps(_mm_set1_ps(0.707f), UnkV_Dot3(forward, direction))) == 15;
+    if (_mm_movemask_ps(_mm_cmplt_ps(_mm_set1_ps(0.707f), UnkV_Dot3P(forward, direction))) == 15)
+        return true;
+    return false;
 }
 
 // @func 0x005b29f0
@@ -742,9 +748,14 @@ Unk_Pick576 sub_05b15f0(const Unk_05b2f50* list, Process* npc, Process* target,
 // @func 0x005b1490
 const Unk_05b2ef0* sub_05b1490(const Unk_05b2f50* list, Process* npc, Process* target)
 {
-    auto distance = length576(pos576(target).m - pos576(npc).m);
-    return sub_05b15f0(list, npc, target, false, false, (Unk_05afd30*)sub_05b1b60(target),
-                       false, true, distance).rule;
+    auto from = pos576(npc);
+    __m128 delta = pos576(target).m - from.m;
+    // Q14: swapped-pair add order of the dot product.
+    float distance = UnkV_SafeSqrt(UnkV_Dot3P(delta, delta))[0];
+    // The pick is a named local: it reuses the locators' frame slot [V 0x5b15ad].
+    auto pick = sub_05b15f0(list, npc, target, false, false, (Unk_05afd30*)sub_05b1b60(target),
+                            false, true, distance);
+    return pick.rule;
 }
 
 // @func 0x005b0d80

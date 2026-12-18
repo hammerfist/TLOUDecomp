@@ -213,7 +213,7 @@ float Unk_WeaponGripModifier::sub_0209570()
     const Unk_Vec4* p0 = sub_09f6a80(pCache, i0);
     const Unk_Vec4* p1 = sub_09f6a80(pCache, i1);
     __m128 d = _mm_sub_ps(p0->m, p1->m);
-    float dist = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+    float dist = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(d, d)));   // Q14: swapped-pair add order
     float t = (dist + -0.2f) / 0.15f;
     t = t > 0.0f ? t : 0.0f;
     t = t < 1.0f ? t : 1.0f;

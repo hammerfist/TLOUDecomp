@@ -56,8 +56,11 @@ static const uint32_t kErrnoToLinux[0x7e] = {
 // No callers in the image. Original name UNRESOLVED.
 // UNRESOLVED: several entries (e.g. 0x41b, 0x410) are not Linux errno values;
 // their meaning is unknown.
-uint32_t sub_0c86820(uint16_t err)
+// The argument is truncated to 16 bits in the body (movzx eax, di), so it is not
+// passed as a zero-extended uint16_t.
+uint32_t sub_0c86820(int32_t code)
 {
+    uint32_t err = (uint16_t)code;
     if (err <= 0x7d)
         return kErrnoToLinux[err];
     return err | 0xf010000u;

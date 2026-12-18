@@ -211,7 +211,8 @@ bool AnimSnapshotNodeAnimation::vf_98(Snap*) {return entry && (entry->field_28->
 bool AnimSnapshotNodeAnimation::HasLoopingAnim(Snap*)
 {
     auto* e=sub_09d7100(key.m_a,key.m_b,key.m_name,true);
-    return e && (e->field_24&1);
+    if (e && (e->field_24&1)) return true;
+    return false;
 }
 
 // @func 0x009d9d60

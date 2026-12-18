@@ -231,7 +231,7 @@ float sub_088e430(const void* pCtx, const Unk_Vec4& a, const Unk_Vec4& b)
 {
     (void)pCtx;
     const __m128 d = _mm_sub_ps(b.m, a.m);
-    return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+    return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(d, d))); // Q14: swapped-pair add order
 }
 
 // Reconstruction by player8.

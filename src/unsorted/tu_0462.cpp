@@ -62,7 +62,8 @@ Vec sub_0455750(Unk_CatmullRom* spline, const Vec* pos)
     __m128 cross = _mm_sub_ps(_mm_mul_ps(t, _mm_set_ss(1)),
                                _mm_mul_ps(_mm_permute_ps(t, 9), _mm_setr_ps(0,1,0,0)));
     cross = _mm_permute_ps(cross, 9);
-    return _mm_sub_ps(_mm_setzero_ps(), UnkV_NormalizeOr(cross, UnkV_Dot3(cross,cross), _mm_set_ss(1)));
+    // Q14: swapped-pair dot form (vaddps operand order, 0x4557ef).
+    return _mm_sub_ps(_mm_setzero_ps(), UnkV_NormalizeOr(cross, UnkV_Dot3P(cross,cross), _mm_set_ss(1)));
 }
 
 // @func 0x00455860

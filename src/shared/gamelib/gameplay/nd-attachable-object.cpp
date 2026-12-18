@@ -806,7 +806,7 @@ void NdAttachableObject::Dropped::Update()
     }
     const __m128 a = o->field_430.GetLocatorWs().m_pos.m;
     const __m128 d = _mm_sub_ps(a, o->m_boundFrame.GetLocatorWs().m_pos.m);
-    const __m128 len = UnkV_SafeSqrt(UnkV_Dot3(d, d));
+    const __m128 len = UnkV_SafeSqrt(UnkV_Dot3P(d, d)); // Q14: swapped-pair add order
     if (UnkV_AllTrue(_mm_cmplt_ps(_mm_set1_ps(5000.0f), len)))
         o->vf_50();
     if (!(o->field_54c & 0x201) && (*(U8**)((U8*)&g_1524a70 + 0x10))[0x32] && !sub_090b2e0((RigidBody*)o->field_510)) {

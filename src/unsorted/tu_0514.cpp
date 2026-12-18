@@ -34,14 +34,18 @@ Unk_Vec4 sub_04f0660(const Unk_Vec4& sphere, Unk_ActionPack* pack)
     pack->vf_d8();
     auto point = sub_0878610(pack,Unk_Vec4(_mm_set1_ps(g_1520274)));
     if (restore) pack->vf_d0();
-    float distance = length(_mm_sub_ps(point.m,sphere.m));
+    // The distances stay splatted vectors and the nearer one is taken with vminps [V 0x4f07e0].
+    // Q14: swapped-pair dot forms (vaddps operand order, 0x4f06f5/0x4f0794).
+    auto d = _mm_sub_ps(point.m,sphere.m);
+    __m128 distance = UnkV_SafeSqrt(UnkV_Dot3P(d,d));
     if (at<U32>(pack,0xc4)<=3) {
-        auto shifted = _mm_add_ps(point.m,mul(sub_0898e60(pack).m,g_1520278));
-        float other = length(_mm_sub_ps(shifted,sphere.m));
-        if (!(distance<other)) distance = other;
+        __m128 scale = _mm_set1_ps(g_1520278);   // broadcast before the call [V 0x4f0755]
+        auto dir = sub_0898e60(pack);
+        auto e = _mm_sub_ps(_mm_add_ps(_mm_mul_ps(scale,dir.m),point.m),sphere.m);
+        distance = _mm_min_ps(distance,UnkV_SafeSqrt(UnkV_Dot3P(e,e)));
     }
     auto radius = _mm_max_ps(UnkV_Splat3(sphere.m),_mm_set1_ps(g_1520270));
-    return Unk_Vec4(_mm_sub_ps(radius,_mm_set1_ps(distance)));
+    return Unk_Vec4(_mm_sub_ps(radius,distance));
 }
 
 // @func 0x0004f0820

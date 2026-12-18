@@ -318,23 +318,26 @@ void sub_0967860(Unk_IkGroundModel* pModel, const Unk_Vec4& pos)
 // reading through a null pointer then).
 Unk_Vec4 sub_0967b60(const Unk_IkGroundModel* pModel, const Unk_Vec4& pos)
 {
-    if (!pModel->m_valid)
-        return pos;
-    const __m128 local = TransformPoint(pModel->m_worldToLocal, pos.m);
-    const U32 n = pModel->m_hull.m_numPts;
-    __m128 best = _mm_set1_ps(3.40282347e+38f);
-    const Unk_Vec4* pBest = NULL;
-    const Unk_Vec4* p = pModel->m_hull.m_pts;
-    U64 i = 0;
-    do {
-        __m128 d = _mm_sub_ps(p->m, local);
-        d = UnkV_SafeSqrt(UnkV_Dot3(d, d));
-        const bool closer = UnkV_AllTrue(_mm_cmplt_ps(d, best));
-        if (closer) {
-            best = d;
-            pBest = p;
-        }
-        ++p;
-    } while (++i < n);
-    return *pBest;
+    __m128 result = pos.m;
+    if (pModel->m_valid) {
+        const __m128 local = TransformPoint(pModel->m_worldToLocal, result);
+        const U32 n = pModel->m_hull.m_numPts;
+        __m128 best = _mm_set1_ps(3.40282347e+38f);
+        U64 i = 0;
+        const Unk_Vec4* pBest = NULL;
+        const Unk_Vec4* p = pModel->m_hull.m_pts;
+        do {
+            __m128 d = _mm_sub_ps(p->m, local);
+            d = UnkV_SafeSqrt(UnkV_Dot3P(d, d)); // Q14: swapped-pair add order
+            const bool closer = UnkV_AllTrue(_mm_cmplt_ps(d, best));
+            if (closer) {
+                best = d;
+                pBest = p;
+            }
+            ++i;
+            ++p;
+        } while (i < n);
+        result = pBest->m;
+    }
+    return Unk_Vec4(result);
 }

@@ -79,6 +79,14 @@ Game code (TUs 0-1584) was built by orbis-clang (LLVM 3.8 base), `x86_64-scei-ps
 * **4-byte locals in 8-aligned slots** (rbp-8 where a scalar would sit at rbp-4, or an address taken for a
   call) are class objects (a StringId-like class with a constructor or non-trivial copy) or sret
   temporaries, not scalars; `alignas` is not the fix (Q1).
+* **Temporaries and stack slots (3.8.1)**: a class-type temporary used in place (`T{v}.Method()`, a by-value
+  return read through a member such as `GetLocatorWs().m_pos`) gets its own 8-aligned slot that is never
+  shared; named locals, discarded results and temporaries inside an inlined helper or lambda get lifetime
+  markers and can share a slot. When the original shares one slot between two such calls, read them through a
+  small inline helper; when it keeps a 4-byte value in its own 8-aligned slot, it was a temporary (0xb2f730,
+  0xb52080, 0x46ce20, 0x2d8dd0).
+* **Horizontal sum add order**: `UnkV_HSum3P`/`UnkV_Dot3P` (`unk/simd-vec.h`) give the commuted `vaddps`
+  after `vpermilpd`; it is not noise. Use them per call site where the original has that order (0x2de230).
 * **Vtables** have no RTTI (both header words zero). A slot may point into an unrelated TU (an inline
   virtual emitted once): do not attribute it to that TU. Deleting (`D0`) destructors get their own
   `@func ... sym=` marker next to the destructor.

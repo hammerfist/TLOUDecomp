@@ -132,7 +132,8 @@ void sub_0c727d0(Unk_GradientNoise2D *self)
         float gy = sub_0c6f700();
         gy = gy + gy + -1.0f;
         __m128 g = _mm_setr_ps(gx, gy, 0.0f, gy);
-        self->grad[i] = Unk_Vec4(_mm_mul_ps(g, UnkV_RsqrtNR(UnkV_Dot3(g, g))));
+        // Q14: the dot product adds the swapped pair second (vaddps x, t, swapped).
+        self->grad[i] = Unk_Vec4(_mm_mul_ps(g, UnkV_RsqrtNR(UnkV_Dot3P(g, g))));
     }
 }
 

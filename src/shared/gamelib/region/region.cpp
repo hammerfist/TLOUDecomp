@@ -947,8 +947,14 @@ void Unk_RegionHandle::sub_08082d0(int32_t nameId)
         m_pRegion = (Unk_Region*)sub_07a0120(Unk_GetLevelMgr(), nameId);
         if (m_pRegion != NULL) {
             Level* pLevel = m_pRegion->m_pLevel;
-            m_pLevel = pLevel != NULL ? pLevel : NULL;
-            m_levelId = pLevel != NULL ? pLevel->m_uniqueId : 0;
+            Level* pCached = NULL;
+            uint32_t levelId = 0;
+            if (pLevel != NULL) {
+                levelId = pLevel->m_uniqueId;
+                pCached = pLevel;
+            }
+            m_pLevel = pCached;
+            m_levelId = levelId;
         }
     }
 }

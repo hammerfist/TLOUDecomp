@@ -1464,7 +1464,7 @@ void sub_07c2580(float yaw, float pitch, Character* self)
 void sub_07c25a0(Character* self, const Unk_Vec4* pDir)
 {
     __m128 v = _mm_blend_ps(_mm_setzero_ps(), pDir->m, 0xd);
-    __m128 len2 = UnkV_Dot3(v, v);
+    __m128 len2 = UnkV_Dot3P(v, v); // Q14: swapped-pair add order
     self->field_590 = Unk_Vec4(_mm_mul_ps(v, UnkV_RsqrtNR(len2)));
 }
 

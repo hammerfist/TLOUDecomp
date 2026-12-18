@@ -47,6 +47,13 @@ static inline __m128 Length(__m128 v)
     return UnkV_SafeSqrt(UnkV_Dot3(v, v));
 }
 
+// Q14: Length with the swapped-pair add order, for the call sites whose
+// disassembly shows it.
+static inline __m128 LengthP(__m128 v)
+{
+    return UnkV_SafeSqrt(UnkV_Dot3P(v, v));
+}
+
 // |v| in XZ, splatted.
 static inline __m128 LengthXz(__m128 v)
 {
@@ -135,7 +142,7 @@ float Unk_PathWaypoints::sub_08975f0() const
     __m128 prev = m_points[0].m;
     for (I32 i = 0; i < numSegments; i++) {
         const __m128 cur = m_points[i + 1].m;
-        length = _mm_add_ps(length, Length(_mm_sub_ps(cur, prev)));
+        length = _mm_add_ps(length, LengthP(_mm_sub_ps(cur, prev)));
         prev = cur;
     }
     return Lane0(length);
@@ -233,10 +240,11 @@ Unk_Vec4 Unk_PathWaypoints::sub_0897b70(float dist) const
         return Unk_Vec4(prev);
     for (U32 i = 1; i < count; i++) {
         const __m128 cur = m_points[i].m;
-        const float seg = Lane0(Length(_mm_sub_ps(prev, cur)));
+        const float seg = Lane0(LengthP(_mm_sub_ps(prev, cur)));
         if (seg >= dist) {
             const float t = Clamp(dist / seg, 0.0f, 1.0f);
-            return Unk_Vec4(_mm_add_ps(prev, _mm_mul_ps(_mm_sub_ps(cur, prev), _mm_set1_ps(t))));
+            prev = _mm_add_ps(prev, _mm_mul_ps(_mm_sub_ps(cur, prev), _mm_set1_ps(t)));
+            break;
         }
         dist -= seg;
         prev = cur;

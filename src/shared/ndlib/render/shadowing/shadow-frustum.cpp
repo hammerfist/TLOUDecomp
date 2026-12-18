@@ -465,16 +465,20 @@ void sub_0b97c50(Unk_ShadowFace* pFace, const Unk_Vec4f* pPlane, Unk_ShadowClipC
 bool sub_0b98120(const Unk_ShadowFace* pFace, const Unk_RenderCamera* pCam, const Unk_Vec4f* pVerts)
 {
     const Unk_Vec4u plane = sub_0b97730(pFace->m_count, pFace->m_idx, pVerts);
+    // Q14: both dot products use the swapped-pair sum order (UnkV_Dot3P) [V 0xb98176, 0xb981b8].
     __m128 mask;
     if (pCam->m_270) {
         const __m128 dir = _mm_blend_ps(UnkR_Load(pCam->m_220), _mm_setzero_ps(), 8);
-        mask = _mm_cmple_ps(_mm_set1_ps(-0.01f), UnkV_Dot3(dir, plane.Get()));
+        mask = _mm_cmple_ps(_mm_set1_ps(-0.01f), UnkV_Dot3P(dir, plane.Get()));
     } else {
         const __m128 pos  = _mm_blend_ps(UnkR_Load(pCam->m_230), _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f), 8);
-        const __m128 dist = _mm_add_ps(UnkV_Splat3(plane.Get()), UnkV_Dot3(plane.Get(), pos));
+        const __m128 d    = UnkV_Dot3P(plane.Get(), pos);
+        const __m128 dist = _mm_add_ps(UnkV_Splat3(plane.Get()), d);
         mask = _mm_cmple_ps(dist, _mm_set1_ps(0.01f));
     }
-    return UnkV_AllTrue(mask);
+    if (UnkV_AllTrue(mask))
+        return true;
+    return false;
 }
 
 // @func 0x00b981f0

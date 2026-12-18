@@ -8,6 +8,7 @@
 ND_TU_STATIC_HELPERS(sub_0a1b980, sub_0a1ba40)
 
 #include <stdint.h>
+#include <string.h>
 
 namespace {
 struct Buffer {
@@ -18,25 +19,34 @@ struct Buffer {
 void addRange(Buffer* b,int first,int last)
 {
     uint32_t end = uint32_t(first>=last ? first : last)+1;
-    auto* out = b->words+b->used;
-    out[0] = 0x3000f;
-    out[1] = first;
-    out[2] = end;
-    b->used += 3;
-    if (b->high < uint32_t(first)) b->high = first;
-    if (b->high <= end) b->high = end;
+    uint32_t n = b->used;
+    // INFERRED: the first word is two 16-bit halves (0xf, then 3 = the word count); the image
+    // stores them separately and indexes each word with its own 32-bit index [V 0xa1bb70].
+    uint16_t* header = (uint16_t*)&b->words[n];
+    header[0] = 0xf;
+    header[1] = 3;
+    b->words[n+1] = first;
+    b->words[n+2] = end;
+    b->used = n+3;
+    uint32_t high = b->high > uint32_t(first) ? b->high : uint32_t(first);
+    b->high = high <= end ? end : high;
 }
 
 void addPlugin(Buffer* b,int first,int last,uint32_t offset,uint32_t id)
 {
-    auto* out = b->words+b->used;
-    out[0] = 0x80016;
-    out[1] = 0x653ae09b;
-    out[2] = out[3] = 0;
-    out[5] = offset;
-    out[6] = uint32_t(first>=last ? first : last)+1;
-    out[7] = id;
-    b->used += 8;
+    uint32_t end = uint32_t(first>=last ? first : last)+1;
+    uint32_t n = b->used;
+    uint16_t* header = (uint16_t*)&b->words[n];   // INFERRED: as in addRange (0x16, 8 words)
+    header[0] = 0x16;
+    header[1] = 8;
+    b->words[n+1] = 0x653ae09b;
+    // Words 2 and 3 are cleared by one 8-byte untyped store: the image reloads b->words after
+    // it [V 0xa1bbda, 0xa1bbe5].  Word 4 is not written.
+    memset(&b->words[n+2], 0, 8);
+    b->words[n+5] = offset;
+    b->words[n+6] = end;
+    b->words[n+7] = id;
+    b->used = n+8;
 }
 }
 

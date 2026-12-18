@@ -516,6 +516,8 @@ inline U32& word(void* p,int n) { return at<U32>(p,n); }
 inline U8& flag(void* p,int n) { return at<U8>(p,n); }
 inline void*& ptr(void* p,int n) { return at<void*>(p,n); }
 inline float dot(__m128 a,__m128 b) { return UnkV_Dot3(a,b)[0]; }
+// Q14: same dot product with the original's add operand order at some call sites.
+inline float dotP(__m128 a,__m128 b) { return UnkV_Dot3P(a,b)[0]; }
 inline float length3(__m128 a) { return sqrtf(dot(a,a)); }
 inline __m128 unit(__m128 a,__m128 fallback=_mm_setzero_ps()) {
     return UnkV_NormalizeOr(a,UnkV_Dot3(a,a),fallback);
@@ -685,7 +687,7 @@ float CameraControlFollow::vf_2e0()
     float base=sub_02a99c0();
     spring(fl(this,0x8580),fl(this,0x8584),base,dt(),10);
     auto a=vf_2f0();
-    return dot(a.m,vf_290().m)+fl(this,0x8580);
+    return dotP(a.m,vf_290().m)+fl(this,0x8580);
 }
 
 namespace {

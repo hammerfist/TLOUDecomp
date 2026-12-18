@@ -107,7 +107,8 @@ uint32_t Unk_GrenadeHintMgr::FindGrenadeHintsInRadius(Unk_Vec4* pOutHintPoints,
     for (uint32_t i = 0; i < (uint32_t)m_count; i++) {
         const Locator loc = m_hints[i]->m_frame.GetLocatorWs();
         const __m128 d = _mm_sub_ps(loc.m_pos.m, sphere.m);
-        const __m128 distSq = UnkV_HSum3(_mm_mul_ps(d, d));
+        // Q14: swapped-pair add order of the dot product.
+        const __m128 distSq = UnkV_HSum3P(_mm_mul_ps(d, d));
         if (_mm_cvtss_f32(radiusSq) >= _mm_cvtss_f32(distSq)) {
             pOutHintPoints[numFound++] = loc.m_pos;
             if (numFound == maxPoints)

@@ -1923,8 +1923,10 @@ bool WalkRelocateMeshAudioConfig(Process* p,void* relocation) {
 // @func 0x0002dea0
 void sub_002dea0(void*,U32 id,U32,U64 delta,U64 low,U64 high) {
     if (at16<U32>(at16<void*>(&g_1524a70),0x2f90)==id) {
-        U64 info[]={delta,low,high};
-        sub_0a7a750(&g_1769bb0,g_1769bb0.field_a0,WalkRelocateMeshAudioConfig,info);
+        // The original keeps the three words in an 8-aligned slot: an aggregate wrapping the
+        // array (a bare 24-byte array would be 16-aligned).
+        struct { U64 v[3]; } info={{delta,low,high}};
+        sub_0a7a750(&g_1769bb0,g_1769bb0.field_a0,WalkRelocateMeshAudioConfig,info.v);
     }
 }
 

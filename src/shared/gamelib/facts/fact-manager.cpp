@@ -91,6 +91,20 @@ static inline I32 Unk_FactionIndex(StringId32 dictId)
     return -1;
 }
 
+// Q14: the same search with the count tested only by the loop (the inline copies in
+// sub_077c8f0 and sub_077c990 test the zero-extended count, test rax,rax [V 0x77c92a]).
+static inline I32 Unk_FactionIndexL(StringId32 dictId)
+{
+    U32 n = s_priv.m_numFactions;
+    if (dictId != 0) {
+        for (U64 i = 0; i < n; ++i) {
+            if (s_priv.m_factionIds[i] == dictId)
+                return (I32)i;
+        }
+    }
+    return -1;
+}
+
 FactDictionary* sub_077c210(void* pMgr, Process* p);
 Unk_BoxedValue* sub_077c8b0(const Unk_FactQuery* pQuery, StringId32 factId);
 FactDictionary* sub_077c8f0(void* pMgr, StringId32 dictId, const FactDictionary* pLocal,
@@ -447,7 +461,7 @@ FactDictionary* sub_077c8f0(void* pMgr, StringId32 dictId, const FactDictionary*
     case kDictOther:
         break;
     default:
-        if (Unk_FactionIndex(dictId) == -1) {
+        if (Unk_FactionIndexL(dictId) == -1) {
             Unk_BoxedValue* v = sub_077c6c0(pMgr, dictId, pLocal, pQuery);
             if (v && (v->m_type | 1) == 3) {
                 StringId32 other = *(const U32*)&v->m_value;
@@ -474,7 +488,7 @@ NdLocatableObject* sub_077c990(void* pMgr, StringId32 id, const FactDictionary* 
     case kDictOther:
         break;
     default:
-        if (Unk_FactionIndex(id) == -1) {
+        if (Unk_FactionIndexL(id) == -1) {
             Unk_BoxedValue* v = sub_077c6c0(pMgr, id, pLocal, pQuery);
             if (v && (v->m_type | 1) == 3) {
                 NdLocatableObject* pObj =

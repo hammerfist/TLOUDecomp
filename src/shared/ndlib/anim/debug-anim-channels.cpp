@@ -400,9 +400,9 @@ Unk_DebugAnimChannel* Unk_DebugAnimChannels::Build(const Unk_9f99e0_Entry* pAnim
         const Unk_DebugAnimChannelFrame& frame = pFrames[i];
 
         __m128 dt = _mm_sub_ps(LoadXyz(frame.m_trans), testParams.m_trans.m);
-        float transError = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(dt, dt)));
+        float transError = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(dt, dt) /* Q14: swapped-pair add order */));
         __m128 ds = _mm_sub_ps(LoadXyz(frame.m_scale), testParams.m_scale.m);
-        float scaleError = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(ds, ds)));
+        float scaleError = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(ds, ds) /* Q14: swapped-pair add order */));
         float quatDot = _mm_cvtss_f32(UnkV_Dot4(testParams.m_rot.m, _mm_loadu_ps(frame.m_quat)));
 
         RECON_ASSERT(transError < 0.001f, "transError < 0.001f", DEBUG_ANIM_CHANNELS_FILE, "Build", 0xe6);

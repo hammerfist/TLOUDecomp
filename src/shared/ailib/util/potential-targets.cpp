@@ -203,7 +203,8 @@ U32 Unk_PotentialTargets::sub_06e1260(const Unk_AiVec4& a, const Unk_AiVec4& b, 
         __m128 rad = _mm_set1_ps(radius);
         want |= Unk_PotentialTarget::kValid;
         __m128 d = _mm_sub_ps(b.Get(), a.Get());
-        __m128 len = UnkV_SafeSqrt(UnkV_Dot3(d, d));
+        // Q14: the three sums below use the original's swapped-pair add order.
+        __m128 len = UnkV_SafeSqrt(UnkV_Dot3P(d, d));
         __m128 dir = _mm_mul_ps(d, UnkV_RecipNR(UnkV_Splat0(len)));
         const float segLen = _mm_cvtss_f32(len);
         for (U32 i = 0; i < count; i++) {
@@ -211,13 +212,13 @@ U32 Unk_PotentialTargets::sub_06e1260(const Unk_AiVec4& a, const Unk_AiVec4& b, 
             if ((t.m_flags & mask) != (want & mask))
                 continue;
             __m128 pos = t.m_sphere.Get();
-            __m128 proj = UnkV_HSum3(_mm_mul_ps(dir, _mm_sub_ps(pos, a.Get())));
+            __m128 proj = UnkV_HSum3P(_mm_mul_ps(dir, _mm_sub_ps(pos, a.Get())));
             const float s = _mm_cvtss_f32(proj);
             if (!(s >= 0.0f && segLen >= s))
                 continue;
             __m128 diff = _mm_sub_ps(pos, _mm_add_ps(a.Get(), _mm_mul_ps(dir, UnkV_Splat0(proj))));
             __m128 r = _mm_add_ps(rad, UnkV_Splat3(pos));
-            if (UnkV_AllTrue(_mm_cmplt_ps(UnkV_Dot3(diff, diff), _mm_mul_ps(r, r)))) {
+            if (UnkV_AllTrue(_mm_cmplt_ps(UnkV_Dot3P(diff, diff), _mm_mul_ps(r, r)))) {
                 pOut[numOut++] = (U8)i;
                 if (numOut == maxOut)
                     return maxOut;

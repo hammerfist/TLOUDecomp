@@ -1652,14 +1652,17 @@ float sub_058ec20(void*) { return 10.0f; }
 void sub_058ec30(Byte* p, Unk_JumpController* ctrl, const Unk_Vec4&, Unk_Vec4* dir, void** edges, float)
 {
     __m128 horizontal = xz(velocity(ctrl->m_pOwner));
-    dir->m = unitOr(horizontal, _mm_setzero_ps());
-    float length = distance3(horizontal);
+    // Q14: unitOr and distance3 written out to use the swapped-pair add order of the dot product.
+    __m128 lengthSq = UnkV_Dot3P(horizontal, horizontal);
+    dir->m = UnkV_NormalizeOr(horizontal, lengthSq, _mm_setzero_ps());
+    float length = _mm_cvtss_f32(UnkV_SafeSqrt(lengthSq));
     float amount = !(length <= 1.0f) ? 1.0f : (length >= 0.0f ? length : 0.0f);
     if (amount > 0.0f) {
+        Byte* tracker = p + 0x20;
         void* settings = VF(void*, ctrl, 0x190)(ctrl);
-        sub_05a7dd0(p + 0x20, AT(float, settings, 0x5c));
+        sub_05a7dd0(tracker, AT(float, settings, 0x5c));
         uint32_t count = AT(uint32_t, *edges, 0);
-        sub_05a8920(p + 0x20, count > 10 ? 10 : count);   // Q14: clamp written as in the image (cmovbe)
+        sub_05a8920(tracker, count > 10 ? 10 : count);   // Q14: clamp written as in the image (cmovbe)
         float scale = ctrl->m_pOwner->vf_1a0();
         sub_058f740(p, ctrl, *dir, (Unk_ClimbEdges*)*edges, scale);
         sub_058fa00((Unk_CastJob*)(p + 0x140), ctrl->m_pOwner, *dir);

@@ -170,6 +170,21 @@ static inline __m128 Unk_OffsetToWorld(BoundFrame* pFrame, const Unk_Vec4& offse
 }
 
 // Bounce factor of a hit surface: 0.05 for surface types 0x1b and 0x1c and for bit 0x20000.
+// World-space position of a bound frame.  INFERRED: an inline helper; in 0x679800 its Locator
+// sits above the caller's own locals, as an inlined callee's local does.
+static inline __m128 Unk_PositionWs(BoundFrame& frame)
+{
+    return frame.GetLocatorWs().m_pos.m;
+}
+
+// Rotation turning +z onto `dir` with +y kept up.  INFERRED: an inline helper; in 0x677650 its
+// `up` local sits above the caller's temporaries, as an inlined callee's local does.
+static inline Unk_Vec4 Unk_RotationFromDir(const Unk_Vec4& dir)
+{
+    const Unk_Vec4 up(_mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f));
+    return sub_0c6e230(dir, up, true);
+}
+
 static inline float Unk_BounceFactor(U64 surface)
 {
     if (surface & 0x20000)
@@ -411,10 +426,9 @@ void ProjectileProcess::vf_6b0()
         return;
     m_6a0 = m_spawnFrame;
     const __m128 back = _mm_sub_ps(_mm_setzero_ps(), m_velocity.m);
-    const Unk_Vec4 dir(UnkV_NormalizeOr(back, UnkV_Dot3(back, back), _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f)));
-    const Unk_Vec4 up(_mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f));
-    const Unk_Vec4 rot = sub_0c6e230(dir, up, true);
-    m_6a0.sub_0a7c0a0(rot);
+    // Q14: Dot3P reproduces the original's add operand order.
+    m_6a0.sub_0a7c0a0(Unk_RotationFromDir(
+        Unk_Vec4(UnkV_NormalizeOr(back, UnkV_Dot3P(back, back), _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f)))));
     Unk_ProcessHandle hSelf;
     Unk_SetHandle(&hSelf, this);
     m_680 = sub_08cffe0(g_16970f0, &m_6a0, effect, hSelf.m_pRec, hSelf.m_id, PROJECTILE_PROCESS_FILE, 0xf5);
@@ -771,9 +785,10 @@ bool ProjectileProcess::sub_0679800()
         floorY = _mm_add_ps(UnkV_Splat1(lo.m), _mm_setzero_ps());
     else
         floorY = _mm_set1_ps(-50000.0f);
-    const __m128 y = UnkV_Splat1(m_boundFrame.GetLocatorWs().m_pos.m);
+    const __m128 y = UnkV_Splat1(Unk_PositionWs(m_boundFrame));
     if (UnkV_AllTrue(_mm_cmplt_ps(y, floorY)) ||
-        UnkV_AllTrue(_mm_cmplt_ps(_mm_set1_ps(1.0e6f), UnkV_Dot3(m_velocity.m, m_velocity.m))))
+        // Q14: Dot3P reproduces the original's add operand order.
+        UnkV_AllTrue(_mm_cmplt_ps(_mm_set1_ps(1.0e6f), UnkV_Dot3P(m_velocity.m, m_velocity.m))))
     {
         sub_0a7f5b0(this);
         return true;

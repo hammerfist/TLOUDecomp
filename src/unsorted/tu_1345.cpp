@@ -1003,7 +1003,9 @@ void sub_0b9ded0(uint8_t* p, Unk_1a88070* pSettings)
     (void)pSettings;
     Unk_VisProbeParams params;
     memset(&params, 0, sizeof(params));
-    ((Unk_VisBitsSet*)(p + 0x530))->CreateVisBits(1, &params, g_1526120[0x71] != 0);
+    // INFERRED: byte +0x71 of the options block is a bool ("Freeze visibility" menu item); it is
+    // passed on unconverted (movzx only, no compare) [V 0xb9defc].
+    ((Unk_VisBitsSet*)(p + 0x530))->CreateVisBits(1, &params, *(const bool*)&g_1526120[0x71]);
 }
 
 // @func 0x00b9df10

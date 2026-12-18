@@ -136,7 +136,8 @@ Unk_Vec4 sub_0a25330(const Unk_CameraFinal* pCam, const float* pScreen)
     float t = 1.0f / c.m_invTanHalfFov;
     __m128 dir = _mm_add_ps(_mm_sub_ps(c.m_forward, _mm_mul_ps(UnkV_Splat0(_mm_set_ss(t * pScreen[0])), c.m_axisX)),
                             _mm_mul_ps(UnkV_Splat0(_mm_set_ss(t * c.m_aspect * pScreen[1])), c.m_axisY));
-    return Unk_Vec4(_mm_mul_ps(dir, UnkV_RsqrtNR(UnkV_Dot3(dir, dir))));
+    // Q14: swapped-pair add order of the original's dot product.
+    return Unk_Vec4(_mm_mul_ps(dir, UnkV_RsqrtNR(UnkV_Dot3P(dir, dir))));
 }
 
 #include "unk/assert.h"

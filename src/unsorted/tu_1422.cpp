@@ -46,12 +46,18 @@ Unk_WaterBody* sub_0c19d40(void* pWaterMgr, int32_t id)
 Unk_WaterBody* sub_0c19d80(void* pWaterMgr, int32_t id)
 {
     Unk_WaterMgr* pMgr = (Unk_WaterMgr*)pWaterMgr;
-    for (Unk_WaterListLink* p = pMgr->m_used.m_next; p != &pMgr->m_used; p = p->m_next)
+    // Q14: a guarded bottom-tested loop; the image tests the empty list once and keeps the
+    // found and not-found exits apart [V 0xc19d93, 0xc19dae].
+    Unk_WaterListLink* p = pMgr->m_used.m_next;
+    if (p == &pMgr->m_used)
+        return NULL;
+    do
     {
         Unk_WaterBody* pBody = static_cast<Unk_WaterBody*>(p);
         if (pBody->m_20 == (uint32_t)id)
             return pBody;
-    }
+        p = p->m_next;
+    } while (p != &pMgr->m_used);
     return NULL;
 }
 

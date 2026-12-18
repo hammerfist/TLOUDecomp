@@ -705,7 +705,8 @@ Unk_Vec4 sub_0669fe0(Process* h) { return at<Unk_Vec4>(at<void*>(h,0x698),0x110)
 float sub_066a000(Process* h)
 {
     auto v=sub_0669fe0(h).m;
-    return UnkV_SafeSqrt(UnkV_Dot3(v,v))[0];
+    // Q14: Dot3P reproduces the original's add operand order.
+    return UnkV_SafeSqrt(UnkV_Dot3P(v,v))[0];
 }
 
 // @func 0x0066a070

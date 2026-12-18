@@ -782,7 +782,8 @@ float sub_04695b0(Character* p, Unk_NetPlayerTracker* t)
         if (sub_0381bf0(pOwn, t, 1) > 0.0f)
             f = 1.0f;
     }
-    float speed = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(p->field_230.m, p->field_230.m)));
+    // Q14: swapped-pair add order of the dot product.
+    float speed = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(p->field_230.m, p->field_230.m)));
     return 0.1f < speed ? 1.0f : f;
 }
 
@@ -1780,9 +1781,12 @@ U32 PlayerBase::vf_210()
 // @func 0x0046ce20
 void PlayerBase::sub_046ce20()
 {
-    __m128 d = _mm_sub_ps(m_boundFrame.GetLocatorWs().m_pos.m, field_fc0.m);
-    if (_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d))) > 4.0f) {
-        field_fc0 = m_boundFrame.GetLocatorWs().m_pos;
+    // INFERRED: a position helper; its inlined locators share one frame slot [V 0x46ceb7].
+    auto positionWs = [](BoundFrame& bf) { return bf.GetLocatorWs().m_pos; };
+    __m128 d = _mm_sub_ps(positionWs(m_boundFrame).m, field_fc0.m);
+    // Q14: swapped-pair add order of the dot product.
+    if (_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(d, d))) > 4.0f) {
+        field_fc0 = positionWs(m_boundFrame);
         field_fd0.m_frame = field_b0->m_frame;
     }
 }

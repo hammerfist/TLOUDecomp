@@ -98,7 +98,8 @@ static inline __m128 Unk_AxisY(__m128 q)
 
 static inline float Unk_Dot3f(__m128 a, __m128 b)
 {
-    return _mm_cvtss_f32(UnkV_Dot3(a, b));
+    // Q14: Dot3P reproduces the original's add operand order.
+    return _mm_cvtss_f32(UnkV_Dot3P(a, b));
 }
 
 // Sends `msg` from pSender to pTarget with one boxed pointer; the response is dropped.
@@ -196,7 +197,8 @@ bool Unk_OpenableRegion::sub_02bcbc0(Process* pWho, float cosAngle) const
     const __m128 whoPos = Unk_LocatorWs(pWho).m_pos.m;
     const __m128 d = _mm_sub_ps(whoPos, m_pos.m);
     const __m128 r2 = UnkV_Splat3(_mm_mul_ps(m_pos.m, m_pos.m));
-    if (!UnkV_AllTrue(_mm_cmplt_ps(UnkV_Dot3(d, d), r2)))
+    // Q14: Dot3P reproduces the original's add operand order.
+    if (!UnkV_AllTrue(_mm_cmplt_ps(UnkV_Dot3P(d, d), r2)))
         return false;
     if (field_50 > 0.0f) {
         const float dy = field_20.m[1] - whoPos[1];
@@ -205,7 +207,8 @@ bool Unk_OpenableRegion::sub_02bcbc0(Process* pWho, float cosAngle) const
     }
     const __m128 zero = _mm_setzero_ps();
     const __m128 flat = _mm_blend_ps(d, zero, 2);
-    const __m128 dir = UnkV_NormalizeOr(flat, UnkV_Dot3(flat, flat), zero);
+    // Q14: Dot3P reproduces the original's add operand order.
+    const __m128 dir = UnkV_NormalizeOr(flat, UnkV_Dot3P(flat, flat), zero);
     return !(cosAngle > Unk_Dot3f(dir, m_dir.m));
 }
 

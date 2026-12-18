@@ -33,10 +33,18 @@ void sub_06f4d20(Actor716*);
 // @func 0x006ed570
 void sub_06ed570(Unk_ActorViewerSettings* settings)
 {
-    field716<U32>(settings,0)=field716<U32>(settings,4)=1;
+    field716<U32>(settings,0)=1;
+    field716<U32>(settings,4)=1;
     field716<float>(settings,8)=1;
-    field716<U32>(settings,12)=0x01010101;
-    field716<U32>(settings,16)=0x01000000;
+    // INFERRED: byte flags at +0xc..+0x13 (the original's two dword stores are merged byte stores).
+    field716<U8>(settings,12)=1;
+    field716<U8>(settings,13)=1;
+    field716<U8>(settings,14)=1;
+    field716<U8>(settings,15)=1;
+    field716<U8>(settings,16)=0;
+    field716<U8>(settings,17)=0;
+    field716<U8>(settings,18)=0;
+    field716<U8>(settings,19)=1;
 }
 // Registration names NdSimpleObject. Constructor and destructor actually
 // chain to NdDrawableObject (0x7a7210 and 0x7a75b0).

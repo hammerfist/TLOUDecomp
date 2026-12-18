@@ -83,7 +83,8 @@ Unk_Vec4 sub_04f1e60(const Unk_CastProbe90* pProbe, const Unk_Vec4& ref)
     Unk_Vec4 r(_mm_setzero_ps());
     if (pProbe->field_30 >= 0.0f) {
         __m128 up = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
-        if (_mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(pProbe->field_50.m, up))) > 0.8f)
+        // Q14: swapped-pair add order of the dot product.
+        if (_mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(pProbe->field_50.m, up))) > 0.8f)
             r.m = UnkV_Splat1(_mm_sub_ps(pProbe->field_40.m, ref.m));
     }
     return r;

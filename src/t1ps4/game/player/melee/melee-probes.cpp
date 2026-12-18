@@ -258,7 +258,8 @@ void Unk_14c43f0::Probe::sub_05aa910(NdGameObject* pSource, NdGameObject* pTarge
 void Unk_14c43f0::Probe::sub_05aab50(NdGameObject* pSource, NdGameObject* pTarget, Unk_Vec4 dir)
 {
     __m128 flat = _mm_blend_ps(dir.m, _mm_setzero_ps(), 0xa);
-    __m128 n = UnkV_NormalizeOr(flat, UnkV_Dot3(flat, flat), dir.m);
+    // Q14: swapped-pair add order of the dot product.
+    __m128 n = UnkV_NormalizeOr(flat, UnkV_Dot3P(flat, flat), dir.m);
 
     Unk_Vec4 start = _mm_add_ps(pTarget->m_boundFrame.GetLocatorWs().m_pos.m, _mm_setr_ps(0.0f, 1.0f, 0.0f, 1.0f));
     Unk_Vec4 end = _mm_add_ps(start.m, _mm_mul_ps(_mm_set1_ps(g_15202f8), n));

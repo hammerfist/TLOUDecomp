@@ -62,6 +62,13 @@ static inline __m128 Length(__m128 v)
     return UnkV_SafeSqrt(UnkV_Dot3(v, v));
 }
 
+// Q14: Length with the swapped-pair add order, for the call sites whose
+// disassembly shows it.
+static inline __m128 LengthP(__m128 v)
+{
+    return UnkV_SafeSqrt(UnkV_Dot3P(v, v));
+}
+
 // Mesh-local point -> world.
 static inline __m128 LocalToWorld(const Unk_NavMesh* pMesh, __m128 p)
 {
@@ -491,7 +498,7 @@ U32 sub_0886450(const Unk_NavMesh* pMesh, const Unk_Vec4& posWs, Unk_PolyDistNod
 // INFERRED: default edge cost: cost + distance between the node positions.
 Unk_Vec4 Unk_PolyCostFn::Cost(Unk_Vec4 cost, const Unk_PolyDistNode* pFrom, const Unk_PolyDistNode* pTo) const
 {
-    return Unk_Vec4(_mm_add_ps(Length(_mm_sub_ps(pTo->m_pos.m, pFrom->m_pos.m)), cost.m));
+    return Unk_Vec4(_mm_add_ps(LengthP(_mm_sub_ps(pTo->m_pos.m, pFrom->m_pos.m)), cost.m));
 }
 
 // Reconstruction by player8.

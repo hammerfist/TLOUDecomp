@@ -229,11 +229,14 @@ static inline I32 NextUsed(const Unk_LevelMgr* p, I32 after)
 }
 static inline Level* PoolAt(const Unk_LevelMgr* p, I32 i) { return (Level*)((U8*)p->m_pPool + (U64)i * 0x480); }
 
+// Pointer walk to the end: the inlined copies count the zero-extended byte size down to 0
+// [V 0x7a02ac].
 static inline Level* FindIn(const ListArray<Level*>& list, StringId32 id)
 {
-    for (U32 i = 0; i < list.m_size; ++i)
-        if (list.m_pData[i]->m_nameId == id)
-            return list.m_pData[i];
+    Level* const* pEnd = list.m_pData + list.m_size;
+    for (Level* const* pIt = list.m_pData; pIt != pEnd; ++pIt)
+        if ((*pIt)->m_nameId == id)
+            return *pIt;
     return NULL;
 }
 

@@ -203,8 +203,9 @@ void PushObject::vf_520(U64 a1, U64 a2)
 {
     const Unk_Vec4* pA = (const Unk_Vec4*)a1;
     const Unk_Vec4* pB = (const Unk_Vec4*)a2;
-    if (_mm_cvtss_f32(UnkV_Dot3(pA->m, pA->m)) > 0.01f &&
-        _mm_cvtss_f32(UnkV_Dot3(pB->m, pB->m)) > 0.01f && sub_02e1220(false))
+    // Q14: Dot3P reproduces the original's add operand order.
+    if (_mm_cvtss_f32(UnkV_Dot3P(pA->m, pA->m)) > 0.01f &&
+        _mm_cvtss_f32(UnkV_Dot3P(pB->m, pB->m)) > 0.01f && sub_02e1220(false))
         sub_0909b90(sub_02e1220(false), pA, pB);
 }
 
@@ -412,7 +413,8 @@ bool PushObject::IsPlatformAligned(const Unk_Vec4* direction,float threshold)
     if (field_6fc-3<2) return false;
     RECON_ASSERT(threshold>=0 && threshold<.5f,"threshold >= 0.f && threshold < 0.5f",
                  PUSH_OBJECT_FILE,"IsPlatformAligned",0x5a2);
-    float d=fabsf(dot(axisZ(world(this).m_rot.m),direction->m));
+    // Q14: Dot3P reproduces the original's add operand order.
+    float d=fabsf(x(UnkV_Dot3P(axisZ(world(this).m_rot.m),direction->m)));
     return d>1-threshold || d<threshold;
 }
 

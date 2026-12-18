@@ -144,8 +144,10 @@ Unk_Vec4 sub_05eb0f0(void*, Character* npc, Character* player)
     __m128 n = position(npc);
     __m128 p = position(player);
     __m128 delta = _mm_blend_ps(n - p, _mm_setzero_ps(), 10);
-    __m128 squared = UnkV_Dot3(delta, delta);
+    // Q14: swapped-pair dot form (vaddps operand order, 0x5eb157).
+    __m128 squared = UnkV_Dot3P(delta, delta);
+    // The offset is clamped to unit length and always added (jbe skips only the vmulps) [V 0x5eb1a6].
     if (UnkV_SafeSqrt(squared)[0] > 1)
-        p += delta * UnkV_RsqrtNR(squared);
-    return p;
+        delta = delta * UnkV_RsqrtNR(squared);
+    return p + delta;
 }

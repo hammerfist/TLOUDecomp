@@ -202,7 +202,8 @@ bool ProcessMine::sub_06a26a0()
 void ProcessMine::vf_6b8(Unk_Vec4 velocity, U32 a, float age)
 {
     ProjectileThrowable::vf_6b8(velocity, U8(a), age);
-    if (UnkV_Dot3(velocity.m, velocity.m)[0] == 0) {
+    // Q14: Dot3P reproduces the original's add operand order.
+    if (UnkV_Dot3P(velocity.m, velocity.m)[0] == 0) {
         m_4c1 = 1;
         sub_091dd60(field_210, 11);
         auto settings = sub_0677350();

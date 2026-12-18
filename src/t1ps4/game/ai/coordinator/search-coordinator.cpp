@@ -255,7 +255,7 @@ void sub_01d9330(Group* g,Unk_AiEntity* e)
     auto& stamp=at<I32>(g,0x5180);
     if(stamp>=0&&tick()-stamp<=3000){
         Vec d=at<V>(g,0x5170).m-pos.m;
-        if(!(UnkV_Dot3(d,d)[0]>100))return;
+        if(!(UnkV_Dot3P(d,d)[0]>100))return;   // Q14: swapped-pair add order
     }
     at<V>(g,0x5170)=point();
     stamp=tick();

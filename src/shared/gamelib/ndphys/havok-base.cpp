@@ -817,7 +817,7 @@ uint32_t sub_08e4480(char* buffer, uint32_t size, uint8_t flag)
 float sub_08e45b0(const Unk_HkRigidBody* body)
 {
     const __m128 d = _mm_sub_ps(g_16982c0.field_570, body->field_1a0);
-    const float distance = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+    const float distance = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(d, d)) /* Q14: swapped-pair add order */);
     if (g_15208c4 >= distance)
         return 1.0f;
     return 1.0f - (distance - g_15208c4) / g_15208c8;

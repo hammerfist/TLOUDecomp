@@ -297,7 +297,7 @@ Unk_AnimStateInstanceTrack* sub_09fdab0(Unk_AnimStateLayer* pLayer)
         return pFree;
     }
 
-    Unk_AnimStateInstanceTrack* pTrack = pLayer->m_ppTracks[pLayer->m_numTrackPool - 1];
+    Unk_AnimStateInstanceTrack* pTrack = *(pLayer->m_ppTracks + (pLayer->m_numTrackPool - 1));   // Q14: pointer-add form for the original base/index registers
     uint32_t numInstances = pTrack->m_numInstances;
     for (uint32_t i = 0; i < numInstances; i++)
         StateLayer_ReleaseInstance(pLayer, pTrack->sub_09b73a0(i));

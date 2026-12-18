@@ -182,7 +182,7 @@ bool sub_07bda70(Unk_PlayerJoypad* self)
     __m128 qPad = self->field_40.m;
     if (GetProcessDeltaTime() < 0.0001f)
         return true;
-    __m128 d = UnkV_Dot4(Unk_QuatForward(qCam), Unk_QuatForward(qPad));
+    __m128 d = UnkV_Dot3P(Unk_QuatForward(qCam), Unk_QuatForward(qPad)); // Q14: swapped-pair add order
     float c = _mm_cvtss_f32(d);
     c = c > -1.0f ? c : -1.0f;
     c = c < 1.0f ? c : 1.0f;

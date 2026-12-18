@@ -222,7 +222,7 @@ Unk_CameraLocation::Unk_CameraLocation(const Locator& loc, const Unk_Vec4& targe
 float Unk_CameraLocation::GetFov() const
 {
     float w = g_1525030.field_38;
-    return w * g_1525030.field_10 + (1.0f - w) * m_fov;
+    return (1.0f - w) * m_fov + w * g_1525030.field_10;
 }
 
 // @func 0x00a25ed0

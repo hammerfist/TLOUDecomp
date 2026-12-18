@@ -14,7 +14,8 @@ static __m128 unit706(__m128 v) {
 // @func 0x006e0110
 bool sub_06e0110(const Unk_Vec4& a,const Unk_Vec4& b,const Unk_Vec4& eps) {
     auto d=_mm_sub_ps(b.m,a.m);
-    auto mask=_mm_cmplt_ps(UnkV_Dot3(d,d),_mm_mul_ps(eps.m,eps.m));
+    // Q14: swapped-pair dot form (vaddps operand order, 0x6e012c).
+    auto mask=_mm_cmplt_ps(UnkV_Dot3P(d,d),_mm_mul_ps(eps.m,eps.m));
     return _mm_movemask_ps(mask)==15;
 }
 

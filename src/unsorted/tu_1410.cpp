@@ -356,8 +356,10 @@ void sub_0c0d040(Entry* entry)
 // @func 0x00c0d110
 int sub_0c0d110(const Entry* a,const Entry* b)
 {
-    if (a->status!=b->status)
-        return a->status<b->status ? 1 : -1;
+    if (a->status<b->status)
+        return 1;
+    if (a->status>b->status)
+        return -1;
     return strcasecmp(a->friendData,b->friendData);
 }
 

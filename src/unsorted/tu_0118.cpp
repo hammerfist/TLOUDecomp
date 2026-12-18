@@ -112,7 +112,12 @@ void sub_00ff8e0(){}
 void sub_00ff8f0(){}
 
 // @func 0x000ff900
-V sub_00ff900(const V* a,const V* b){return V(norm(a->m+b->m));}
+V sub_00ff900(const V* a,const V* b)
+{
+    // Q14: swapped-pair dot form (vaddps operand order, 0xff923).
+    Vec d=b->m+a->m;   // Q14: b is loaded first (vaddps xmm0,[rsi] after [rdx]) [V 0xff90b].
+    return V(UnkV_NormalizeOr(d,UnkV_Dot3P(d,d),_mm_setzero_ps()));
+}
 
 // @func 0x000ff980
 V sub_00ff980(const V* a,const V* b){return V(_mm_min_ps(_mm_max_ps(a->m+b->m,zero()),fill(1.1f)));}

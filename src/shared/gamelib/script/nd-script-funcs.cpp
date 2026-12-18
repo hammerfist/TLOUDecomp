@@ -986,7 +986,7 @@ static Unk_ScriptValue sub_08136c0(int argc, Unk_ScriptValue* argv, const void* 
     if (pQuat) {
         __m128 yAxis = Unk_QuatAxisY(pQuat->m);
         yAxis = _mm_blend_ps(yAxis, _mm_setzero_ps(), 2);   // drop the vertical component
-        float len = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(yAxis, yAxis)));
+        float len = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(yAxis, yAxis)));   // Q14: swapped-pair add order
         r = fmodf(asinf(len), 6.28318548f);
         if (r < -3.14159274f)
             r += 6.28318548f;
@@ -3181,7 +3181,7 @@ static Unk_ScriptValue sub_0819e10(int argc, Unk_ScriptValue* argv, const void* 
     Unk_ScriptValue r = Unk_SV(0);
     if (pA && pB) {
         __m128 d = _mm_sub_ps(_mm_loadu_ps((const float*)pA), _mm_loadu_ps((const float*)pB));
-        r = Unk_SVFloat(_mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(d, d))));
+        r = Unk_SVFloat(_mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(d, d))));   // Q14: swapped-pair add order
     }
     return r;
 }
@@ -3629,7 +3629,7 @@ static Unk_ScriptValue sub_081c170(int argc, Unk_ScriptValue* argv, const void* 
     const float* pB = (const float*)it.sub_0811b90(g_1520710, g_1520714);
     Unk_ScriptValue r = Unk_SV(0);
     if (pA && pB) {
-        __m128 d = UnkV_Dot3(Unk_QuatAxisZ(_mm_loadu_ps(pA)), Unk_QuatAxisZ(_mm_loadu_ps(pB)));
+        __m128 d = UnkV_Dot3P(Unk_QuatAxisZ(_mm_loadu_ps(pA)), Unk_QuatAxisZ(_mm_loadu_ps(pB)));   // Q14: swapped-pair add order
         d = _mm_min_ps(_mm_max_ps(d, _mm_setzero_ps()), _mm_set1_ps(1.0f));
         r = Unk_SVFloat(acosf(_mm_cvtss_f32(d)) * 57.29578f);   // degrees between the forward axes
     }
@@ -5029,7 +5029,7 @@ static Unk_ScriptValue sub_0821180(int argc, Unk_ScriptValue* argv, const void* 
     ScriptArgIterator it(argc, argv, self, 1);
     const Unk_Vec4* v = (const Unk_Vec4*)it.sub_0811b90(g_1647b94, g_1520714);
     if (v)
-        return Unk_SVFloat(_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(v->m, v->m))));
+        return Unk_SVFloat(_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(v->m, v->m))));   // Q14: swapped-pair add order
     return Unk_SV(0);
 }
 
@@ -5047,13 +5047,14 @@ static Unk_ScriptValue sub_0821250(int argc, Unk_ScriptValue* argv, const void* 
             __m128 r;
             if (it.m_argc >= 2) {
                 const Unk_Vec4* pFallback = (const Unk_Vec4*)it.sub_0811b90(g_1647b94, g_1520714);
-                __m128 n = UnkV_Dot3(v->m, v->m);
+                __m128 n = UnkV_Dot3P(v->m, v->m);   // Q14: swapped-pair add order
+                __m128 inv = UnkV_RsqrtNR(n);
                 if (pFallback)
-                    r = UnkV_NormalizeOr(v->m, n, pFallback->m);
+                    r = _mm_blendv_ps(pFallback->m, _mm_mul_ps(v->m, inv), _mm_cmplt_ps(_mm_set1_ps(1e-30f), n));
                 else
-                    r = _mm_mul_ps(v->m, UnkV_RsqrtNR(n));
+                    r = _mm_mul_ps(v->m, inv);
             } else {
-                r = _mm_mul_ps(v->m, UnkV_RsqrtNR(UnkV_Dot3(v->m, v->m)));
+                r = _mm_mul_ps(v->m, UnkV_RsqrtNR(UnkV_Dot3P(v->m, v->m)));   // Q14: swapped-pair add order
             }
             result = p;
             p->m = r;
@@ -5106,7 +5107,7 @@ static Unk_ScriptValue sub_0821590(int argc, Unk_ScriptValue* argv, const void* 
     const Unk_Vec4* a = (const Unk_Vec4*)it.sub_0811b90(g_1647b94, g_1520714);
     const Unk_Vec4* b = (const Unk_Vec4*)it.sub_0811b90(g_1647b94, g_1520714);
     if (a && b)
-        return Unk_SVFloat(_mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(a->m, b->m))));
+        return Unk_SVFloat(_mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(a->m, b->m))));   // Q14: swapped-pair add order
     return Unk_SV(0);
 }
 
@@ -8298,7 +8299,7 @@ static Unk_ScriptValue sub_082ae60(int argc, Unk_ScriptValue* argv, const void* 
     if (pA && pB && pC && pD) {
         __m128 zero = _mm_setzero_ps();
         __m128 dir = _mm_blend_ps(_mm_sub_ps(pD->m, pC->m), zero, 2);
-        dir = UnkV_NormalizeOr(dir, UnkV_Dot3(dir, dir), zero);
+        dir = UnkV_NormalizeOr(dir, UnkV_Dot3P(dir, dir), zero);   // Q14: swapped-pair add order
         __m128 m = _mm_mul_ps(dir, _mm_sub_ps(pA->m, pB->m));
         r = _mm_cvtss_f32(_mm_add_ps(UnkV_Splat0(m), UnkV_Splat2(m)));
     }

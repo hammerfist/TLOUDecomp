@@ -788,7 +788,7 @@ void SetPhysicsDriven(void* body)
     RECON_ASSERT(Ragdoll(body), "m_pRagdoll", JB_FILE, "SetPhysicsDriven", 0x664);
     sub_08e3df0();
     for (uint32_t i = 0; i < sub_08d2850(body); ++i) {
-        Unk_HkRigidBody* entity = Bodies(Ragdoll(body))[(int32_t)i];   // Q14: signed index (movsxd)
+        Unk_HkRigidBody* entity = *(Bodies(Ragdoll(body)) + (int32_t)i);   // Q14: signed index (movsxd); pointer-add form for the original base/index registers
         if (Field<uint8_t>(entity, 0x15c) == 4)
             sub_0f6acc0(entity, 1, 1, 0);
         // Tested here as (type | 1) != 5 [V 0x8d4a77].

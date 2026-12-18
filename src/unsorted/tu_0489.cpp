@@ -205,7 +205,8 @@ void Unk_FallController::vf_38(float limit)
     auto* p = m_pOwner;
     Vec v = velocity(p);
     __m128 flat = _mm_blend_ps(v.m, _mm_setzero_ps(), 2);
-    __m128 length = UnkV_SafeSqrt(UnkV_Dot3(flat, flat));
+    // Q14: swapped-pair dot form (vaddps operand order, 0x4c2c0d).
+    __m128 length = UnkV_SafeSqrt(UnkV_Dot3P(flat, flat));
     if (_mm_cvtss_f32(length) > limit)
         flat = _mm_mul_ps(flat, _mm_mul_ps(_mm_set1_ps(limit), UnkV_RecipNR(length)));
     float y = v.m[1] < 0 ? v.m[1] : 0;

@@ -115,6 +115,26 @@ void sub_0b2f710(Unk_GfxContext* pCtx, uint32_t index)
     sub_0dfa630(Gnmx(pCtx), sub_0b284f0((int32_t)index));
 }
 
+// A control word built in a temporary (uninitialised, then bit 30 cleared by sub_0df50a0): the
+// image gives it its own 8-aligned stack slot (rbp-0x30, the slot the compiler gives a
+// temporary; a plain local sits at rbp-0x2c) [V 0xb2f74d].  File-local; INFERRED form.
+struct NdgiCtx_ControlWord {
+    uint32_t value;
+    NdgiCtx_ControlWord() {}
+    uint32_t Disabled()
+    {
+        sub_0df50a0(&value, false);
+        return value;
+    }
+};
+
+// A data-format word returned by value and queried in place: the image passes the address of
+// a temporary in its own 8-aligned slot [V 0xb309f8, 0xb30a9d].  File-local; INFERRED form.
+struct NdgiCtx_DataFormat {
+    uint32_t value;
+    uint32_t BytesPerElement() const { return sub_0ddf5d0(&value); }
+};
+
 // @func 0x00b2f730
 // Blend state: two dwords, a control word for each enabled render target (others get a control
 // word with only bit 30 cleared, the rest of the stack word uninitialised: original behaviour),
@@ -124,14 +144,12 @@ void sub_0b2f730(Unk_GfxContext* pCtx, void* pBlendState, const float* pBlendFac
 {
     const uint32_t* pMask = (const uint32_t*)pMaskArg;
     const uint32_t* state = (const uint32_t*)pBlendState;
-    uint32_t disabled;
     // Q14: one call per branch (the image keeps the loop rolled, 0xb2f760-0xb2f78f).
     for (uint32_t i = 0; i < 8; i++) {
         if ((targetMask >> i) & 1) {
             sub_0df9e90(Gnmx(pCtx), i, state[0]);
         } else {
-            sub_0df50a0(&disabled, false);
-            sub_0df9e90(Gnmx(pCtx), i, disabled);
+            sub_0df9e90(Gnmx(pCtx), i, NdgiCtx_ControlWord().Disabled());
         }
     }
     if (pBlendFactor)
@@ -777,8 +795,7 @@ void sub_0b309c0(Unk_GfxContext* pCtx, void* pSurface, uint32_t shiftArg, uint32
     const uint32_t* t = (const uint32_t*)*(void* const*)pSurface;
     const uint32_t mask = 0x40u << shift;
     const uint32_t addr = sub_0df7a60(t);
-    uint32_t fmt = sub_0df77d0(t);
-    const uint32_t bpp = sub_0ddf5d0(&fmt);
+    const uint32_t bpp = NdgiCtx_DataFormat{ sub_0df77d0(t) }.BytesPerElement();
     const uint32_t pitch = ((((t[2] << 6) & 0xfffffc0) + 0x40) * bpp) << ((t[5] >> 15) & 3);
     const uint32_t size = ((((t[3] >> 13) & 0x7ff) + 1) * pitch) >> 8;
     sub_0dfbb60(Gnmx(pCtx), addr, size, mask, flag ? 0x38 : 0, 0x2000000, 1);
@@ -789,8 +806,7 @@ void sub_0b30a70(Unk_GfxContext* pCtx, void* const* ppTarget, uint32_t, uint32_t
 {
     const uint32_t* t = (const uint32_t*)*ppTarget;
     const uint32_t addr = sub_0de1460(t);
-    uint32_t fmt = sub_0ddf410(t[0] & 3);
-    const uint32_t bpp = sub_0ddf5d0(&fmt);
+    const uint32_t bpp = NdgiCtx_DataFormat{ sub_0ddf410(t[0] & 3) }.BytesPerElement();
     const uint32_t pitch = ((((t[7] << 6) & 0xfffffc0) + 0x40) * bpp) << ((t[0] >> 2) & 3);
     const uint32_t size = ((((t[8] >> 13) & 0x7ff) + 1) * pitch) >> 8;
     sub_0dfbb60(Gnmx(pCtx), addr, size, 0x4000, flag ? 0x38 : 0, 0x4000000, 1);

@@ -2826,7 +2826,8 @@ bool CarryObject::PhysicsMove::vf_38()
     if (Unk_FrameCounter(p) - field_114 < 0x96)
         return false;
     const Unk_Vec4 vel = sub_0909b20((RigidBody*)p->m_body);
-    return !(_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(vel.m, vel.m))) > 1.0f);
+    // Q14: Dot3P reproduces the original's add operand order.
+    return !(_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(vel.m, vel.m))) > 1.0f);
 }
 
 // @func 0x002cb920 sym=_ZN11CarryObject7NetMoveD1Ev

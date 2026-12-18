@@ -42,7 +42,9 @@ static const U64 kAtomicLockCountJlsID = 0x23aab14d23aab14dull;
 
 Unk_JobSystem*     g_1aa4780;   // .bss 0x1aa4780
 Unk_JobNameRecord* g_1aa4758;   // .bss 0x1aa4758  INFERRED owner: this TU (between 1479's and 1480's .bss)
-bool               g_1aa4788;   // .bss 0x1aa4788
+// .bss 0x1aa4788, set while the large fibers are first started.  TU-owned: read
+// directly as a one-bit flag (movzx; and 1 [V 0xc6a054]).
+static bool        g_1aa4788;
 
 // Index of the lowest clear bit of a multi-word bit array, or numWords * 64
 // when every bit is set.  Inlined in the original (andn + lzcnt per word).

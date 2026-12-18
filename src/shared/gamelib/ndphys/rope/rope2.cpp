@@ -275,7 +275,8 @@ float sub_08e41b0();
 Unk_Vec4 sub_08e41d0();
 
 namespace {
-inline float Distance(__m128 v) { return UnkV_SafeSqrt(UnkV_Dot3(v,v))[0]; }
+// Q14: the original adds the swapped pair first (UnkV_Dot3P).
+inline float Distance(__m128 v) { return UnkV_SafeSqrt(UnkV_Dot3P(v,v))[0]; }
 inline float EdgeLength(Unk_Rope2* r, __m128 pos, __m128 end, float a, float b)
 {
     uint32_t i = 0;
@@ -341,7 +342,7 @@ Unk_Vec4 sub_094e480(Unk_Rope2* r)
     __m128 max = _mm_setzero_ps();
     for (uint32_t i = 0; i < r->count; ++i)
         max = _mm_max_ps(max,UnkV_Abs(r->velocities[i]));
-    return UnkV_Splat0(UnkV_HSum3(max));
+    return UnkV_Splat0(UnkV_HSum3P(max)); // Q14: swapped-pair add order
 }
 
 // @func 0x0094e4f0
@@ -386,7 +387,7 @@ Unk_Vec4 sub_094e780(Unk_Rope2* r)
     __m128 sum = _mm_setzero_ps();
     for (uint32_t i = 0; i < r->count; ++i)
         sum += r->velocities[i]*r->velocities[i];
-    return UnkV_Splat0(UnkV_HSum3(sum));
+    return UnkV_Splat0(UnkV_HSum3P(sum)); // Q14: swapped-pair add order
 }
 
 // @func 0x0094e7e0

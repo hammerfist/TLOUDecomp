@@ -1765,7 +1765,8 @@ bool sub_04b0630(Character* p)
     if (sub_0a7f180(p, 0x2fd87916))
         return false;
     __m128 v = slot<Unk_Vec4>(p, 0x660).m;
-    float length = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(v, v)));
+    // Q14: swapped-pair add order of the dot product.
+    float length = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(v, v)));
     return !(at<float>(LookupPointer(0x6d3f5032), 0) > length);
 }
 
@@ -1922,7 +1923,8 @@ void sub_04a5900(Character* p)
     U32 state = sub_0a7f240(p);
     if (state == 0xe1939f43 || state == 0xb713a9fd) {
         __m128 v = slot<Unk_Vec4>(p, 0x660).m;
-        if (_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(v, v))) > 2.0f)
+        // Q14: swapped-pair add order of the dot product.
+        if (_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(v, v))) > 2.0f)
             return;
     }
     if (at<I32>(p, 0x1204) > at<I32>(p, 0x1200))
@@ -2389,9 +2391,10 @@ void sub_04a9d00(Character* p)
         auto point = sub_0936a50(job, 0, 0);
         auto normal = sub_0936ab0(job, 0, 0);
         auto end = sub_09366d0(job, 0);
-        auto depth = _mm_sub_ps(_mm_setzero_ps(), UnkV_Dot3(_mm_sub_ps(end.m, point.m), normal.m));
-        Unk_Vec4 correction = _mm_mul_ps(normal.m, depth);
-        auto pos = sub_07f9220(&at<Unk_NdPlayerCollision>(p, 0x1e30), correction, true, false);
+        // Q14: swapped-pair add order of the dot product.
+        float depth = 0.0f - _mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(_mm_sub_ps(end.m, point.m), normal.m)));
+        auto pos = sub_07f9220(&at<Unk_NdPlayerCollision>(p, 0x1e30),
+                               Unk_Vec4(_mm_mul_ps(normal.m, _mm_set1_ps(depth))), true, false);
         p->sub_07cde20(pos);
     }
     sub_0935fc0(job);
@@ -2777,7 +2780,8 @@ Character* sub_04aadd0(const Unk_Vec4& point)
         if (!p)
             continue;
         __m128 delta = _mm_sub_ps(p->m_boundFrame.GetLocatorWs().m_pos.m, point.m);
-        float distance = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(delta, delta)));
+        // Q14: swapped-pair add order of the dot product.
+        float distance = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(delta, delta)));
         if (distance < best) {
             nearest = p;
             best = distance;
@@ -2828,18 +2832,23 @@ bool sub_04ae530(Character* p, NdGameObject* target)
 {
     if (I32(frame(p) - at<U32>(p, 0x5b0)) > 599)
         return false;
+    // Q14: every dot product here uses the swapped-pair add order.
     auto horizontal = [](__m128 v) {
         v = _mm_blend_ps(v, _mm_setzero_ps(), 2);
-        return UnkV_NormalizeOr(v, UnkV_Dot3(v, v), _mm_set_ss(1.0f));
+        return UnkV_NormalizeOr(v, UnkV_Dot3P(v, v), _mm_set_ss(1.0f));
     };
     __m128 axis = horizontal(_mm_sub_ps(at<Unk_Vec4>(p, 0x5d0).m, at<Unk_Vec4>(p, 0x5c0).m));
-    auto pos = target->m_boundFrame.GetLocatorWs().m_pos;
-    __m128 delta = _mm_sub_ps(pos.m, p->m_boundFrame.GetLocatorWs().m_pos.m);
-    float d = _mm_cvtss_f32(UnkV_Dot3(horizontal(delta), axis));
+    // INFERRED: a position helper; its inlined temporaries share one frame slot.
+    auto positionWs = [](BoundFrame& bf) { return bf.GetLocatorWs().m_pos; };
+    auto pos = positionWs(target->m_boundFrame);
+    __m128 delta = _mm_sub_ps(pos.m, positionWs(p->m_boundFrame).m);
+    float d = _mm_cvtss_f32(UnkV_Dot3P(horizontal(delta), axis));
     d = d > -1 ? d : -1;
     float angle = acosf(d < 1 ? d : 1);
-    return __builtin_fabsf(angle * 57.29578f) > 30 &&
-           _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(delta, delta))) > 5;
+    if (__builtin_fabsf(angle * 57.29578f) > 30 &&
+        _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(delta, delta))) > 5)
+        return true;
+    return false;
 }
 
 // @func 0x04aeb10

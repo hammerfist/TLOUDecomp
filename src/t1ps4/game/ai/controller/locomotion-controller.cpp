@@ -1976,6 +1976,12 @@ static float locoLength(__m128 v)
 {
     return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(v,v)));
 }
+// Q14: the same length with the swapped-pair add order, for callers whose final vaddps has its
+// operands commuted.
+static float locoLengthP(__m128 v)
+{
+    return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(v,v)));
+}
 static float locoTurnRate(Unk_NavCharacter* ch)
 {
     float configured=at<float>(g_15761d0,0x260);
@@ -2262,6 +2268,13 @@ bool sub_0177800(Unk_NavCharacter* ch)
     }
 }
 static __m128 waypoint(Locomotion* c,int i) { return at<__m128>(c,0x2b0+i*16); }
+// Q14: a U32 waypoint index (zero-extended, scaled as a 64-bit offset) for callers that index
+// with an unsigned count.
+static __m128 waypointU(Locomotion* c,U32 i) { return *(const __m128*)((U8*)c+(U64)i*16+0x2b0); }
+// Q14: unit() with the swapped-pair add order in its length sum.
+static __m128 unitP(__m128 a,__m128 b) { return UnkV_NormalizeOr(a,UnkV_Dot3P(a,a),b); }
+// Q14: dot() with the swapped-pair add order.
+static float dotP(__m128 a,__m128 b) { return _mm_cvtss_f32(UnkV_Dot3P(a,b)); }
 
 // @func 0x00177400
 Unk_Vec4 sub_0177400(Locomotion* c)
@@ -2364,13 +2377,14 @@ static float horizontalLength(__m128 v)
 bool sub_0175e70(LocoOwner* owner,void* path,void* request,bool flag,const Unk_Vec4* dir)
 {
     auto c=(Locomotion*)owner;
-    if (dot(dir->m,at<__m128>(c,0x14d0))<.9f || flag!=at<bool>(c,0x9e)) return true;
+    if (dotP(dir->m,at<__m128>(c,0x14d0))<.9f || at<bool>(c,0x9e)!=flag) return true;
     U32 n=locoPointCount(path);
     if (n>64) n=0;
     U32 old=locoPointCount((U8*)c+0x2a0);
     if (old>64) old=0;
     if (n!=old) return true;
-    if (n>=2 && (horizontalLength(at<__m128>(path,n*16)-waypoint(c,n-1))>.001f ||
+    // Q14: the last point addressed as index n-1 (U32, zero-extended) past the +0x10 header.
+    if (n>=2 && (horizontalLength(*(const __m128*)((U8*)path+(U64)(n-1)*16+16)-waypointU(c,n-1))>.001f ||
                  horizontalLength(at<__m128>(path,16)-waypoint(c,0))>.001f)) return true;
     return at<U32>(request,0x10)!=at<U32>(c,0xe0);
 }
@@ -2751,16 +2765,16 @@ void sub_0175a30(Locomotion* c,Unk_PathWaypoints* src)
 // @func 0x00175c70
 Unk_Vec4 sub_0175c70(Locomotion* c,const Unk_Vec4* pos,U32 index)
 {
-    auto start=waypoint(c,index);
-    auto end=waypoint(c,index+1);
+    auto start=waypointU(c,index);
+    auto end=waypointU(c,index+1);
     bool strafe=c->vf_148();
     float radius=sub_0870f40((Process*)c->GetCharacter(),false);
     if (!strafe) radius*=.25f;
     if (radius>horizontalLength(start-end))
         end=at<Unk_PathWaypoints>(c,0x2a0).sub_0897b70(radius).m;
     auto fallback=_mm_setr_ps(1,0,0,0);
-    auto delta=end+unit(end-start,fallback)-pos->m;
-    return Unk_Vec4(unit(_mm_blend_ps(delta,_mm_setzero_ps(),2),fallback));
+    auto delta=end+unitP(end-start,fallback)-pos->m;
+    return Unk_Vec4(unitP(_mm_blend_ps(delta,_mm_setzero_ps(),2),fallback));
 }
 
 // @func 0x00172210
@@ -3287,7 +3301,7 @@ float sub_0181210(Locomotion* c,U32 skeleton,const Unk_9f99e0_Entry* entry,float
     ReadCachedChannel(&g_1721c50,skeleton,entry,channel,&begin,0);
     ReadCachedChannel(&g_1721c50,skeleton,entry,channel,&mid,phase);
     ReadCachedChannel(&g_1721c50,skeleton,entry,channel,&end,1);
-    return locoLength(mid.m_pos.m-begin.m_pos.m)+at<float>(c,0x200)*locoLength(end.m_pos.m-mid.m_pos.m);
+    return locoLengthP(mid.m_pos.m-begin.m_pos.m)+at<float>(c,0x200)*locoLengthP(end.m_pos.m-mid.m_pos.m);
 }
 
 // @func 0x00184ae0

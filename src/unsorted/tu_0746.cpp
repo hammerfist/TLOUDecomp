@@ -25,15 +25,15 @@ float sub_07538a0(void* points, float start, float end)
 float sub_07538c0(void* context, float t)
 {
     auto* p = (CurvePoint*)context;
-    float u = 1.f - t;
-    __m128 d = (p[1] - p[0]) * _mm_set1_ps(3.f * u * u)
-             + (p[2] - p[1]) * _mm_set1_ps(6.f * t * u)
-             + (p[3] - p[2]) * _mm_set1_ps(3.f * t * t);
-    __m128 sq = d * d;
-    float mag = sq[0] + sq[1] + sq[2];
-    float inv = _mm_cvtss_f32(_mm_rsqrt_ss(_mm_set_ss(mag)));
-    float refined = inv + inv * .5f * (1.f - inv * inv * mag);
-    return mag >= __FLT_MIN__ ? mag * refined : 0.f;
+    // Length of the cubic Bezier derivative, computed on splatted vectors [V 0x7538df..0x753982].
+    __m128 T = _mm_set1_ps(t);
+    __m128 T2 = T * T;
+    __m128 U = _mm_set1_ps(1.f) - T;
+    __m128 d = U * U * ((p[1] - p[0]) * _mm_set1_ps(3.f))
+             + U * (T * ((p[2] - p[1]) * _mm_set1_ps(6.f)));
+    d = T2 * ((p[3] - p[2]) * _mm_set1_ps(3.f)) + d;
+    // Q14: swapped-pair dot form (vaddps operand order, 0x75393f).
+    return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(d, d)));
 }
 
 // @func 0x00753990

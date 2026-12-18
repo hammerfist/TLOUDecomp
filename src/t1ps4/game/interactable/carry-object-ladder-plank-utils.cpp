@@ -104,7 +104,8 @@ bool sub_02cd5f0(CarryObject* o,Process* who,Unk_Vec4* from,Unk_Vec4* to)
 I32 CarryObject::sub_02cd740()
 {
     static const float steep=cosf(0.436332313f);
-    float tilt=fabsf(dot(axisY(at<V>(this,0x120)),up()));
+    // Q14: Dot3P reproduces the original's add operand order.
+    float tilt=fabsf(x(UnkV_Dot3P(axisY(at<V>(this,0x120)),up())));
     if (tilt>steep) return 2;
     static const float shallow=cosf(1.13446403f);
     return shallow>tilt;
@@ -116,12 +117,13 @@ float CarryObject::sub_02ce080()
     if (!(at<U8>(this,0x520)&0x80) && vf_3e8()) return 5;
     auto* cache=(Unk_AnimDataSub28*)sub_09f88d0(sub_07dcc00((NdGameObject*)this));
     auto* root=sub_09f6a80(cache,0u);
-    U32 count=m_numGrabJoints<16 ? m_numGrabJoints : 16;
+    U32 count=m_numGrabJoints>16 ? 16 : m_numGrabJoints;
     float height=0;
     if (count) {
         V origin=root[0].m, axis=axisY(root[1].m);
         for (U32 i=0;i<count;++i) {
-            float h=dot(sub_02c23a0(m_grabJoints[i]).m_pos.m-origin,axis);
+            // Q14: Dot3P reproduces the original's add operand order.
+            float h=x(UnkV_Dot3P(sub_02c23a0(m_grabJoints[i]).m_pos.m-origin,axis));
             if (h>height) height=h;
         }
     }

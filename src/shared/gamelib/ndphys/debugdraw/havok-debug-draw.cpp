@@ -58,7 +58,8 @@ static_assert(offsetof(Unk_966Cache, normals) == 0x68, "normal array");
 
 static inline __m128 Intensity(__m128 normal, __m128 direction)
 {
-    __m128 d = _mm_xor_ps(UnkV_Dot3(normal, direction), _mm_set1_ps(-0.0f));
+    // Q14: the original adds the swapped pair first (UnkV_Dot3P).
+    __m128 d = _mm_xor_ps(UnkV_Dot3P(normal, direction), _mm_set1_ps(-0.0f));
     d = _mm_add_ps(_mm_max_ps(d, _mm_setzero_ps()), _mm_setr_ps(.1f, .1f, .1f, 1));
     return _mm_min_ps(d, _mm_set1_ps(1));
 }

@@ -251,7 +251,8 @@ float sub_059cb30(const Unk_Vec4& height, float scale)
 void sub_059cc00(void*, Unk_Vec4* dir)
 {
     __m128 flat = _mm_blend_ps(dir->m, _mm_setzero_ps(), 2);
-    __m128 n = UnkV_Dot3(flat, flat);
+    // Q14: swapped-pair add order of the dot product.
+    __m128 n = UnkV_Dot3P(flat, flat);
     dir->m = _mm_blendv_ps(_mm_set_ss(1), _mm_mul_ps(flat, UnkV_RsqrtNR(n)),
                            _mm_cmplt_ps(_mm_set1_ps(1e-30f), n));
 }
@@ -860,12 +861,16 @@ bool sub_059f890(Unk_JumpController* ctrl, const Unk_Vec4& dir, uint32_t group, 
 // @func 0x0059f8e0
 bool sub_059f8e0(Unk_JumpController* ctrl, const Unk_Vec4& dir, Unk_Vec4* out, float stick)
 {
-    auto* jump = queryGroup(ctrl, dir, 0, NULL, stick);
+    // The slot is loaded before the direction copy is built [V 0x59f905: call rax].
+    using QueryFn = Unk_PlayerJump* (*)(void*, Unk_Vec4, uint32_t, const Unk_Vec4*, uint32_t, float);
+    QueryFn query = at<QueryFn>(at<void*>(ctrl, 0), 0x140);
+    auto* jump = query(ctrl, Unk_Vec4(dir), 0u, NULL, 0u, stick);
     if (!jump || !jump->vf_80())
         return false;
     Unk_Vec4 v = jump->vf_38();
     // [V] 0x59f9a8 rejects negative length only (zero accepted).
-    if (_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(v.m, v.m))) < 0)
+    // Q14: swapped-pair add order of the dot product.
+    if (_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(v.m, v.m))) < 0)
         return false;
     *out = v;
     return true;

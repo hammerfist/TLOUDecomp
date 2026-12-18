@@ -49,7 +49,8 @@ Unk_Vec4 sub_0899de0(const Unk_0899de0_Rec* p, const Unk_Vec4& scale, const Unk_
     __m128 v = p->m_offset.m;
     if (p->m_type != 0xac710201)
     {
-        __m128 dir = UnkV_NormalizeOr(v, UnkV_Dot3(v, v), _mm_setzero_ps());
+        // Q14: dot products add the swapped pair second (vaddps x, t, swapped).
+        __m128 dir = UnkV_NormalizeOr(v, UnkV_Dot3P(v, v), _mm_setzero_ps());
         v = _mm_add_ps(_mm_add_ps(v, _mm_mul_ps(dir, scale.m)), add.m);
     }
     return _mm_add_ps(pos, UnkQ_Rotate(rot, v));

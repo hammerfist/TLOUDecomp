@@ -148,6 +148,13 @@ struct Unk_PickupSpawnSave
     U32   m_defId;      // +0x10 interact definition id
 };
 
+// World-space position of a bound frame.  INFERRED: an inline helper; the original reuses one
+// Locator slot for both calls in 0x2d8dd0, as an inlined callee's local does.
+static inline __m128 Unk_PositionWs(BoundFrame& frame)
+{
+    return frame.GetLocatorWs().m_pos.m;
+}
+
 static inline bool Unk_IsProcessPickup(const Process* p)
 {
     return Unk_TypeRecordIsA(p->field_38, &g_158b9c8);
@@ -696,9 +703,10 @@ void ProcessPickup::Reveal::Update()
     Character* pPlayer = GetPlayer(0);
     if (pPlayer) {
         const __m128 radiusSq = _mm_set1_ps(pDef->field_20 * pDef->field_20);
-        const __m128 playerPos = pPlayer->m_boundFrame.GetLocatorWs().m_pos.m;
-        const __m128 d = _mm_sub_ps(playerPos, pSelf->m_boundFrame.GetLocatorWs().m_pos.m);
-        const __m128 distSq = UnkV_Splat0(UnkV_HSum3(_mm_mul_ps(d, d)));
+        const __m128 playerPos = Unk_PositionWs(pPlayer->m_boundFrame);
+        const __m128 d = _mm_sub_ps(playerPos, Unk_PositionWs(pSelf->m_boundFrame));
+        // Q14: HSum3P reproduces the original's add operand order.
+        const __m128 distSq = UnkV_Splat0(UnkV_HSum3P(_mm_mul_ps(d, d)));
         if (_mm_movemask_ps(_mm_sub_ps(distSq, radiusSq)) == 0)
             pSelf->m_pInteractCtrl->vf_60(pSelf, GetPlayer(0), 0, false);
     }

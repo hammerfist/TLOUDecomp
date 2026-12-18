@@ -237,7 +237,8 @@ static inline __m128 ToParentSpace(const Locator* pSpace, __m128 posWs)
 }
 static inline __m128 Normalize(__m128 v, __m128 fallback)
 {
-    return UnkV_NormalizeOr(v, UnkV_Dot3(v, v), fallback);
+    // Q14: Dot3P reproduces the original's add operand order.
+    return UnkV_NormalizeOr(v, UnkV_Dot3P(v, v), fallback);
 }
 
 // Sends `msg` with one pointer parameter of the given type and returns at once; the response is dropped.
@@ -1229,7 +1230,8 @@ bool ProcessWeaponBase::sub_06c21c0(const Unk_Vec4* pTarget, float minCos)
     const Locator loc = vf_728();
     const __m128 axis = QuatZAxis(loc.m_rot.m);
     const __m128 dir = Normalize(_mm_sub_ps(pTarget->m, loc.m_pos.m), _mm_setzero_ps());
-    return _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(dir, axis))) >= minCos;
+    // Q14: HSum3P reproduces the original's add operand order.
+    return _mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(dir, axis))) >= minCos;
 }
 
 // @func 0x006c22e0

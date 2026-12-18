@@ -312,7 +312,8 @@ bool sub_04f0100(const PlayerProbe::Filter* test, const Locator* loc)
 // @func 0x0004f02e0
 bool sub_04f02e0(const PlayerProbe::Filter* test, const Locator* loc)
 {
-    return UnkV_AllTrue(_mm_cmplt_ps(_mm_setzero_ps(),UnkV_Dot3(_mm_sub_ps(loc->m_pos.m,test->point.m),test->normal.m)));
+    // Q14: swapped-pair dot form (vaddps operand order).
+    return UnkV_AllTrue(_mm_cmplt_ps(_mm_setzero_ps(),UnkV_Dot3P(_mm_sub_ps(loc->m_pos.m,test->point.m),test->normal.m)));
 }
 
 // @func 0x0004f0320
@@ -327,11 +328,12 @@ bool sub_04f0320(const PlayerProbe::Filter* test, const Locator* loc)
 // @func 0x0004f04b0
 Unk_Vec4 sub_04f04b0(const PlayerProbe::Filter* test, const Unk_Vec4& origin, const Unk_Vec4& axis, const Unk_Vec4& point)
 {
-    auto lenSq = UnkV_Dot3(axis.m,axis.m);
+    // Q14: swapped-pair dot forms (vaddps operand order, 0x4f04db/0x4f0516/0x4f0548).
+    auto lenSq = UnkV_Dot3P(axis.m,axis.m);
     auto diff = _mm_sub_ps(point.m,origin.m);
-    auto t = _mm_mul_ps(UnkV_Dot3(diff,axis.m),UnkV_RecipNR(lenSq));
+    auto t = _mm_mul_ps(UnkV_Dot3P(diff,axis.m),UnkV_RecipNR(lenSq));
     auto off = _mm_sub_ps(point.m,_mm_add_ps(origin.m,_mm_mul_ps(axis.m,t)));
-    return Unk_Vec4(UnkV_SafeSqrt(UnkV_Dot3(off,off)));
+    return Unk_Vec4(UnkV_SafeSqrt(UnkV_Dot3P(off,off)));
 }
 
 // @func 0x0004f0590

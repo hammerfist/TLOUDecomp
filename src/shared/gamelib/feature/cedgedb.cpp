@@ -43,11 +43,11 @@ static inline __m128 Unk_XzParam(__m128 a, __m128 b, __m128 p)
 {
     const __m128 zero = _mm_setzero_ps();
     __m128 d = _mm_blend_ps(_mm_sub_ps(b, a), zero, 0xa);
-    __m128 len2 = UnkV_Dot3(d, d);
+    __m128 len2 = UnkV_Dot3P(d, d);   // Q14: swapped-pair add order
     if (UnkV_AllTrue(_mm_cmplt_ps(len2, _mm_set1_ps(1e-7f))))
         return _mm_set1_ps(1.0f);
     __m128 rel = _mm_blend_ps(_mm_sub_ps(p, a), zero, 0xa);
-    __m128 t = _mm_mul_ps(UnkV_Dot3(d, rel), UnkV_RecipNR(len2));
+    __m128 t = _mm_mul_ps(UnkV_Dot3P(d, rel), UnkV_RecipNR(len2));   // Q14: swapped-pair add order
     return _mm_min_ps(_mm_max_ps(t, zero), _mm_set1_ps(1.0f));
 }
 

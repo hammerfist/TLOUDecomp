@@ -138,6 +138,18 @@ static inline __m128 Unk_EntitySideDot(const Unk_AiEntity* pEntity)
     side = UnkV_NormalizeOr(side, UnkV_Dot3(side, side), _mm_setzero_ps());
     return UnkV_Abs(UnkV_Dot3(side, EN_CAT(Unk_Vec4, pEntity, 0xb0).m));
 }
+// Q14: the same with the swapped-pair add order in both normalisations (0x20ca70).
+static inline __m128 Unk_EntitySideDotP(const Unk_AiEntity* pEntity)
+{
+    Process* p = Unk_ProcessFromHandleNoCheck(pEntity->field_10.m_pRec);
+    __m128 procPos = static_cast<NdLocatableObject*>(p)->m_boundFrame.m_loc.m_pos.m;
+    Unk_Vec4 likely = sub_020cc60(pEntity);
+    __m128 d = _mm_sub_ps(procPos, likely.m);
+    __m128 dir = UnkV_NormalizeOr(d, UnkV_Dot3P(d, d), _mm_setzero_ps());
+    __m128 side = Unk_Cross(dir, _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f));
+    side = UnkV_NormalizeOr(side, UnkV_Dot3P(side, side), _mm_setzero_ps());
+    return UnkV_Abs(UnkV_Dot3(side, EN_CAT(Unk_Vec4, pEntity, 0xb0).m));
+}
 
 // Moves `cur` toward `target` by at most `maxStep` (negative steps count as 0). [V 0x20c1c4]
 static inline float Unk_SeekLinear(float cur, float target, float maxStep)
@@ -521,7 +533,7 @@ Unk_AiFrame sub_020ca10(const Unk_AiEntity* pEntity, I32 index)
 // perpendicular of the direction from the likely position to the entity process's local position.
 Unk_Vec4 sub_020ca70(const Unk_AiEntity* pEntity)
 {
-    return Unk_Vec4(Unk_EntitySideDot(pEntity));
+    return Unk_Vec4(Unk_EntitySideDotP(pEntity));
 }
 
 // @func 0x0020cc60

@@ -203,7 +203,8 @@ float Unk_CoverEdgeSpline::sub_0491530() const
             Unk_Vec4 a = p->sub_050f470();
             Unk_Vec4 b = p->sub_050f5f0();
             __m128 d = _mm_sub_ps(b.m, a.m);
-            sum = _mm_add_ps(sum, UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+            // Q14: swapped-pair add order of the dot product.
+            sum = _mm_add_ps(sum, UnkV_SafeSqrt(UnkV_Dot3P(d, d)));
         }
     }
     return _mm_cvtss_f32(sum);

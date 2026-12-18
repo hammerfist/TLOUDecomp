@@ -39,7 +39,8 @@ static inline __m128 QuatMul(__m128 a, __m128 bx, __m128 by, __m128 bz, __m128 b
 // True when the xyz length of v is within 0.001 of 1.
 bool sub_0c6fcd0(const Unk_Vec4 &v)
 {
-    __m128 len = UnkV_SafeSqrt(UnkV_Dot3(v.m, v.m));
+    // Q14: the dot product adds the swapped pair second (vaddps x, t, swapped).
+    __m128 len = UnkV_SafeSqrt(UnkV_Dot3P(v.m, v.m));
     float d = _mm_cvtss_f32(len) + -1.0f;
     return 0.001f > __builtin_fabsf(d);
 }

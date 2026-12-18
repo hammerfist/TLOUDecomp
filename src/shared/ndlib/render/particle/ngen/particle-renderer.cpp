@@ -173,6 +173,14 @@ static inline void SetDeleteContext(uint32_t id)
     sub_0c7e290(&ctx);
 }
 
+// The same as a macro with the context as a temporary: every use gets a stack slot of its own,
+// never shared between uses (0xb7fb50: six slots rbp-0x18..-0x38) [V 0xb7fb6f, 0xb7fba8, 0xb7fbe3].
+#define PR_SET_DELETE_CONTEXT(id)                                                     \
+    do {                                                                              \
+        sub_0c7cfe0("", 0, "");                                                       \
+        sub_0c7e290(&static_cast<const Unk_AllocContext&>(Unk_AllocContext{ (id) })); \
+    } while (0)
+
 // GetMaterial of material-table.h, inlined with its assert [N assert text].
 static inline Unk_MaterialTableEntry* TableMaterial(Unk_MaterialTable* t, uint32_t index)
 {
@@ -343,13 +351,13 @@ void sub_0b7f800(Unk_ParticleRenderer* pThis)
 void sub_0b7fb50(Unk_ParticleRenderer* pThis)
 {
     Unk_PartRendererView* r = View(pThis);
-    SetDeleteContext(0x25);
+    PR_SET_DELETE_CONTEXT(0x25);
     delete[] r->m_pScratch0;
-    SetDeleteContext(0x25);
+    PR_SET_DELETE_CONTEXT(0x25);
     delete[] r->m_pScratch1;
     r->m_pScratch0 = NULL;
     r->m_pScratch1 = NULL;
-    SetDeleteContext(0x24);
+    PR_SET_DELETE_CONTEXT(0x24);
     delete r->m_pBlocks[2];
     r->m_pBlocks[2] = NULL;
     r->m_buf0.Release();
@@ -359,9 +367,9 @@ void sub_0b7fb50(Unk_ParticleRenderer* pThis)
             sub_0b621d0(&r->m_pPools[v][i]);
         // The per-view blocks were allocated with the scalar allocator but are freed with
         // operator delete[] (0xc81070) [V 0xb7fc90]; kept as in the original.
-        SetDeleteContext(0x24);
+        PR_SET_DELETE_CONTEXT(0x24);
         delete[] r->m_pBlocks[v];
-        SetDeleteContext(0x24);
+        PR_SET_DELETE_CONTEXT(0x24);
         delete[] r->m_pPools[v];
         r->m_pBlocks[v] = NULL;
         r->m_pPools[v] = NULL;

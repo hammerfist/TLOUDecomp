@@ -50,6 +50,19 @@ static inline __m128 UnkV_Dot3(__m128 a, __m128 b)
 {
     return UnkV_Splat0(UnkV_HSum3(_mm_mul_ps(a, b)));
 }
+// Q14: the same sum with the high-pair swap written as a float permute. Some
+// original functions add it as `vaddps x, t, swapped` instead (one commuted
+// vaddps after vpermilpd); use this form only where the disassembly shows that
+// operand order [V 0x2de230].
+static inline __m128 UnkV_HSum3P(__m128 m)
+{
+    __m128 t = _mm_add_ps(m, _mm_permute_ps(m, 0x39));
+    return _mm_add_ps(_mm_permute_ps(m, 0x4e), t);
+}
+static inline __m128 UnkV_Dot3P(__m128 a, __m128 b)
+{
+    return UnkV_Splat0(UnkV_HSum3P(_mm_mul_ps(a, b)));
+}
 
 static inline __m128 UnkV_RecipNR(__m128 d)
 {

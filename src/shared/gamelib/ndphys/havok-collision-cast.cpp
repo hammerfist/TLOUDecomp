@@ -85,7 +85,7 @@ Unk_Vec4 sub_09366f0(Unk_CastJob* job, int32_t i)
 {
     const Unk_958Ray& ray = Ray(job, i);
     const __m128 d = _mm_sub_ps(ray.to, ray.from);
-    return UnkV_NormalizeOr(d, UnkV_Dot3(d, d), _mm_setzero_ps());
+    return UnkV_NormalizeOr(d, UnkV_Dot3P(d, d) /* Q14: swapped-pair add order */, _mm_setzero_ps());
 }
 
 // @func 0x00936780
@@ -133,7 +133,7 @@ Unk_Vec4 sub_09368b0(Unk_CastJob* job, int32_t i, int32_t j)
     const __m128 to = ray.to;
     const __m128 t = Fraction(ray, j);
     const __m128 d = _mm_sub_ps(to, from);
-    return _mm_mul_ps(t, UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+    return _mm_mul_ps(t, UnkV_SafeSqrt(UnkV_Dot3P(d, d) /* Q14: swapped-pair add order */));
 }
 
 // @func 0x00936970
@@ -340,7 +340,7 @@ Unk_Vec4 sub_0937730(Unk_CastJob* job, int32_t i)
         return _mm_setzero_ps();
     const auto& sphere = Sphere(job, i);
     const __m128 d = _mm_sub_ps(sphere.to, sphere.from);
-    return UnkV_NormalizeOr(d, UnkV_Dot3(d, d), _mm_setzero_ps());
+    return UnkV_NormalizeOr(d, UnkV_Dot3P(d, d) /* Q14: swapped-pair add order */, _mm_setzero_ps());
 }
 
 // @func 0x009377c0

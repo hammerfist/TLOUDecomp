@@ -76,7 +76,8 @@ void sub_0addb40(Unk_Vec4f* pCorners, const Unk_RenderCamera* pCam, float nearDi
 Unk_Vec4 sub_0ade240(Unk_Vec4 plane, Unk_Vec4 point, Unk_Vec4 dir)
 {
     __m128 num = UnkV_Dot4(plane.m, point.m);
-    __m128 den = UnkV_Dot3(plane.m, dir.m);
+    // Q14: swapped-pair sum order [V 0xade275]
+    __m128 den = UnkV_Dot3P(plane.m, dir.m);
     return _mm_sub_ps(point.m, _mm_mul_ps(dir.m, _mm_mul_ps(num, UnkV_RecipNR(den))));
 }
 

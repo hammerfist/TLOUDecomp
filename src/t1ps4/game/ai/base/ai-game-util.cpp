@@ -633,17 +633,30 @@ static __m128 enemyDist119(Unk_AiEntity* e,__m128 pos)
     auto d=pos-sub_020b6c0(e,sub_020cc60(e)).m;
     return UnkV_Dot3(d,d);
 }
+// Q14: the same with the swapped-pair add order.
+static __m128 enemyDist119P(Unk_AiEntity* e,__m128 pos)
+{
+    auto d=pos-sub_020b6c0(e,sub_020cc60(e)).m;
+    return UnkV_Dot3P(d,d);
+}
+
+// World position through a scoped Locator, whose slot the entity lookups below reuse.
+static __m128 posWs119(Character* n)
+{
+    Locator loc=at<BoundFrame>(n,0xd0).GetLocatorWs();
+    return loc.m_pos.m;
+}
 
 // @func 0x00106f30
 bool sub_0106f30(Character* n,const Unk_Vec4* range)
 {
     KnownEntities119 list(n);
-    auto pos=at<BoundFrame>(n,0xd0).GetLocatorWs().m_pos.m;
+    auto pos=posWs119(n);
     if (list.first==list.end) return false;
     auto threshold=range->m*range->m;
     for (auto e=list.first;e!=list.end;e=list.next(e)) {
         if (!enemy119(e,"KnowsAboutAnyNearbyEnemies",0x445) || sub_01067c0(e)) continue;
-        if (_mm_movemask_ps(_mm_cmplt_ps(enemyDist119(e,pos),threshold))==15) return true;
+        if (_mm_movemask_ps(_mm_cmplt_ps(enemyDist119P(e,pos),threshold))==15) return true;
     }
     return false;
 }

@@ -281,7 +281,8 @@ void InfectedThrowSkill::vf_80() {}
 float InfectedThrowSkill::sub_0255400(const Unk_Vec4* a,const Unk_Vec4* b)
 {
     auto d=a->m-b->m;
-    float value=UnkV_SafeSqrt(UnkV_Dot3(d,d))[0]*0.125f*10.f;
+    // Q14: swapped-pair dot form (vaddps operand order, 0x255420).
+    float value=UnkV_SafeSqrt(UnkV_Dot3P(d,d))[0]*0.125f*10.f;
     return value<=16 ? (value>10 ? value : 10) : 16;
 }
 
