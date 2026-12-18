@@ -129,7 +129,9 @@ float sub_09f6a90(const Cache* c,uint32_t i) { return ((float*)c->m_18)[i]; }
 // @func 0x009f6af0
 uint32_t sub_09f6af0(const Cache* c,uint32_t i)
 {
-    return i<count(c,0x20) ? ((const uint32_t*)names(c,0xc))[i] : 0;
+    // The table offset is read before the bounds test [V 0x9f6af5].
+    auto* table=(const uint8_t*)c->m_00+*(const uint32_t*)((const uint8_t*)c->m_00+0x4c);
+    return i<count(c,0x20) ? *((const uint32_t*)(table+*(const uint32_t*)(table+0xc))+i) : 0;
 }
 
 // @func 0x009f6aa0
@@ -154,13 +156,15 @@ float sub_09f6b30(void* p,int32_t i)
 int32_t sub_09f6ba0(void* p,int32_t i)
 {
     auto* c=(Cache*)p;
-    return uint32_t(i)<count(c,0x22) ? ((const int32_t*)names(c,0x10))[i] : 0;
+    // The table offset is read before the bounds test; the index is zero-extended [V 0x9f6ba5].
+    auto* table=(const uint8_t*)c->m_00+*(const uint32_t*)((const uint8_t*)c->m_00+0x4c);
+    return uint32_t(i)<count(c,0x22) ? *((const int32_t*)(table+*(const uint32_t*)(table+0x10))+uint32_t(i)) : 0;
 }
 
 // @func 0x009f6b50
 float sub_09f6b50(Cache* c,uint32_t key)
 {
-    for (int i=0;i<count(c,0x22);++i)
+    for (uint32_t i=0;i<count(c,0x22);++i)
         if (uint32_t(sub_09f6ba0(c,i))==key) return ((float*)c->m_20)[i];
     return 0;
 }

@@ -200,7 +200,7 @@ void T1CameraControlMelee::sub_0287fd0(V& a,V& b) {
 // @func 0x002883a0
 bool T1CameraControlMelee::vf_190(const Unk_CameraStartInfo& info) {
     auto target=resolveH(info.m_hTarget);
-    return field_e4==g_1588a7c[m_screenIndex] && target==resolve(field_d0) && CameraControl::vf_190(info);
+    return field_e4==g_1588a7c[m_screenIndex] && target==resolveH(field_d0) && CameraControl::vf_190(info);
 }
 
 // @func 0x002884f0

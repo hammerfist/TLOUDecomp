@@ -198,8 +198,8 @@ int sub_0a42dd0(void)
         Unk_SndStreamContext *ctx = &g_173f690[i];
         if (ctx->field_00 != 0 && sub_0d66390(ctx->field_00) == NULL) {
             sub_0a42ba0(ctx);
-            ++numFreed;
             memset(ctx, 0, sizeof(*ctx));
+            ++numFreed;
         }
     }
     sub_0a42da0();

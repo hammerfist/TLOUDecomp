@@ -207,8 +207,11 @@ void BehaviorScavenge::vf_50(Unk_Npc* pNpc)
     if (pSpawner && m_params.field_08)
         m_params.field_08 = Unk_SpawnerUserId(pSpawner);
     if (Process* pObj = sub_0a7a3d0(&g_1769bb0, m_params.field_08)) {
-        m_hObj.m_pRec = pObj->m_pHandle;
-        m_hObj.m_id = pObj->field_8c;
+        // both words are read before either store [V 0x1225dc]
+        Unk_ProcessHandleRec* pRec = pObj->m_pHandle;
+        U32 id = pObj->field_8c;
+        m_hObj.m_pRec = pRec;
+        m_hObj.m_id = id;
     }
     Unk_NpcF18Value(pNpc) = 0;
     typedef U32 (*FnModeType)(Unk_LookAimMode*);

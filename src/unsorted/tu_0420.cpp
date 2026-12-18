@@ -639,9 +639,14 @@ void sub_03e6440(Row* r)
 // @func 0x003e64c0
 void sub_03e64c0(Row* r)
 {
-    if (r->op==1 && (IsMeLateJoining() || at<I32>(g_15dee08,0x138)>=2)) r->text="";
-    else if (r->op==4 && r->icon==0x3ba253e5 && sub_0406fa0(g_15dd3b0,screen(),1,5,4))
-        icon(r,50);
+    switch (r->op) {
+    case 1:
+        if (IsMeLateJoining() || at<I32>(g_15dee08,0x138)>=2) r->text="";
+        break;
+    case 4:
+        if (r->icon==0x3ba253e5 && sub_0406fa0(g_15dd3b0,screen(),1,5,4)) icon(r,50);
+        break;
+    }
 }
 
 // @func 0x003e6570

@@ -207,11 +207,8 @@ void sub_07dc720(NdGameObject* pObj)
             list[n++] = p;
         p = *(Process**)((U8*)p + 0xa0);
     } while (p);
-    Process** it = list;
-    do {
-        (*it)->vf_50();
-        ++it;
-    } while (--n);
+    for (U32 i = 0; i < n; i++)
+        list[i]->vf_50();
 }
 
 // @func 0x007dc7b0
@@ -1335,6 +1332,9 @@ U32 NdGameObject::vf_5c8(U64 a1)
     return 0;
 }
 
+// File-local: the error code of vf_5d0 sits in its own 8-aligned slot (a one-member class).
+struct Unk_GoErrWord { I32 m_value; };
+
 // @func 0x007e1fc0
 // INFERRED: create the anim control (0x290 bytes) and initialise it (slot +0x630 picks
 // 10 or 30 by flag bit 7 of +0x144); slot +0x5d8 sets up its layers; an error is reported
@@ -1345,17 +1345,15 @@ U32 NdGameObject::vf_5d0(U64 a1)
     sub_09f85d0(pCtrl);
     field_150 = pCtrl;
     *(void**)((U8*)field_158 + 0x10) = pCtrl;
-    U32 n = 0;
-    if (vf_630())   // UNRESOLVED: rsi (a1) is still live at the call
-        n = (int8_t)field_144b[0] < 0 ? 0x1e : 0xa;
+    U32 n = vf_630() ? ((field_144b[0] & 0x80) ? 0x1e : 0xa) : 0;   // UNRESOLVED: rsi (a1) is still live at the call
     sub_09f8630(field_150, field_158, *(void**)((U8*)field_158 + 0x18), n, field_13c);
-    I32 err = (I32)vf_5d8((U64)field_150);
-    if (err > 0) {
-        sub_0a7f2f0(this, sub_0c86840(&err));
-        return err;
+    Unk_GoErrWord err = { (I32)vf_5d8((U64)field_150) };
+    if (err.m_value > 0) {
+        sub_0a7f2f0(this, sub_0c86840(&err.m_value));
+        return err.m_value;
     }
     if (g_1524d10[0x38])
-        sub_09d77e0(*(U32*)(*(U8**)((U8*)field_158 + 0x18) + 0x50), g_1524d10[0x40]);
+        sub_09d77e0(*(U32*)(*(U8**)((U8*)field_158 + 0x18) + 0x50), *(bool*)&g_1524d10[0x40]);   // INFERRED: a bool byte (loaded without a test)
     return 0;
 }
 
@@ -1736,6 +1734,14 @@ struct Unk_GoParamRequest
     U8       pad_35[0xb];
 };
 
+// Q14: the unused world-locator read goes through this helper so that its Locator sits
+// above the message buffer, as in the original frame.
+static inline void sub_07e3ec0_ReadLocatorWs(BoundFrame* pFrame)
+{
+    Locator unused = pFrame->GetLocatorWs();
+    (void)unused;
+}
+
 // @func 0x007e3ec0
 // INFERRED: complain once (flag 0x400000) that the spawner lacks
 // 'use-shader-instance-params = 1' [string].  The world locator read at the end is unused.
@@ -1749,8 +1755,7 @@ void NdGameObject::vf_640()
         sub_0c84a70(buf);
         field_144b[2] |= 0x40;
     }
-    Locator unused = m_boundFrame.GetLocatorWs();
-    (void)unused;
+    sub_07e3ec0_ReadLocatorWs(&m_boundFrame);
 }
 
 // @func 0x007e3f50
@@ -1766,25 +1771,31 @@ float sub_07e3f50(NdGameObject* pObj, U32 a, U32 b)
         if (++i >= pDc->m_numEntries)
             return 0.0f;
     }
-    void* pInst = pDc->m_pEntries[i].m_inst[0].m_pInst;
-    if (pInst && sub_0afc910(pInst))
-        return sub_0afc9c0(pDc->m_pEntries[i].m_inst[0].m_pInst, a, b);
-    pObj->vf_640();
-    return 0.0f;
+    Unk_GoMeshEntry* e = &pDc->m_pEntries[i];
+    void* pInst = e->m_inst[0].m_pInst;
+    if (!pInst || !sub_0afc910(pInst)) {
+        pObj->vf_640();
+        return 0.0f;
+    }
+    return sub_0afc9c0(e->m_inst[0].m_pInst, a, b);
 }
 
 // @func 0x007e4000
 // INFERRED: per-entry instance query (first instance of entry `entry`).
-U64 sub_07e4000(NdGameObject* pObj, void* p, U32 entry, U32 a)
+bool sub_07e4000(NdGameObject* pObj, void* p, U32 entry, U32 a)
 {
     Unk_GoDrawControl* pDc = (Unk_GoDrawControl*)pObj->field_148;
-    if (!pDc || pDc->m_numEntries <= entry)
-        return 0;
-    void* pInst = pDc->m_pEntries[entry].m_inst[0].m_pInst;
-    if (pInst && sub_0afc910(pInst))
-        return sub_0afccf0((Unk_FgInstance*)pDc->m_pEntries[entry].m_inst[0].m_pInst, (Unk_Vec4f*)p, a);
-    pObj->vf_640();
-    return 0;
+    if (!pDc)
+        return false;
+    if (pDc->m_numEntries <= entry)
+        return false;
+    Unk_GoMeshEntry* e = &pDc->m_pEntries[entry];
+    void* pInst = e->m_inst[0].m_pInst;
+    if (!pInst || !sub_0afc910(pInst)) {
+        pObj->vf_640();
+        return false;
+    }
+    return sub_0afccf0((Unk_FgInstance*)e->m_inst[0].m_pInst, (Unk_Vec4f*)p, a);
 }
 
 // @func 0x007e4080
@@ -2600,6 +2611,9 @@ bool sub_07e7d00(NdGameObject* pObj, StringId32 key, I32* pOut)
     return sub_0765640(pObj->field_198, key, pOut);
 }
 
+// File-local: the string-id result of sub_07e7d80 sits in its own 8-aligned slot.
+struct Unk_GoSidWord { I32 m_value; };
+
 // @func 0x007e7d80
 // Slot +0x110: bool lookup through the int, float and string-id slots; a string id is
 // true unless it is one of four "false" ids (0xac705629, 0xc6690151, 0xd4326d90,
@@ -2608,21 +2622,20 @@ bool sub_07e7d80(NdGameObject* pObj, StringId32 key, bool* pOut)
 {
     typedef bool (*FnI)(NdGameObject*, StringId32, I32*);
     typedef bool (*FnF)(NdGameObject*, StringId32, float*);
-    void** vt = *(void***)pObj;
     I32 i = 0;
     float f = 0.0f;
-    I32 s = 0;
-    if (((FnI)vt[0x108 / 8])(pObj, key, &i)) {
+    Unk_GoSidWord s = { 0 };
+    if (((FnI)(*(void***)pObj)[0x108 / 8])(pObj, key, &i)) {
         *pOut = i != 0;
         return true;
     }
-    if (((FnF)vt[0x100 / 8])(pObj, key, &f)) {
+    if (((FnF)(*(void***)pObj)[0x100 / 8])(pObj, key, &f)) {
         *pOut = f != 0.0f;
         return true;
     }
-    if (!((FnI)vt[0xf0 / 8])(pObj, key, &s))
+    if (!((FnI)(*(void***)pObj)[0xf0 / 8])(pObj, key, &s.m_value))
         return false;
-    switch ((U32)s) {
+    switch ((U32)s.m_value) {
     case 0xac705629: case 0xc6690151: case 0xd4326d90: case 0xe46be2d0:
         *pOut = false;
         break;
@@ -3790,29 +3803,12 @@ void sub_07e7530(NdGameObject* pObj, I32 id)
             pLink = (U8**)(c + 0xa0);
             c = *pLink;
         }
-        U32 tmp;
-        sub_0898520(&tmp, head);
-        pObj->field_280 = tmp;
+        Unk_GoApHandleSlot h;
+        sub_0898520(&h.m_value, head);
+        pObj->field_280 = h.m_value;
         return;
     }
-    void* pSpawner = (void*)pObj->vf_138();
-    if (!pSpawner || !*(void**)((U8*)pSpawner + 0x58))
-        return;
-    U8* c = (U8*)sub_0898540(&pObj->field_280);
-    if (!c)
-        return;
-    U8* list[256];
-    U32 n = 0;
-    do {
-        if (n <= 0xff)
-            list[n++] = c;
-        c = *(U8**)(c + 0xa0);
-    } while (c);
-    U8** pp = list;
-    do {
-        ((FnKill)(*(void***)*pp)[0x50 / 8])(*pp);
-        ++pp;
-    } while (--n);
+    sub_07dc720(pObj);   // inlined in the original
 }
 
 struct IDrawControl;
@@ -4012,7 +4008,22 @@ U32   sub_0a0c2a0(void* pEventData) __asm__("_Z11sub_0a0c2a0PKv");              
 void* sub_0a0c330(void* pEventData, U32 key) __asm__("_Z11sub_0a0c330PKvj");             // event-data parameter by key [I]
 U32   sub_09d4640(void* pParam) __asm__("_Z11sub_09d4640PKv");                          // parameter -> string id [I]
 void  sub_084b110(I32 p, U32 id, bool q, float a, float b);   // [I]
-struct Unk_SinkEvent { U8 data[0x1d0]; Unk_SinkEvent(); };    // 0x7b8050 constructor [I]
+// The sink event of vf_2f8 is an Unk_EffInfo (constructor 0x7b8050, 0x190 bytes; unk/game-object.h).
+
+// File-local: the four message parameters of vf_2f8 are call temporaries (their stack
+// slots are never shared with the event record).  INFERRED: a boxed-value class whose
+// constructors write the type and the low word (user id) or the whole value (empty).
+struct Unk_GoBoxArg : Unk_BoxedValue
+{
+    explicit Unk_GoBoxArg(U32 v) { m_type = 3; *(U32*)&m_value = v; }
+    Unk_GoBoxArg() { m_type = 0; m_value = 0; }
+};
+
+static inline void sub_07e2810_Broadcast(U32 id, const Unk_GoBoxArg& p0, const Unk_GoBoxArg& p1,
+                                         const Unk_GoBoxArg& p2, const Unk_GoBoxArg& p3)
+{
+    sub_0777390(&g_1642b90, id, &p0, &p1, &p2, &p3);
+}
 
 // @func 0x007e2810
 // INFERRED: per-entry handler (a1 = entry with event data at +8).  Data of type 0x861f7f79
@@ -4024,12 +4035,8 @@ void NdGameObject::vf_2f8(U64 a1)
 {
     U8* pEntry = (U8*)a1;
     U32 type = sub_0a0c2a0(*(void**)(pEntry + 8));
-    if (type == 0x73813f32) {
-        void* pParam = sub_0a0c330(*(void**)(pEntry + 8), 0x89e96364);
-        U32 id;
-        if (pParam && (id = sub_09d4640(pParam)) != 0)
-            sub_084b110(0, id, false, 1.0f, -1.0f);
-    } else if (type == 0x861f7f79) {
+    // Q14: the two type tests are written in the reverse of the order the code compares them.
+    if (type == 0x861f7f79) {
         void* pParam = sub_0a0c330(*(void**)(pEntry + 8), 0x89e96364);
         if (!pParam)
             return;
@@ -4037,18 +4044,18 @@ void NdGameObject::vf_2f8(U64 a1)
         if (!id)
             return;
         // broadcast message `id` with the object's user id (boxed type 3) [V]
-        Unk_BoxedValue p0, p1, p2, p3;
-        p0.m_type = 3;
-        p1.m_type = 0;  p2.m_type = 0;  p3.m_type = 0;
-        p1.m_value = 0;  p2.m_value = 0;  p3.m_value = 0;
-        *(U32*)&p0.m_value = field_a8;
-        sub_0777390(&g_1642b90, id, &p0, &p1, &p2, &p3);
+        sub_07e2810_Broadcast(id, Unk_GoBoxArg(field_a8), Unk_GoBoxArg(), Unk_GoBoxArg(), Unk_GoBoxArg());
         return;
+    } else if (type == 0x73813f32) {
+        void* pParam = sub_0a0c330(*(void**)(pEntry + 8), 0x89e96364);
+        U32 id;
+        if (pParam && (id = sub_09d4640(pParam)) != 0)
+            sub_084b110(0, id, false, 1.0f, -1.0f);
     }
-    Unk_SinkEvent ev;
+    Unk_EffInfo ev;
     void* pSink = field_160;
-    typedef void (*Fn38)(void*, Unk_SinkEvent*, U8*, NdGameObject*, U64, U64, void*, void*, U32, U32, U32, U32);
-    typedef void (*Fn40)(void*, Unk_SinkEvent*);
+    typedef void (*Fn38)(void*, Unk_EffInfo*, U8*, NdGameObject*, U64, U64, void*, void*, U32, U32, U32, U32);
+    typedef void (*Fn40)(void*, Unk_EffInfo*);
     ((Fn38)(*(void***)pSink)[0x38 / 8])(pSink, &ev, pEntry, this, 0, 0, NULL, NULL, 0, 0, 1, 0);
     ((Fn40)(*(void***)field_160)[0x40 / 8])(field_160, &ev);
 }
@@ -4587,12 +4594,12 @@ U32 NdGameObject::vf_380(U64 a1)
         sub_091a260(pBody);
         field_210 = pBody;
         Unk_CompositeBodyDesc d;
-        memset(&d, 0, 0x40);
-        d.field_60 = _mm_setzero_ps();
+        memset(&d, 0, 0x3c);   // field_3c is left unwritten here
         memset(&d.m_pSrcA, 0, 0x10);
         d.field_50 = 1.0f;
         d.field_54 = -1.0f;
         d.field_58 = 0;  d.field_59 = 1;  d.field_5a = 0;  d.field_5b = 1;  d.field_5c = 0;
+        d.field_60 = _mm_setzero_ps();
         d.field_70 = 1;
         d.field_74 = 0;
         d.field_78 = 0;

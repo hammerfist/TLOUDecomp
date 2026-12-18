@@ -374,11 +374,12 @@ void HiddenTreasure::Frozen::Update() { sub_07e8f60((NdGameObject*)m_pOwner); }
 // @func 0x0003a360
 void HiddenTreasure::Frozen::Exit()
 {
-    auto& physics=at34<Composite939*>(m_pOwner,0x210);
-    if (!physics || !at34<U32>(physics,0x10)) return;
-    sub_091dd60(physics,8);
-    sub_091c500(physics,3);
-    sub_090bda0(at34<RigidBody*>(physics,0x48),Unk_Vec4(_mm_setr_ps(0,-0.1f,0,-0.1f)),
+    // The owner and its physics pointer are re-read for every use.
+    auto physics=[this]() { return at34<Composite939*>(m_pOwner,0x210); };
+    if (!physics() || !at34<U32>(physics(),0x10)) return;
+    sub_091dd60(physics(),8);
+    sub_091c500(physics(),3);
+    sub_090bda0(at34<RigidBody*>(physics(),0x48),Unk_Vec4(_mm_setr_ps(0,-0.1f,0,-0.1f)),
                 Unk_Vec4(_mm_setzero_ps()));
     ((HiddenTreasure*)m_pOwner)->falling=true;
 }

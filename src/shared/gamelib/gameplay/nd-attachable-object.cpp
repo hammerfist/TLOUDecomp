@@ -215,26 +215,28 @@ const NdAttachableObject* sub_07d3ad0(const Process* p)
 }
 
 // @func 0x007d3bd0
+// The scalar members are initialised in member order, between the constructions of the
+// member objects (BoundFrame +0x430, hook +0x550, +0x5c0) [V].  field_54c is cleared
+// in place (its own value read).
 NdAttachableObject::NdAttachableObject()
+    : field_3e0(NULL),
+      field_3e8(0),
+      field_4d4(0),
+      field_4d8(NULL),
+      field_4e0(0),
+      field_4e8(0),
+      field_4f0(-1),
+      field_4f4(0),
+      field_4f8(0),
+      field_510(NULL),
+      field_518(NULL),
+      field_520(0),
+      field_534(0),
+      field_538(0),
+      field_540(0),
+      field_544(0xff),
+      field_54c(field_54c & 0xfebf)
 {
-    field_3e0 = NULL;
-    field_3e8 = 0;
-    field_4e8 = 0;
-    field_4d4 = 0;
-    field_4d8 = NULL;
-    field_4e0 = 0;
-    pad_4e4 = 0;
-    field_4f0 = -1;
-    field_4f4 = 0;
-    field_4f8 = 0;
-    field_534 = 0;
-    field_538 = 0;
-    field_540 = 0;
-    field_510 = NULL;
-    field_518 = NULL;
-    field_520 = 0;
-    field_544 = 0xff;
-    field_54c &= 0xfebf;
     field_690 = 0;
 }
 
@@ -266,12 +268,12 @@ Unk_AttachHook::~Unk_AttachHook()
 // @func 0x007d4ae0
 U8 NdAttachableObject::sub_07d4ae0(U32 id)
 {
-    U8 result = g_115ae20.m_value;
+    Unk_AttachIndex result = g_115ae20;
     if (Process* parent = Unk_ProcessFromHandle(field_3e0, field_3e8)) {
         if (void* p = sub_07e05f0((NdGameObject*)parent))
             sub_0a053b0(p, &result, id);
     }
-    return result;
+    return result.m_value;
 }
 
 // @func 0x007d4b90

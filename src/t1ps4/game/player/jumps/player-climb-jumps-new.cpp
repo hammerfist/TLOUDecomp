@@ -107,9 +107,11 @@ inline void destroyFall(Byte* p)
 
 inline void startProbes(Byte* p, const Unk_Vec4& pos, void** edges)
 {
+    Byte* probes = p + 0x30;   // Q14: probe pointers taken before the position store, as in the image
+    Byte* iface = p + 0x28;
     AT(Unk_Vec4, p, 0x180) = pos;
     uint32_t count = AT(uint32_t, *edges, 0);
-    sub_058aa30(p + 0x30, p + 0x28, count > 32 ? 32 : count);   // Q14: clamp written as in the image (cmovbe)
+    sub_058aa30(probes, iface, count > 32 ? 32 : count);   // Q14: clamp written as in the image (cmovbe)
 }
 
 inline void runClimb(Byte* p, Unk_JumpController* ctrl)
@@ -407,6 +409,16 @@ inline void prepareCandidate(Entry& dst, Unk_ClimbEdges* edges, uint32_t i, cons
 }
 
 inline float distance3(__m128 v) { return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(v, v))); }
+// Q14: swapped-pair add order variants for the callers whose image adds the halves the other way round.
+inline float dotP(__m128 a, __m128 b) { return _mm_cvtss_f32(UnkV_Dot3P(a, b)); }
+inline float distance3P(__m128 v) { return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(v, v))); }
+inline __m128 unitOrP(__m128 v, __m128 fallback) { return UnkV_NormalizeOr(v, UnkV_Dot3P(v, v), fallback); }
+inline Unk_Vec4 facingRot(const Unk_Vec4& dir) { return sub_0c6e230(dir, up(), true); }
+inline __m128 crossP(__m128 a, __m128 b)
+{
+    __m128 right = _mm_mul_ps(_mm_permute_ps(a, 9), b);
+    return _mm_permute_ps(_mm_sub_ps(_mm_mul_ps(a, _mm_permute_ps(b, 9)), right), 9);
+}
 inline __m128 worldPos(Character* owner) { return AT(BoundFrame, owner, 0xd0).GetLocatorWs().m_pos.m; }
 inline __m128 worldRot(Character* owner) { return AT(BoundFrame, owner, 0xd0).GetLocatorWs().m_rot.m; }
 inline __m128 velocity(Character* owner) { return AT(Unk_Vec4, owner, 0x1e90).m; }
@@ -469,7 +481,10 @@ Unk_AnimTrack sub_0588dc0(Character* c, uint32_t animId, Unk_AnimTrack* track, v
 // @func 0x00588ea0
 void* sub_0588ea0(void* out, uint32_t id, void*, Character* c)
 {
-    sample(c, id, (Locator*)((Byte*)out + 0x10));
+    // sample() written out: the output address is formed after the virtual call, as in the image.
+    auto* anim = sub_0588d90(c, id);
+    if (anim)
+        sub_09dc5f0(c->vf_2c0(NULL), anim, 0xeb87513f, (Locator*)((Byte*)out + 0x10), false, false, 0, 0.0f);
     AT(uint32_t, out, 0) = 0;
     return out;
 }
@@ -655,21 +670,23 @@ float sub_0589f40(void*) { return 0.3f; }
 void sub_0589f50(Byte* p, Unk_JumpController* ctrl, uint32_t id)
 {
     auto& frame = AT(BoundFrame, p, 0x120);
-    float height = yOf(frame.GetLocatorWs().m_pos) - AT(float, p, 0x184);
+    float height = yOf(frame.GetLocatorWs().m_pos) - yOf(AT(Unk_Vec4, p, 0x180));
     ctrl->CreateAction(0);
+    float blend = height < 1.0f ? 0.4f : -1.0f;
     auto* action = (Byte*)::operator new(0x60);
-    sub_0589040(action, &frame, id, ctrl->m_pOwner, AT(int, p, 0x1d0) != 0, p[0x1d8], 0.4f);
+    sub_0589040(action, &frame, id, ctrl->m_pOwner, AT(int, p, 0x1d0) != 0, AT(bool, p, 0x1d8), 0.4f);
     AT(const uintptr_t*, action, 0) = vt_14c0a40 + 2;
-    AT(float, action, 0x5c) = height < 1.0f ? 0.4f : -1.0f;
+    AT(float, action, 0x5c) = blend;
     ctrl->sub_07f4cd0(0, (Unk_MoveAction*)action);
 
     ctrl->CreateAction(0);
     auto* adjust = (Byte*)::operator new(0x1f0);
+    height -= 1.0f;
     sub_048a970(adjust, ctrl->m_pOwner);
     AT(const uintptr_t*, adjust, 0) = vt_14c0ab0 + 2;
     adjust[0x170] = 1;
     new (adjust + 0x180) BoundFrame(frame);
-    AT(float, adjust, 0x1e0) = height - 1.0f;
+    AT(float, adjust, 0x1e0) = height;
     AT(uint32_t, adjust, 0x1e4) = id;
     AT(float, adjust, 0xe8) = 0.0f;
     adjust[0x20] |= 2;
@@ -679,6 +696,9 @@ void sub_0589f50(Byte* p, Unk_JumpController* ctrl, uint32_t id)
 // @func 0x0058a0e0
 bool sub_058a0e0(Byte* p, Unk_JumpController* ctrl, const Unk_Vec4& pos, Unk_Vec4* dir, void** edges, float stick)
 {
+    // Q14: dead read of the direction; it keeps the copy that the callers pass in rcx.
+    const Unk_Vec4 unusedDir = *dir;
+    (void)unusedDir;
     if (stick == 0.0f)
         return false;
     ctrl->m_pOwner->vf_1a0();
@@ -829,12 +849,12 @@ void sub_058a880(Byte* p)
 void sub_058a8d0(Byte* p, Unk_JumpController* ctrl, uint32_t id)
 {
     auto& frame = AT(BoundFrame, p, 0x120);
-    float height = yOf(frame.GetLocatorWs().m_pos) - AT(float, p, 0x184);
+    float height = yOf(frame.GetLocatorWs().m_pos) - yOf(AT(Unk_Vec4, p, 0x180));
     ctrl->CreateAction(0);
     auto* action = (Byte*)::operator new(0x60);
     Character* c = ctrl->m_pOwner;
     float blend = VF(float, p, 0x68, float)(p, height);
-    sub_0589040(action, &frame, id, c, AT(int, p, 0x1d0) != 0, p[0x1d8], blend);
+    sub_0589040(action, &frame, id, c, AT(int, p, 0x1d0) != 0, AT(bool, p, 0x1d8), blend);
     ctrl->sub_07f4cd0(0, (Unk_MoveAction*)action);
 }
 
@@ -855,8 +875,11 @@ bool sub_058aa20(void* p, Entry*, Unk_CastJob* job, int i, float angle)
 }
 
 // @func 0x0058aa30
-void sub_058aa30(void* probes, void*, uint32_t capacity)
+void sub_058aa30(void* probes, void* iface, uint32_t capacity)
 {
+    // Q14: dead read of the probe interface; it keeps the argument that every caller passes in rsi.
+    const void* vtbl = *(void* const*)iface;
+    (void)vtbl;
     auto* list = (ProbeList*)probes;
     if (capacity) {
         Unk_AllocContext ctx = {12};
@@ -883,7 +906,7 @@ void sub_058aaf0(void* probes, void* iface, float angle)
     uint32_t perEdge = VF(uint32_t, iface, 0x10, int)(iface, 0);
     sub_0936fc0(job, list->count * perEdge, 1, 0x1000, 7, NULL, 0);
     int index = 0;
-    for (uint32_t i = 0; i < list->count; ++i) {
+    for (uint64_t i = 0; i < list->count; ++i) {
         int initial = index;
         VF(void, iface, 0, Entry*, Unk_CastJob*, int*, float)(iface, &list->entries[i], job, &index, angle);
         RECON_ASSERT((uint32_t)(index - initial) == perEdge,
@@ -1415,9 +1438,10 @@ bool sub_058d590(Byte* p, Unk_JumpController* ctrl, const Unk_Vec4& pos, Unk_Vec
         return false;
     auto& frame = AT(BoundFrame, p, 0x120);
     frame = best.m_frame;
-    __m128 delta = _mm_sub_ps(frame.GetLocatorWs().m_pos.m, pos.m);
-    Unk_Vec4 input = sub_07be3d0((Unk_PlayerJoypad*)((Byte*)ctrl->m_pOwner + 0x1cb0), 0);
-    return !(_mm_cvtss_f32(UnkV_Dot3(delta, input.m)) <= 0.0f);
+    // The locator and the stick vector share one stack slot: both are read through lambdas.
+    __m128 delta = _mm_sub_ps([&] { return frame.GetLocatorWs().m_pos.m; }(), pos.m);
+    __m128 input = [&] { return sub_07be3d0((Unk_PlayerJoypad*)((Byte*)ctrl->m_pOwner + 0x1cb0), 0).m; }();
+    return !(_mm_cvtss_f32(UnkV_Dot3P(delta, input)) <= 0.0f);   // Q14: swapped-pair add order, as in the image
 }
 
 // @func 0x0058d6c0
@@ -1507,13 +1531,14 @@ float sub_058deb0(Byte*, Unk_JumpController*, const Unk_Vec4& dir, const Unk_Vec
     if (!(scale * 0.6f >= height && height >= scale * 0.3f))
         return FLT_MAX;
     __m128 flat = _mm_blend_ps(delta, _mm_setzero_ps(), 2);
-    if (distance3(flat) > scale * reach)
+    if (distance3P(flat) > scale * reach)
         return FLT_MAX;
     Unk_Vec4 normal = edge.GetWallNormal(up());
-    if (dot(dir.m, normal.m) > 0.0f || dot(normal.m, flat) > 0.0f)
+    if (dotP(dir.m, normal.m) > 0.0f || dotP(normal.m, flat) > 0.0f)
         return FLT_MAX;
-    Unk_Vec4 plane = cross(dir.m, up());
-    Unk_Vec4 a = edge.GetVert0(), b = edge.GetVert1(), pt;
+    Unk_Vec4 pt;
+    Unk_Vec4 plane = crossP(dir.m, up());
+    Unk_Vec4 a = edge.GetVert0(), b = edge.GetVert1();
     float t = _mm_cvtss_f32(sub_0924c90(pos, plane, a, b, &pt, NULL).m);
     if (t < 0.0f || t > 1.0f)
         return FLT_MAX;
@@ -1521,8 +1546,8 @@ float sub_058deb0(Byte*, Unk_JumpController*, const Unk_Vec4& dir, const Unk_Vec
     if (distance > scale * 1.1f)
         return FLT_MAX;
     loc->m_pos = pt;
-    loc->m_rot = sub_0c6e230(dir, up(), true);
-    float facing = dot(unitOr(_mm_sub_ps(pt.m, pos.m), _mm_set_ss(1.0f)), dir.m);
+    loc->m_rot = facingRot(dir);
+    float facing = dotP(unitOrP(_mm_sub_ps(pt.m, pos.m), _mm_set_ss(1.0f)), dir.m);
     return facing < 0.0f ? FLT_MAX : distance - 5.0f * facing;
 }
 
@@ -1640,7 +1665,12 @@ bool sub_058ebd0(void*) { return false; }
 bool sub_058ebe0(Byte* p) { return AT(bool, p, 0x285); }
 
 // @func 0x0058ebf0
-int sub_058ebf0(Byte* p) { return p[0x284] ? 6 : p[0x285]; }
+int sub_058ebf0(Byte* p)
+{
+    // Q14: the two flag bytes are read as one 16-bit word, as in the image.
+    uint16_t flags = AT(uint16_t, p, 0x284);
+    return (uint8_t)flags ? 6 : flags >> 8;
+}
 
 // @func 0x0058ec10
 bool sub_058ec10(void*) { return true; }
@@ -1739,23 +1769,26 @@ float sub_058f340(Byte*, const Unk_ClimbEdge* item, const Unk_Vec4& pos, const U
     if (!(scale * 0.5f >= height && height >= -0.5f * scale))
         return FLT_MAX;
     Unk_Vec4 normal = edge.GetWallNormal(up());
-    if (dot(dir.m, normal.m) < 0.0f || dot(_mm_blend_ps(delta, _mm_setzero_ps(), 2), normal.m) < 0.0f)
+    if (dotP(dir.m, normal.m) < 0.0f || dotP(_mm_blend_ps(delta, _mm_setzero_ps(), 2), normal.m) < 0.0f)
         return FLT_MAX;
-    Unk_Vec4 plane = cross(dir.m, up());
-    Unk_Vec4 a = edge.GetVert0(), b = edge.GetVert1(), pt, hit;
+    Unk_Vec4 pt, hit;
+    Unk_Vec4 plane = crossP(dir.m, up());
+    Unk_Vec4 a = edge.GetVert0(), b = edge.GetVert1();
     float t = _mm_cvtss_f32(sub_0924c90(pos, plane, a, b, &pt, &hit).m);
-    if ((t < 0.0f || t > 1.0f) && distance3(_mm_sub_ps(hit.m, pt.m)) > 0.25f)
+    if ((t < 0.0f || t > 1.0f) && distance3P(_mm_sub_ps(hit.m, pt.m)) > 0.25f)
         return FLT_MAX;
     float distance = lenXZ(_mm_sub_ps(pos.m, pt.m));
     if (distance > (g_1520231 ? 2.0f : 0.5f) * scale)
         return FLT_MAX;
     loc->m_pos = pt;
-    loc->m_rot = sub_0c6e230(dir, up(), true);
-    float facing = dot(unitOr(_mm_sub_ps(pt.m, pos.m), _mm_set_ss(1.0f)), dir.m);
+    loc->m_rot = facingRot(dir);
+    float facing = dotP(unitOrP(_mm_sub_ps(pt.m, pos.m), _mm_set_ss(1.0f)), dir.m);
     if (facing < 0.0f)
         return FLT_MAX;
     float score = distance - 5.0f * facing;
-    return (edge.GetFlags() & 8) ? score - 100.0f : score;
+    if (edge.GetFlags() & 8)
+        score -= 100.0f;
+    return score;
 }
 
 // @func 0x0058f740
@@ -1922,16 +1955,7 @@ void sub_05905a0(void*, Unk_JumpController* ctrl) { swimFlag(ctrl, false); }
 // @func 0x005905c0
 bool sub_05905c0(Byte* p, Unk_JumpController* ctrl, const Unk_Vec4& pos, Unk_Vec4* dir, void** edges, float stick)
 {
-    p -= 8;
-    Unk_Vec4 a = pos, b = *dir;
-    if (!sub_058a0e0(p, ctrl, a, &b, edges, stick))
-        return false;
-    Character* owner = ctrl->m_pOwner;
-    if (!VF(bool, owner, 0x3d8)(owner))
-        return false;
-    void* water = AT(void*, ctrl->m_pOwner, 0x1138);
-    float y = VF(float, water, 0x140)(water);
-    return !(y > yOf(AT(Unk_FeatureEdgeRef, p, 0x1a0).sub_06eb560()));
+    return sub_0590440(p - 8, ctrl, pos, dir, edges, stick);
 }
 
 // @func 0x00590670

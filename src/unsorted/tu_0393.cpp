@@ -270,7 +270,10 @@ void sub_037c4c0(U64 id)
 void sub_037c570(U64 id)
 {
     auto host=g_151c030.sub_099ff80();
-    if (host) sub_03d8760(host->field_f0,0x103,&id,8);
+    if (host) {
+        U64 v=id;
+        sub_03d8760(host->field_f0,0x103,&v,8);
+    }
 }
 
 // @func 0x0037c5b0
@@ -336,7 +339,10 @@ I32 sub_037c740(I32 index,bool* rejected,bool* complete)
 void sub_037c880(U32 value)
 {
     auto host=g_151c030.sub_099ff80();
-    if (host) sub_03d8760(host->field_f0,0x10d,&value,1);
+    if (host) {
+        U8 v=U8(value);
+        sub_03d8760(host->field_f0,0x10d,&v,1);
+    }
 }
 
 // The retail vtables include constant and empty callbacks.

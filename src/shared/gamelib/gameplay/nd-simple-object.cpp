@@ -460,8 +460,9 @@ void NdSimpleObject::vf_350()
     NdGameObject::vf_350();
     if (!(U8)g_1645260 && !sub_07ba9a0()) {
         typedef void* (*Fn440)(NdSimpleObject*);
-        Fn440 f = (Fn440)(*(void***)this)[0x440 / 8];
-        if (!(f(this) && sub_07c6560(f(this))) && !(field_144b[1] & 0x10)) {
+        if (!(((Fn440)(*(void***)this)[0x440 / 8])(this) &&
+              sub_07c6560(((Fn440)(*(void***)this)[0x440 / 8])(this))) &&
+            !(field_144b[1] & 0x10)) {
             void* p2e0 = *(void**)((U8*)this + 0x2e0);
             if ((!p2e0 || (!*(void**)((U8*)p2e0 + 0x30) && !*(void**)((U8*)p2e0 + 0x40))) &&
                 !*(void**)((U8*)this + 0x360)) {
@@ -480,8 +481,7 @@ void NdSimpleObject::vf_350()
             const U16 slot = *(U16*)(e + 0x54);
             if (slot) {
                 U8* dst = *(U8**)g_16cdb20 + (U64)slot * 0x60;
-                __builtin_memcpy(dst + 0x20, e + 0x20, 0x20);
-                __builtin_memcpy(dst, e, 0x20);
+                __builtin_memcpy(dst, e, 0x40);
             }
             comp = (U8*)field_210;
         }

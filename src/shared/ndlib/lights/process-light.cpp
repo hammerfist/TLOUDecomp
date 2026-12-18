@@ -682,7 +682,8 @@ ProcessDynLight::~ProcessDynLight()
     pRec->m_38 = field_46c;
     pRec->m_34 = field_470;
     pRec->m_0c = field_474;
-    pRec->m_24 = field_474;
+    // Q14: the second copy loads both words before storing them (memmove expansion).
+    __builtin_memmove(&pRec->m_24, &field_474, sizeof(pRec->m_24));
     pRec->m_18 = field_480;
     pRec->m_30 = field_490;
     if (field_44c == 0xd3ff3c40)

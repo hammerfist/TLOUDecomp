@@ -770,10 +770,23 @@ struct Unk_14c3a00 {
     Unk_PlayerJump* result;
 
     Unk_14c3a00(Unk_JumpController* c, uint32_t g, uint32_t key, float s)
-        : playerIndex(at<uint32_t>(c->m_pOwner, 0x27d4)), enabled(g != 3),
-          group(g), minKey(key), stick(s), ctrl(c), result(NULL) {}
+        : group(g), minKey(key), stick(s), ctrl(c), result(NULL)
+    {
+        // The player index and enable flag are written after the other members, as in the image.
+        playerIndex = at<uint32_t>(c->m_pOwner, 0x27d4);
+        enabled = g != 3;
+    }
 };
 static_assert(offsetof(Unk_14c3a00, result) == 0x28, "jump visitor result");
+
+// The visitor is built inside this helper, so its slot sits above the caller's direction copy.
+static inline Unk_PlayerJump* visitJumps(Unk_JumpController* ctrl, void* edges, Unk_Vec4* dir,
+                                         const Unk_Vec4* origin, uint32_t group, uint32_t key, float stick)
+{
+    Unk_14c3a00 probe(ctrl, group, key, stick);
+    sub_059e1c0(&probe, edges, ctrl->m_pOwner, dir, origin);
+    return probe.result;
+}
 
 struct Unk_14c3a20 {
     struct Choice { uint32_t group; Unk_PlayerJump* result; };
@@ -796,10 +809,8 @@ bool sub_059f600(Unk_JumpController* ctrl, void* edges, const Unk_Vec4& dir, boo
         *queried = false;
         return false;
     }
-    Unk_14c3a00 probe(ctrl, 1, 0, stick);
     Unk_Vec4 direction = dir;
-    sub_059e1c0(&probe, edges, ctrl->m_pOwner, &direction, NULL);
-    auto* p = probe.result;
+    auto* p = visitJumps(ctrl, edges, &direction, NULL, 1, 0, stick);
     if (!p) {
         *queried = true;
         *id = 0;
@@ -816,13 +827,12 @@ bool sub_059f600(Unk_JumpController* ctrl, void* edges, const Unk_Vec4& dir, boo
 // @func 0x0059f700
 bool sub_059f700(Unk_JumpController* ctrl, void* edges, bool* type3)
 {
-    if (g_15f5110[0x13d] | g_15f5110[0x4d])
+    if (g_15f5110[0x4d] | g_15f5110[0x13d])   // Q14: operand order sets the load order
         return false;
-    Unk_14c3a00 probe(ctrl, 2, 0, 0);
     Unk_Vec4 dir(_mm_setzero_ps());
-    sub_059e1c0(&probe, edges, ctrl->m_pOwner, &dir, NULL);
-    active(ctrl) = probe.result;
-    bool match = probe.result && probe.result->vf_68() == 3;
+    Unk_PlayerJump* result = visitJumps(ctrl, edges, &dir, NULL, 2, 0, 0);
+    active(ctrl) = result;
+    bool match = result && result->vf_68() == 3;
     bool found = active(ctrl) != NULL;
     *type3 = match;
     return found;
@@ -911,10 +921,8 @@ void sub_059f9d0(Unk_JumpController* ctrl, void* edges, const Unk_Vec4* dir, boo
 Unk_PlayerJump* sub_059fb00(Unk_JumpController* ctrl, const Unk_Vec4& dir, uint32_t group,
                             const Unk_Vec4* origin, uint32_t minKey, float stick)
 {
-    Unk_14c3a00 probe(ctrl, group, minKey, stick);
     Unk_Vec4 direction = dir;
-    sub_059e1c0(&probe, NULL, ctrl->m_pOwner, &direction, origin);
-    return probe.result;
+    return visitJumps(ctrl, NULL, &direction, origin, group, minKey, stick);
 }
 
 // @func 0x0059fb80
@@ -999,8 +1007,9 @@ float sub_05a00c0(Unk_JumpController* ctrl)
 // @func 0x005a00f0
 void sub_05a00f0(Unk_JumpController* ctrl, const Unk_FeatureEdgeRef* edge, const Unk_Vec4& pos)
 {
+    Unk_FeatureEdgeRef* dst = &at<Unk_FeatureEdgeRef>(ctrl, 0x1888);
     RigidBody* body = edge->m_handle.ToBody();
-    new (&at<Unk_FeatureEdgeRef>(ctrl, 0x1888)) Unk_FeatureEdgeRef(body, edge->m_pSrcEdge);
+    new (dst) Unk_FeatureEdgeRef(body, edge->m_pSrcEdge);
     at<Unk_Vec4>(ctrl, 0x18a0) = pos;
 }
 
@@ -1049,11 +1058,10 @@ bool sub_05a0180(Unk_JumpController* ctrl, void* edges, Unk_Vec4 direction, uint
             return false;
     }
     auto* saved = active(ctrl);
-    Unk_14c3a00 probe(ctrl, group, minKey, stick);
     Unk_Vec4 dir = direction;
-    sub_059e1c0(&probe, edges, ctrl->m_pOwner, &dir, NULL);
-    active(ctrl) = probe.result;
-    if (!probe.result) {
+    Unk_PlayerJump* found = visitJumps(ctrl, edges, &dir, NULL, group, minKey, stick);
+    active(ctrl) = found;
+    if (!found) {
         active(ctrl) = saved;
         return false;
     }

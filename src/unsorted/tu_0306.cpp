@@ -124,7 +124,8 @@ Unk_SkillTable::~Unk_SkillTable()
 
 template<class T> static void adjust(T*& p,intptr_t delta,uintptr_t lo,uintptr_t hi)
 {
-    if (p && uintptr_t(p)>=lo && uintptr_t(p)<hi) p=(T*)(uintptr_t(p)+delta);
+    char* q=(char*)p;
+    if (q<(char*)hi && q>=(char*)lo && q) p=(T*)(q+delta);
 }
 
 // @func 0x002765e0

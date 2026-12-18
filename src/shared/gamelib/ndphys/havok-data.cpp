@@ -776,15 +776,16 @@ void sub_08f88a0(Unk_HavokBreakableShape* shape,uint32_t key,uint64_t value,uint
     auto* p=(Unk_HkReferencedObject*)sub_0e3afc0(props,0xf0001013);
     if (!p) {
         p=NewDataProperty(32,vt_014e7ba0);
-        DataAt<uint64_t>(p,16)=0;
-        DataAt<uint64_t>(p,24)=0x8000000000000000ull;
+        DataAt<void*>(p,16)=NULL;
+        DataAt<int32_t>(p,24)=0;
+        DataAt<uint32_t>(p,28)=0x80000000u;
         sub_0e3ac50(props,0xf0001013,p);
         p->sub_0e26d90();
     }
     auto* array=(uint8_t*)p+16;
     if (sub_0e3aac0(array,key)) {
-        if (value==fallback) sub_0e3aaf0(array,key);
-        else sub_0e3ab60(array,key,value);
+        if (value!=fallback) sub_0e3ab60(array,key,value);
+        else sub_0e3aaf0(array,key);
     } else if (value!=fallback) sub_0e3abf0(array,key,value);
 }
 

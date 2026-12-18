@@ -523,14 +523,15 @@ BoundFrame sub_0796fb0(const EntitySpawner* p)
 void sub_0797000(EntitySpawner* p)
 {
     const Unk_EntityDbTable* pProps = p->m_pProps;
-    StringId32 def1 = 0;
+    // Q14: each default sits in its own 8-aligned slot: a one-member object, not a scalar.
+    struct { StringId32 m_value; } def1 = {0};
     const Unk_EntityDbValue* v = sub_079ea80(pProps, 0xe1a8c886);
-    StringId32 a = v ? sub_079eba0(v, &def1) : 0;
-    StringId32 def2 = 0;
+    StringId32 a = v ? sub_079eba0(v, &def1.m_value) : 0;
+    struct { StringId32 m_value; } def2 = {0};
     v = sub_079ea80(pProps, 0x27d44dac);
     if (v == NULL)
         return;
-    StringId32 b = sub_079eba0(v, &def2);
+    StringId32 b = sub_079eba0(v, &def2.m_value);
     if (a == 0 || b == 0)
         return;
     p->m_pTaskNode = sub_0834db0(g_164a780, a, b);

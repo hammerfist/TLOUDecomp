@@ -135,9 +135,16 @@ void sub_028fcb0(void*,void* probes,void* group)
     scalar(group,0x28)=1;
     scalar(group,0x2c)=0.99f;
     I32 mid=indexAt(group,4)/2;
-    float t=scalar(probes,(indexAt(group)+mid)*0x90+0x30);
+    float t=*(float*)((U8*)probes+(indexAt(group)+mid)*0x90+0x30);
     if (!(t>=0)) t=1;
-    if (auto* values=ref(group,0x30)) value(values,mid*16)=_mm_setr_ps(t,t,t,0);
+    if (auto* values=ref(group,0x30)) {
+        // Stored one component at a time (x, y, z = t, w = 0).
+        float* v=&scalar(values,mid*16);
+        v[0]=t;
+        v[1]=t;
+        v[2]=t;
+        v[3]=0;
+    }
     scalar(group,0x28)=t;
 }
 
@@ -207,14 +214,18 @@ void sub_02919f0(CameraControl* p)
 // @func 0x00291a20
 bool sub_0291a20(void* p)
 {
-    return flag(p,0x1c68) && sub_02f0ba0((const void*)g_158bf10) && g_158bf10[0xd8];
+    if (flag(p,0x1c68) && sub_02f0ba0((const void*)g_158bf10) && g_158bf10[0xd8])
+        return true;
+    return false;
 }
 
 // @func 0x002934a0
 void sub_02934a0(void* p)
 {
-    scalar(p,0x1c34)=g_179f820.field_08*0.5f;
-    scalar(p,0x1c38)=g_179f820.field_0c*0.5f;
+    const float half08=g_179f820.field_08*0.5f;
+    const float half0c=g_179f820.field_0c*0.5f;
+    scalar(p,0x1c34)=half08;
+    scalar(p,0x1c38)=half0c;
     memset(ptr(p,0x1c2c),0,8);
     flag(p,0x1c50)=0;
 }

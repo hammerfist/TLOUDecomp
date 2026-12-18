@@ -27,7 +27,6 @@ inline void* operator new(size_t, void* p) noexcept { return p; }
 // ---- callees outside this TU (roles INFERRED) ----
 void  sub_0bedd70(const char* fmt, ...);                 // debug print
 extern float g_1520a00;                                  // 6.0 (data) [V]
-extern const Unk_BoxedValue* g_1512a38;                  // default event parameter
 
 static const char kFile[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/nd-buoyant-object.cpp";
@@ -158,7 +157,7 @@ void NdBuoyantObject::vf_78(Unk_Event* pEvent)
         return;
     }
     const I32 n = pEvent->m_numParams;
-    const Unk_BoxedValue* v = n > 0 ? &pEvent->m_params[0] : g_1512a38;
+    const Unk_BoxedValue* v = n > 0 ? &pEvent->m_params[0] : &g_17697c0;   // relro slot 0x1512a38 holds &g_17697c0
     const U32 buoyancy = *(const U32*)&v->m_value;
     const StringId32 joint = (StringId32)pEvent->m_params[1].m_value;
     if (n >= 2 && joint) {

@@ -93,8 +93,10 @@ bool sub_0033e00(void*,const Condition* rule)
             if (sub_00571c0(g_156a488,U32(i),U8(1))) return true;
         return false;
     case 3: return overrideFlag();
-    case 4: return overrideFlag() && sub_006ef60(g_156aed8,rule->index);
-    case 5: return ((U8*)&g_15686f0)[0x58+rule->index]!=0;
+    case 4:
+        if (overrideFlag() && sub_006ef60(g_156aed8,rule->index)) return true;
+        return false;
+    case 5: return *((U8*)&g_15686f0+0x58+rule->index)!=0;
     default: return true;
     }
 }

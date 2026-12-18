@@ -123,10 +123,9 @@ void sub_008cb40(ProcessPhantomShooter* p,I64 delta,uintptr_t lo,uintptr_t hi)
 {
     ((NdGameObject*)p)->NdGameObject::vf_10(delta,lo,hi);
     auto& logic=at<void*>(p,0x3d0);
-    if (logic) {
-        slot<void>(logic,0x18,delta,lo,hi);
-        if (logic && (uintptr_t)logic>=lo && (uintptr_t)logic<hi) logic=(U8*)logic+delta;
-    }
+    if (logic) slot<void>(logic,0x18,delta,lo,hi);
+    char* q=(char*)logic;
+    if (q<(char*)hi && q>=(char*)lo && q) logic=q+delta;
 }
 
 U8 g_156f7b8;

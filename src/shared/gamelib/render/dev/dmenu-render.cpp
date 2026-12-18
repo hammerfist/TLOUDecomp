@@ -379,15 +379,16 @@ bool sub_08b4330(Unk_DMenuItem* it, I32 msg)
 bool sub_08b4350(Unk_DMenuItem* it, I32 msg)
 {
     uint32_t bit = *(const uint32_t*)((const U8*)it + 0x48);
-    if (bit > 0x1f)
-        return false;
-    uint32_t mask = 1u << bit;
-    uint32_t bits = *(uint32_t*)(g_1524d10 + 0xdc);
-    if (msg == 4) {
-        bits ^= mask;
-        *(uint32_t*)(g_1524d10 + 0xdc) = bits;
+    if (bit <= 0x1f) {
+        uint32_t mask = 1u << bit;
+        uint32_t bits = *(uint32_t*)(g_1524d10 + 0xdc);
+        if (msg == 4) {
+            bits ^= mask;
+            *(uint32_t*)(g_1524d10 + 0xdc) = bits;
+        }
+        return (bits & mask) != 0;
     }
-    return (bits & mask) != 0;
+    return false;
 }
 
 // @func 0x008b4390

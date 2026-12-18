@@ -790,11 +790,11 @@ int sub_077d950(char* buf, I64 size, const Unk_BoxedValue* v)
 {
     int n;
     if (v->m_type - 2 < 2)
-        n = snprintf(buf, size < 0 ? 0 : (size_t)size, "'%s", "");
+        n = snprintf(buf, (size_t)(size > 0 ? size : 0), "'%s", "");
     else if (v->m_type == 1)
-        n = snprintf(buf, size < 0 ? 0 : (size_t)size, "%s", *(const U8*)&v->m_value ? "#t" : "#f");
+        n = snprintf(buf, (size_t)(size > 0 ? size : 0), "%s", *(const U8*)&v->m_value ? "#t" : "#f");
     else
-        n = snprintf(buf, size < 0 ? 0 : (size_t)size, "%g",
+        n = snprintf(buf, (size_t)(size > 0 ? size : 0), "%g",
                      (double)sub_0bed080(Unk_AsBoxed(v), 3.40282347e+38f));
     char* p = buf + n;
     return (int)(p - buf);
@@ -888,14 +888,19 @@ int sub_077dea0(void* pMgr, char* buf, I64 size, const Unk_FactKey* pKey)
     buf[0] = 0;
     char* end = buf + size;
     const char* opName;
-    if ((U32)(pKey->m_op - 1) < 3) {
-        opName = s_opNames[pKey->m_op - 1];
-    } else {
+    switch (pKey->m_op) {   // Q14: default label first gives the original range test (cmp 3; jae)
+    default:
         RECON_ASSERTF(false, "false", FACT_FILE, "PrintKeySpecToString", 0x485,
                       "unrecognized key op %d", pKey->m_op);
         opName = "?";
+        break;
+    case 1:
+    case 2:
+    case 3:
+        opName = s_opNames[pKey->m_op - 1];
+        break;
     }
-    I64 n = snprintf(buf, size < 0 ? 0 : (size_t)size, "(%s ", opName);
+    I64 n = snprintf(buf, (size_t)(size > 0 ? size : 0), "(%s ", opName);
     char* p = buf + n;
     size_t rem = n < size ? (size_t)(end - p) : 0;
     int k;
@@ -905,7 +910,7 @@ int sub_077dea0(void* pMgr, char* buf, I64 size, const Unk_FactKey* pKey)
         k = snprintf(p, rem, "'%s", "");
     p += k;
     k = snprintf(p, Unk_Rem(p, end), ")");
-    return (int)(p - buf) + k;
+    return (int)(p + k - buf);
 }
 
 // @func 0x0077e050
@@ -929,9 +934,9 @@ int sub_077e050(void* pMgr, char* buf, I64 size, const Unk_FactFloatCriterion* c
     char* end = buf + size;
     I64 n;
     if (c->m_min > -0x1.ccccccp+127f)   // -0.9 * FLT_MAX (0xff666665)
-        n = snprintf(buf, size < 0 ? 0 : (size_t)size, "(%g %s ", (double)c->m_min, minOp);
+        n = snprintf(buf, (size_t)(size > 0 ? size : 0), "(%g %s ", (double)c->m_min, minOp);
     else
-        n = snprintf(buf, size < 0 ? 0 : (size_t)size, "(");
+        n = snprintf(buf, (size_t)(size > 0 ? size : 0), "(");
     char* p = buf + n;
     p += sub_077dea0(pMgr, p, n < size ? end - p : 0, &c->m_key);
     size_t rem = Unk_Rem(p, end);
@@ -940,7 +945,7 @@ int sub_077e050(void* pMgr, char* buf, I64 size, const Unk_FactFloatCriterion* c
         k = snprintf(p, rem, " %s %g)", maxOp, (double)c->m_max);
     else
         k = snprintf(p, rem, ")");
-    return (int)(p - buf) + k;
+    return (int)(p + k - buf);
 }
 
 // @func 0x0077e180
@@ -950,11 +955,11 @@ int sub_077e180(void* pMgr, char* buf, I64 size, const Unk_FactIntCriterion* c)
     buf[0] = 0;
     char* end = buf + size;
     const char* op = c->m_negate ? "is-not" : "is";
-    I64 n = snprintf(buf, size < 0 ? 0 : (size_t)size, "(");
+    I64 n = snprintf(buf, (size_t)(size > 0 ? size : 0), "(");
     char* p = buf + n;
     p += sub_077dea0(pMgr, p, n < size ? end - p : 0, &c->m_key);
     int k = snprintf(p, Unk_Rem(p, end), " %s '%s)", op, "");
-    return (int)(p - buf) + k;
+    return (int)(p + k - buf);
 }
 
 // @func 0x0077e240
@@ -964,11 +969,11 @@ int sub_077e240(void* pMgr, char* buf, I64 size, const Unk_FactExistsCriterion* 
     buf[0] = 0;
     char* end = buf + size;
     const char* op = c->m_negate ? "does-not-exist" : "exists";
-    I64 n = snprintf(buf, size < 0 ? 0 : (size_t)size, "(");
+    I64 n = snprintf(buf, (size_t)(size > 0 ? size : 0), "(");
     char* p = buf + n;
     p += sub_077dea0(pMgr, p, n < size ? end - p : 0, &c->m_key);
     int k = snprintf(p, Unk_Rem(p, end), " %s)", op);
-    return (int)(p - buf) + k;
+    return (int)(p + k - buf);
 }
 
 // Text of a failed criterion's reason (inlined twice into 0x77e300).
@@ -1025,7 +1030,7 @@ int sub_077e300(void* pMgr, char* buf, I64 size, const Unk_FactRule* pRule,
     memcpy(indentBuf, "                ", 16);
     indentBuf[16] = 0;
     indentBuf[indent <= 16 ? indent : 16] = 0;
-    char* p = buf + snprintf(buf, size < 0 ? 0 : (size_t)size, "[");
+    char* p = buf + snprintf(buf, (size_t)(size > 0 ? size : 0), "[");
     I32 numPrinted = 0;
 
     for (I32 i = 0; i < pRule->m_numExists; ++i) {
@@ -1083,7 +1088,7 @@ int sub_077e300(void* pMgr, char* buf, I64 size, const Unk_FactRule* pRule,
         ++numPrinted;
     }
     int k = snprintf(p, Unk_Rem(p, end), " ]");
-    return (int)(p - buf) + k;
+    return (int)(p + k - buf);
 }
 
 // @func 0x0077ee80

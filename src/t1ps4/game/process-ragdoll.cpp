@@ -1061,7 +1061,7 @@ struct Unk_DmSet;
 
 void sub_01ac740(const Unk_DmSet*,void*);
 void sub_07de110(Process*,Unk_ProcessSpawnInfo*);
-U64 sub_07e4000(NdGameObject*,void*,U32,U32);
+bool sub_07e4000(NdGameObject*,void*,U32,U32);
 bool sub_07e42b0(NdGameObject*,U32,U32,const Unk_Vec4*);
 void sub_0c84a70(const char*,...);
 

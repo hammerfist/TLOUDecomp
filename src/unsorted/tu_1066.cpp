@@ -44,9 +44,10 @@ Value sub_09b4ea0(int,Value* v,const void*) {return real1066(v[0].m_float*v[1].m
 Value sub_09b4eb0(int,Value* v,const void*)
 {
     float a=v[0].m_float;
-    float t=(v[4].m_float-a)/(v[1].m_float-a);
+    float range=v[1].m_float-a;
+    float t=(v[4].m_float-a)/range;
     if (!(t>0)) t=0;
-    if (t>1) t=1;
+    if (!(t<1)) t=1;
     return real1066((1-t)*v[2].m_float+t*v[3].m_float);
 }
 

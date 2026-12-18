@@ -1560,7 +1560,8 @@ int sub_0a2e5c0(Menu* m,Item* target) {
     for (Item* p=first(m);p;p=nextItem(p),++i) if (p==target) return i;
     return -1;
 }
-static bool selectIndex(Menu* m,int index) {
+// The index type follows each caller: int in the step loops (jge), U32 in sub_0a2f2a0 (jae).
+template<typename T> static bool selectIndex(Menu* m,T index) {
     at<int>(m,0x80)=index;
     if (index<at<int>(m,0xa0)) at<int>(m,0xa0)=index;
     at<bool>(m,0x88)=true;

@@ -231,8 +231,9 @@ static inline float Unk_SpawnFloat(Unk_ProcessSpawnInfo* p, StringId32 key, floa
 }
 static inline StringId32 Unk_SpawnSid(Unk_ProcessSpawnInfo* p, StringId32 key)
 {
-    StringId32 def = 0;
-    return UNK_VCALL(StringId32, p, 0x20, StringId32, const StringId32*)(p, key, &def);
+    // Q14: the default sits in an 8-aligned slot [V 0x1a785b]
+    struct { StringId32 m_value; } def = {0};
+    return UNK_VCALL(StringId32, p, 0x20, StringId32, const StringId32*)(p, key, &def.m_value);
 }
 static inline const char* Unk_SpawnString(Unk_ProcessSpawnInfo* p, StringId32 key)
 {

@@ -294,10 +294,9 @@ void Unk_ClothCollider::sub_08e6400(const U64* pEnabledBits)
     m_edgeEnabledBits[0] = pEnabledBits[0];
     sub_08e4f10(pEnabledBits);
     memset(field_90, 0, field_60 * sizeof(float));
-    U32 numEdges = field_64;
     const Unk_ClothColliderEdge* pEdges = field_48;
     float* pRadius = field_90;
-    for (U64 i = 0; i < numEdges; i++) {
+    for (U64 i = 0; i < field_64; i++) {
         pRadius[pEdges[i].field_08] = Max(pRadius[pEdges[i].field_08], pEdges[i].field_00);
         pRadius[pEdges[i].field_0c] = Max(pRadius[pEdges[i].field_0c], pEdges[i].field_04);
     }

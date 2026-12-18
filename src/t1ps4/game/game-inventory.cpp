@@ -478,10 +478,11 @@ static bool sub_0089fc0(U32 id, void* pEntry, void* pCtx)
     const Unk_InvTotalWeaponDef* pDef = *(const Unk_InvTotalWeaponDef* const*)pEntry;
     Unk_InvTotalCtx* ctx = (Unk_InvTotalCtx*)pCtx;
     if (pDef && pDef->m_itemId == *ctx->m_pId) {
+        int32_t* pTotal = ctx->m_pTotal;
         const Unk_InvTotalWeaponRec* pRec =
             Unk_NetVSlot<Unk_InvTotalWeaponFn>(ctx->m_pOwner, 0x428)(ctx->m_pOwner, id);
         if (pRec && pRec->m_28)
-            *ctx->m_pTotal += pRec->m_amount;
+            *pTotal += pRec->m_amount;
     }
     return true;
 }

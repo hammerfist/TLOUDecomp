@@ -91,7 +91,9 @@ bool sub_066ed50(void*,void* n) { return rail(n)!=nullptr; }
 // @func 0x0066ede0
 void sub_066ede0(void* p,void* n) {
     auto control=at<void*>(at<void*>(at<void*>(n,0x610),8),0x60);
-    slot<void>(control,0x90,rail(n));
+    // Q14: the vtable slot is read before the rail argument is resolved [V 0x66ee05].
+    auto fn=(*(void (***)(void*,RailVehicle*))control)[0x90/8];
+    fn(control,rail(n));
     next(p,g_1601838);
 }
 

@@ -569,9 +569,9 @@ Unk_ScriptValue sub_0bbd9e0(const Unk_ScriptLambda *lambda, int argc, const Unk_
 {
     Unk_ScriptContinuation cont;
     cont.m_pFrame = NULL;
-    cont.m_status = 0;
     Unk_ScriptValue result;
     result.m_i64 = 0;
+    cont.m_status = 0;   // Q14: stored after the result, as the original orders the stores
     sub_0bbd5d0(&cont, &result, lambda, argc, argv);
     FreeFrameChain(cont.m_pFrame);
     return result;

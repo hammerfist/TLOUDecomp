@@ -600,9 +600,11 @@ V sub_02aee90(C*,U8* list,int index,const V& a,const V& b,V& normal)
 // @func 0x002aff20
 bool sub_02aff20(C*,U8* list,int index)
 {
-    for (int i=0;i<3;i++)
-        if (fl(list+(index+i)*0xa0,0x90)<0) return true;
-    return false;
+    // Entries index, index+1 and index+2 (0xa0 bytes each); the original adds without overflow
+    // assumptions and sign-extends each sum (Q14: unsigned add, then the int cast).
+    return fl(list+(I64)index*0xa0,0x90)<0
+        || fl(list+(I64)(I32)(index+1u)*0xa0,0x90)<0
+        || fl(list+(I64)(I32)(index+2u)*0xa0,0x90)<0;
 }
 
 // @func 0x002b5510

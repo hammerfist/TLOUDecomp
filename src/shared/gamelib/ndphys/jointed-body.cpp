@@ -762,7 +762,7 @@ static inline __m128 Cross(__m128 a, __m128 b)
 // @func 0x008d30c0
 bool sub_08d30c0(const Unk_RsxSkel* skeleton, Unk_Mat44* out, uint32_t joint)
 {
-    const __m128* packed = static_cast<const __m128*>(sub_09bb0c0(skeleton)) + 3 * joint;
+    const __m128* packed = static_cast<const __m128*>(sub_09bb0c0(skeleton)) + 3 * (uint64_t)joint;
     __m128 a = packed[0], b = packed[1], c = packed[2], t = _mm_set_ps(1, 0, 0, 0);
     _MM_TRANSPOSE4_PS(a, b, c, t);
     __m128 z = Cross(a, b), x = Cross(b, c), y = Cross(c, a);

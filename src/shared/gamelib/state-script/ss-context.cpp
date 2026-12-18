@@ -289,9 +289,9 @@ Unk_SsGroupInstance* GroupInstance(SsContext* pCtx, int depth)
     }
     RECON_ASSERT(curStackIndex < SsContext::kMaxStackDepth, "curStackIndex < kMaxStackDepth", kSsContextFile,
                  "GroupInstance", 0xee);
-    Unk_SsGroupInstance* pGroup = pCtx->m_contextStack[curStackIndex].m_pGroupInst;
-    RECON_ASSERT(pGroup, "m_contextStack[curStackIndex].m_pGroupInst", kSsContextFile, "GroupInstance", 0xef);
-    return pGroup;
+    RECON_ASSERT(pCtx->m_contextStack[curStackIndex].m_pGroupInst, "m_contextStack[curStackIndex].m_pGroupInst",
+                 kSsContextFile, "GroupInstance", 0xef);
+    return pCtx->m_contextStack[curStackIndex].m_pGroupInst;   // reloaded after the assert
 }
 
 // @func 0x007623d0
@@ -304,9 +304,9 @@ Unk_SsTrackInstance* TrackInstance(SsContext* pCtx, int depth)
     }
     RECON_ASSERT(curStackIndex < SsContext::kMaxStackDepth, "curStackIndex < kMaxStackDepth", kSsContextFile,
                  "TrackInstance", 0xf9);
-    Unk_SsTrackInstance* pTrack = pCtx->m_contextStack[curStackIndex].m_pTrackInst;
-    RECON_ASSERT(pTrack, "m_contextStack[curStackIndex].m_pTrackInst", kSsContextFile, "TrackInstance", 0xfa);
-    return pTrack;
+    RECON_ASSERT(pCtx->m_contextStack[curStackIndex].m_pTrackInst, "m_contextStack[curStackIndex].m_pTrackInst",
+                 kSsContextFile, "TrackInstance", 0xfa);
+    return pCtx->m_contextStack[curStackIndex].m_pTrackInst;   // reloaded after the assert
 }
 
 // Bounds checks shared by the lenient getters (the assert lines differ per getter).

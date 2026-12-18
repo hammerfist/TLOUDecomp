@@ -245,7 +245,8 @@ bool sub_0246ee0(InvestigateSkill* s,Unk_Npc* n)
     if (sub_00a48e0(n)) return true;
     if (e && at<I32>(e,0x48)!=1 && sub_020d100(e)) return false;
     auto candidate=sub_0246f60(s,n);
-    return candidate && groupOf(n) && (at<U8>(candidate,0x1fd)&1) && combatByte(n,0x20);
+    if (candidate && groupOf(n) && (at<U8>(candidate,0x1fd)&1) && combatByte(n,0x20)) return true;
+    return false;
 }
 
 // @func 0x00246f60

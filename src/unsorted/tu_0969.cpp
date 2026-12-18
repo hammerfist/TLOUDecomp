@@ -11,8 +11,9 @@ void sub_094f4d0(Unk_RopeContacts* c, const __m128* plane, const __m128* p, cons
     c->planes[c->count] = *plane;
     c->points[c->count] = *p;
     c->velocities[c->count] = *velocity;
-    c->bodies[c->count].m_id = h->m_id;
-    c->bodies[c->count].m_pBody = h->m_pBody;
+    RigidBodyHandle& body = c->bodies[c->count];
+    body.m_id = h->m_id;
+    body.m_pBody = h->m_pBody;
     ++c->count;
 }
 

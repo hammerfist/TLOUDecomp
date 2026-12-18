@@ -409,7 +409,9 @@ void sub_0937910(Unk_CastJob* job, int32_t i, int32_t j, Unk_Vec4* point, Unk_Ve
     const auto& s = Sphere(job, i);
     const auto& hit = s.hits[uint32_t(j)];
     point->m = CenterAtHit(s, hit);
-    normal->m = hit.normal;
+    // The normal is read through a plain __m128 pointer: the original reloads it after the store to *point.
+    const __m128* pNormal = &hit.normal;
+    normal->m = *pNormal;
 }
 
 // @func 0x00937970
@@ -423,8 +425,9 @@ Unk_Vec4 sub_0937970(Unk_CastJob* job, int32_t i, int32_t j)
 Unk_Vec4 sub_09379b0(Unk_CastJob* job, int32_t i, int32_t j)
 {
     const auto& s = Sphere(job, i);
+    const __m128 f = SphereFraction(s.hits[uint32_t(j)]);
     const __m128 d = _mm_sub_ps(s.to, s.from);
-    return _mm_mul_ps(SphereFraction(s.hits[uint32_t(j)]), UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+    return _mm_mul_ps(f, UnkV_SafeSqrt(UnkV_Dot3P(d, d)));   // Q14: P form (add order)
 }
 
 // @func 0x00937a60

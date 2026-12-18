@@ -324,15 +324,17 @@ int sub_0c83690(Unk_SocketData *sock, const void *buf, size_t len)
 // EAGAIN, -1 on other errors (EMSGSIZE additionally asserts).
 int Receive(Unk_SocketData *sock, void *buf, size_t len)
 {
-    int ret = sceNetRecv(sock->nativeHandle, buf, len, (sock->nonBlocking) << 7);
-    if (ret >= 0)
-        return ret == 0 ? -2 : ret;
-    int err = *sceNetErrnoLoc();
-    if (err == kEINTR || err == kEAGAIN)
-        return 0;
-    if (err == kEMSGSIZE)
-        RECON_ASSERT_FAIL("0", kThisFile, "Receive", "", 0x22b);
-    return -1;
+    const int flags = sock->nonBlocking ? 0x80 : 0;   // Q14: flags read before the handle
+    int ret = sceNetRecv(sock->nativeHandle, buf, len, flags);
+    if (ret < 0) {
+        int err = *sceNetErrnoLoc();
+        if (err == kEINTR || err == kEAGAIN)
+            return 0;
+        if (err == kEMSGSIZE)
+            RECON_ASSERT_FAIL("0", kThisFile, "Receive", "", 0x22b);
+        return -1;
+    }
+    return ret == 0 ? -2 : ret;
 }
 
 // @func 0x00c83760
@@ -367,7 +369,7 @@ int sub_0c83760(Unk_SocketData *sock, const void *buf, size_t len, const Unk_Net
 // are returned unchanged.
 int ReceiveFrom(Unk_SocketData *sock, void *buf, size_t len, Unk_NetAddress *from)
 {
-    int flags = (sock->nonBlocking) << 7;
+    int flags = sock->nonBlocking ? 0x80 : 0;
     Unk_SockaddrIn sa;
     uint32_t saLen;
     int ret;

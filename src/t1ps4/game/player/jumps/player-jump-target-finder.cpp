@@ -308,7 +308,7 @@ template<class T> static inline void kick(void* list, void* owner, float scale)
     int per = slot<int(*)(void*, int)>(owner, 0x10)(owner, 0);
     sub_0936fc0(job, count * per, 1, 0x1000, 7, nullptr, 0);
     int index = 0;
-    for (uint32_t i = 0; i < count; ++i) {
+    for (uint64_t i = 0; i < count; ++i) {
         int initial = index;
         slot<void(*)(void*, T*, Job*, int*, float)>(owner, 0)(owner, at<T*>(list, 0) + i, job, &index, scale);
         RECON_ASSERT(index - initial == per, "currentProbeIndex - initialIndex == probesPerEdge", PROBE_FILE, "Kick", 95);

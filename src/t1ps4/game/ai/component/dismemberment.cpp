@@ -248,11 +248,14 @@ bool Dismemberment::sub_01ad050(U32 index)
 // +0x620 bit of the first limb matching the key.  No references in the image.
 bool Dismemberment::sub_01ad060(const Unk_DmLimbKey* pKey)
 {
+    bool result = false;
     for (U32 i = 0; i < m_numLimbs; i++) {
-        if (m_limbs[i] != NULL && m_limbs[i]->m_limbId == pKey->m_limbId)
-            return (m_mask620 >> i) & 1;
+        if (m_limbs[i] != NULL && m_limbs[i]->m_limbId == pKey->m_limbId) {
+            result = (m_mask620 >> i) & 1;
+            break;
+        }
     }
-    return false;
+    return result;
 }
 
 // @func 0x001ad0a0
@@ -307,11 +310,14 @@ bool Dismemberment::sub_01ad880()
 // npc-is-decapitated? (0x152380), player-limb-is-dismembered? (0x530790).
 bool Dismemberment::sub_01ad890(const Unk_DmLimbKey* pKey)
 {
+    bool result = false;
     for (U32 i = 0; i < m_numLimbs; i++) {
-        if (m_limbs[i] != NULL && m_limbs[i]->m_limbId == pKey->m_limbId)
-            return (m_mask628 >> i) & 1;
+        if (m_limbs[i] != NULL && m_limbs[i]->m_limbId == pKey->m_limbId) {
+            result = (m_mask628 >> i) & 1;
+            break;
+        }
     }
-    return false;
+    return result;
 }
 
 // @func 0x001adb30

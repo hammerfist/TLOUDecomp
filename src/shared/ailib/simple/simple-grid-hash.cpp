@@ -15,6 +15,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#include <math.h>
 
 #include "unk/assert.h"
 #include "unk/startup.h"          // Unk_Allocator
@@ -42,7 +43,7 @@ Unk_GridVec g_1615580;   // cell size, set by InitNoLock
 // floorf of lane 0 (roundss, mode 9 as the compiler lowers floorf).
 static inline float FloorLane0(__m128 v)
 {
-    return _mm_cvtss_f32(_mm_round_ss(v, v, 9));
+    return floorf(_mm_cvtss_f32(v));
 }
 
 typedef uint32_t (*Unk_AllocatorQueryFn)(Unk_Allocator* self);   // vtable slot +0x90 (result unused)
@@ -224,11 +225,11 @@ Unk_GridCellKey sub_06de950(const Unk_GridVec& posWs)
 {
     __m128 inv = UnkV_RecipNR(g_1615580.Get());
     __m128 p = posWs.Get();
-    __m128 x = _mm_mul_ps(UnkV_Splat0(p), inv);
-    __m128 z = _mm_mul_ps(UnkV_Splat2(p), inv);
+    float x = FloorLane0(_mm_mul_ps(UnkV_Splat0(p), inv));
+    float z = FloorLane0(_mm_mul_ps(UnkV_Splat2(p), inv));
     Unk_GridCellKey key;
-    key.m_x = (I32)FloorLane0((x));
-    key.m_z = (I32)FloorLane0((z));
+    key.m_x = (I32)x;
+    key.m_z = (I32)z;
     return key;
 }
 

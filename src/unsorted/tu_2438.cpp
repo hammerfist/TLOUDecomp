@@ -619,7 +619,9 @@ static Group2438* group2438() {return sub_0762560(sub_0761c10(),-1);}
 static Track2438* track2438() {return (Track2438*)sub_0762610(sub_0761c10(),-1);}
 
 // @func 0x01039510
-U64 sub_1039510(SV* argv,float delay) {
+// Float first: the prologue saves argv (rdi) before the float (xmm0), which 3.8.1 does only
+// with the parameters in this order [V 0x1039521].
+U64 sub_1039510(float delay,SV* argv) {
     auto inst=current2438();
     auto g=group2438();
     auto track=track2438();
@@ -775,7 +777,7 @@ SV sub_1039610(int argc,SV* argv,const void* self) {
     Args it(argc,argv,self,1);
     float delay=it.NextFloat(0,g_1520714);
     it.sub_0813110(g_1520710);
-    return Unk_SV(sub_1039510(argv,delay));
+    return Unk_SV(sub_1039510(delay,argv));
 }
 
 // wait-frames

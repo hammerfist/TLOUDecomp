@@ -1955,7 +1955,7 @@ void sub_090f0e0(const uint32_t* buckets, uint32_t count)
 
 static inline uint32_t Filter(uint32_t group, uint32_t subGroup, uint16_t layer)
 {
-    return (group << 20) | (subGroup <= 127 ? subGroup << 6 : 0) | layer;
+    return (group << 20) | (subGroup > 127 ? 0 : subGroup << 6) | layer;
 }
 
 // @func 0x00904880

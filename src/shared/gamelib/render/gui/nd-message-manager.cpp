@@ -403,7 +403,7 @@ Clock* sub_0841c50(Unk_NdMessageManager* self, const Unk_NdMessageDef* def)
 {
     (void)self;
     const uint32_t idx = (def->m_flags & 3) ? 3 : (~(def->m_flags >> 4) & 1);
-    return MsgClockAt(0x48 + idx * 0x48);
+    return (Clock*)((char*)g_1524a70.field_18 + 0x48) + idx;   // clock array at +0x48, 0x48 bytes each
 }
 
 // @func 0x00841c80

@@ -330,26 +330,26 @@ static void* NdParticleTracker_Factory(void* a, void* b)
 void NdParticleTracker::Active::OnEvent(Unk_Event* pEvent)
 {
     NdParticleTracker* self = (NdParticleTracker*)m_pOwner;
-    if (pEvent->m_message == 0xe31ee130) {
-        sub_08ce0a0(g_16970f0, &self->m_particle, true);
+    // Q14: the two message tests are written in the reverse of the order the original compares them.
+    if (pEvent->m_message == 0x9a4b9490) {
+        const Unk_BoxedValue* v = pEvent->m_numParams > 0 ? &pEvent->m_params[0] : &g_17697c0;
+        const Unk_EffInfo* e = (const Unk_EffInfo*)Unk_AsBoxed(v)->GetPointer();
+        if (!e || !e->field_08)
+            return;
+        const U32 key = *(const U32*)((const U8*)&self->m_info + 0x64);
+        const bool other = key ? key != *(const U32*)((const U8*)e + 0x64) : false;
+        if (self->m_type != e->field_04)
+            return;
+        if (other | (self->m_groupId != e->field_08))
+            return;
+        if (((const U8*)e)[0x5a])
+            sub_08ce0a0(g_16970f0, &self->m_particle, true);
+        else
+            sub_0a7f5b0(self);
         return;
     }
-    if (pEvent->m_message != 0x9a4b9490)
-        return;
-    const Unk_BoxedValue* v = pEvent->m_numParams > 0 ? &pEvent->m_params[0] : &g_17697c0;
-    const Unk_EffInfo* e = (const Unk_EffInfo*)Unk_AsBoxed(v)->GetPointer();
-    if (!e || !e->field_08)
-        return;
-    const U32 key = *(const U32*)((const U8*)&self->m_info + 0x64);
-    const bool other = key ? key != *(const U32*)((const U8*)e + 0x64) : false;
-    if (self->m_type != e->field_04)
-        return;
-    if (other || self->m_groupId != e->field_08)
-        return;
-    if (((const U8*)e)[0x5a])
+    if (pEvent->m_message == 0xe31ee130)
         sub_08ce0a0(g_16970f0, &self->m_particle, true);
-    else
-        sub_0a7f5b0(self);
 }
 
 // @func 0x007c3840

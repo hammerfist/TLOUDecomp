@@ -155,6 +155,14 @@ static inline __m128 Unk_PositionWs(BoundFrame& frame)
     return frame.GetLocatorWs().m_pos.m;
 }
 
+// Q14: the direction is a temporary bound to a reference (its own stack slot, not shared with
+// the inlined Locator), as the original's frame layout shows; the call is sub_0936090 unchanged.
+static inline void Unk_CastRay(Unk_CastJob* pJob, int32_t i, const Unk_Vec4& start, const Unk_Vec4& dir,
+                               float length)
+{
+    sub_0936090(pJob, i, &start, &dir, length);
+}
+
 static inline bool Unk_IsProcessPickup(const Process* p)
 {
     return Unk_TypeRecordIsA(p->field_38, &g_158b9c8);
@@ -448,8 +456,7 @@ void ProcessPickup::sub_02d83e0()
     ignore.field_08 = 0;
     sub_0936160(pJob, 0x10001a, 0, &ignore);
     const Unk_Vec4 start(_mm_add_ps(Unk_PositionWs(m_boundFrame), _mm_setr_ps(0.0f, 0.25f, 0.0f, 0.25f)));
-    const Unk_Vec4 dir(_mm_setr_ps(0.0f, -1.0f, 0.0f, -1.0f));
-    sub_0936090(pJob, 0, &start, &dir, 10.0f);
+    Unk_CastRay(pJob, 0, start, Unk_Vec4(_mm_setr_ps(0.0f, -1.0f, 0.0f, -1.0f)), 10.0f);
     sub_0935e50(pJob, "", 0, "", 1);
 }
 
@@ -571,9 +578,9 @@ bool ProcessPickup::PickedUp::sub_02d8890()
     const NdGameObjectSnapshot* pSnap = sub_04aac60(0);
     if (!pSnap)
         return true;
-    const __m128 playerPos = ((BoundFrame&)pSnap->m_boundFrame).GetLocatorWs().m_pos.m;
-    const __m128 d = _mm_sub_ps(pSelf->m_boundFrame.GetLocatorWs().m_pos.m, playerPos);
-    const float distSq = _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(d, d)));
+    const __m128 playerPos = Unk_PositionWs((BoundFrame&)pSnap->m_boundFrame);
+    const __m128 d = _mm_sub_ps(Unk_PositionWs(pSelf->m_boundFrame), playerPos);
+    const float distSq = _mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(d, d)));   // Q14: swapped-pair add order
     return !(pSelf->field_418 * pSelf->field_418 > distSq);
 }
 

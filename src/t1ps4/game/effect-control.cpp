@@ -337,9 +337,11 @@ static const Unk_WeaponDef* heldDef63(Process* p)
 // @func 0x0005d3c0
 const char* sub_005d3c0(Effect63*,Process* p)
 {
+    const char* name="fist";
     auto* def=heldDef63(p);
-    auto* name=def?at63<const char*>(def,0x90):nullptr;
-    return name&&*name?name:"fist";
+    if (def && *at63<const char*>(def,0x90))
+        name=at63<const char*>(def,0x90);
+    return name;
 }
 
 // @func 0x0005d150

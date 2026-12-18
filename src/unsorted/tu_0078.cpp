@@ -234,11 +234,12 @@ bool sub_0073130(void*,U32 id,void* context)
 bool sub_0073150(void*,U32 id,void* context)
 {
     auto& c=*(Visit*)context;
+    U32 task=*c.task;
     if(id==c.groups->data[*c.count].task) {
         *c.last=id;
         if(++*c.count>=U32(c.groups->n)) return false;
     }
-    return id!=*c.task;
+    return id!=task;
 }
 
 // @func 0x00072f20

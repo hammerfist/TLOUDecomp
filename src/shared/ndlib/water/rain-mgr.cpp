@@ -394,22 +394,25 @@ void Unk_RainMgr::sub_0c13e20()
 Unk_RainState* sub_0c140b0(void)
 {
     Unk_FrameParams* pFrame = RainFrameParams();
-    if (pFrame == NULL)
-        return NULL;
-    if (pFrame->m_188 == 0) {
-        Unk_AllocContext ctx;
-        ctx.field_00 = 0x45;
-        Unk_RainState* pState = (Unk_RainState*)operator new(0x30, &ctx, 0x10);
-        pFrame->m_188 = (uint64_t)pState;
-        pState->m_00 = 50.0f;
-        pState->m_10[0] = 0.0f;
-        pState->m_10[1] = -1.0f;
-        pState->m_10[2] = 0.0f;
-        pState->m_10[3] = 0.0f;
-        pState->m_20[0] = false;
-        pState->m_20[1] = false;
+    // The state stays the integer m_188 until the return: set-rain-state (0xc14520) keeps the
+    // store through the NULL result, which a pointer-typed merge would let the compiler drop.
+    uint64_t state = 0;
+    if (pFrame != NULL) {
+        state = pFrame->m_188;
+        if (state == 0) {
+            Unk_AllocContext ctx;
+            ctx.field_00 = 0x45;
+            Unk_RainState* pState = (Unk_RainState*)operator new(0x30, &ctx, 0x10);
+            pFrame->m_188 = (uint64_t)pState;
+            pState->m_00 = 50.0f;
+            // One 16-byte store of a .rodata vector: m_10 is written as a whole vector.
+            _mm_storeu_ps(pState->m_10, _mm_setr_ps(0.0f, -1.0f, 0.0f, 0.0f));
+            pState->m_20[0] = false;
+            pState->m_20[1] = false;
+            state = (uint64_t)pState;
+        }
     }
-    return (Unk_RainState*)pFrame->m_188;
+    return (Unk_RainState*)state;
 }
 
 // Vector helpers (inlined): xyz negation with the sign mask {-0, -0, -0, +0}, xyz store.

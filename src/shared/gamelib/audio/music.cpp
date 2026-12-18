@@ -187,10 +187,11 @@ void sub_0726720(I32 t0, I32 t1, float* pValue, float target, float upSeconds, f
     if (dt <= 0)
         return;
     const float v = *pValue;
+    const float fdt = (float)dt;
     const bool up = target >= v;
     const float seconds = up ? upSeconds : downSeconds;
-    float n = v + (float)dt / (seconds * 300.0f) * (up ? 1.0f : -1.0f);
-    if ((up && n > target) || (target < v && target > n))
+    float n = v + fdt / (seconds * 300.0f) * (up ? 1.0f : -1.0f);
+    if ((up && n > target) || (!up && target > n))
         n = target;
     n = n > 0.0f ? n : 0.0f;
     *pValue = n < 1.0f ? n : 1.0f;

@@ -115,7 +115,9 @@ static inline bool IsSetOrOutside(const Unk_Bitmap2d128 *b, uint32_t i)
 // No X wrap check: the +-1 neighbours of an edge cell are in the adjacent row.
 static inline uint32_t NeighbourCode(const Unk_Bitmap2d128 *b, uint32_t i)
 {
-    uint32_t code = IsSetOrOutside(b, i - kXDim) ? 1 : 0;
+    uint32_t code = 0;
+    if (IsSetOrOutside(b, i - kXDim))
+        code = 1;
     if (IsSetOrOutside(b, i + 1))
         code |= 2;
     if (IsSetOrOutside(b, i - 1))
@@ -189,8 +191,8 @@ uint64_t sub_0bf88f0(const Unk_Bitmap2d128 *b)
 // set bit (1 << (63 - lzcnt)) and takes lzcnt of that; written the same way.
 static inline int FirstBitOfWord(uint64_t v)
 {
-    int top = 63 - (int)__builtin_clzll(v);
-    return (int)__builtin_clzll(1ull << top);
+    int top = 63 - (int)_lzcnt_u64(v);
+    return (int)_lzcnt_u64(1ull << top);
 }
 
 // @func 0x00bf8920
@@ -200,7 +202,7 @@ int sub_0bf8920(const Unk_Bitmap2d128 *b)
     for (long w = 0; w < kNumWords; ++w) {
         uint64_t v = b->words[w];
         if (v != 0)
-            return (int)(w << 6) + FirstBitOfWord(v);
+            return FirstBitOfWord(v) + ((int)w << 6);
     }
     return -1;
 }
@@ -212,7 +214,7 @@ int sub_0bf8970(const Unk_Bitmap2d128 *b)
     for (long w = 0; w < kNumWords; ++w) {
         uint64_t v = b->words[w];
         if (v != ~0ull)
-            return (int)(w << 6) + FirstBitOfWord(~v);
+            return FirstBitOfWord(~v) + ((int)w << 6);
     }
     return -1;
 }
@@ -225,11 +227,11 @@ int sub_0bf89c0(const Unk_Bitmap2d128 *b, int start)
     int w = start >> 6;
     uint64_t v = b->words[w] & ((kTopBit >> (start & 63)) - 1);
     if (v != 0)
-        return (w << 6) + FirstBitOfWord(v);
+        return FirstBitOfWord(v) + (w << 6);
     for (long i = (long)w + 1; i <= kNumWords - 1; ++i) {
         v = b->words[i];
         if (v != 0)
-            return (int)(i << 6) + FirstBitOfWord(v);
+            return FirstBitOfWord(v) + ((int)i << 6);
     }
     return -1;
 }
@@ -241,11 +243,11 @@ int sub_0bf8a50(const Unk_Bitmap2d128 *b, int start)
     int w = start >> 6;
     uint64_t v = ~b->words[w] & ((kTopBit >> (start & 63)) - 1);
     if (v != 0)
-        return (w << 6) + FirstBitOfWord(v);
+        return FirstBitOfWord(v) + (w << 6);
     for (long i = (long)w + 1; i <= kNumWords - 1; ++i) {
         v = b->words[i];
         if (v != ~0ull)
-            return (int)(i << 6) + FirstBitOfWord(~v);
+            return FirstBitOfWord(~v) + ((int)i << 6);
     }
     return -1;
 }

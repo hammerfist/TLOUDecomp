@@ -370,7 +370,8 @@ bool sub_00573d0(void*,void* record)
 {
     if (sub_0314600(g_158d680)) return false;
     auto id=at<U32>(record,8);
-    return id==0xa5a63e9b || id==0xf2c86c22;
+    if (id==0xa5a63e9b || id==0xf2c86c22) return true;
+    return false;
 }
 
 // @func 0x00057410

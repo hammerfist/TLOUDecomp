@@ -537,8 +537,16 @@ bool sub_006eb20(void* entry,I32 msg)
 // @func 0x0006ebf0
 float sub_006ebf0(void*,I32 msg,float value)
 {
-    if (msg==4) field74<float>(g_156a480,0x24)=g_15204f8=value;
-    return msg==0 || msg==3 || msg==4?field74<float>(g_156a480,0x24):value;
+    switch (msg) {
+    case 4:
+        field74<float>(g_156a480,0x24)=value;
+        g_15204f8=value;
+        break;
+    case 0:
+    case 3:
+        return field74<float>(g_156a480,0x24);
+    }
+    return value;
 }
 // Each of these four entries is a single ret.
 

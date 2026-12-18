@@ -16,20 +16,18 @@ ND_TU_STATIC_HELPERS(sub_0a74760, sub_0a74820)
 
 struct Unk_PtrPair_1210
 {
-    uintptr_t field_00;   // +0x00 [V] pointer relocated second
-    uintptr_t field_08;   // +0x08 [V] pointer relocated first
+    char* field_00;       // +0x00 [V] pointer relocated second
+    char* field_08;       // +0x08 [V] pointer relocated first
 };
 
 // The test order (hi, lo, NULL) and the branchy code suggest an inline helper.
 template <typename T>
 static inline void Unk_RelocatePointer(T& ptr, int64_t delta, uintptr_t lo, uintptr_t hi)
 {
-    if (ptr < hi) {
-        if (ptr >= lo) {
-            if (ptr)
-                ptr += delta;
-        }
-    }
+    // Pointer compares: integer compares hoist the NULL test [V 0xa74944].
+    char* q = (char*)ptr;
+    if (q < (char*)hi && q >= (char*)lo && q)
+        ptr = (T)(q + delta);
 }
 
 // @func 0x00a74940

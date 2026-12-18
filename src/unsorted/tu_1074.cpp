@@ -96,7 +96,7 @@ U32 sub_07e1a90(NdGameObject*);
 U32 sub_07e1ad0(NdGameObject*,bool);
 bool sub_07e1bc0(NdGameObject*,U32,U32);
 StringId32 sub_0763650(SsInstance*);
-SV sub_1039510(SV*,float);
+SV sub_1039510(float,SV*);
 void sub_0bbd5a0(SV*);
 bool sub_09e4bd0(U32,const Unk_9f99e0_Entry*,const Locator*,BoundFrame*,const Locator*,Locator*,BoundFrame*);
 namespace {
@@ -186,7 +186,7 @@ SV sub_09bc640(int argc,SV* argv,const void* self)
     }
     it.sub_08118f0("WARNING: Animation '%s' did not play -- waiting one frame to simulate time passing...\n",
                    argc>1 ? "" : "<unspecified>");
-    return sub_1039510(argv,1.0f/30);
+    return sub_1039510(1.0f/30,argv);
 }
 
 // @func 0x009bc770

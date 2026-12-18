@@ -335,7 +335,8 @@ void sub_01c4240(void* s)
 }
 static void resetCorridor(void* s)
 {
-    at<U16>(s,0x380)=0xffff;
+    at<U8>(s,0x381)=0xff;   // two byte stores, high byte first [V 0x1c4271]
+    at<U8>(s,0x380)=0xff;
     memset((U8*)s+0x390,0,32);
 }
 
@@ -976,7 +977,7 @@ Unk_Vec4 sub_01c6e60(void*,Character*,LookCandidate* item) { return item->point;
 // @func 0x001c7370
 I32 sub_01c7370(const LookCandidate* a,const LookCandidate* b)
 {
-    return a->costs[6]>b->costs[6]?1:b->costs[6]>a->costs[6]?-1:0;
+    return a->costs[6]<b->costs[6]?-1:(I32)(a->costs[6]>b->costs[6]);
 }
 
 #include "unk/msg.h"

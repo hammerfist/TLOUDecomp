@@ -313,9 +313,10 @@ BehaviorSearchClearGraph::SearchMove::~SearchMove()
 void BehaviorSearchClearGraph::SearchMove::OnEnter()
 {
     BehaviorSearchClearGraph* pSelf = Self();
+    Unk_Npc* pNpc = pSelf->m_pNpc;
     pSelf->field_b1 = true;
     pSelf->field_c0 = 10000;
-    PrepareAndDoMove(pSelf->m_pNpc);
+    PrepareAndDoMove(pNpc);
     pSelf->field_b2 = false;
 }
 

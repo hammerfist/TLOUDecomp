@@ -504,7 +504,7 @@ void Unk_SfxProcess::vf_1a0(float f)
         const U32 now = sub_070d3d0(&g_1622210);
         t = (I32)((float)rate * f) + now;
         if (t == 0)
-            t = 1;
+            t++;   // cmp 1; adc 0
     }
     field_2c4[1] = t;
 }

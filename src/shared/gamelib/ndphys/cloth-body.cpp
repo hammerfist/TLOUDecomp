@@ -217,8 +217,9 @@ void sub_08f36e0(Unk_ClothBody* p,U32 i,const __m128* v) { __m128* a=CB<__m128*>
 // @func 0x008f3700
 void sub_08f3700(Unk_ClothBody* p,__m128* lo,__m128* hi,const __m128* vel,const __m128* dt,const __m128* pad)
 {
-    __m128 a=*dt,b=*pad;
-    sub_09027c0(lo,hi,CB<__m128*>(p,0xf0),vel,CBVertices(p),&a,&b);
+    // The copies are made while the arguments are evaluated: the original loads the counts first.
+    __m128 a,b;
+    sub_09027c0(lo,hi,CB<__m128*>(p,0xf0),vel,CBVertices(p),&(a=*dt),&(b=*pad));
 }
 
 static Unk_JobNameRecord g_16bc7a0;
@@ -360,12 +361,11 @@ bool sub_08ee9e0(Unk_ClothBody* p,const __m128* origin,const __m128* dir,U16* fa
 // @func 0x008eecb0
 __m128* PositionFromBarycentric(__m128* out,Unk_ClothBody* p,U32 face,float u,float v)
 {
-    void* lod=CB<void*>(CB<void*>(p,0x150),0x48);
-    RECON_ASSERT(face<CB<U16>(lod,0x22),"face < m_pProto->m_pLods[0].m_numFaces",CB_FILE,"PositionFromBarycentric",0x339);
-    U16* f=CB<U16*>(lod,8)+8*(U16)face;
+    RECON_ASSERT(face<CB<U16>(CB<void*>(CB<void*>(p,0x150),0x48),0x22),"face < m_pProto->m_pLods[0].m_numFaces",CB_FILE,"PositionFromBarycentric",0x339);
+    const Unk_934Face* f=&CB<Unk_934Face*>(CB<void*>(CB<void*>(p,0x150),0x48),8)[(U16)face];
     __m128* positions=CB<__m128*>(p,0xf0);
-    __m128 a=positions[f[0]];
-    *out=CBWorld(p,a+_mm_set1_ps(u)*(positions[f[1]]-a)+_mm_set1_ps(v)*(positions[f[2]]-a));
+    __m128 a=positions[f->a];
+    *out=CBWorld(p,a+_mm_set1_ps(u)*(positions[f->b]-a)+_mm_set1_ps(v)*(positions[f->c]-a));
     return out;
 }
 

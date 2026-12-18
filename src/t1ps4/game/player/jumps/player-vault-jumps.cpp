@@ -254,14 +254,19 @@ static inline Unk_PlayerAnimRequest* request(void* action, int offset)
 // @func 0x005a1750
 void sub_05a1750(void* p)
 {
-    Unk_BoxedValue args[4];
-    for (auto& arg : args) {
-        arg.m_value = 0;
-        arg.m_type = 0;
-    }
-    args[0].m_value = at<uint32_t>(p, 0xa8);
-    args[0].m_type = 3;
-    sub_0777390(&g_1642b90, 0x8f7d4199, args, args + 1, args + 2, args + 3);
+    // Only the low word of the first value is written; its upper half is left as it was.
+    // Q14: tags before values, the first value last, as the image stores them.
+    uint32_t id = at<uint32_t>(p, 0xa8);
+    Unk_BoxedValue p0, p1, p2, p3;
+    p0.m_type = 3;
+    p1.m_type = 0;
+    p2.m_type = 0;
+    p3.m_type = 0;
+    p1.m_value = 0;
+    p2.m_value = 0;
+    p3.m_value = 0;
+    *(uint32_t*)&p0.m_value = id;
+    sub_0777390(&g_1642b90, 0x8f7d4199, &p0, &p1, &p2, &p3);
 }
 
 // @func 0x005a17c0

@@ -274,7 +274,8 @@ Unk_NavMesh* Unk_TraversalController::sub_01622d0()
 // Slot +0x108: blend curve field_238 at field_22c clamped to [0, 1].
 float Unk_TraversalController::vf_108() const
 {
-    return sub_09dbeb0(field_238, Unk_Limit01(field_22c));
+    float t = Unk_Limit01(field_22c);
+    return sub_09dbeb0(field_238, t);
 }
 
 // @func 0x00162990

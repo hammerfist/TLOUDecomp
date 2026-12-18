@@ -1490,10 +1490,11 @@ void sub_0705430(const char* fmt) {
 
 // @func 0x00705470
 float sub_0705470(U32 voice) {
-    float factors[10];
-    if (!sub_0d121c0(voice,factors)) return 0;
-    float product=factors[0];
-    for (U32 i=1;i<10;++i) product*=factors[i];
+    // Q14: the original keeps the array in a slot that is not 16-aligned: a wrapped array.
+    struct { float v[10]; } factors;
+    if (!sub_0d121c0(voice,factors.v)) return 0;
+    float product=factors.v[0];
+    for (U32 i=1;i<10;++i) product*=factors.v[i];
     return product;
 }
 

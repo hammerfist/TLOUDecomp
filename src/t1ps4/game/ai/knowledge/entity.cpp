@@ -303,7 +303,8 @@ Unk_Vec4 sub_020b7e0(const Unk_AiEntity* pEntity, const Unk_Vec4& dir)
 Unk_AiEntity* sub_020b8f0(Character* pNpc, const Unk_Event* pEvent)
 {
     const Unk_BoxedValue& param = pEvent->m_numParams > 0 ? pEvent->m_params[0] : g_17697c0;
-    return GetEntityByGuid(Unk_NpcKnowledge(pNpc), (U32)param.m_value);
+    U32 guid = (U32)param.m_value;   // read before the knowledge pointer [V 0x20b907]
+    return GetEntityByGuid(Unk_NpcKnowledge(pNpc), guid);
 }
 
 // @func 0x0020ba50
@@ -543,9 +544,7 @@ Unk_Vec4 sub_020cc60(const Unk_AiEntity* pEntity)
 {
     RECON_ASSERT(EnBits(pEntity).m_likelyPositionValid, "m_likelyPositionValid", ENTITY_FILE,
                  "GetLikelyPositionPs", 0x896);
-    Unk_Vec4 pos = EN_CAT(Unk_Vec4, pEntity, 0x90);
-    EN_AT(Unk_Vec4, (Unk_AiEntity*)pEntity, 0xa0) = pos;
-    return pos;
+    return EN_AT(Unk_Vec4, (Unk_AiEntity*)pEntity, 0xa0) = EN_CAT(Unk_Vec4, pEntity, 0x90);
 }
 
 // @func 0x0020ccd0
@@ -630,8 +629,8 @@ bool sub_020d550(const Unk_AiEntity* pEntity)
 void sub_020d580(Unk_AiEntity* pEntity, bool b)
 {
     if (EnBits(pEntity).bit_15 != b) {
-        EnBits(pEntity).bit_15 = b;
         EN_AT(Unk_AiFrame, pEntity, 0x158) = sub_020ae90();
+        EnBits(pEntity).bit_15 = b;
         EnBits(pEntity).m_mask |= 0x80;
     }
 }
@@ -649,8 +648,11 @@ void sub_020d5d0(Unk_AiEntity* pEntity, Process* p)
     Unk_ProcessHandle& h = EN_AT(Unk_ProcessHandle, pEntity, 0x38);
     if (h.m_pRec != NULL && h.m_id != 0 && h.m_pRec->m_pProcess != NULL && h.m_pRec->m_pProcess->field_8c == h.m_id)
         return;
-    h.m_pRec = p->m_pHandle;
-    h.m_id = p->field_8c;
+    // both words are read before either store [V 0x20d62a]
+    auto pRec = p->m_pHandle;
+    U32 id = p->field_8c;
+    h.m_pRec = pRec;
+    h.m_id = id;
     EnBits(pEntity).m_hasGameObject = 1;
     if (!Unk_TypeRecordIsA(p->field_38, g_167af58))
         return;
@@ -725,12 +727,10 @@ bool sub_020ec20(const Unk_AiEntity* pEntity)
 // of +0x1fc is set) for a "never" stamp.
 void sub_020f240(Unk_AiEntity* pEntity, I32 index, Unk_AiFrame now, Unk_AiFrame stamp)
 {
-    if (stamp.m_value == kFrameNever) {
-        if (EnBits(pEntity).bit_09)
-            (&EN_AT(I32, pEntity, 0x5c))[index] = kFrameNever;
-        return;
-    }
-    (&EN_AT(I32, pEntity, 0x5c))[index] = now.m_value - stamp.m_value;
+    if (stamp.m_value != kFrameNever)
+        (&EN_AT(I32, pEntity, 0x5c))[index] = now.m_value - stamp.m_value;
+    else if (EnBits(pEntity).bit_09)
+        (&EN_AT(I32, pEntity, 0x5c))[index] = kFrameNever;
 }
 
 // @func 0x0020f270

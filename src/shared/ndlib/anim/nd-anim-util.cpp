@@ -300,6 +300,7 @@ bool sub_09dc710(void* pAnimControl, uint32_t animId, uint32_t channelId, void* 
 {
     if (pOut == NULL)
         return false;
+    Unk_AnimChannelRequest req;   // Q14: declared here for the original frame order (req above sqt)
     Unk_AnimJointSqt sqt;
     sqt.m_scale = _mm_setr_ps(1.0f, 1.0f, 1.0f, 1.0f);
     sqt.m_rot = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
@@ -308,7 +309,6 @@ bool sub_09dc710(void* pAnimControl, uint32_t animId, uint32_t channelId, void* 
     if (animId != 0 && channelId != 0) {
         Unk_9f99e0_Entry* pAnim = sub_09f99e0(pAnimControl, animId);
         if (pAnim != NULL) {
-            Unk_AnimChannelRequest req;
             req.m_pAnim = pAnim;
             req.m_channel = channelId;
             req.m_phase = phase;
@@ -482,9 +482,12 @@ void sub_09dd2d0(const Unk_AnimDataSub28* pJoints, Unk_AnimJointSqt* pOut, int32
 int16_t sub_09de540(const void* pTable, uint32_t count, uint32_t id)
 {
     const uint8_t* p = (const uint8_t*)pTable;
-    for (size_t i = 0; i < count; ++i, p += 0x10) {
-        if (*(const uint32_t*)p == id)
-            return (int16_t)i;
+    // Q14: the empty-table test is written out; the original tests the count before the loop set-up.
+    if (count != 0) {
+        for (size_t i = 0; i < count; ++i, p += 0x10) {
+            if (*(const uint32_t*)p == id)
+                return (int16_t)i;
+        }
     }
     return -1;
 }
@@ -602,7 +605,7 @@ bool Unk_14eb030::vf_18(const Unk_AnimStateInstance* pInst, float* pOut) const
 // @func 0x009dfdb0
 float Unk_14eb030::vf_20(const float& a, const float& b, float f0, float f1, float f2) const
 {
-    float w;
+    float w = 0.0f;
     switch (m_mode) {
     case 0:
         w = f0;
@@ -612,9 +615,6 @@ float Unk_14eb030::vf_20(const float& a, const float& b, float f0, float f1, flo
         break;
     case 2:
         w = f2;
-        break;
-    default:
-        w = 0.0f;
         break;
     }
     return (1.0f - w) * a + w * b;

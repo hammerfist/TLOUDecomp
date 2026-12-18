@@ -1274,7 +1274,7 @@ float sub_0135d10(Character* n,U32 kind)
 
 
 // @func 0x00136230
-bool sub_0136230(Character* n){return at<U8>(params(n),0x9d);}
+bool sub_0136230(Character* n){return at<bool>(params(n),0x9d);}
 
 
 // @func 0x00137230
