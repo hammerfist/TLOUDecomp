@@ -320,7 +320,7 @@ void Unk_14942b0::vf_c8()
 void Unk_14942b0::vf_d0()
 {
     auto c=GetCharacter();
-    a.sub_09c80f0(anim(c),0xd8815ab8,nullptr,false,false,0,.4f,.4f,1,2,0);
+    a.sub_09c80f0(anim(c),0xd8815ab8,0,nullptr,false,false,.4f,.4f,1,2,0);
     if (!slot<bool>(c,0xa28)) slot<void>(c,0xa20,0,0);
 }
 
@@ -328,7 +328,7 @@ void Unk_14942b0::vf_d0()
 void Unk_14942b0::vf_d8()
 {
     auto c=GetCharacter();
-    b.sub_09c80f0(anim(c),0x9c52cc37,nullptr,false,false,0,.4f,.4f,1,2,0);
+    b.sub_09c80f0(anim(c),0x9c52cc37,0,nullptr,false,false,.4f,.4f,1,2,0);
     slot<void>(c,0xa20,0,0);
 }
 
@@ -336,7 +336,7 @@ void Unk_14942b0::vf_d8()
 void Unk_14942b0::vf_e0(const BoundFrame* frame)
 {
     auto c=GetCharacter();
-    a.sub_09c80f0(anim(c),0x5698c68f,frame,false,false,0,.4f,.4f,1,2,0);
+    a.sub_09c80f0(anim(c),0x5698c68f,0,frame,false,false,.4f,.4f,1,2,0);
     if (!slot<bool>(c,0xa28)) slot<void>(c,0xa20,0,0);
 }
 
@@ -406,13 +406,18 @@ bool Unk_14942b0::vf_138()
 {
     auto c=GetCharacter();
     auto prop=slot<void*>(c,0x718);
-    if (!prop || sub_06c11b0(prop)!=13) return true;
-    if (slot<I32>(at<void*>(c,0xad0),0x70,0xccdb5df5)>=0) return false;
-    auto ac=anim(c);
-    auto first=(void*)sub_09fabc0(ac,0xc2b22d8a);
-    auto second=(void*)sub_09fabc0(ac,0xcf305d88);
-    if (slot<float>(second,8)>0) return false;
-    return !(slot<float>(first,8)>0);
+    bool result=true;   // Q14: result variable instead of early returns, for the shared exit
+    if (prop && sub_06c11b0(prop)==13) {
+        if (slot<I32>(at<void*>(c,0xad0),0x70,0xccdb5df5)>=0) {
+            result=false;
+        } else {
+            auto ac=anim(c);
+            auto first=(void*)sub_09fabc0(ac,0xc2b22d8a);
+            auto second=(void*)sub_09fabc0(ac,0xcf305d88);
+            if (slot<float>(second,8)>0 || slot<float>(first,8)>0) result=false;
+        }
+    }
+    return result;
 }
 
 // @func 0x00193d20

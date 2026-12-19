@@ -33,14 +33,31 @@ extern U32 g_1567860 __attribute__((alias("g_sidVox")));
 
 static char g_001566c30[0x100];
 // Volatile retains reset writes while the other accessors remain unreconstructed.
-static volatile uint32_t g_001566700;
-static volatile uint32_t g_001566704;
+static uint32_t g_001566700;
+static uint32_t g_001566704;
 static volatile uint64_t g_001566708;
 static volatile uint32_t g_001566710;
 static volatile uint64_t g_001566718;
 static volatile uint32_t g_001566720;
-static volatile uint32_t g_001566df0;
-static volatile uint32_t g_001566d68; // [V 0x21e29] conditionally increased by the supplied id.
+static float g_001566df0; // [V 0x23882] passed as the float argument
+// The objects below are addressed directly (no GOT load), so they are private to this TU.
+static Unk_HashTable<U32, void*> g_1566730; // [V 0x20655..0x206a1]
+static Unk_HashTable<U32, void*> g_1566778; // [V 0x20749..0x207b3, 0x1f38a]
+static uint64_t g_0015667d0[128]; // [V 0x1fed7] queued module/entry pairs; size up to 0x1566bd0
+static uint32_t g_001566d30; // [V 0x2087d] initialized to zero.
+static uint8_t* g_001566d38; // [V 0x20876] allocated vox cache memory.
+static bool g_001566d40; // [V 0x1f358] gates the second table; tested as a bool
+static U32 g_001566d44; // [V 0x1fdfc] pending-work count.
+static U32 g_001566d48; // [V 0x1fef2] queue/module-entry cursor.
+// Cleared as one block at start-up. Sizes INFERRED from the offsets that are used.
+struct Unk_VoxStats {
+    U32 m_00[3];
+    U32 m_0c;     // +0x0c [V 0x23130] dword returned to sub_064a4b0
+    U8  m_10[12]; // +0x10; +0x13..+0x19 are task-graph scan results [V 0x20c0c..0x20d8d]
+};
+static Unk_VoxStats g_1566d4c;
+static bool g_001566e00; // [V 0x20d93] cleared after the task-graph scans.
+static uint32_t g_001566d68; // [V 0x21e29] conditionally increased by the supplied id.
 // [V 0x21e1a] sub_0030110 reads the count at +0x680 and 0x68-byte records.
 static uint8_t g_001568008[0x684];
 U32 s_voxNumCharacters; // [N] assertion text at 0x1ebb8
@@ -339,7 +356,8 @@ void *sub_001f260(Unk_VoxLookupCursor *cursor);
 void sub_001f170(void *self, U32 characterType)
 {
     uint8_t *state = (uint8_t *)self;
-    if (characterType != 0 && VoxTypesMatch(characterType, *(const U32 *)(state + 0x24))) {
+    // A nonzero type that does not match leaves the cache as it is [V 0x1f190..0x1f192].
+    if (characterType != 0 && !VoxTypesMatch(characterType, *(const U32 *)(state + 0x24))) {
         return;
     }
 
@@ -352,8 +370,9 @@ void sub_001f170(void *self, U32 characterType)
 
     const uint8_t *moduleBytes = (const uint8_t *)module;
     Unk_VoxLookupCursor cursor;
+    const U32 characterId = *(const U32 *)(state + 0x24);   // Q14: read before the first store
     cursor.module = moduleBytes;
-    cursor.characterId = *(const U32 *)(state + 0x24);
+    cursor.characterId = characterId;
     cursor.hasLocalList = moduleBytes[0x17] != 0 &&
                           *(const uint64_t *)(moduleBytes + 0x20) != 0;
     cursor.index = 0;
@@ -361,18 +380,19 @@ void sub_001f170(void *self, U32 characterType)
     void *tableResult;
     while ((tableResult = sub_001f260(&cursor)) != 0) {
         const uint8_t *resultBytes = (const uint8_t *)tableResult;
-        const int32_t count = *(const int32_t *)(resultBytes + 0x0c);
         const uint8_t *entries = *(const uint8_t *const *)(resultBytes + 0x10);
-        if (entries == 0 || count <= 0) {
+        if (entries == 0) {
             continue;
         }
 
-        for (int32_t i = 0; i < count; ++i, entries += 8) {
+        // The count is read after the pointer test and compared as 64 bits [V 0x1f209, 0x1f22b].
+        const int64_t count = *(const int32_t *)(resultBytes + 0x0c);
+        for (int64_t i = 0; i < count; ++i, entries += 8) {
             if (*(const U32 *)entries == *(const U32 *)(state + 0x20)) {
                 *(void **)(state + 0x00) = module;
                 *(const uint8_t **)(state + 0x08) = entries;
                 *(void **)(state + 0x10) = tableResult;
-                *(int32_t *)(state + 0x18) = i;
+                *(int32_t *)(state + 0x18) = (int32_t)i;
                 return;
             }
         }
@@ -420,44 +440,24 @@ void *sub_001f260(Unk_VoxLookupCursor *cursor)
     return 0;
 }
 
+static void* find16(Unk_HashTable<U32, void*>& table, U32 id);
+
 // @func 0x001f350
 // Looks up an id in the optional vox hash table.
 U64 sub_001f350(U32 id)
 {
-    if ((g_001566d40 & 1) != 1) {
-        return 0;
-    }
-
-    const U32 hash = sub_0c685e0(&id, 4, 0x811c9dc5);
-    const U32 bucketIndex = hash % (U32)g_0015667b4;
-    Unk_HashTable<U32, void*>::Node **buckets = g_001566778;
-    Unk_HashTable<U32, void*>::Node *node = buckets[bucketIndex];
-    if (node == 0) {
-        return 0;
-    }
-
-    while (node->key != id) {
-        node = node->next;
-        if (node == 0) {
-            return 0;
-        }
-    }
-
-    if (node == buckets[(U32)g_0015667b4]) {
-        return 0;
-    }
-    return (U64)(uintptr_t)node->value;
+    if (!g_001566d40) return 0;
+    return (U64)find16(g_1566778, id);
 }
 
 // @func 0x001fa50
 // Returns the presence and flag state of the matching optional table value.
 U32 sub_001fa50(U32 id)
 {
-    const U64 value = sub_001f350(id);
-    if (value == 0) {
-        return 0;
-    }
-    return *(const uint8_t *)((uintptr_t)value + 0x20) != 0 ? 2 : 1;
+    // Q14: the lookup is written here too; a call to sub_001f350 leaves a second zero block.
+    if (!g_001566d40) return 0;
+    auto* entry = (const U8*)find16(g_1566778, id);
+    return entry ? (entry[0x20] ? 2 : 1) : 0;
 }
 
 // @func 0x001faf0
@@ -779,7 +779,7 @@ void sub_00202a0(void *pState)
 // Initializes the shared VOX registries, process, and script observers once.
 void VoxInitialize(void)
 {
-    if ((g_001566d40 & 1) != 0) {
+    if (g_001566d40) {
         return;
     }
 
@@ -824,22 +824,23 @@ void VoxInitialize(void)
     }
 
     memset(g_0015678f0, 0, 0x110);
-    g_001566770 = 0;
+    g_1566730.m_initialized = false;
     Unk_AllocContext cacheContext;
     cacheContext.field_00 = 0x1a;
     PushAllocator(&cacheContext, "", 0, "");
     void *largeTableMemory = sub_0c7d290(0x5030, 0x10, "", 0, "");
     if (largeTableMemory != 0) {
         uint8_t *base = (uint8_t *)largeTableMemory;
-        g_001566730 = base;
-        g_001566738 = base + 0x1010;
-        g_001566740 = 0x20;
-        g_001566744 = 0x200;
-        g_001566748 = base + 0x1010;
-        g_001566750 = base + 0x5010;
-        g_001566758 = base;
-        g_001566760 = base + 0x1000;
-        g_00156676c = 0x200;
+        typedef Unk_HashTable<U32, void *>::Node Node;
+        g_1566730.m_buckets = (Node **)base;
+        g_1566730.m_pDeadList = (Node *)(base + 0x1010);
+        g_1566730.m_nodeSize = 0x20;
+        g_1566730.m_numNodes = 0x200;
+        g_1566730.m_pNodes = (Node *)(base + 0x1010);
+        g_1566730.m_pNodesEnd = (Node *)(base + 0x5010);
+        g_1566730.m_pMemory = base;
+        g_1566730.m_pBucketsEnd = (Node **)(base + 0x1000);
+        g_1566730.m_numBuckets = 0x200;
         *(uint8_t **)(base + 0x1000) = base + 0x5010;
         uint8_t *nodes = base + 0x1010;
         *(uint8_t **)(nodes + 0x4000) = base + 0x5010;
@@ -851,22 +852,23 @@ void VoxInitialize(void)
         *(uint8_t **)(nodes + 8) = 0;
         *(uint8_t **)(nodes + 0x3fe0) = 0;
         memset(base, 0, 0x1000);
-        g_001566770 = 1;
+        g_1566730.m_initialized = true;
     }
 
-    g_0015667b8 = 0;
+    g_1566778.m_initialized = false;
     void *smallTableMemory = sub_0c7d290(0x1430, 0x10, "", 0, "");
     if (smallTableMemory != 0) {
         uint8_t *base = (uint8_t *)smallTableMemory;
-        g_001566778 = (Unk_HashTable<U32, void *>::Node **)base;
-        g_001566780 = base + 0x410;
-        g_001566788 = 0x20;
-        g_00156678c = 0x80;
-        g_001566790 = base + 0x410;
-        g_001566798 = base + 0x1410;
-        g_0015667a0 = base;
-        g_0015667a8 = base + 0x400;
-        g_0015667b4 = 0x80;
+        typedef Unk_HashTable<U32, void *>::Node Node;
+        g_1566778.m_buckets = (Node **)base;
+        g_1566778.m_pDeadList = (Node *)(base + 0x410);
+        g_1566778.m_nodeSize = 0x20;
+        g_1566778.m_numNodes = 0x80;
+        g_1566778.m_pNodes = (Node *)(base + 0x410);
+        g_1566778.m_pNodesEnd = (Node *)(base + 0x1410);
+        g_1566778.m_pMemory = base;
+        g_1566778.m_pBucketsEnd = (Node **)(base + 0x400);
+        g_1566778.m_numBuckets = 0x80;
         *(uint8_t **)(base + 0x400) = base + 0x1410;
         uint8_t *nodes = base + 0x410;
         *(uint8_t **)(nodes + 0x1000) = base + 0x1410;
@@ -878,7 +880,7 @@ void VoxInitialize(void)
         *(uint8_t **)(nodes + 8) = 0;
         *(uint8_t **)(nodes + 0xfe0) = 0;
         memset(base, 0, 0x400);
-        g_0015667b8 = 1;
+        g_1566778.m_initialized = true;
     }
     PopAllocator();
 
@@ -886,8 +888,7 @@ void VoxInitialize(void)
     g_001566d30 = 0;
     g_001566d44 = 0;
     g_001566d48 = 0;
-    memset(&g_001566d58, 0, 0x10);
-    memset(g_001566d4c, 0, 0x10);
+    memset(&g_1566d4c, 0, sizeof g_1566d4c);
 
     void *voxObserver = sub_0c81190(0x30, &cacheContext);
     VoxScriptObserver(voxObserver);
@@ -957,14 +958,14 @@ void sub_00209c0(void *metadata)
 // @func 0x0020b00
 void sub_0020b00(void)
 {
-    sub_0014f80();
+    sub_0014f80(g_1565d90);
     sub_002ee80();
     sub_001c800();
     sub_0a7f5c0(g_1567f90.m_pRec, g_1567f90.m_id);
     g_1567f90.m_pRec = 0;
     g_1567f90.m_id = 0;
-    if ((g_001566d40 & 1) != 0) {
-        g_001566d40 = 0;
+    if (g_001566d40) {
+        g_001566d40 = false;
     }
 }
 
@@ -1003,7 +1004,7 @@ void sub_0020bb0(void *metadata)
         }
         node = sub_0835930(&g_164a780_obj, node);
     }
-    g_001566d5f = found;
+    g_1566d4c.m_10[3] = found;
 
     node = sub_0834370(&g_164a780_obj);
     found = false;
@@ -1014,7 +1015,7 @@ void sub_0020bb0(void *metadata)
         }
         node = sub_0835930(&g_164a780_obj, node);
     }
-    g_001566d61 = found;
+    g_1566d4c.m_10[5] = found;
 
     node = sub_0834370(&g_164a780_obj);
     found = false;
@@ -1025,7 +1026,7 @@ void sub_0020bb0(void *metadata)
         }
         node = sub_0835930(&g_164a780_obj, node);
     }
-    g_001566d60 = found;
+    g_1566d4c.m_10[4] = found;
 
     node = sub_0834370(&g_164a780_obj);
     found = false;
@@ -1036,7 +1037,7 @@ void sub_0020bb0(void *metadata)
         }
         node = sub_0835930(&g_164a780_obj, node);
     }
-    g_001566d62 = found;
+    g_1566d4c.m_10[6] = found;
 
     node = sub_0834370(&g_164a780_obj);
     found = false;
@@ -1047,7 +1048,7 @@ void sub_0020bb0(void *metadata)
         }
         node = sub_0835930(&g_164a780_obj, node);
     }
-    g_001566d63 = found;
+    g_1566d4c.m_10[7] = found;
 
     node = sub_0834370(&g_164a780_obj);
     found = false;
@@ -1058,7 +1059,7 @@ void sub_0020bb0(void *metadata)
         }
         node = sub_0835930(&g_164a780_obj, node);
     }
-    g_001566d64 = found;
+    g_1566d4c.m_10[8] = found;
 
     node = sub_0834370(&g_164a780_obj);
     found = false;
@@ -1069,7 +1070,7 @@ void sub_0020bb0(void *metadata)
         }
         node = sub_0835930(&g_164a780_obj, node);
     }
-    g_001566d65 = found;
+    g_1566d4c.m_10[9] = found;
     g_001566e00 = 0;
 }
 
@@ -1261,7 +1262,6 @@ void sub_002b520(void *entry, U32 mask, U32 expectedType, U32 selector)
 void sub_00216a0(void)
 {
     sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0023970, 0);
-    sub_0af1550(&g_181dc20, 0, false, false, 0.0f);
     g_001566718 = 0;
     g_001566708 = 0;
     g_001566704 = 0;
@@ -1269,18 +1269,8 @@ void sub_00216a0(void)
     g_001566df0 = 0;
     g_001566720 = 0;
     g_001566710 = 0;
-    typedef float VoxStateChunk __attribute__((vector_size(32)));
-    const VoxStateChunk zeros = {0, 0, 0, 0, 0, 0, 0, 0};
-    volatile VoxStateChunk *state = (volatile VoxStateChunk *)g_0015678f0;
-    *(volatile VoxStateChunk *)((volatile uint8_t *)state + 0xf0) = zeros;
-    state[7] = zeros;
-    state[6] = zeros;
-    state[5] = zeros;
-    state[4] = zeros;
-    state[3] = zeros;
-    state[2] = zeros;
-    state[1] = zeros;
-    state[0] = zeros;
+    sub_0af1550(&g_181dc20, 0, 0.0f, false, false);
+    memset(g_0015678f0, 0, 0x110);
     ClearOncePerCombatMemory(g_001567a00);
 }
 
@@ -1295,7 +1285,7 @@ void sub_0021780(void)
     g_001566df0 = 0;
     g_001566720 = 0;
     g_001566710 = 0;
-    sub_0af1550(&g_181dc20, 0, false, false, 0.0f);
+    sub_0af1550(&g_181dc20, 0, 0.0f, false, false);
 }
 
 // @func 0x0021800
@@ -1468,17 +1458,20 @@ bool sub_0023970(Process *process, void *pData)
 {
     (void)pData;
     if (*(const U32 *)((const uint8_t *)process + 0x30) == 0x06981cdd) {
+        // Q14: the handle and id are read before the four empty values are filled, type first
+        // [V 0x23985..0x239d8].
+        auto *handle = process->m_pHandle;
+        const U32 id = process->field_8c;
         Unk_BoxedValue p0, p1, p2, p3, result;
-        p0.m_value = 0;
         p0.m_type = 0;
-        p1.m_value = 0;
+        p0.m_value = 0;
         p1.m_type = 0;
-        p2.m_value = 0;
+        p1.m_value = 0;
         p2.m_type = 0;
-        p3.m_value = 0;
+        p2.m_value = 0;
         p3.m_type = 0;
-        sub_0a71ca0(&result, 0, 0, 0xc3564d6e, process->m_pHandle,
-                    process->field_8c, &p0, &p1, &p2, &p3);
+        p3.m_value = 0;
+        sub_0a71ca0(&result, 0, 0, 0xc3564d6e, handle, id, &p0, &p1, &p2, &p3);
     }
     return true;
 }
@@ -1556,7 +1549,7 @@ void sub_0020b90(void)
 // Returns the address of the opaque state block; callers read its byte +0x11.
 uint8_t *sub_0022040(void)
 {
-    return g_001566d4c;
+    return (uint8_t *)&g_1566d4c;
 }
 
 // @func 0x0022050
@@ -1574,9 +1567,9 @@ void sub_00220d0(uint8_t unused)
 {
     (void)unused;
 
-    uint8_t **table = (uint8_t **)g_001566730;
+    uint8_t **table = (uint8_t **)g_1566730.m_buckets;
     uint8_t * volatile *bucket = (uint8_t * volatile *)table;
-    uint8_t **bucketEnd = (uint8_t **)g_001566760;
+    uint8_t **bucketEnd = (uint8_t **)g_1566730.m_pBucketsEnd;
     if (bucket != bucketEnd) {
         for (;;) {
             if (*bucket != 0) {
@@ -1589,7 +1582,7 @@ void sub_00220d0(uint8_t unused)
         }
     }
 
-    const int32_t bucketCount = (int32_t)g_00156676c;
+    const int32_t bucketCount = (int32_t)g_1566730.m_numBuckets;
     uint8_t *entry = *bucket;
     uint8_t *sentinel = ((uint8_t * volatile *)table)[bucketCount];
     for (;;) {
@@ -1606,9 +1599,9 @@ void sub_00220d0(uint8_t unused)
         ++bucket;
     }
 
-    uint8_t *records = g_001566748;
-    g_001566738 = records;
-    int32_t recordCount = (int32_t)g_001566744;
+    uint8_t *records = (uint8_t *)g_1566730.m_pNodes;
+    g_1566730.m_pDeadList = g_1566730.m_pNodes;
+    int32_t recordCount = g_1566730.m_numNodes;
     int64_t terminalOffset = -0x20;
     if (recordCount != 0) {
         uint64_t bytesRemaining = (uint64_t)(int64_t)recordCount << 5;
@@ -1641,8 +1634,8 @@ void sub_00220d0(uint8_t unused)
 
                 const uint32_t key = *(const uint32_t *)(pEntry + 8);
                 const uint32_t hash = sub_0c685e0(&key, 4, 0x811c9dc5);
-                const uint32_t bucketIndex = hash % g_00156676c;
-                uint64_t *buckets = (uint64_t *)g_001566730;
+                const uint32_t bucketIndex = hash % g_1566730.m_numBuckets;
+                uint64_t *buckets = (uint64_t *)g_1566730.m_buckets;
                 uint8_t *node = (uint8_t *)buckets[bucketIndex];
                 bool shouldInsert = node == 0;
                 if (node != 0) {
@@ -1651,15 +1644,15 @@ void sub_00220d0(uint8_t unused)
                     }
                     if (node == 0) {
                         shouldInsert = true;
-                    } else if (node == (uint8_t *)buckets[(int32_t)g_00156676c] ||
+                    } else if (node == (uint8_t *)buckets[(int32_t)g_1566730.m_numBuckets] ||
                                *(const uint64_t *)(node + 0x18) == 0) {
                         shouldInsert = true;
                     }
                 }
 
-                if (shouldInsert && g_001566738 != 0) {
+                if (shouldInsert && g_1566730.m_pDeadList != 0) {
                     const void *pValue = pEntry;
-                    sub_002e770(&g_001566730, key, &pValue, 0);
+                    sub_002e770(&g_1566730, key, &pValue, 0);
                 }
             }
         }
@@ -1761,7 +1754,7 @@ void sub_0020290(void)
 // Returns the dword at 0x1566d58; its role is unresolved.
 uint32_t sub_0023130(void)
 {
-    return g_001566d58;
+    return g_1566d4c.m_0c;
 }
 
 // @func 0x00231b0
@@ -1936,8 +1929,11 @@ void sub_002e4a0(void* s) { call16<void>(at16<void*>(s,8),0x188); }
 // @func 0x0002e430
 void sub_002e430(void*,U32,U32 type,U64 value) {
     if (type!=0xe3825e8d || !value) return;
-    for (I32 i=0;i<at16<signed char>((void*)value,0x17);i++)
-        at16<U32>(at16<void*>((void*)value,0x20),4+i*24)=0;
+    // Q14: count and row pointer are locals, read once before the loop.
+    const I32 count=at16<signed char>((void*)value,0x17);
+    void* rows=at16<void*>((void*)value,0x20);
+    for (I32 i=0;i<count;i++)
+        at16<U32>(rows,4+i*24)=0;
 }
 
 static void checkModules16(const char* function,U32 line,bool mpFirst=false) {
@@ -2110,26 +2106,30 @@ void sub_0022be0(const char* name,bool mpOnly) {
     }
 }
 
-// @func 0x00022c70
-void sub_0022c70(const char* name,bool mpOnly) {
+// Q14: the body of 0x22c70 is an inline helper, so that sub_0022a80 gets it inline
+// [V 0x22af2..0x22b4c].
+static inline void unloadModules16(const char* name,bool mpOnly) {
     if (!mpOnly) module16(0x4b48644b,name,false);
     if (g_1566d6c) module16(0x98516383,name,false);
 }
+
+// @func 0x00022c70
+void sub_0022c70(const char* name,bool mpOnly) { unloadModules16(name,mpOnly); }
 static void* find16(Map16& table,U32 id) {
     auto* node=table.Find(id).node;
     return node==table.EndNode() ? nullptr : node->value;
 }
 
 // @func 0x00022a80
-void sub_0022a80(U32 id,U32 flags) {
-    if (auto* entry=find16(at16<Map16>(&g_001566730),id))
-        sub_0022c70(at16<const char*>(entry,16),(U8)flags!=0);
+void sub_0022a80(U32 id,bool mpOnly) {
+    if (auto* entry=find16(g_1566730,id))
+        unloadModules16(at16<const char*>(entry,16),mpOnly);
 }
 
 // @func 0x00022b60
-void sub_0022b60(U32 id,U32 flags) {
-    if (auto* entry=find16(at16<Map16>(&g_001566730),id))
-        sub_0022be0(at16<const char*>(entry,16),(U8)flags!=0);
+void sub_0022b60(U32 id,bool mpOnly) {
+    if (auto* entry=find16(g_1566730,id))
+        sub_0022be0(at16<const char*>(entry,16),mpOnly);
 }
 
 // @func 0x00022cf0
@@ -2140,11 +2140,14 @@ bool sub_0022cf0(void* item,I32 op) {
         state=!state;
         flags^=1;
     } else if (op==7) sub_0a28a30(&g_172e1b0,state);
-    else if (op==6 && sub_0be7470(g_172e3b8)) {
-        bool enabled=sub_0be7bb0(g_172e3b8)!=0;
-        if (enabled!=state) {
-            state=enabled;
-            flags^=1;
+    else if (op==6) {
+        auto* input=g_172e3b8;   // Q14: read once for both calls
+        if (sub_0be7470(input)) {
+            bool enabled=sub_0be7bb0(input)!=0;
+            if (enabled!=state) {
+                state=enabled;
+                flags^=1;
+            }
         }
     }
     return state;
@@ -2261,8 +2264,11 @@ void sub_0024380(void* request,const void* facts) {
         "RequestedNextDialog::DeepCopyFacts(): Out of memory in kAllocVoxRequest");
 }
 
+struct Unk_VoxQueue { U8 m_bytes[0xa0d]; };
+
+// Q14: cleared by assigning an empty value; the memset is then a plain call [V 0x2454b].
 // @func 0x00024540
-void sub_0024540(void* queue) { memset(queue,0,0xa0d); }
+void sub_0024540(void* queue) { *(Unk_VoxQueue*)queue=Unk_VoxQueue(); }
 
 static Process* resolve16(const Unk_ProcessHandle& h) {
     auto* p=h.m_pRec && h.m_id ? h.m_pRec->m_pProcess : nullptr;
@@ -2318,7 +2324,8 @@ void sub_00269d0(void* v) {
     RECON_ASSERTF(at16<U32>(v,0x280) || !resolve16(at16<Unk_ProcessHandle>(queued)),
         "m_queuedVoxEvent.m_voxId != INVALID_STRING_ID || !m_queuedVoxEvent.m_hSsObserver.HandleValid()",
         kVoxFile16,"StopVoxNoLock",0x14d4,"It shouldn't be possible to have an observer to a invalid queued voxId!");
-    if (owner && at16<U32>(v,0x280)) call16<void>(owner,0x30);
+    // Q14: the id is named first, so that its load is shared with the assert [V 0x26b09..0x26b16].
+    if (at16<U32>(v,0x280) && owner) call16<void>(owner,0x30);
     sub_0023e00(queued,true);
 }
 
@@ -2590,7 +2597,9 @@ void* sub_0023ae0(Character* object,U32 force) {
                       (character && at16<I16>(character,0x3b8)<0))) return nullptr;
     auto* controller=call16<void*>(p,0x370);
     RECON_ASSERTF(call16<bool>(controller,0x100),"base.IsVoxController()",kVoxFile16,"GetVoxController",0x1054,
-        "Conversation '%s' dlg '%s' was played on a speaker who is either dead or not a legit Character!","", "");
+        "Conversation '%s' dlg '%s' was played on a speaker who is either dead or not a legit Character!",
+        // The two ids are fetched, but the text gets empty names [V 0x23b9c..0x23bbc].
+        (sub_0017bd0(g_1565d90),""),(sub_0017be0(g_1565d90),""));
     return controller;
 }
 
@@ -2706,8 +2715,10 @@ void sub_002c840(void* v,Unk_ProcessHandleRec* rec,U32 id) {
     at16<U32>(v,0x40)=0;
     sub_0028690(v);
     if (at16<U8>(v,0x6c)&2) {
+        // Q14: the action pointer is formed before the global is tested [V 0x2c895].
+        auto* action=&at16<Unk_SsAction>(v,0x48);
         if (g_15678d9) if (auto* p=access16(v,0x28)) call16<void>(p,0x30);
-        sub_076ec60(&at16<Unk_SsAction>(v,0x48));
+        sub_076ec60(action);
     }
 }
 
@@ -2781,17 +2792,19 @@ void sub_002e8f0(Unk_ScriptPointer* ref) {
     if (!ref->m_id) ref->m_pInfo=nullptr;
     else if (!ref->m_pInfo) ref->m_pInfo=sub_0bbed80(ref->m_id,true);
     auto* info=ref->m_pInfo;
-    if (!info || !at16<ScriptModule*>(info,0x48)) {
+    auto* module=info ? at16<ScriptModule*>(info,0x48) : nullptr;
+    if (!module) {
         ref->m_ptr=nullptr;
         ref->m_loadCount=-1;
         return;
     }
-    auto* value=sub_0bc6bf0(at16<ScriptModule*>(info,0x48),ref->m_id);
+    auto* value=sub_0bc6bf0(module,ref->m_id);
+    // m_pInfo is read again here and below [V 0x2e953, 0x2e9be].
     RECON_ASSERTF(value,"pVal","../../shared/src\\ndlib/script/script-manager.h","reset",0x17a,
         "The ScriptManager became confused: module %s is supposed to have symbol %s, but doesn't!",
-        at16<const char*>(info,16),"");
+        at16<const char*>(ref->m_pInfo,16),"");
     ref->m_ptr=(void*)*value;
-    ref->m_loadCount=at16<I32>(info,0x58);
+    ref->m_loadCount=at16<I32>(ref->m_pInfo,0x58);
 }
 
 // @func 0x000270a0
@@ -2817,15 +2830,17 @@ void sub_00298e0(void* v,U32 id,bool flag,void* context,void* options) {
 // @func 0x000271a0
 void sub_00271a0(void* v,bool enable) {
     Guard16 lock;
-    setFlag16(v,2,!enable);
-    if (!enable) sub_00269d0(v);
+    struct Bits { U8 b0:1, off:1; };
+    auto& bits=at16<Bits>(v,0x320);
+    bits.off=!enable;
+    if (bits.off) sub_00269d0(v);   // tests the stored byte [V 0x2722d]
 }
 
 // @func 0x000272a0
 U32 sub_00272a0(void* v) {
     Guard16 lock;
-    if (!(g_001566d40&1)) return 0;
-    auto* entry=find16(at16<Map16>(&g_001566778),at16<U32>(v,0x29c));
+    if (!g_001566d40) return 0;
+    auto* entry=find16(g_1566778,at16<U32>(v,0x29c));
     return entry ? (at16<U8>(entry,32) ? 2 : 1) : 0;
 }
 
@@ -2837,7 +2852,15 @@ void sub_0027400(void* v,U32 id) {
         RECON_ASSERTF(false,"false",kVoxFile16,"RequestPreRoll",0x1295,"ah ha! reentrant requests!");
         return;
     }
-    PreRoll16 request={at16<Unk_ProcessHandle>(v,0x28),at16<U64>(g_1622008,0x38),id};
+    // Q14: filled member by member, in the order of the original's loads and stores [V 0x274b1].
+    const auto& h=at16<Unk_ProcessHandle>(v,0x28);
+    const U32 target=h.m_id;
+    const U64 now=at16<U64>(g_1622008,0x38);
+    PreRoll16 request;
+    request.handle.m_id=target;
+    request.handle.m_pRec=h.m_pRec;
+    request.id=id;
+    request.field_10=now;
     Enqueue(q,&request);
 }
 
@@ -2889,7 +2912,7 @@ static void requestEvent16(void* v,Unk_Event* event,bool reply) {
         at16<bool>(event,0x18)=false;
         event->m_response.m_type=1;
     }
-    if (!(g_001566d40&1) || event->m_numParams<=0 || (at16<U32>(event,0x34)&~1u)!=2) return;
+    if (!g_001566d40 || event->m_numParams<=0 || (at16<U32>(event,0x34)&~1u)!=2) return;
     U32 id=at16<U32>(event,0x28);
     if (!id) return;
     alignas(8) U8 options[72];
@@ -2922,7 +2945,7 @@ void sub_002d1d0(void* v,Unk_Event* event) { requestEvent16(v,event,false); }
 
 // @func 0x0002d380
 void sub_002d380(void* v,Unk_Event* event) {
-    if (!(g_001566d40&1) || event->m_numParams!=4) return;
+    if (!g_001566d40 || event->m_numParams!=4) return;
     alignas(8) U8 options[72];
     initializeOptions16(options);
     U32 id=at16<U32>(event,0x28);
@@ -2955,8 +2978,12 @@ Unk_ProcessStateObj* VoxManager_Active_StateFactory(const Unk_StateRecord* recor
 
 // @func 0x000231c0
 I32 sub_00231c0(Process* self,Unk_ProcessSpawnInfo* info) {
-    g_1567f90.m_pRec=self ? self->m_pHandle : nullptr;
-    g_1567f90.m_id=self ? self->field_8c : 0;
+    // Q14: both words are chosen by one test, then stored.
+    Unk_ProcessHandleRec* rec=nullptr;
+    U32 id=0;
+    if (self) { rec=self->m_pHandle; id=self->field_8c; }
+    g_1567f90.m_pRec=rec;
+    g_1567f90.m_id=id;
     return self->Process::vf_60(info);
 }
 
@@ -2986,9 +3013,9 @@ static U8* actorSnapshot16(Process* p,bool npc) {
 
 // @func 0x00023510
 void sub_0023510() {
-    if (g_001566e00&1) return;
+    if (g_001566e00) return;
     g_001566e00=1;
-    auto* stats=g_001566d4c;
+    auto* stats=(uint8_t *)&g_1566d4c;
     memset(stats,0,17);
     U8 faction=sub_0062b50(0);
     {
@@ -2999,7 +3026,7 @@ void sub_0023510() {
             auto* npc=actorSnapshot16(p,true);
             if (!npc || (npc[0x129]&2) || !g_1645f10.sub_07ce550(npc[0x100],faction)) continue;
             if (g_1645f10.sub_07ce250(npc[0x100])==0x2d591c30 && (at16<U32>(npc,0x6dc)|2)==3)
-                ++g_001566d58;
+                ++g_1566d4c.m_0c;
             if (!stats[16]) {
                 auto pos=at16<BoundFrame>(npc,0x60).GetLocatorWs().m_pos;
                 at16<float>(&pos,12)=1.f;
@@ -3026,7 +3053,7 @@ void sub_0023510() {
 
 // @func 0x00023200
 void sub_0023200(Process*) {
-    if (!(g_001566d40&1)) return;
+    if (!g_001566d40) return;
     sub_0c6f870((Unk_RandomMother*)g_001566c18);
     sub_0023510();
     sub_064a4a0();
@@ -3055,12 +3082,11 @@ void sub_0023200(Process*) {
 // @func 0x00023870
 void sub_0023870(Process*) {
     if (g_001566700) {
-        U32 bits=g_001566df0;
-        sub_0af1550(&g_181dc20,g_001566700,false,false,at16<float>(&bits));
+        sub_0af1550(&g_181dc20,g_001566700,g_001566df0,false,false);
         g_001566700=0;
     }
     if (g_001566704 && at16<U32>(&g_181dc20,0x13c)!=1 && !call16<bool>(g_1520720,0x38))
-        sub_0af1550(&g_181dc20,g_001566704,false,false,0.f);
+        sub_0af1550(&g_181dc20,g_001566704,0.f,false,false);
     sub_0030230(g_001568008);
 }
 
@@ -3078,13 +3104,14 @@ struct InitVox16 {
         __sync_lock_test_and_set(&g_1567820.m_owner,0);
         g_1567820.m_count=0;
         __sync_lock_test_and_set(&g_1567840,0);
-        g_00156676c=g_001566770=g_0015667b4=g_0015667b8=0;
+        g_1566730.m_numBuckets=g_1566730.m_initialized=g_1566778.m_numBuckets=g_1566778.m_initialized=0;
         g_15667c0={};
         at16<U32>(g_1566bd0,0x3c)=0;
         g_1566bd0[0x40]=0;
         g_sidVox=g_sidVoxMp=0;
-        g_001566730=g_001566738=g_001566780=nullptr;
-        g_001566778=nullptr;
+        g_1566730.m_buckets=nullptr;
+        g_1566730.m_pDeadList=g_1566778.m_pDeadList=nullptr;
+        g_1566778.m_buckets=nullptr;
         memset(g_1566bd0,0,16);
         sub_0c6fbd0((Unk_RandomMother*)g_001566c18);
         auto* metadata=g_001567a00;
@@ -3224,7 +3251,7 @@ void sub_002e4b0(Callback16* cb) {
 
 // @func 0x0001f3d0
 void SyncVoxVoice() {
-    auto& table=at16<Map16>(&g_001566778);
+    auto& table=g_1566778;
     for (auto it=table.Begin();it.node!=table.EndNode();) Map16::Advance(it);
     auto* nodes=table.m_pNodes;
     table.m_pDeadList=nodes;
@@ -3351,7 +3378,7 @@ void sub_0029170(void* v,Process* p) {
         for (I32 j=0;j<row[0x205];j++) {
             auto* mesh=at16<const char**>(row,j*32+16);
             if (!mesh || !*mesh) continue;
-            auto* entry=find16(at16<Map16>(&g_001566730),StringToStringId(*mesh,true));
+            auto* entry=find16(g_1566730,StringToStringId(*mesh,true));
             if (!entry) continue;
             sub_0028e00(v,at16<U32>(entry,24));
             bool special=call16<bool>(p,0x220);
@@ -3483,11 +3510,11 @@ void sub_002c970(void* v) {
             auto* p=h.m_pRec->m_pProcess;
             sub_0a73a90((ProcessSnapshot*)p->field_80);
             sub_0700020();
-            sub_0af1550(&g_181dc20,header.field_14,false,false,at16<float>(p->field_80,0x5c));
+            sub_0af1550(&g_181dc20,header.field_14,at16<float>(p->field_80,0x5c),false,false);
         }
     }
     while (loaded && index<count && elapsed>=at16<float>(v,0x2c4)) {
-        sub_0af1550(&g_181dc20,at16<U32>(v,0x2b4),false,false,at16<float>(v,0x2c8));
+        sub_0af1550(&g_181dc20,at16<U32>(v,0x2b4),at16<float>(v,0x2c8),false,false);
         if (++index<count) {
             auto* p=access16(v,8);
             if (GetSubtitleInfo(p ? p->m_pHandle : nullptr,p ? p->field_8c : 0,&header,index,&line))
@@ -3631,7 +3658,7 @@ void sub_0025880(void* v,U32 id,U32 selector,void* options) {
     {
         Guard16 lock;
         if (g_15dee08[0x32] && at16<I32>(g_15d5d40,0x57a8)!=3) cb.value=6;
-        else if (!(g_001566d40&1)) cb.value=5;
+        else if (!g_001566d40) cb.value=5;
         else if (at16<U8>(v,0x320)&2) cb.value=6;
         else if (!at16<U32>(v,0x29c)) cb.value=7;
         else {
@@ -3852,7 +3879,7 @@ static bool unknownToNpcs16(Process* owner) {
         limit.m_value=0;
         if (knowledge && sub_021ef00(knowledge,{owner->m_pHandle,owner->field_8c},limit)) return false;
     }
-    return !g_1645f10.sub_07ce520(at16<U8>(owner,0x178),sub_0062b50(0)) || !g_001566d4c[17];
+    return !g_1645f10.sub_07ce520(at16<U8>(owner,0x178),sub_0062b50(0)) || !g_1566d4c.m_10[1];
 }
 static bool conditions16(Process* owner,U8 priority,U64& mask) {
     float distance=__FLT_MAX__,height=__FLT_MAX__,amount=1.f;
@@ -3874,7 +3901,7 @@ static bool conditions16(Process* owner,U8 priority,U64& mask) {
             distance=sq>=__FLT_MIN__ ? __builtin_sqrtf(sq) : 0;
         }
     }
-    auto* stats=g_001566d4c;
+    auto* stats=(uint8_t *)&g_1566d4c;
     if (owner) {
         if (at16<U32>(owner,0x30)==0xa5a63e9b) {
             unaware=!stats[17];
@@ -3979,7 +4006,7 @@ static I32 attempt16(void* v,U32 original,bool flag,U64 context,void* options,Un
     if (record && (record[0x5e]&2)) remap=at16<Unk_VoxRemap*>(record,24);
     else id=sub_002f080(at16<U32>(owner,0xa8),at16<U32>(v,0x29c),original,at16<void*>(options,32),&remap);
     if (!id) return 10;
-    if (!(g_001566d40&1)) return 5;
+    if (!g_001566d40) return 5;
     if (at16<U8>(v,0x320)&2) return 6;
     if (!at16<U32>(v,0x29c)) return 7;
     auto* info=(U8*)LookupVoxInfo(id);
@@ -3998,7 +4025,7 @@ static I32 attempt16(void* v,U32 original,bool flag,U64 context,void* options,Un
     }
     float gain=at16<float>(options,52);
     if (gain==__FLT_MAX__) gain=0;
-    bool suppress=g_001566d65;
+    bool suppress=g_1566d4c.m_10[9];
     I32 deferred=defer16(v,info,id,original,flag,context,options,h,gain);
     if (deferred) return deferred;
     if (suppress && !(info[14]&32) && !special && (priority<9 || priority>16)) return 24;

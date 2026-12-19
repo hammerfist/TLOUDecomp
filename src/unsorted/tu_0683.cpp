@@ -9,6 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/process.h"
 #include "unk/ndlib-util.h"      // Unk_TypeRecord, StringToStringId
 #include "unk/simd-vec.h"
@@ -24,7 +25,7 @@ void* operator new(size_t size);
 void  operator delete(void* p) noexcept;
 inline void* operator new(size_t, void* p) noexcept { return p; }
 
-U32            g_16102a8;   // [V] 0; no use found
+static Unk_StaticWord g_16102a8(0);   // [V] 0; no use found
 Unk_TypeRecord g_16102b0;   // type "FireExtinguisher"
 
 // vtable 0x14d3f58 (208 slots), 0x420 bytes.  File-local: no other TU uses the class.
@@ -77,8 +78,8 @@ I32 FireExtinguisher::vf_60(Unk_ProcessSpawnInfo* pInfo)
     Burst() = 0;
     const I32 r = NdSimpleObject::vf_60(pInfo);
     if (field_210 != NULL) {
-        const char def = 0;
-        const bool b = pInfo->vf_08(0xc6cc3582, &def) != 0;   // UNRESOLVED: key
+        const bool def = false;
+        const bool b = pInfo->vf_08(0xc6cc3582, &def);   // UNRESOLVED: key
         // Q14: two calls (tail-merged), not one call with a selected argument [V 0x6be588].
         if (b) sub_091dd60(field_210, 0xb);
         else sub_091dd60(field_210, 4);
@@ -136,7 +137,6 @@ FireExtinguisher::~FireExtinguisher()
 static void RegisterTypes()
 {
     static const char kName[] = "FireExtinguisher";
-    g_16102a8 = 0;
     const StringId32 id = StringToStringId(kName, true);
     sub_0beb8e0(&g_16102b0, (void*)kName, id, FireExtinguisher_Factory, 0x10000, StringToStringId("NdSimpleObject", true));
     __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_16102b0, g_1520448);

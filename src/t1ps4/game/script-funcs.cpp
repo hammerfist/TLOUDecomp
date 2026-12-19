@@ -189,8 +189,12 @@ Unk_ScriptValue sub_007aef0(int argc,Unk_ScriptValue* argv,const void* self)
 {
     ScriptArgIterator it(argc,argv,self,1);
     Process* p=it.sub_0812890(g_1520710,g_1520714);
-    if (p) sub_04fa7e0(p);
-    return Unk_SV(p!=nullptr);
+    bool found=false;   // set after the call [V 0x7af44]
+    if (p) {
+        sub_04fa7e0(p);
+        found=true;
+    }
+    return Unk_SV(found);
 }
 
 // $script::are-melee-prompts-enabled?
@@ -235,7 +239,7 @@ Unk_ScriptValue sub_007e8e0(int argc,Unk_ScriptValue* argv,const void* self)
     ScriptArgIterator it(argc,argv,self,2);
     Process* p=it.sub_0812670(g_1520710,g_1520714);
     float fov=it.NextFloat(0,g_1520714);
-    if (p) sub_04fa340(p,fov);
+    if (p) sub_04fa340(p,fov,0);
     return Unk_SV(0);
 }
 
@@ -358,7 +362,10 @@ Unk_ScriptValue sub_00819c0(int argc,Unk_ScriptValue* argv,const void* self)
     scale/=slot<float>(player,0x1a0);
     float step=it.NextFloat(0,g_1520714);
     slot<float>(player,0x1a0);
-    return Unk_SVFloat(sub_0081af0(tree,at<U32>(tree,0x98),phase,scale*speed,step,scale));
+    // Q14: as sub_0081bf0, the float goes straight into the result [V 0x81ad0].
+    Unk_ScriptValue result;
+    result.m_float=sub_0081af0(tree,at<U32>(tree,0x98),phase,scale*speed,step,scale);
+    return result;
 }
 
 // Recursive phase interpolation across blend nodes.
@@ -388,7 +395,11 @@ Unk_ScriptValue sub_0081bf0(int argc,Unk_ScriptValue* argv,const void* self)
     ScriptArgIterator it(argc,argv,self,2);
     I32 player=it.sub_08119f0(0,g_1520714);
     U32 id=it.NextStringId(g_1520710,g_1520714);
-    return Unk_SVFloat(sub_04d1110(player,id,-1,0,1));
+    // Q14: the float is stored straight into the result (upper half not cleared): it stays in a
+    // float register across the iterator's destructor and is moved to eax after it [V 0x81c75].
+    Unk_ScriptValue result;
+    result.m_float=sub_04d1110(player,id,-1,0,1);
+    return result;
 }
 
 // $script::calc-start-phase-max-frames
@@ -399,7 +410,11 @@ Unk_ScriptValue sub_0081c90(int argc,Unk_ScriptValue* argv,const void* self)
     I32 player=it.sub_08119f0(0,g_1520714);
     U32 id=it.NextStringId(g_1520710,g_1520714);
     I32 limit=it.sub_08119f0(0,g_1520714);
-    return Unk_SVFloat(sub_04d1110(player,id,limit,0,1));
+    // Q14: the float is stored straight into the result (upper half not cleared): it stays in a
+    // float register across the iterator's destructor and is moved to eax after it [V 0x81c75].
+    Unk_ScriptValue result;
+    result.m_float=sub_04d1110(player,id,limit,0,1);
+    return result;
 }
 
 // $script::calc-start-phase-range
@@ -411,7 +426,11 @@ Unk_ScriptValue sub_0081d40(int argc,Unk_ScriptValue* argv,const void* self)
     U32 id=it.NextStringId(g_1520710,g_1520714);
     float lo=it.NextFloat(0,g_1520714);
     float hi=it.NextFloat(0,g_1520714);
-    return Unk_SVFloat(sub_04d1110(player,id,-1,lo,hi));
+    // Q14: the float is stored straight into the result (upper half not cleared): it stays in a
+    // float register across the iterator's destructor and is moved to eax after it [V 0x81c75].
+    Unk_ScriptValue result;
+    result.m_float=sub_04d1110(player,id,-1,lo,hi);
+    return result;
 }
 
 // $script::calc-start-phase-max-frames-tree
@@ -423,7 +442,11 @@ Unk_ScriptValue sub_0081e00(int argc,Unk_ScriptValue* argv,const void* self)
     auto* context=(U8*)it.sub_0811b70(nullptr,g_1520714);
     auto* desc=(const Unk_AnimStateDesc*)it.sub_0811b70(nullptr,g_1520714);
     I32 limit=it.sub_08119f0(0,g_1520714);
-    return Unk_SVFloat(sub_04d1390(player,at<Unk_AnimStateSnapshot*>(context,0x10),desc,limit,0,1));
+    // Q14: the float is stored straight into the result (upper half not cleared): it stays in a
+    // float register across the iterator's destructor and is moved to eax after it [V 0x81c75].
+    Unk_ScriptValue result;
+    result.m_float=sub_04d1390(player,at<Unk_AnimStateSnapshot*>(context,0x10),desc,limit,0,1);
+    return result;
 }
 
 // $script::player-disable-wall-touch
@@ -503,7 +526,11 @@ Unk_ScriptValue sub_0084300(int argc,Unk_ScriptValue* argv,const void* self)
     U32 id=it.NextStringId(g_1520710,g_1520714);
     auto* p=(Process*)GetPlayer(it.sub_08119f0(0,g_1520714));
     Unk_ProcessHandle h={p ? p->m_pHandle : nullptr,p ? p->field_8c : 0};
-    return Unk_SVFloat(g_151dbf8.sub_038d490(id,h,0.0f,nullptr));
+    // Q14: the float is stored straight into the result (upper half not cleared): it stays in a
+    // float register across the iterator's destructor and is moved to eax after it [V 0x81c75].
+    Unk_ScriptValue result;
+    result.m_float=g_151dbf8.sub_038d490(id,h,0.0f,nullptr);
+    return result;
 }
 
 // $script::set-recieves-light-from-player-flashlight
@@ -702,7 +729,7 @@ static float distance89(const Unk_Vec4& a,const Unk_Vec4& b)
 #include "unk/assert.h"
 extern float g_151a42c;
 bool startMovie(void*,U32) asm("_ZN15Unk_MoviePlayer11sub_083c9e0Ej");
-void sub_0af1550(Unk_181dc20*,U32,bool,bool,float);
+void sub_0af1550(Unk_181dc20*,U32,float,bool,bool);
 void sub_00556f0(void*,float,float,float,U32,U32,Unk_ProcessHandle);
 void sub_0723990(void*,I32);
 U32 sub_007d620(U32,Process*,U32,U32,const Unk_Vec4*,float,float);
@@ -2379,7 +2406,7 @@ Unk_ScriptValue sub_007d2e0(int argc,Unk_ScriptValue* argv,const void* self)
     bool a=it.sub_08119d0(false,g_1520714);
     bool b=it.sub_08119d0(false,g_1520714);
     bool check=it.sub_08119d0(false,g_1520714);
-    if (!check or at<U32>(&g_1a89630,8+64*at<U32>(&g_1a89630,0x6b4))) sub_0af1550(&g_181dc20,id,a,b,duration);
+    if (!check or at<U32>(&g_1a89630,8+64*at<U32>(&g_1a89630,0x6b4))) sub_0af1550(&g_181dc20,id,duration,a,b);
     return Unk_SV(0);
 }
 
@@ -3479,8 +3506,8 @@ Unk_ScriptValue sub_00815f0(int argc,Unk_ScriptValue* argv,const void* self)
 // @func 0x00081680
 Unk_ScriptValue sub_0081680(int argc,Unk_ScriptValue* argv,const void* self)
 {
+    I32 value=0;   // stored before the iterator is built [V 0x8169d]
     ScriptArgIterator it(argc,argv,self,1);
-    I32 value=0;
     sub_0722480(&g_1622210,&value,it.sub_08119f0(0,g_1520714));
     return Unk_SV(value);
 }
@@ -3622,7 +3649,9 @@ Unk_ScriptValue sub_0082010(int argc,Unk_ScriptValue* argv,const void* self)
 // @func 0x00082030
 Unk_ScriptValue sub_0082030(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    return Unk_SV(g_15eed78[0] && !g_15eed78[1]);
+    // Both bytes come from one 16-bit load [V 0x82037]: byte 0 set and byte 1 clear.
+    U16 flags=*(const U16*)g_15eed78;
+    return Unk_SV((U8)flags!=0 && (flags>>8)==0);
 }
 
 // $script::is-test-task?

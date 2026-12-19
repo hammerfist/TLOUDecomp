@@ -293,8 +293,15 @@ void sub_0a5cc70(Process* p)
 {
     const I32 i = __atomic_fetch_add(&g_1757bf0, 1, __ATOMIC_SEQ_CST);
     if (i <= 7) {
-        g_1757b70[i].m_pRec = p ? p->m_pHandle : NULL;
-        g_1757b70[i].m_id = p ? p->field_8c : 0;
+        Unk_ProcessHandleRec** ppRec = &g_1757b70[i].m_pRec;   // Q14: the slot address is taken before p is tested [V 0xa5cc99]
+        Unk_ProcessHandleRec* pRec = NULL;
+        U32 id = 0;
+        if (p) {
+            pRec = p->m_pHandle;
+            id = p->field_8c;
+        }
+        *ppRec = pRec;
+        g_1757b70[i].m_id = id;
     }
 }
 

@@ -114,8 +114,11 @@ void* sub_04a0d90(Character* p)
 {
     auto* layer = sub_09fa100(sub_07dcc00(p), 0x7339d08c);
     const auto* snapshot = layer ? sub_09fbd70(layer) : NULL;
-    void* info = snapshot ? at<void*>(snapshot, 0x58) : NULL;
-    return info ? info : const_cast<void*>(LookupPointer(0x3534aa56));
+    // Q14: typed local; the cast after the call keeps it out of tail position, as in the original.
+    const U32* info = snapshot ? at<const U32*>(snapshot, 0x58) : NULL;
+    if (!info)
+        info = static_cast<const U32*>(LookupPointer(0x3534aa56));
+    return const_cast<U32*>(info);
 }
 
 // @func 0x04a0dd0
@@ -278,8 +281,14 @@ void* sub_04a1140(Character* p)
 void sub_04a1460(Character* p, Process* target)
 {
     at<U32>(p, 0x136c) = 0;
-    at<Unk_ProcessHandleRec*>(p, 0x1228) = target ? target->m_pHandle : NULL;
-    at<U32>(p, 0x1230) = target ? target->field_8c : 0;
+    Unk_ProcessHandleRec* rec = NULL;
+    U32 id = 0;
+    if (target) {
+        rec = target->m_pHandle;
+        id = target->field_8c;
+    }
+    at<Unk_ProcessHandleRec*>(p, 0x1228) = rec;
+    at<U32>(p, 0x1230) = id;
 }
 
 // @func 0x04a14d0
@@ -358,7 +367,7 @@ bool sub_04a4b20(Character* p)
 // @func 0x04a4b50
 void sub_04a4b50(Character* p, I32 value)
 {
-    slot<void>(at<void*>(p, 0x2788), 0x98, Unk_NetIsNetGame() ? 0 : value);
+    slot<void>(at<void*>(p, 0x2788), 0x98, !Unk_NetIsNetGame() ? value : 0);
 }
 
 // @func 0x04a4b80
@@ -472,7 +481,8 @@ bool sub_04a5690(Character* p)
 float sub_04a5ad0(bool a, bool b)
 {
     auto* values = static_cast<const float*>(LookupPointer(0x8b0111c2));
-    return values[(b ? 2 : 0) + (a ? 1 : 0)];
+    // Q14: the original selects the element address, then loads once.
+    return *(a ? (b ? &values[3] : &values[1]) : (b ? &values[2] : &values[0]));
 }
 
 // @func 0x04a6bb0
@@ -501,7 +511,11 @@ void sub_04a9c50(float* out)
 // @func 0x04aac00
 Unk_ProcessHandle sub_04aac00(I32 index)
 {
-    return U32(index) <= 1 ? g_15e19a0[index] : Unk_ProcessHandle{};
+    // Q14: result local (not the ternary) gives the original's register choice.
+    Unk_ProcessHandle h = {};
+    if (U32(index) <= 1)
+        h = g_15e19a0[index];
+    return h;
 }
 
 // @func 0x04aac30
@@ -525,7 +539,11 @@ NdGameObject* sub_04ab0c0(I32 index)
 // @func 0x04ab160
 Unk_ProcessHandle sub_04ab160(I32 index)
 {
-    return U32(index) <= 1 ? g_15e19a0[index] : Unk_ProcessHandle{};
+    // Q14: result local (not the ternary) gives the original's register choice.
+    Unk_ProcessHandle h = {};
+    if (U32(index) <= 1)
+        h = g_15e19a0[index];
+    return h;
 }
 
 // @func 0x04ab190
@@ -734,7 +752,7 @@ U32 sub_04b0070(const char* name, const void* suffix)
     // The 64-byte buffer sits 8-aligned at rbp-0x48 [V 0x4b0079]: a plain char array would be
     // 16-aligned, so it is the member of a small object.  UNRESOLVED: that object's type.
     struct { char m_text[64]; } buffer;
-    sprintf(buffer.m_text, "%s-%s", name, static_cast<const char*>(suffix));
+    sub_0007af0(buffer.m_text, "%s-%s", name, static_cast<const char*>(suffix));
     return sub_0be8610(0x634ee4de, buffer.m_text, true);
 }
 
@@ -815,7 +833,9 @@ I32 sub_04b1710(Character* p)
 // @func 0x04b28e0
 float sub_04b28e0(I32 angle, I32 fullCircle)
 {
-    return float(angle / 2) * (6.2831855f / float(fullCircle / 2));
+    // Q14: the scale is computed first, as in the original.
+    float scale = 6.2831855f / float(fullCircle / 2);
+    return float(angle / 2) * scale;
 }
 
 // @func 0x04b2a80
@@ -958,7 +978,7 @@ void OnScriptUnbind(Character* p)
         at<SsAnimate*>(p, 0x1110)->sub_075dd30(false);
         at<Unk_ProcessHandleRec*>(p, 0x12e8) = NULL;
         at<U32>(p, 0x12f0) = 0;
-        at<U8>(p, 0x12f8) = 0xff;
+        at<U8>(p, 0x12f8) = g_115ae20.m_value;
         at<I32>(p, 0x12fc) = -1;
         at<U8>(p, 0x12e0) = 0;
         _mm_storeu_ps(&at<float>(p, 0x1308), _mm_setzero_ps());
@@ -1010,38 +1030,47 @@ Unk_Vec4 sub_04a5190(const Unk_04a4fb0Out* result)
 
 namespace {
 // The slot may return a different object after the first query. Keep both calls.
-inline void* currentTarget(Character* p)
+// INFERRED: a has-target test and a target getter; the original calls the controller's +0x40 slot
+// once in the test and again in the getter.
+inline bool hasTarget(Character* p)
 {
     void* ctrl = at<void*>(p, 0x11a0);
-    if (!ctrl || !slot<void*>(ctrl, 0x40))
-        return NULL;
+    return ctrl && slot<void*>(ctrl, 0x40);
+}
+
+inline void* currentTarget(Character* p)
+{
     return slot<void*>(at<void*>(p, 0x11a0), 0x40);
 }
 
 inline bool updateCollisionStamp(Character* p)
 {
-    auto& stamp = at<I32>(p, 0x13ec);
-    if (sub_07f9950(&at<Unk_NdPlayerCollision>(p, 0x1e30))) {
-        stamp = 0;
-        return false;
+    if (!sub_07f9950(&at<Unk_NdPlayerCollision>(p, 0x1e30))) {
+        slot<void>(p, 0xa60);
+        if (!at<I32>(p, 0x13ec))
+            at<I32>(p, 0x13ec) = at<I32>(sub_0a74fc0(), 0x10);
+        return true;
     }
-    slot<void>(p, 0xa60);
-    if (!stamp)
-        stamp = at<I32>(sub_0a74fc0(), 0x10);
-    return true;
+    at<I32>(p, 0x13ec) = 0;
+    return false;
 }
 
 inline const U8* lookupEntry(U32 id, U32 key, U32 stride)
 {
     auto* list = sub_0bc4d50(key, 0x6ab9d2d4, NULL);
+    // Q14: result local plus break, as the original's search loop.
+    const U8* result = NULL;
     U32 count = at<U32>(list, 0);
     if (count) {
         auto* entry = at<const U8*>(list, 8);
-        for (U32 i = 0; i != count; ++i, entry += stride)
-            if (at<U32>(entry, 0) == id)
-                return entry;
+        for (U32 i = 0; i < count; ++i, entry += stride) {
+            if (at<U32>(entry, 0) == id) {
+                result = entry;
+                break;
+            }
+        }
     }
-    return NULL;
+    return result;
 }
 }
 
@@ -1054,7 +1083,9 @@ Unk_Vec4 sub_049fbb0(Character* p)
 // @func 0x04a1410
 bool sub_04a1410(Process* p, const void*, U32 id)
 {
-    return !id || g_151dbf8.sub_038d7c0(0x5c514121, id, handleOf(p), 0, NULL) == 0;
+    if (id && g_151dbf8.sub_038d7c0(0x5c514121, id, handleOf(p), 0, NULL) != 0)
+        return false;
+    return true;
 }
 
 // @func 0x04a1500
@@ -1174,29 +1205,34 @@ bool sub_04a5b70(Character* p)
 // @func 0x04a64e0
 bool sub_04a64e0(Character* p)
 {
-    void* target = currentTarget(p);
-    return target && slot<bool>(target, 0x3e0);
+    if (hasTarget(p) && slot<bool>(currentTarget(p), 0x3e0))
+        return true;
+    return false;
 }
 
 // @func 0x04a6530
 bool sub_04a6530(Character* p)
 {
-    void* target = currentTarget(p);
-    return target && slot<bool>(target, 0x3e8);
+    if (hasTarget(p) && slot<bool>(currentTarget(p), 0x3e8))
+        return true;
+    return false;
 }
 
 // @func 0x04a6580
 bool sub_04a6580(Character* p)
 {
-    void* target = currentTarget(p);
-    return target && (at<U16>(target, 0x518) & 0x8000);
+    // Q14: sign test of the 16-bit flags word (bit 15), as the original's js.
+    if (hasTarget(p) && at<I16>(currentTarget(p), 0x518) < 0)
+        return true;
+    return false;
 }
 
 // @func 0x04a65d0
 bool sub_04a65d0(Character* p)
 {
-    void* target = currentTarget(p);
-    return target && (at<U8>(target, 0x519) & 2);
+    if (hasTarget(p) && (at<U8>(currentTarget(p), 0x519) & 2))
+        return true;
+    return false;
 }
 
 // @func 0x04a6620
@@ -1244,10 +1280,14 @@ U32 sub_04ab770(const void* object)
 }
 
 // @func 0x04ab7a0
-bool sub_04ab7a0(U32 id)
+U32 sub_04ab7a0(U32 id)
 {
     void* record = sub_0bee120(id);
-    return id != 0x8f101c32 && id != 0x049353c2 && record && at<U32>(record, 4) == 0x2a1b252c;
+    if (id == 0x8f101c32 || id == 0x049353c2)
+        return 0;
+    if (record && at<U32>(record, 4) == 0x2a1b252c)
+        return 1;
+    return 0;
 }
 
 // @func 0x04ad6b0
@@ -1410,7 +1450,10 @@ void sub_04b1540(Character* p)
 {
     slot<void>(p, 0xb98);
     slot<void>(p, 0xb30);
-    slot<void>(p, (at<U8>(p, 0x5f0) & 2) ? 0xab8 : 0xac0);
+    if (at<U8>(p, 0x5f0) & 2)
+        slot<void>(p, 0xab8);
+    else
+        slot<void>(p, 0xac0);
 }
 
 // @func 0x04b15a0
@@ -1469,7 +1512,8 @@ const U8* sub_04b2b10(Character* p, const U8* settings, U32 id, U32 state)
 void sub_04b2b90(Character* p, bool b)
 {
     U16& flags = at<U16>(p, 0x1400);
-    flags = (flags & 0xfbff) | (U16(b) << 10);
+    // Q14: operand order of the or gives the original's register choice.
+    flags = (U16(b) << 10) | (flags & 0xfbff);
     at<U32>(p, 0x1404) = 0;
     at<U32>(p, 0x1408) = 0;
 }
@@ -1608,7 +1652,7 @@ const void* sub_04aee00(Character* p)
 {
     const U8* entry = sub_04aeeb0(p);
     const void* fx = entry ? sub_0933eb0(at<U32>(entry, 0x1c)) : NULL;
-    return fx ? fx : sub_07bf280(p);
+    return fx ? fx : p->Character::vf_3a8();
 }
 
 // @func 0x04b1720
@@ -4560,8 +4604,7 @@ void sub_049ce70(Character* p)
     at<U32>(p, 0x22f8) = 2;
     at<U32>(p, 0x2480) = 0;
     new (field(0x2490)) BoundFrame;
-    resetHandle(0x24f8);
-    new (field(0x24f0)) Unk_FeatureEdgeRef(nullptr, nullptr);
+    new (field(0x24f0)) Unk_FeatureEdgeRef;
     at<U32>(p, 0x2520) = 0;
     sub_0471aa0(field(0x2528));
     sub_0936f00(&at<Unk_CastJob>(p, 0x26a0));
@@ -4745,11 +4788,12 @@ bool sub_04a13f0(Character* p)
 // @func 0x004a1490
 void sub_04a1490(Character* p, I32 mode)
 {
-    if (void* slots = playerSlots(p)) {
-        if (mode)
+    void* slots = playerSlots(p);
+    if (mode) {
+        if (slots)
             slot<void>(slots, 0x68, -1, mode == 1);
-        else
-            slot<void>(slots, 0x388, 0.0f);
+    } else if (slots) {
+        slot<void>(slots, 0x388, 0.0f);
     }
 }
 
@@ -4995,7 +5039,7 @@ I32 sub_04a2350(Character* p, Unk_ProcessSpawnInfo* info)
     at<Unk_Vec4>(p, 0x1430).m = forward();
     at<U8>(p, 0x1440) = 0;
     at<U64>(p, 0x1730) = 0xbf800000;
-    sub_0a35b40(g_172e520, 0, false, 0);
+    sub_0a35b40(g_172e520, 0, 0, false);
     auto pos = p->m_boundFrame.GetLocatorWs().m_pos;
     sub_0736b40(screen, reinterpret_cast<const float*>(&pos));
     at<float>(p, 0x1870) = 0;

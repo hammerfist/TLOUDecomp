@@ -477,8 +477,9 @@ Unk_ScriptValue sub_05c9e20(int argc, Unk_ScriptValue* argv, const void* self)
     auto* rate = &field<float>(g_15f8988, 4);
     const float initial = 1.0f;
     sub_0bcbaa0(rate, &initial);
-    const I32 duration = 30;
-    sub_0bca690(0x78047738, rate, &value, 100, &duration, 1.0f);
+    // Q14: the duration sits in its own 8-aligned slot: a one-member object, not a scalar.
+    struct { I32 m_value; } duration = {30};
+    sub_0bca690(0x78047738, rate, &value, 100, &duration.m_value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -1161,9 +1162,7 @@ Process* character584(ScriptArgIterator& args, int required = g_1520710)
 }
 bool npc584(void* ch)
 {
-    if (!ch) return false;
-    const U64 bit = field<U32>(g_156feb0, 0x14);   // a 64-bit index: (bit >> 3) & ~7, then bt [V 0x5ccb7b]
-    return (field<U64>(field<void*>(ch, 0x38), 0x20 + (bit >> 6)*8) >> (bit & 63)) & 1;
+    return ch && Unk_TypeRecordIsA(field<void*>(ch, 0x38), g_156feb0);
 }
 bool recent584(void* ch)
 {
@@ -1598,9 +1597,10 @@ Unk_ScriptValue sub_05cbd10(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_05cbf10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
-    auto id = args.NextStringId(g_1520710, g_1520714);
-    I32 duration = 0;
-    sub_0bca830(0xd279ffaa, &field<U32>(g_15f8988, 0x48), &id, 100, &duration, 1);
+    // Q14: each value sits in its own 8-aligned slot: one-member objects, not scalars.
+    struct { U32 m_value; } id = {args.NextStringId(g_1520710, g_1520714)};
+    struct { I32 m_value; } duration = {0};
+    sub_0bca830(0xd279ffaa, &field<U32>(g_15f8988, 0x48), &id.m_value, 100, &duration.m_value, 1);
     return Unk_SV(0);
 }
 
@@ -1609,9 +1609,10 @@ Unk_ScriptValue sub_05cbf10(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_05cbfa0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
-    auto id = args.NextStringId(g_1520710, g_1520714);
-    I32 duration = 0;
-    sub_0bca830(0x46d44279, &field<U32>(g_15f8988, 0x4c), &id, 100, &duration, 1);
+    // Q14: each value sits in its own 8-aligned slot: one-member objects, not scalars.
+    struct { U32 m_value; } id = {args.NextStringId(g_1520710, g_1520714)};
+    struct { I32 m_value; } duration = {0};
+    sub_0bca830(0x46d44279, &field<U32>(g_15f8988, 0x4c), &id.m_value, 100, &duration.m_value, 1);
     return Unk_SV(0);
 }
 
@@ -1620,9 +1621,10 @@ Unk_ScriptValue sub_05cbfa0(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_05cc030(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
-    auto id = args.NextStringId(g_1520710, g_1520714);
-    I32 duration = 0;
-    sub_0bca830(0x4f696bc4, &field<U32>(g_15f8988, 0x50), &id, 100, &duration, 1);
+    // Q14: each value sits in its own 8-aligned slot: one-member objects, not scalars.
+    struct { U32 m_value; } id = {args.NextStringId(g_1520710, g_1520714)};
+    struct { I32 m_value; } duration = {0};
+    sub_0bca830(0x4f696bc4, &field<U32>(g_15f8988, 0x50), &id.m_value, 100, &duration.m_value, 1);
     return Unk_SV(0);
 }
 
@@ -1631,9 +1633,10 @@ Unk_ScriptValue sub_05cc030(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_05cc0c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
-    auto id = args.NextStringId(g_1520710, g_1520714);
-    I32 duration = 0;
-    sub_0bca830(0xc51547b3, &field<U32>(g_15f8988, 0x54), &id, 100, &duration, 1);
+    // Q14: each value sits in its own 8-aligned slot: one-member objects, not scalars.
+    struct { U32 m_value; } id = {args.NextStringId(g_1520710, g_1520714)};
+    struct { I32 m_value; } duration = {0};
+    sub_0bca830(0xc51547b3, &field<U32>(g_15f8988, 0x54), &id.m_value, 100, &duration.m_value, 1);
     return Unk_SV(0);
 }
 
@@ -1901,8 +1904,9 @@ Unk_ScriptValue sub_05ce9f0(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 1);
     auto ch = character584(args);
     if (auto tracker = ch ? sub_03f4800(g_15d5d40, ch) : nullptr) {
-        I32 end = 0;
-        sub_041c2f0(tracker, &end);
+        // Q14: the value sits in its own 8-aligned slot: a one-member object, not a scalar.
+        struct { I32 m_value; } end = {0};
+        sub_041c2f0(tracker, &end.m_value);
     }
     return Unk_SV(0);
 }
@@ -2224,11 +2228,12 @@ Unk_ScriptValue sub_05cff70(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_05d0390(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
-    auto mode = args.sub_0811a90(0, g_1520714);
-    I32 duration = 300;
+    // Q14: each value sits in its own 8-aligned slot: one-member objects, not scalars.
+    struct { U32 m_value; } mode = {U32(args.sub_0811a90(0, g_1520714))};
+    struct { I32 m_value; } duration = {300};
     auto& current = field<U32>(g_15f5110, 0x328);
-    current = mode;
-    sub_0bca830(0xa4c58c69, &current, &mode, 100, &duration, 1);
+    current = mode.m_value;
+    sub_0bca830(0xa4c58c69, &current, &mode.m_value, 100, &duration.m_value, 1);
     return Unk_SV(0);
 }
 

@@ -15,7 +15,7 @@
 // SID of "sfx-<prefix>-<surface name>" (snprintf into 0x40 bytes); the surface name comes from the
 // 0x49-entry table g_1519620 indexed by the low byte of `surface`, 'invalid-data' above 0x48.
 // Asserts 'prefix' (non-NULL).  [V 0x580e0]
-StringId32 GetSoundForImpact(const char* prefix, U8 surface);   // 0x580e0
+StringId32 GetSoundForImpact(const char* prefix, U64 surface);   // 0x580e0
 
 // ---- blood-mask-util.cpp (TU 50; o55-weap-1) ----
 // Script data read through sub_0bc4d50(id, 0x4307d69e, NULL).  Offsets [V 0x43480..0x43db1];

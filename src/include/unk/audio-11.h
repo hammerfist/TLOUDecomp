@@ -23,7 +23,7 @@ Process* sub_0026d10(void*);
 void sub_00289d0(void*,const ConversationHandle*);
 U32 sub_0763720(SsInstance*,Unk_SpawnInfo_14ed1f0*,Process*,StringId32,const Unk_SsWatchArray*);
 StateScript* sub_0763bc0(SsInstance*);
-bool sub_0768760(SsInstance*);
+void sub_0768760(SsInstance*);
 bool sub_0017c80(void*,const ConversationHandle*,const FactDictionary*,NdGameObject*);
 void sub_00134e0(Unk_Event*,U32,Unk_ProcessHandleRec*,U32);
 Character* GetPlayer(I32);

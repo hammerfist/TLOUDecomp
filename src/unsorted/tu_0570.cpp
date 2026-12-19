@@ -33,11 +33,12 @@ inline float distance570P(__m128 delta)
 {
     return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3P(delta, delta)));
 }
-inline void appendLanding(Ctrl* c, uint32_t id, const BoundFrame& frame, float in, float out)
+// Q14: the second blend time is passed as a pair and picked where it is used [V 0x5940ac..0x5940cf].
+inline void appendLanding(Ctrl* c, uint32_t id, const BoundFrame& frame, float in, bool pick, float out, float other)
 {
     c->CreateAction(1);
     void* mem = operator new(sizeof(Unk_14b9260));
-    auto* update = new Unk_14b8d98(id, &frame, false, false, in, out, 0);
+    auto* update = new Unk_14b8d98(id, &frame, in, pick ? out : other, 0.0f, false, false);
     auto* action = new (mem) Unk_14b9260(new Unk_14b9008);
     action->m_pUpdate = update;
     action->ValidatePointers();
@@ -129,7 +130,7 @@ void sub_0593ff0(Unk_LandingEdge* p, Ctrl* c, float)
         auto* owner = c->m_pOwner;
         sub_04a0d50(owner, !sub_04a0d30(owner));
     }
-    appendLanding(c, 0x89feb41e, frame, 0.2f, same ? 0.2f : 0.4f);
+    appendLanding(c, 0x89feb41e, frame, 0.2f, same, 0.2f, 0.4f);
 }
 
 // @func 0x00594160
@@ -187,7 +188,7 @@ void sub_0594d20(Probe* probe, Ctrl* c, Input* input)
         }
     }
     if (selected) {
-        new (&probe->edge) Unk_FeatureEdgeRef(selected->m_handle.ToBody(), selected->m_pSrcEdge);
+        probe->edge.sub_06eba20(selected->m_handle.ToBody(), selected->m_pSrcEdge);
         probe->normal = at<Vec>(selected, 0x20);
         probe->frame.SetLocatorWs(sub_0495670(probe->frame.GetLocatorWs(), &probe->edge));
         probe->valid = true;
@@ -222,7 +223,7 @@ void sub_0595200(Unk_LandingEdge* p, Ctrl* c, float)
     c->sub_07f4e80(0, true);
     BoundFrame frame = dispatch<BoundFrame>(&p->test, 0x48);
     dispatch<void>(c->m_pOwner, 0x1b0, &frame);
-    appendLanding(c, 0xce4d7c57, frame, 0.2f, 0.2f);
+    appendLanding(c, 0xce4d7c57, frame, 0.2f, true, 0.2f, 0.2f);
 }
 
 // @func 0x00595320
@@ -263,7 +264,7 @@ void sub_05959c0(Unk_LandingChest* p, Ctrl* c, float)
     c->sub_07f4e80(0, true);
     BoundFrame frame = dispatch<BoundFrame>(p->selected, 0x48);
     dispatch<void>(c->m_pOwner, 0x1b0, &frame);
-    appendLanding(c, 0x2807379f, frame, 0.2f, 0.1f);
+    appendLanding(c, 0x2807379f, frame, 0.2f, true, 0.1f, 0.1f);
     auto* owner = c->m_pOwner;
     frame.GetLocatorWs();
     sub_0593b80(owner);
@@ -277,7 +278,7 @@ int32_t sub_0595b30(Unk_LandingChest*) { return 0; }
 void sub_0595b40(Unk_LandingChest* p, Unk_FeatureEdgeRef& edge, Locator& loc)
 {
     auto* ref = dispatch<Unk_FeatureEdgeRef*>(p->selected, 0x40);
-    new (&edge) Unk_FeatureEdgeRef(ref->m_handle.ToBody(), ref->m_pSrcEdge);
+    edge.sub_06eba20(ref->m_handle.ToBody(), ref->m_pSrcEdge);
     loc = dispatch<BoundFrame>(p->selected, 0x48).GetLocatorWs();
 }
 

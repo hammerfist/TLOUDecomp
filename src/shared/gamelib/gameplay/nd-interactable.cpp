@@ -667,7 +667,7 @@ void sub_07ad600(NdInteractControl* pThis, Process* pObj, Process* pWho, uintptr
 }
 
 // @func 0x007ad6a0
-void NdInteractControl::vf_10(Process* pObj, Process* pWho, bool a)
+void NdInteractControl::vf_10(Process* pObj, Process* pWho, const Unk_InteractAnimArgs* pArgs)
 {
 }
 
@@ -1146,7 +1146,7 @@ Unk_ScriptValue sub_07afeb0(int argc, Unk_ScriptValue* argv, const void* self)
     {
         if (NdInteractControl* pCtrl = Unk_InteractOf(pObj))
         {
-            pCtrl->vf_10(pObj, pWho, false);
+            pCtrl->vf_10(pObj, pWho, NULL);
             Unk_BoxedValue r, p0, p1, p2, p3;
             p0.m_value = 0; p0.m_type = 0;
             p1.m_value = 0; p1.m_type = 0;
@@ -1426,7 +1426,7 @@ U32 NdInteractControl::vf_b0(Process* obj, const Unk_ProcessSpawnInfo* info, Str
     field_1c = InteractionSlot<Lookup>(info, 0x20)(info, 0xbf878fb3, &none);
     auto* bytes = reinterpret_cast<const U8*>(def);
     m_flags = (m_flags & ~0x20) | (bytes[0x78] << 5);
-    auto readFlag = [&](StringId32 id, char initial) {
+    auto readFlag = [&](StringId32 id, bool initial) {
         return const_cast<Unk_ProcessSpawnInfo*>(info)->vf_08(id, &initial);
     };
     m_flags = (m_flags & ~0x40) | ((readFlag(0x9adeb06d, bytes[0x7a] ^ 1) ^ 1) << 6);

@@ -37,7 +37,7 @@ public:
         active=true;
         sub_0107320(Unk_NavCharProcess(c),id,0,0,false);
         action.sub_09c9120();
-        action.sub_09c80f0(anim(c),0xd831fe14,&at<BoundFrame>(c,0xd0),false,false,0,.4f,.4f,1,2,0);
+        action.sub_09c80f0(anim(c),0xd831fe14,0,&at<BoundFrame>(c,0xd0),false,false,.4f,.4f,1,2,0);
         return true;
     }
     alignas(16) Unk_AnimActionEx action;
@@ -101,7 +101,7 @@ bool Unk_1492cd0::vf_90()
     auto ac=c ? anim(c) : nullptr;
     if (!ac) return false;
     if (sub_08682a0(c)) sub_086a250(c,0,-1);
-    action.sub_09c80f0(ac,0x8b3c0a12,nullptr,false,false,0,.4f,.4f,0,2,0);
+    action.sub_09c80f0(ac,0x8b3c0a12,0,nullptr,false,false,.4f,.4f,0,2,0);
     return true;
 }
 

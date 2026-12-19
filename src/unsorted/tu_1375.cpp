@@ -39,9 +39,14 @@ struct FadeParameters {
 
 // @func 0x00bc7560
 void sub_0bc7560() {
-    float zero=0;
-    int order[]={0,2,1,3};
-    for (int i:order) sub_0bcbaa0(g_1a7f6f8+i,&zero);
+    float zero0=0;
+    sub_0bcbaa0(&g_1a7f6f8[0],&zero0);
+    float zero1=0;
+    sub_0bcbaa0(&g_1a7f700[0],&zero1);
+    float zero2=0;
+    sub_0bcbaa0(&g_1a7f6f8[1],&zero2);
+    float zero3=0;
+    sub_0bcbaa0(&g_1a7f700[1],&zero3);
 }
 
 // @func 0x00bc75d0
@@ -181,7 +186,7 @@ void sub_0bc85c0(U32 priority,Unk_ProcessHandle h,U32 audio,float t,float level)
     for (int i=0;i<3;++i) apply(0xc50+4*i,.001f);
     for (int i=0;i<3;++i) apply(0xafc+4*i,1);
     apply(0xb08,0); apply(0xb0c,0); apply(0xb10,1);
-    sub_0bca190(g_1a7f6f8+2,&t,priority,p,1);
+    sub_0bca190(g_1a7f700,&t,priority,p,1);
     if (audio) {
         float gain=squareComplement(level==FLT_MAX?t:level);
         sub_0bca190(&g_1520540,&gain,priority,p,t);
@@ -195,7 +200,7 @@ void sub_0bc8880(U32 view,U32 priority,const I32* ticks,U32 audio,float t) {
         float value=i<3?1.f:.001f;
         sub_0bca690(keys[i],renderField(view,(i<3?0xc7c:0xc50)+4*(i%3)),&value,priority,ticks,t);
     }
-    sub_0bca690(0x5daf1ddd,g_1a7f6f8+2+view,&t,priority,ticks,1);
+    sub_0bca690(0x5daf1ddd,g_1a7f700+view,&t,priority,ticks,1);
     if (!view && audio && allowSound()) {
         float gain=squareComplement(t);
         sub_0bca690(0x71e0da66,&g_1520540,&gain,priority,ticks,t);
@@ -204,18 +209,18 @@ void sub_0bc8880(U32 view,U32 priority,const I32* ticks,U32 audio,float t) {
 
 // @func 0x00bc8a70
 void sub_0bc8a70(U32 p,Unk_ProcessHandleRec* rec,U32 id,bool audio,float t,float level) {
-    auto fn=g_1a7f6f8[2]>g_1a7f6f8[0]?sub_0bc85c0:sub_0bc8260;
+    auto fn=g_1a7f700[0]>g_1a7f6f8[0]?sub_0bc85c0:sub_0bc8260;
     fn(p,{rec,id},audio,t,level);
 }
 
 // @func 0x00bc8aa0
 void sub_0bc8aa0(U32 p,const I32* ticks,bool audio,float t) {
-    auto fn=g_1a7f6f8[2]>g_1a7f6f8[0]?sub_0bc8880:sub_0bc8410;
+    auto fn=g_1a7f700[0]>g_1a7f6f8[0]?sub_0bc8880:sub_0bc8410;
     fn(0,p,ticks,audio,t);
 }
 
 // @func 0x00bc8af0
-bool sub_0bc8af0(int i) { return g_1a7f6f8[i]+g_1a7f6f8[i+2]>0; }
+bool sub_0bc8af0(int i) { return g_1a7f6f8[i]+g_1a7f700[i]>0; }
 
 // @func 0x00bc8b20
 float sub_0bc8b20(int i) { return g_1a7f6f8[i]; }

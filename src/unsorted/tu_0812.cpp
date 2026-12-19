@@ -137,14 +137,13 @@ void sub_07d2070(const U8* pCtx, bool inside, const U8* pTarget, Unk_MoveCandida
     const __m128 rSq = UnkV_Splat0(_mm_set_ss(r * r));
     const __m128 target = ((const Unk_Vec4*)(pTarget + 0x40))->m;
     for (; n; n--, pCand++) {
-        const U32 rej = pCand->m_reject;
-        if (rej)
+        if (pCand->m_reject)
             continue;
         const __m128 d = _mm_sub_ps(pCand->field_b0.m, target);
         // Q14: dot products add the swapped pair second (vaddps x, t, swapped).
         const bool within = UnkV_AllTrue(_mm_cmplt_ps(UnkV_Dot3P(d, d), rSq));
         if (within == inside)
-            *(U8*)&pCand->m_reject = (U8)(rej | 1);
+            *(U8*)&pCand->m_reject |= 1;
     }
 }
 

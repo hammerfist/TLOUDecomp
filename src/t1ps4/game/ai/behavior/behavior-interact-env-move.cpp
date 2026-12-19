@@ -28,6 +28,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/process.h"
 #include "unk/simd-vec.h"
@@ -232,12 +233,10 @@ extern Unk_FsmStateDesc g_1578010;   // "FindNextInteractable"
 
 // 0x1577e80: four dwords set by the static initialiser (0, 150, 300, 300), not otherwise used in
 // the image (UNRESOLVED).
-struct Unk_1577e80
-{
-    U32 m_00, m_04, m_08, m_0c;
-    Unk_1577e80() : m_00(0), m_04(0x96), m_08(0x12c), m_0c(0x12c) {}
-};
-Unk_1577e80 g_1577e80;
+static Unk_StaticWord g_1577e80(0);
+static Unk_StaticWord g_1577e84(150);
+static Unk_StaticWord g_1577e88(300);
+static Unk_StaticWord g_1577e8c(300);
 
 // @func 0x001262d0 sym=_ZN19BehaviorCornerCheck6ParamsC2Ev
 // No callers (inlined in the constructor and in CornerCheckMove's enter).

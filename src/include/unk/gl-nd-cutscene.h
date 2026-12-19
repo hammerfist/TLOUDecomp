@@ -63,7 +63,7 @@ public:
     void  sub_0959630();
     void  sub_09596a0();
     void  sub_09596b0();
-    void  sub_0959730(bool paused);
+    void  sub_0959730(I32 paused);
 
     bool                  m_c8;            // +0xc8 [V] spawn info +0x0c
     Unk_ProcessHandleRec* m_ctrlRec;       // +0xd0 [V] controller handle
@@ -80,7 +80,7 @@ public:
     U32*                  m_118;           // +0x118 [V] m_numTracks values
     Unk_CsAttachSlot*     m_120;           // +0x120 [V] m_numAttach slots
     Unk_CutsceneClock*    m_pClock;        // +0x128 [V]
-    bool                  m_130;           // +0x130 [V] sound paused [I]
+    U8                    m_130;           // +0x130 [V] sound paused [I]
     float                 m_134;           // +0x134 [V] 1.0; playback speed [I]
     U32                   m_138;           // +0x138 [V]
     bool                  m_13c;           // +0x13c [V]

@@ -302,11 +302,11 @@ bool Unk_14ba6f0::vf_88()
     if (!UNK_VCALL(bool, p1088, 0x2d0)(p1088))
         return false;
     const U32 state = sub_0a7f240(m_pOwner);
-    if (state == 0xf60bc7de || state == 0x12d842c0) {
-        bool b = sub_09cd010(sub_09fad80(sub_07dcc00(m_pOwner)), 0xeb7a491a);
-        return b | (sub_0534fe0(m_pOwner) == 1.0f);
-    }
-    return state == 0x48c615d8;
+    if (state != 0xf60bc7de && state != 0x12d842c0)
+        return state == 0x48c615d8;
+    bool b = sub_09cd010(sub_09fad80(sub_07dcc00(m_pOwner)), 0xeb7a491a);
+    b |= sub_0534fe0(m_pOwner) == 1.0f;
+    return b;
 }
 
 // @func 0x004bc0f0
@@ -472,8 +472,10 @@ static U32 g_15ea830;
 
 static void SendThrowEvent(Unk_ProcessHandleRec* rec, U32 id, U32 event)
 {
-    Unk_BoxedValue result, args[4] = {};
-    sub_0a71ca0(&result, nullptr, 0, event, rec, id, args, args+1, args+2, args+3);
+    Unk_BoxedValue p0, p1, p2, p3, result;
+    p3.m_type = p2.m_type = p1.m_type = p0.m_type = 0;
+    p3.m_value = p2.m_value = p1.m_value = p0.m_value = 0;
+    sub_0a71ca0(&result, nullptr, 0, event, rec, id, &p0, &p1, &p2, &p3);
 }
 
 // @func 0x004bfe40
@@ -482,13 +484,23 @@ void sub_04bfe40(Unk_14ba6f0* self)
     Process* target = Unk_ProcessFromHandle(self->m_550, self->m_558);
     if (!target)
         return;
-    SendThrowEvent(self->m_550, self->m_558, 0x271af020);
+    Unk_ProcessHandleRec* targetRec = self->m_550;
+    const U32 targetId = self->m_558;
+    Unk_BoxedValue p0, p1, p2, p3, result;
+    p3.m_type = p2.m_type = p1.m_type = p0.m_type = 0;
+    p3.m_value = p2.m_value = p1.m_value = p0.m_value = 0;
+    sub_0a71ca0(&result, nullptr, 0, 0x271af020, targetRec, targetId, &p0, &p1, &p2, &p3);
     if (g_15dee08[0x32])
         sub_042b110(target);
     Process* owner = self->m_pOwner;
     Process* item = UNK_VCALL(Process*, owner, 0x718)(owner);
     if (item) {
-        SendThrowEvent(item->m_pHandle, item->field_8c, 0xf57ba7ff);
+        Unk_ProcessHandleRec* itemRec = item->m_pHandle;
+        const U32 itemId = item->field_8c;
+        Unk_BoxedValue q0, q1, q2, q3;
+        q3.m_type = q2.m_type = q1.m_type = q0.m_type = 0;
+        q3.m_value = q2.m_value = q1.m_value = q0.m_value = 0;
+        sub_0a71ca0(&result, nullptr, 0, 0xf57ba7ff, itemRec, itemId, &q0, &q1, &q2, &q3);
         UNK_AT(U8, item, 0x748) |= 0x80;
     }
 }
@@ -546,39 +558,51 @@ void Unk_14ba6f0::vf_a0()
 // @func 0x004bbcc0
 void Unk_14ba6f0::vf_58()
 {
-    if (!m_4c1) {
-        if (m_4c5 && !m_4c4) {
-            Locator unused;
-            sub_04bf4f0(this, &unused, true);
-            m_550 = nullptr;
-            m_558 = 0;
-            m_4c5 = false;
+    if (m_4c1) {
+        sub_04bc3c0(this, m_4c2);
+        auto* layer = sub_09fad80(sub_07dcc00(m_pOwner));
+        float phase = sub_09fbd30(layer)->sub_09e2e50();
+        U32 state = sub_09cd890(layer);
+        bool release;
+        if (state == 0x26208d56) {
+            release = phase >= 0.1f;
+        } else {
+            const bool isSecondState = state == 0x439f09b0;
+            release = phase >= 0.1f && isSecondState;
         }
-        return;
+        if (release) {
+            sub_04be560(this, (phase - 0.1f) * sub_09fbd30(layer)->sub_09b6c90());
+            m_4c1 = false;
+            return;
+        }
+        auto* system = (Unk_AttachSystem*)sub_07e05f0(m_pOwner);
+        void* inv = UNK_AT(void*, m_pOwner, 0x1088);
+        U32 point = UNK_VCALL(int, inv, 0x2a0)(inv) == 1 ? 0x61a48e01 : 0xe446a2ce;
+        U8 index = FindPointIndexById(system, point);
+        Locator loc = GetLocator(sub_07e05f0(m_pOwner), index);
+        if (!m_4c4) {
+            switch (state) {
+            case 0x26208d56:
+            case 0x439f09b0:
+            case 0x80db408f:
+            case 0x7794ca53:
+                if (!sub_04bf4f0(this, &loc, false)) {
+                    m_4c1 = false;
+                    return;
+                }
+                break;
+            }
+        }
+        if (Process* p = Unk_ProcessFromHandle(m_550, m_558))
+            ((NdLocatableObject*)p)->sub_07cdd90(loc);
+        *(Locator*)m_560 = loc;
+    } else if (m_4c5 && !m_4c4) {
+        Locator unused;
+        sub_04bf4f0(this, &unused, true);
+        m_550 = nullptr;
+        m_558 = 0;
+        m_4c5 = false;
     }
-    sub_04bc3c0(this, m_4c2);
-    auto* layer = sub_09fad80(sub_07dcc00(m_pOwner));
-    float phase = sub_09fbd30(layer)->sub_09e2e50();
-    U32 state = sub_09cd890(layer);
-    bool release = state == 0x26208d56 || state == 0x439f09b0;
-    if (release && phase >= 0.1f) {
-        sub_04be560(this, (phase - 0.1f) * sub_09fbd30(layer)->sub_09b6c90());
-        m_4c1 = false;
-        return;
-    }
-    auto* system = (Unk_AttachSystem*)sub_07e05f0(m_pOwner);
-    void* inv = UNK_AT(void*, m_pOwner, 0x1088);
-    U32 point = UNK_VCALL(int, inv, 0x2a0)(inv) == 1 ? 0x61a48e01 : 0xe446a2ce;
-    U8 index = FindPointIndexById(system, point);
-    Locator loc = GetLocator(sub_07e05f0(m_pOwner), index);
-    if (!m_4c4 && (release || state == 0x80db408f || state == 0x7794ca53)
-            && !sub_04bf4f0(this, &loc, false)) {
-        m_4c1 = false;
-        return;
-    }
-    if (Process* p = Unk_ProcessFromHandle(m_550, m_558))
-        ((NdLocatableObject*)p)->sub_07cdd90(loc);
-    __builtin_memcpy(m_560, &loc, sizeof(loc));
 }
 
 
@@ -695,7 +719,7 @@ static void QueueThrowMoves(Unk_14ba6f0* c, bool alt, bool flip)
         motion = &c->m_3a0;
     c->CreateAction(0);
     void* mem = operator new(0x48);
-    auto* update = new Unk_14b8da8(id, &ref, false, false, .2f, .2f, 0);
+    auto* update = new Unk_14b8da8(id, &ref, .2f, .2f, 0, false, false);
     *(void***)update = vt_014b9218 + 2;
     auto* move = (Unk_CommonMove*)operator new(0x18);
     sub_0499d40(move);

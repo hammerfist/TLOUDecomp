@@ -730,7 +730,9 @@ void sub_0aa24e0(Unk_InteractiveBg* p, const Unk_RenderCamera* pCam)
 
 // @func 0x00aa2ea0
 // Job entry (argument: &g_179ca28->m_camera, unused): both updates under the read lock.
-void InteractiveBackgroundJob(uint64_t arg)
+// Internal linkage (with the billboards job): every reference is a direct `lea` from this TU
+// [V 0xaa4982, 0xaa499c].
+static void InteractiveBackgroundJob(uint64_t arg)
 {
     (void)arg;
     Unk_InteractiveBg* const p = g_179ca28;
@@ -742,7 +744,7 @@ void InteractiveBackgroundJob(uint64_t arg)
 
 // @func 0x00aa2f00
 // Job entry: billboards for the camera passed as the job argument.
-void InteractiveBackgroundBillboardsJob(uint64_t arg)
+static void InteractiveBackgroundBillboardsJob(uint64_t arg)
 {
     sub_0aa24e0(g_179ca28, (const Unk_RenderCamera*)arg);
 }
@@ -815,12 +817,14 @@ void sub_0aa32f0()
 bool sub_0aa3300(Unk_DMenuItem* pItem, int32_t msg)
 {
     Unk_InteractiveBg* const p = (Unk_InteractiveBg*)pItem->m_data;
-    if (msg == 7) {
-        sub_0a28a30(&g_172e1b0, p->m_animatePlantsJob);
-    } else if (msg == 6) {
+    // Q14: tests written in the reverse of the original's compare order (7 first), the order
+    // 3.8.1 reverses back; the two cases are exclusive.
+    if (msg == 6) {
         Unk_ParserNode* const pNode = g_172e3b8;
         if (sub_0be7470(pNode))
             p->m_animatePlantsJob = sub_0be7bb0(pNode) != 0;
+    } else if (msg == 7) {
+        sub_0a28a30(&g_172e1b0, p->m_animatePlantsJob);
     }
     return p->m_animatePlantsJob;
 }

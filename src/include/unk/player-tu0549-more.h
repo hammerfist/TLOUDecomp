@@ -6,6 +6,16 @@
 namespace PlayerItems {
 using Entry = Unk_54efc0Entry;
 using Control = MoveActionController;
+// First 0x28 bytes of an Entry, also built and copied on its own [V 0x55a754 0x55afb8].
+struct ItemData {
+    U32 m_id;        // +0x00
+    U32 m_ammo;      // +0x04
+    U8  m_08[16];    // +0x08
+    I32 m_18, m_1c;
+    U32 m_20;
+    I32 m_24;
+};
+static_assert(sizeof(ItemData)==0x28,"item data size");
 struct List {
     U32 flags;
     Entry entries[18];
@@ -28,7 +38,7 @@ template<class R, class... A> inline R slot(void* p, int offset, A... args)
 }
 inline Unk_ProcessHandle& handle(Control* c,I32 i)
 {
-    return at<Unk_ProcessHandle>(c,0x148+16*i);
+    return at<Unk_ProcessHandle>((U8*)c+16*ptrdiff_t(i),0x148);   // sign-extended, then scaled [V 0x552881]
 }
 inline Process* resolve(const Unk_ProcessHandle& h)
 {

@@ -11,7 +11,7 @@ using Unk_Pickup::resolve;
 class Unk_14d29d0 : public Unk_GameInteractControl {
 public:
     I32 vf_08(const void*, Unk_ProcessHandleRec*, U32) override;
-    void vf_10(Process*, Process*, bool) override;
+    void vf_10(Process*, Process*, const Unk_InteractAnimArgs*) override;
     void vf_28(Process*, Process*, bool, bool) override;
     void vf_60(const void*, const void*, bool, bool) override;
     ~Unk_14d29d0() override;
@@ -43,7 +43,7 @@ public:
     U32 vf_4c8() override;
     U32 vf_4f0() override;
     U32 vf_4f8(U64) override;
-    U64 vf_500() override;
+    void vf_500() override;
     U32 vf_508() override;
     void vf_668() override;
 };
@@ -140,7 +140,7 @@ void Unk_14d29d0::vf_28(Process* obj, Process* who, bool, bool)
 }
 
 // @func 0x006ab850
-void Unk_14d29d0::vf_10(Process* obj, Process* who, bool)
+void Unk_14d29d0::vf_10(Process* obj, Process* who, const Unk_InteractAnimArgs*)
 {
     auto self = sub_06ab4c0(obj);
     RECON_ASSERT(self, "pSelf", PACK_FILE, "OnInteract", 511);
@@ -473,13 +473,10 @@ U32 ProcessBackPack::vf_4f0() { return 1; }
 U32 ProcessBackPack::vf_4f8(U64) { return 0; }
 
 // @func 0x006ae3e0
-U64 ProcessBackPack::vf_500()
+void ProcessBackPack::vf_500()
 {
     if (g_15dee08[0x32])
         sub_0380350(g_1598730, this, holder());
-    // UNRESOLVED: this override has no defined return. As in PlayerBase::vf_500,
-    // accommodate the inherited U64 signature despite the void tail call.
-    return 0;
 }
 
 // @func 0x006ae490

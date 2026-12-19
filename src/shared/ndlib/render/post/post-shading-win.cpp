@@ -614,8 +614,8 @@ void sub_0b87220(uint8_t* pRender, Unk_GfxContext* pCtx, const void* pView)
     (void)pRender;
     const float b = 1.0f / *(const float*)((const uint8_t*)pView + 0x24c);
     const float a = 1.0f / *(const float*)((const uint8_t*)pView + 0x248);
-    void* pAlloc = *(void**)(g_1a75f30 + 0x560);
     void* pGpu = NULL;
+    void* pAlloc = *(void**)(g_1a75f30 + 0x560);
     float* const pConst = (float*)sub_0b436b0(&pAlloc, 0x10, &pGpu);
     pConst[0] = b - a;
     pConst[1] = a;

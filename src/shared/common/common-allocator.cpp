@@ -170,16 +170,16 @@ static void bindPool2(uint32_t id,Pool2* pool,void* mem,uint32_t size) {
 }
 
 // @func 0x00009350
-void sub_0009350(void* mem,uint32_t size) { bindPool2(20,pool2(0x1564980),mem,size); }
+void sub_0009350(void* mem,uint32_t size) { bindPool2(20,&g_1564980,mem,size); }
 
 // @func 0x00009980
-void sub_0009980(void* mem,uint32_t size) { bindPool2(21,pool2(0x15651c0),mem,size); }
+void sub_0009980(void* mem,uint32_t size) { bindPool2(21,&g_15651c0,mem,size); }
 
 // @func 0x00009950
-void sub_0009950() { reg2(20,nullptr); pool2(0x1564980)->Pool2::vf_10(); }
+void sub_0009950() { reg2(20,nullptr); g_1564980.Pool2::vf_10(); }
 
 // @func 0x000099c0
-void sub_00099c0() { reg2(21,nullptr); pool2(0x15651c0)->Pool2::vf_10(); }
+void sub_00099c0() { reg2(21,nullptr); g_15651c0.Pool2::vf_10(); }
 
 // @func 0x000094c0
 void sub_00094c0() {
@@ -312,7 +312,7 @@ void sub_0a52c40(Unk_PackageMgr*,U32);
 void DumpStats(void*);
 void DumpCsvStats(void*);
 extern unsigned char g_1820740[];
-void sub_07a2e60();
+void sub_07a2e60(void*);
 void sub_0a4ed60(U32);
 void sub_0a4efa0();
 
@@ -326,7 +326,7 @@ bool sub_000a300(Unk_DMenuItem*,int msg) { if(msg==4) DumpStats(g_1820740); retu
 bool sub_000a320(Unk_DMenuItem*,int msg) { if(msg==4) DumpCsvStats(g_1820740); return true; }
 
 // @func 0x0000a340
-bool sub_000a340(Unk_DMenuItem*,int msg) { if(msg==4) sub_07a2e60(); return true; }
+bool sub_000a340(Unk_DMenuItem*,int msg) { if(msg==4) sub_07a2e60(g_1524a70.field_48); return true; }
 
 // @func 0x0000a360
 bool sub_000a360(Unk_DMenuItem*,int msg) { if(msg==4) sub_0a4ed60(1); return true; }

@@ -467,7 +467,7 @@ bool Unk_14baf48::vf_38(Process* pObj)
     // Allocation order [V 0x4c905f..0x4c90d2]: the action, the update component, the move
     // component, the finish condition; the action is built last (placement new, INFERRED shape).
     void* pMem = operator new(sizeof(Unk_14b9260));
-    Unk_14b8d98* pUpdate = new Unk_14b8d98(0x469caa91, &frame, false, false, 0.5f, 0.8f, 0.0f);
+    Unk_14b8d98* pUpdate = new Unk_14b8d98(0x469caa91, &frame, 0.5f, 0.8f, 0.0f, false, false);
     Unk_14b9008* pMove = new Unk_14b9008;
     Unk_14b8cd8* pFinish = new Unk_14b8cd8(0x469caa91);
     Unk_14b9260* pAction = new (pMem) Unk_14b9260(pMove);

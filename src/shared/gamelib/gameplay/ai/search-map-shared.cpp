@@ -317,8 +317,11 @@ void ClearCurrentFrameVisible(Unk_SearchMapGrid* pGrid)
                  "ClearCurrentFrameVisible", 0x374);
     const size_t numBytes = SearchMapAlignSize(pGrid->field_17c, 64) / 8;
     const uint32_t numWords = pGrid->field_180;
-    memset(dstBitBlock + numWords * 3, 0, numBytes);
-    memset(dstBitBlock + numWords * 4, 0, numBytes);
+    // Q14: both addresses are computed before the first clear [V 0x863a20..0x863a2e].
+    uint64_t* const block3 = dstBitBlock + numWords * 3;
+    uint64_t* const block4 = dstBitBlock + numWords * 4;
+    memset(block3, 0, numBytes);
+    memset(block4, 0, numBytes);
 }
 
 // @func 0x008645e0

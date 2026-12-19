@@ -217,7 +217,7 @@ float findLedge(Unk_LedgeDropCtrl* c, Unk_LedgeCandidate* out, const Vec* direct
             best = cost;
             auto& hit = list.data[i];
             RigidBody* body = hit.edge.m_handle.ToBody();
-            new (&out->edge) Unk_FeatureEdgeRef(body, hit.edge.m_pSrcEdge);
+            out->edge.sub_06eba20(body, hit.edge.m_pSrcEdge);
             out->point = hit.point;
         }
     }
@@ -268,7 +268,7 @@ void appendDrop(Unk_LedgeDropCtrl* c, BoundFrame* frame, U32 anim, float a, floa
 {
     c->CreateAction(0);
     void* memory = operator new(sizeof(Unk_14b9260));
-    auto* update = new Unk_14b8d98(anim, frame, false, false, a, b, delay);
+    auto* update = new Unk_14b8d98(anim, frame, a, b, delay, false, false);
     auto* action = new (memory) Unk_14b9260(new Unk_14b9008);
     action->m_pUpdate = update;
     action->ValidatePointers();

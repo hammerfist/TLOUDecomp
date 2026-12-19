@@ -103,9 +103,9 @@ BehaviorUseCap::Params::Params(const Unk_ActionPack* pAp, U32 arg)
 {
 }
 
-// @func 0x001283b0 sym=_ZN14BehaviorUseCap6ParamsC2EP7Unk_NpcPK8Unk_Vec4jf
+// @func 0x001283b0 sym=_ZN14BehaviorUseCap6ParamsC2EP7Unk_NpcPK8Unk_Vec4fj
 // The pack is sub_00909e0's (near *pPos within radius).  No callers.
-BehaviorUseCap::Params::Params(Unk_Npc* pNpc, const Unk_Vec4* pPos, U32 arg, float radius)
+BehaviorUseCap::Params::Params(Unk_Npc* pNpc, const Unk_Vec4* pPos, float radius, U32 arg)
     : m_typeId(kBehaviorUseCapTypeId), m_hAp(NULL), field_08(arg)
 {
     m_hAp = Unk_ApHandle(sub_00909e0(Unk_NpcAsCharacter(pNpc), pPos, radius));
@@ -242,8 +242,9 @@ void BehaviorUseCap::sub_0128900(Unk_Npc* pNpc)
         sub_010dd90(0x19844f7a);
         return;
     }
-    field_f0 = (I32)(Unk_ApUseTime(pAp) * 300.0f);
-    void* pCtrl = Unk_NpcCapCtrl(pNpc);
+    const float useTime = Unk_ApUseTime(pAp);
+    void* pCtrl = Unk_NpcCapCtrl(pNpc);   // read before field_f0 is stored [V 0x12892d]
+    field_f0 = (I32)(useTime * 300.0f);
     Unk_NpcConfigA78(pNpc);
     const Unk_CapWeightedAnim* pAnim = sub_00901d0(pAp, Unk_NpcAsCharacter(pNpc));
     if (pAnim == NULL) {

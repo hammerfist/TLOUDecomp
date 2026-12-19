@@ -316,11 +316,13 @@ void sub_01da480(Group* g)
 void sub_01d8ec0(Group* g)
 {
     auto n=sub_01da1b0(g);
-    if(!n||!sub_00c2b50(n))return;
+    if(!n)return;
+    auto env=sub_00c2b50(n);
+    if(!env)return;
     auto state=at<void*>(at<void*>(n,0xf40),0x118);
-    sub_0217eb0();
-    at<Unk_ProcessHandleRec*>(g,0xf0)=n->m_pHandle;
-    at<U32>(g,0xf8)=n->field_8c;
+    sub_0217eb0(env,n);
+    Unk_ProcessHandle who={n->m_pHandle,n->field_8c};
+    at<Unk_ProcessHandle>(g,0xf0)=who;
     at<I32>(state,0xac4)=tick();
 }
 
@@ -371,7 +373,7 @@ void sub_01dca90(Group* g,void* out)
         if(!n||!sub_00c2c70(n))continue;
         auto planner=at<Unk_SearchPathPlanner*>(at<void*>(n,0xf40),0x120);
         if(!sub_0220ad0(planner))continue;
-        at<void*>(out,8+used++*8)=GetBestTranslatedSearchGraphPath(planner);
+        (&at<void*>(out,8))[used++]=GetBestTranslatedSearchGraphPath(planner);
         RECON_ASSERT(used>=0&&used<=16,"m_npcCount >= 0 && m_npcCount <= kMaxNpcCount",
             ".\\game/ai/knowledge/search-path-planner.h","AddSingleNpcPath",0x13f);
     }
@@ -635,7 +637,10 @@ void sub_01da240(Group* g,Character* n,Character** out,I32* count)
     Character* list[8];
     U32 size=sub_01e5a90(g,list,8);
     for(U32 i=0;i<size;++i)
-        if(list[i]&&list[i]!=n)out[(*count)++]=list[i];
+        if(list[i]&&list[i]!=n){
+            out[*count]=list[i];
+            ++*count;
+        }
     RECON_ASSERT(*count<=8,"*iNumTargets <= AiNpcGroup::kNpcCapacity",SEARCH_COORD_FILE,"GetVisibilityTargets",0x49c);
 }
 

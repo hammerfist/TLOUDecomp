@@ -15,7 +15,7 @@ void sub_0020db0();
 void sub_0020fe0();
 void sub_0021210();
 void sub_0021440();
-void sub_002f820();
+void sub_002f820(void*);
 void sub_0a28a30(Unk_172e1b0*,I64);
 void sub_0a28840(Unk_172e1b0*,double);
 extern I32 g_1566040,g_1566044;
@@ -159,43 +159,40 @@ I32 sub_006b8d0(void* entry,I32 msg,I32 value,I32 fallback)
     return value;
 }
 
+static Display74 g_156ac00, g_156ac90, g_156ad20, g_156adb0, g_156ae40;
+
 // @func 0x0006b9a0
 const char* sub_006b9a0(void* entry)
 {
-    static Display74 state;
-    return label(entry,state,"Current device type: %s",sub_070c0d0(&g_1622210,audioField(0xa4)));
+    return label(entry,g_156ac00,"Current device type: %s",sub_070c0d0(&g_1622210,audioField(0xa4)));
 }
 
 // @func 0x0006ba10
 const char* sub_006ba10(void* entry)
 {
-    static Display74 state;
-    return label(entry,state,"Current channels: %s",sub_070c160(&g_1622210,audioField(0xa8)));
+    return label(entry,g_156ac90,"Current channels: %s",sub_070c160(&g_1622210,audioField(0xa8)));
 }
 
 // @func 0x0006ba80
 const char* sub_006ba80(void* entry)
 {
-    static Display74 state;
-    return label(entry,state,"Current center speaker: %s",sub_070c180(&g_1622210,audioField(0xac)));
+    return label(entry,g_156ad20,"Current center speaker: %s",sub_070c180(&g_1622210,audioField(0xac)));
 }
 
 // @func 0x0006baf0
 const char* sub_006baf0(void* entry)
 {
-    static Display74 state;
-    return label(entry,state,"Current dynamic range: %s",sub_070c1a0(&g_1622210,audioField(0xb0)));
+    return label(entry,g_156adb0,"Current dynamic range: %s",sub_070c1a0(&g_1622210,audioField(0xb0)));
 }
 
 // @func 0x0006bb60
 const char* sub_006bb60(void* entry)
 {
-    static Display74 state;
-    return label(entry,state,"Current controller speaker: %s",sub_070c230(&g_1622210,audioField(0xb4)));
+    return label(entry,g_156ae40,"Current controller speaker: %s",sub_070c230(&g_1622210,audioField(0xb4)));
 }
 
 // @func 0x0006bbd0
-bool sub_006bbd0(void*,I32 msg) { if (msg==4) sub_002f820(); return true; }
+bool sub_006bbd0(void*,I32 msg) { if (msg==4) sub_002f820(g_1565d90); return true; }
 
 // @func 0x0006bbf0
 float sub_006bbf0(void* entry,I32 msg,float value,float fallback)
@@ -223,7 +220,7 @@ float sub_006bbf0(void* entry,I32 msg,float value,float fallback)
 }
 #include "unk/corelib-memory.h"
 #include <math.h>
-bool sub_0014f90();
+bool sub_0014f90(void*);
 extern U8 g_1622008[];
 const void* sub_0bc4d50(U32,U32,const void*);
 void sub_0a2b040(Unk_DMenuItem*,I32,I32);
@@ -265,7 +262,7 @@ void sub_006bdb0(Unk_DMenu* parent)
 // @func 0x0006c140
 I32 sub_006c140(void* entry,I32 msg,I32 mode)
 {
-    bool active=sub_0014f90();
+    bool active=sub_0014f90(g_1565d90);
     // Mode from the two flags: 0 while +1 is clear, else 2 when +2 is set, else 1.
     if (!msg || msg==7) {
         bool on=g_1622008[1];
@@ -359,8 +356,10 @@ bool sub_006c4a0(void*,I32 msg)
             auto& snap=field74<ProcessSnapshot*>(live,0x80);
             if (snap && sub_0a73a90(snap)) {
                 U32 bit=field74<U32>(sub_0a73930(),0x14);
-                if (snap && (field74<U64*>(snap,8)[4+bit/64]&(U64(1)<<(bit%64))) &&
-                    selected->sub_0bead10(field74<U32>(snap,0x20))) continue;
+                ProcessSnapshot* current=snap;
+                U64 mask=U64(1)<<(bit%64);
+                if (current && (field74<U64*>(current,8)[4+bit/64]&mask) &&
+                    selected->sub_0bead10(field74<U32>(current,0x20))) continue;
             }
         }
         sub_0a7f5b0(obj);
@@ -495,19 +494,30 @@ bool sub_006dcd0(void*,I32 msg)
     return false;
 }
 
+static void setRate74(float& rate,float value)
+{
+    rate=value;
+    field74<float>(g_156a480,0x14)=300.0f/value;
+    field74<float>(g_156a480,0x18)=rate;
+    field74<float>(g_156a480,0x1c)=1.0f/field74<float>(g_156a480,0x18);
+}
+
 // @func 0x0006dde0
 float sub_006dde0(void* entry,I32 msg,float value)
 {
     float& rate=*field74<float*>(entry,0x50);
-    if (msg==7) sub_0a28840(&g_172e1b0,rate);
-    else {
+    switch (msg) {
+    case 4:
+        if (value>0) setRate74(rate,value);
+        break;
+    case 6: {
         Unk_ParserNode* node=g_172e3b8;
-        if (msg==6 && sub_0be7a40(node)) value=float(sub_0be7d00(node));
-        else if (msg!=4 || !(value>0)) return rate;
-        rate=value;
-        field74<float>(g_156a480,0x14)=300.0f/value;
-        field74<float>(g_156a480,0x18)=rate;
-        field74<float>(g_156a480,0x1c)=1.0f/rate;
+        if (sub_0be7a40(node)) setRate74(rate,float(sub_0be7d00(node)));
+        break;
+    }
+    case 7:
+        sub_0a28840(&g_172e1b0,rate);
+        break;
     }
     return rate;
 }
@@ -763,8 +773,9 @@ bool sub_006d7f0(void*,I32 msg)
 bool sub_006d8e0(Unk_DMenuItem* entry,I32 msg)
 {
     U32 user=sub_0be8910(field74<U64>(entry,0x50));
-    auto o=overlays(sub_07dbfd0(sub_0a7a3d0(&g_1769bb0,user)));
-    if (!o) return false;
+    NdGameObject* obj=sub_07dbfd0(sub_0a7a3d0(&g_1769bb0,user));
+    if (!obj || !sub_07dcc00(obj) || !field74<void*>(sub_07dcc00(obj),0x48)) return false;
+    auto o=field74<Unk_AnimOverlays*>(sub_07dcc00(obj),0x48);
     U32 set=StringToStringId(sub_0a28cd0(entry),true);
     if (msg==4 && o->sub_09ee180(set,false)) return true;
     return o->IsOverlaySet(set);
@@ -812,7 +823,7 @@ void sub_006d9a0(Unk_DMenu* menu)
     PopAllocator();
 }
 extern U8 g_1757af1,g_1757af2,g_17543fc;
-void sub_0a2f440(void*,const char*,U64,U64);
+void sub_0a2f440(void*,const char*,U32,U32);
 void sub_0a2f5e0(void*,Unk_DMenu*);
 const char* sub_0c86a30(int);
 Unk_DMenu* sub_08b47a0();

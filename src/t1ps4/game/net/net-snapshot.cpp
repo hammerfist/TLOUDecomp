@@ -64,11 +64,12 @@ Unk_NetSnapshot::Unk_NetSnapshot()
 
 // @func 0x00407940
 Unk_NetAnimState::Unk_NetAnimState()
-    : field_48(0), field_49(0), field_4c(1), field_50(0.0f), field_54(0), field_58(0),
-      field_80(false), field_81(false)
+    : field_48(0), field_49(0), field_4c(1), field_50(0.0f), field_54(0), field_58(0)
 {
     *(__m128*)field_60.pos = _mm_setzero_ps();
     *(__m128*)field_60.rot = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    field_80 = false;
+    field_81 = false;
     memset(m_anim, 0, 0x40);        // m_anim, field_20, field_30 (one 32-byte clear pair [V])
     memset(field_40, 0xff, 8);
 }

@@ -177,7 +177,9 @@ __attribute__((used)) static void* CameraManager_TypeFactory(void*,void* mem)
 // @func 0x00746ed0
 const char* sub_0746ed0(const I32* p)
 {
-    return (U32)*p<4?g_14d9d30[*p]:nullptr;
+    const I64 i=*p;
+    if ((U64)i<4) return g_14d9d30[i];
+    return nullptr;
 }
 
 // @func 0x00746ef0
@@ -228,14 +230,17 @@ I32 sub_07471d0(const Request* p)
 // @func 0x007471e0
 void sub_07471e0()
 {
-    RECON_ASSERTF(sub_0a26d60()<=0xa0,"CameraConfig::GetMaxStartInfoSize() <= sizeof(CameraStartInfoStorage)",file,"Init",0xab,"A derived class of CameraStartInfo is too big (%u bytes) -- please increase sizeof(CameraStartInfoStorage).",sub_0a26d60());
+    RECON_ASSERTF(sub_0a26d60()<=0xa0,"CameraConfig::GetMaxStartInfoSize() <= sizeof(CameraStartInfoStorage)",file,"Init",0xab,"A derived class of CameraStartInfo is too big (%u bytes) -- please increase sizeof(CameraStartInfoStorage).\n",sub_0a26d60());
     for (int i=0;i<2;i++) {
         Unk_SpawnInfo_14ed1f0 spawn(0xe2fb13e6,at<Process*>(&g_1769bb0,0x100),nullptr);
         spawn.field_80=i;
         at<U8>(&spawn,0x48)|=1;
         Process* p=sub_0a80bb0(&spawn,nullptr);
-        assign(g_1637a80[i],p);
-        if (p && g_1637a70) g_1637a70->vf_00((Mgr*)p);
+        if (p) {
+            const Handle h={p->m_pHandle,p->field_8c};
+            g_1637a80[i]=h;
+            if (g_1637a70) g_1637a70->vf_00((Mgr*)p);
+        } else g_1637a80[i]={};
     }
 }
 
@@ -897,8 +902,7 @@ void sub_074c070(Mgr* m,bool abandoned) { pruneRequests(m,abandoned); }
 // @func 0x0074c270
 bool sub_074c270(Mgr* m)
 {
-    auto* root=cameras(m);
-    for (auto* p=root->next;p!=root;p=p->next) {
+    for (auto* p=cameras(m)->next;p!=cameras(m);p=p->next) {
         auto* c=camera(p);
         if (c && c->field_130>0 && c->vf_200()) return true;
     }

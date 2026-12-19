@@ -175,7 +175,7 @@ void     sub_0df66a0(uint32_t* p);
 void     sub_0df66b0(uint32_t* p, bool a);
 void     sub_0dfd210(Unk_GnmxGfxContext* p, uint32_t reg);
 void     sub_0dfc5a0(Unk_GnmxGfxContext* p, uint32_t a, uint32_t b);
-void     sub_0dfb320(Unk_GnmxGfxContext* p, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e,
+void     sub_0dfb320(Unk_GnmxGfxContext* p, uint32_t a, uint32_t b, uint8_t c, uint32_t d, uint32_t e,
                      uint32_t f);
 void     sub_0dfc2d0(Unk_GnmxGfxContext* p, uint32_t a);
 void     sub_0dd9a50(Unk_GnmxGfxContext* p);   // render-1: was (p, void* q); only rdi is read [V abi 0xdd9a50; its callees
@@ -275,6 +275,7 @@ struct Unk_GnmCmdCursor
     uint32_t* m_pCmd;
     bool    (*m_pfnReserve)(Unk_GnmCmdCursor* p, uint32_t dwords, void* pUser);
     void*     m_pUser;
+    uint64_t  m_28[3];   // not used here; the object is 0x40 bytes [V stack frames 0xb4fdc0, 0xb4fe40]
 };
 // Writes a NOP packet of 'dwords' dwords at m_pCmd (one dword: 0x80000000) and advances it;
 // asks m_pfnReserve first when there is not enough room.  [V 0xde8310]
@@ -359,7 +360,7 @@ void     sub_0dfd0a0(Unk_GnmxGfxContext* p, uint32_t a);
 #endif // UNK_GNMX_H
 
 // GpuAddress (SDK) used by FinalizeReadBack (0xb40620, TU 1313); interface only.
-struct Unk_GpuTilingParams { uint8_t m_data[0x40]; };   // [V 0xb40635: 0x40-byte stack block]
+struct Unk_GpuTilingParams { uint8_t m_data[0x30]; };   // [V 0xb40635: at most 0x30 bytes (rbp-0x50 .. the saved registers)]
 void     sub_0cdbb10(Unk_GpuTilingParams* pOut, const void* pTexture, uint32_t mip, uint32_t slice);
 void     sub_0cdc3e0(uint64_t* pSize, uint32_t* pAlign, const Unk_GpuTilingParams* pParams);
 void     sub_0cdd540(void* pDst, uint64_t srcAddr, const Unk_GpuTilingParams* pParams);

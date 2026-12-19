@@ -504,7 +504,7 @@ struct Unk_BitStream {
     void     sub_0bffad0(uint8_t *dst, int32_t bits);
     void     sub_0bffb70(uint32_t *out);
     void     sub_0bffb90(const Unk_PosRot *v);           // compressed position + quaternion
-    void     sub_0c00250(Unk_Vec4 pos);                  // compressed position
+    void     sub_0c00250(const Unk_Vec4 &pos);          // compressed position
     void     sub_0c008c0(Unk_PosRot *out);
     void     sub_0c00b40(Unk_Vec4 *out);
     void     sub_0c00c40(const Unk_Vec4 &v);             // xyz * 255 as int16
@@ -736,10 +736,9 @@ bool sub_0bef0f0(Unk_LevelSet *set);
 float sub_0bf7a70(float *vel, int mode, float from, float to, float dt, float omega);   // 0xbf7a70
 
 // look-utils.cpp (TU 1389), as defined there.  Appended by o55-gply-18 for player-ride-horse.cpp.
-// UNRESOLVED: the definition of 0xbee140 takes no argument, but player-ride-horse.cpp 0x4c9bc0
-// passes the 0xbee120 result in rdi (proposal: give the definition a pointer parameter).
+// Both callers of 0xbee140 pass the 0xbee120 result [V 0x4c9bbd 0x76c7d].
 void *sub_0bee120(uint32_t id);   // 0xbee120
-void  sub_0bee140(void);          // 0xbee140 empty
+void  sub_0bee140(const void *pLook);   // 0xbee140 empty
 // Empty functions of TUs 1066, 1074, 1087, 1156, 1168 (none reconstructed) and tu_1370.cpp's
 // sub_0bb9a30, called in sequence by tu_1060.cpp's sub_09b2e10 (o55-weap-1).  Signatures [I].
 void  sub_09b4e40(void);          // 0x9b4e40 (TU 1066)

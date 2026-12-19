@@ -173,13 +173,13 @@ void sub_0afeeb0(Unk_MaterialTable* t, const Unk_MaterialTableCopy* src)
 }
 
 // @func 0x00afefb0
-bool sub_0afefb0(void)
+bool sub_0afefb0(void*)
 {
     return true;
 }
 
 // @func 0x00afefc0
-void sub_0afefc0(void)
+void sub_0afefc0(void*)
 {
 }
 

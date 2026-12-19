@@ -663,7 +663,7 @@ void Unk_MoviePlayer::sub_083caf0()
         m_subActive = false;
         m_pSubEntry = NULL;
         m_subStartFrame = 0;
-        sub_0af1550(&g_181dc20, 0, 0, 0, 0.0f);
+        sub_0af1550(&g_181dc20, 0, 0.0f, 0, 0);
     }
 }
 
@@ -680,7 +680,7 @@ void Unk_MoviePlayer::sub_083cb30(Unk_WindowContext *pCtx)
         m_subActive = false;
         m_pSubEntry = NULL;
         m_subStartFrame = 0;
-        sub_0af1550(&g_181dc20, 0, 0, 0, 0.0f);
+        sub_0af1550(&g_181dc20, 0, 0.0f, 0, 0);
         return;
     }
 
@@ -697,7 +697,7 @@ void Unk_MoviePlayer::sub_083cb30(Unk_WindowContext *pCtx)
             break;
         }
     }
-    sub_0af1550(&g_181dc20, lineSid, 0, 0, 0.0f);
+    sub_0af1550(&g_181dc20, lineSid, 0.0f, 0, 0);
 }
 
 // @func 0x0083cc80

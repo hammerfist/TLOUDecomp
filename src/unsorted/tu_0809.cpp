@@ -165,7 +165,7 @@ I32 NdLocatableObject::vf_60(Unk_ProcessSpawnInfo* pInfo)
             return 0xcf10003;
         }
         // INFERRED: the bind process is an NdGameObject (no type check in the code).
-        const U64 body = ((NdGameObject*)p)->vf_418(attachId);
+        const U64 body = (U64)((NdGameObject*)p)->vf_418(attachId);
         if (body == 0) {
             sub_0c84610(2);
             sub_0c84640("Spawned entity \"%s\" when bind spawner \"%s\" is NOT spawned or is invalid\n",

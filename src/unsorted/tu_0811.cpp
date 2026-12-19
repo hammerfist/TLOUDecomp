@@ -29,9 +29,9 @@ extern "C" void* memset(void* p, int c, size_t n);
 struct Unk_DMenu;
 struct Unk_DMenuItem;
 typedef bool (*Unk_DMenuCallback)(Unk_DMenuItem* pItem, I32 msg);
-void sub_0a2d900(Unk_DMenu* m, const char* name, U64 a, U64 b);
+void sub_0a2d900(Unk_DMenu* m, const char* name, U32 a, U32 b);
 void sub_0a2cdc0(Unk_DMenuItem* it, const char* name, Unk_DMenu* sub, Unk_DMenuCallback cb, U64 a);
-void sub_0a2c830(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, U64 data, U64 a);
+void sub_0a2c830(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, U64 data, U32 a);
 void sub_0a2db80(Unk_DMenu* m, Unk_DMenuItem* it);
 void sub_0a2dc80(Unk_DMenu* m, Unk_DMenuItem* it);     // append item (second variant) [I]
 void sub_0a29510(Unk_DMenuItem* it);                    // separator item ctor [I]

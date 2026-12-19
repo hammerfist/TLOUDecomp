@@ -59,25 +59,29 @@ void sub_03eb450(void* p)
 // @func 0x003eb490
 void sub_03eb490(void* p)
 {
-    memset(p,0,12);
+    field<U64>(p,0) = 0;
+    field<U32>(p,8) = 0;
     field<I32>(p,0x10) = -1;
-    memset((U8*)p+0x14,0,0x70);
+    field<U32>(p,0x14) = 0;
+    field<U32>(p,0x18) = 0;
+    field<U64>(p,0x7c) = 0;
     field<I32>(p,0x84) = -1;
+    memset((U8*)p+0x1c,0,0x60);
 }
 
 // @func 0x003eb5a0
 void sub_03eb5a0(void* p,U32 id,U32 value)
 {
+    U32* ids=&field<U32>(p,0x1c);
+    U32* values=&field<U32>(p,0x4c);
     for (int i=0; i<3; ++i) {
-        auto& key = field<U32>(p,0x1c+i*4);
-        auto& total = field<U32>(p,0x4c+i*4);
-        if (key==id) {
-            total += value;
+        if (ids[i]==id) {
+            values[i] += value;
             return;
         }
-        if (!key) {
-            key = id;
-            total = value;
+        if (!ids[i]) {
+            ids[i] = id;
+            values[i] = value;
             return;
         }
     }
@@ -136,7 +140,7 @@ void sub_03ecbf0()
 // @func 0x003ed940
 U32 sub_03ed940(void* mgr)
 {
-    auto* entry = rules(mgr);
+    auto* entry = selectedRule(mgr);
     return entry ? field<U32>(entry,12) : 0;
 }
 
@@ -280,9 +284,9 @@ void sub_03f2910(void* mgr,U16 id)
 }
 
 // @func 0x003f3420
-U32 sub_03f3420()
+U32 sub_03f3420(void* mgr)
 {
-    auto* p = sub_03f9400();
+    auto* p = sub_03f9400(mgr);
     return p ? field<U32>(p,0x1c) : 0;
 }
 
@@ -445,11 +449,13 @@ void sub_03f82f0(void* mgr,Unk_MgrEntry entry)
 // @func 0x003f8340
 void sub_03f8340(void* mgr)
 {
-    if (field<I32>(mgr,0x57a8)==3) {
-        auto* list=sub_03f8390(mgr);
-        if (list && (size_t)list->entries+128ull*field<I32>(mgr,0x575c))
-            sub_0a7f5c0(field<Unk_ProcessHandleRec*>(mgr,0x5798),field<U32>(mgr,0x57a0));
-    }
+    if (field<I32>(mgr,0x57a8)!=3)
+        return;
+    auto* list=sub_03f8390(mgr);
+    if (!list)
+        return;
+    if (list->entries+128ll*field<I32>(mgr,0x575c))
+        sub_0a7f5c0(field<Unk_ProcessHandleRec*>(mgr,0x5798),field<U32>(mgr,0x57a0));
 }
 
 // @func 0x003f8cd0
@@ -541,7 +547,7 @@ const Unk_NetGameEntry* sub_03fb220(void*,I32 id)
 {
     auto* list=sub_03fb210();
     I16 index=(I16)id;
-    return index>=0 && list && index<list->count ? (const Unk_NetGameEntry*)(list->entries+index*0x78) : nullptr;
+    return index>=0 && list && index<list->count ? (const Unk_NetGameEntry*)(list->entries+I64(index)*0x78) : nullptr;
 }
 
 // @func 0x003fb270
@@ -556,17 +562,20 @@ I32 sub_03fb380(void*)
 }
 
 // @func 0x003fb690
-U32 sub_03fb690()
+U32 sub_03fb690(void* mgr)
 {
-    auto* entry=field<U32>(g_15dee08,0x4a8)==1 ? sub_03f9400() : nullptr;
+    auto* entry=field<U32>(g_15dee08,0x4a8)==1 ? sub_03f9400(mgr) : nullptr;
     return entry ? field<U32>(entry,0x58) : 0;
 }
 
+// File-local view of the five bytes at +0x58 of a stage record.
+struct Unk_StageRefView { U64 pad_00[11]; U32 field_58; U8 field_5c; };
+
 // @func 0x003fb6c0
-bool sub_03fb6c0()
+bool sub_03fb6c0(void* mgr)
 {
-    auto* entry=field<U32>(g_15dee08,0x4a8)==1 ? sub_03f9400() : nullptr;
-    return !entry || !(field<U64>(entry,0x58)&0xffffffffffull);
+    auto* entry=(const Unk_StageRefView*)(field<U32>(g_15dee08,0x4a8)==1 ? sub_03f9400(mgr) : nullptr);
+    return !entry || (!entry->field_58 && !entry->field_5c);
 }
 
 // @func 0x003fb8a0
@@ -600,44 +609,44 @@ void sub_03fbe00(void* mgr,I32 state,const I32* data)
 // @func 0x003fbe50
 bool sub_03fbe50()
 {
-    auto* p=sub_03f9400();
+    auto* p=sub_03f9400(g_15d5d40);
     return p && field<U32>(p,0x40) && field<I32>(p,0x44)!=-1 && field<I32>(g_15dee08,0x4a8)==1;
 }
 
 // @func 0x003fbe90
 I32 sub_03fbe90()
 {
-    auto* p=sub_03f9400();
+    auto* p=sub_03f9400(g_15d5d40);
     return p && field<I32>(g_15dee08,0x4a8)==1 ? field<I32>(p,0x44) : -1;
 }
 
 // @func 0x003fbe30
-bool sub_03fbe30()
+bool sub_03fbe30(void* mgr)
 {
-    auto* p=sub_03f9400();
+    auto* p=sub_03f9400(mgr);
     return p && field<U32>(p,0x24)!=0;
 }
 
 // @func 0x003fbed0
-bool sub_03fbed0()
+bool sub_03fbed0(void* mgr)
 {
-    auto* p=sub_03f9400();
+    auto* p=sub_03f9400(mgr);
     if (p && field<U32>(p,0x24)==0)
         return true;
     return false;
 }
 
 // @func 0x003fbef0
-U32 sub_03fbef0()
+U32 sub_03fbef0(void* mgr)
 {
-    auto* p=sub_03f9400();
+    auto* p=sub_03f9400(mgr);
     return p ? field<U32>(p,0x18) : 0;
 }
 
 // @func 0x003fbf10
-U32 sub_03fbf10()
+U32 sub_03fbf10(void* mgr)
 {
-    auto* p=sub_03f9400();
+    auto* p=sub_03f9400(mgr);
     return p ? field<U32>(p,0x20) : 0;
 }
 
@@ -718,8 +727,10 @@ void sub_03fdd10(void* mgr,void* object)
 // @func 0x003fdd50
 void sub_03fdd50(void* mgr,void* object,U64 value)
 {
-    for (int i=0;i<32;++i) {
-        auto& id=field<U32>(mgr,0x5a38+16*i);
+    struct Slot { U32 id; U64 value; };
+    auto* slots=&field<Slot>(mgr,0x5a38);
+    for (U64 i=0;i<32;++i) {
+        auto& id=slots[i].id;
         if (!id) {
             id=field<U32>(object,0x74);
             field<U64>(mgr,0x5a40+16*i)=value;
@@ -900,7 +911,7 @@ void sub_03ecc20()
 }
 
 // @func 0x003eda90
-I32* sub_03eda90(void* mgr) { return (I32*)sub_03fc630(mgr,rules(mgr)); }
+I32* sub_03eda90(void* mgr) { return (I32*)sub_03fc630(mgr,selectedRule(mgr)); }
 
 // @func 0x003ee150
 I32 sub_03ee150(void* mgr,I32 team)
@@ -936,19 +947,20 @@ I32 sub_03ee440(void* mgr)
 // @func 0x003eed70
 I32* sub_03eed70(I32* out,void* mgr)
 {
-    *out=rules(mgr) ? (I32)(sub_03eddd0(mgr)*300.f) : 0;
+    *out=selectedRule(mgr) ? (I32)(sub_03eddd0(mgr)*300.f) : 0;
     return out;
 }
 
 // @func 0x003f05a0
 bool sub_03f05a0(void* mgr)
 {
-    auto* entry=rules(mgr);
+    auto* entry=selectedRule(mgr);
     if (!entry || field<I32>(entry,0x18)<0)
         return false;
+    I32 total=sub_03eddd0(mgr);
     I32 frames;
     sub_03edb40(&frames,mgr);
-    return sub_03eddd0(mgr)-(I32)(frames/300.f)<field<I32>(entry,0x18);
+    return total-(I32)(frames/300.f)<field<I32>(entry,0x18);
 }
 
 // @func 0x003f2950
@@ -1026,7 +1038,7 @@ U32 sub_03f7a90(void* mgr) { return nextId(mgr,"NetProjectile",0x5734); }
 // @func 0x003fa0e0
 void sub_03fa0e0(void* mgr)
 {
-    if (!rules(mgr))
+    if (!selectedRule(mgr))
         return;
     auto* list=sub_03fb210();
     auto id=field<U32>(list->entries,field<I16>(mgr,0x5740)*0x78+0x64);
@@ -1040,7 +1052,7 @@ void sub_03fa0e0(void* mgr)
 // @func 0x003fafe0
 const U32* sub_03fafe0(void* mgr)
 {
-    auto* entry=rules(mgr);
+    auto* entry=selectedRule(mgr);
     if (!entry)
         return nullptr;
     auto key=field<U32>(entry,4);
@@ -1056,7 +1068,7 @@ U32 sub_03fb280(void* mgr)
 {
     if (g_151f734[0x91])
         return 8;
-    auto* entry=rules(mgr);
+    auto* entry=selectedRule(mgr);
     if (!entry)
         return 1;
     switch (field<I32>(entry,12)) {
@@ -1134,7 +1146,7 @@ bool sub_03fd520(void* mgr)
     if (sub_0a4c0d0(g_1524a70.field_30)==4 ||
         !sub_0794e60(g_1524a70.field_40,1) || sub_0bc0080())
         return false;
-    auto* entry=rules(mgr);
+    auto* entry=selectedRule(mgr);
     return !entry || !field<U32>(entry,0x54) || sub_0bbf1e0(field<U32>(entry,0x54));
 }
 
@@ -1175,7 +1187,7 @@ bool sub_03fdea0(void* mgr)
     if (field<U8>(mgr,0x5c38))
         return false;
     if (sub_0418450(g_15dee08)) {
-        auto* entry=sub_03f9400();
+        auto* entry=sub_03f9400(mgr);
         if (entry && entry[0x65])
             return false;
     } else if (field<U8>(g_156a488,0x2e3d))
@@ -1250,7 +1262,7 @@ const Table* sub_03f8390(void* mgr)
         return nullptr;
     auto& index=field<I32>(mgr,0x5758);
     RECON_ASSERT(index>=0 && index<tasks->count,"m_taskIndex >= 0 && m_taskIndex < pTasks->m_count",GAME_MGR_FILE,"GetCurrentNetSubtaskArray",0x1716);
-    return index>=0 && index<tasks->count ? field<Table*>(tasks->entries,40*index+24) : nullptr;
+    return index>=0 && index<tasks->count ? field<Table*>(tasks->entries+40ll*index,24) : nullptr;
 }
 
 // @func 0x003f8d00
@@ -1262,7 +1274,7 @@ void* sub_03f8d00(void* mgr)
         return nullptr;
     auto& index=field<I32>(mgr,0x5758);
     RECON_ASSERT(index>=0 && index<tasks->count,"m_taskIndex >= 0 && m_taskIndex < pTasks->m_count",GAME_MGR_FILE,"GetCurrentNetTask",0xeca);
-    return index>=0 && index<tasks->count ? tasks->entries+40*index : nullptr;
+    return index>=0 && index<tasks->count ? tasks->entries+40ll*index : nullptr;
 }
 
 // @func 0x003f9720
@@ -1270,7 +1282,7 @@ U32 sub_03f9720(void* mgr,U32 type)
 {
     if (field<U32>(mgr,0x57a8)<3)
         return 0;
-    auto* entry=rules(mgr);
+    auto* entry=selectedRule(mgr);
     if (!entry)
         return 0;
     if (type-3<4)
@@ -1495,7 +1507,7 @@ void sub_03f3600(void* p)
 void sub_03f3fb0(void*,char* buf,int capacity,const char* name,const void*)
 {
     bool useRank=sub_03fbe50();
-    auto* row=sub_03f9400();
+    auto* row=sub_03f9400(g_15d5d40);
     if (useRank && row && field<I32>(g_15dee08,0x4a8)==1 && field<I32>(row,0x44)>=0)
         snprintf(buf,capacity,"|@S||@R8080FF|%i|@RFFFFFF||@N| %s",1,name);
     else
@@ -1534,9 +1546,9 @@ bool sub_03f4960(void* mgr,U32 id)
 }
 
 // @func 0x003f9400
-const U8* sub_03f9400()
+const U8* sub_03f9400(void* mgr)
 {
-    return sub_03fb450(nullptr,sub_03fb380(nullptr));
+    return sub_03fb450(mgr,sub_03fb380(mgr));
 }
 
 // @func 0x003f7930
@@ -1782,7 +1794,7 @@ I32 sub_03ef8b0(U32 team)
 // @func 0x003ee520
 void sub_03ee520(void* mgr,U32 id,Unk_NetPlayerTracker* player)
 {
-    auto* entry=rules(mgr);
+    auto* entry=selectedRule(mgr);
     Locator loc;
     if (!GetSpawnLocator(player,&loc,id))
         return;
@@ -1846,9 +1858,9 @@ void sub_03ff880(void* mgr)
 }
 
 // @func 0x003fbf30
-U32 sub_03fbf30()
+U32 sub_03fbf30(void* mgr)
 {
-    auto* stage=sub_03f9400();
+    auto* stage=sub_03f9400(mgr);
     if (!stage)
         return 0;
     auto count=field<Table*>(stage,0x30)->count;
@@ -1947,9 +1959,9 @@ bool sub_03ff400(void* mgr)
 }
 
 // @func 0x003f9f60
-void sub_03f9f60(void*)
+void sub_03f9f60(void* mgr)
 {
-    if (!sub_03f9400() || !sub_03f9400()[0x5d])
+    if (!sub_03f9400(mgr) || !sub_03f9400(mgr)[0x5d])
         return;
     auto* me=field<void*>(g_15d5d40,0x48);
     // At 0x3f9fa8 the maximum starts at UINT_MAX, yet 0x3fa005
@@ -2006,10 +2018,10 @@ void sub_03f2cb0(void* mgr)
 }
 
 // @func 0x003eebf0
-void sub_03eebf0(void*)
+void sub_03eebf0(void* mgr)
 {
     U32 index;
-    if (!sub_03f9400() || !sub_03f9400()[0x5d] || sub_0996470(0x10c,&index,false))
+    if (!sub_03f9400(mgr) || !sub_03f9400(mgr)[0x5d] || sub_0996470(0x10c,&index,false))
         return;
     U32 size=64;
     Unk_NpMessagePeer peer;
@@ -2059,7 +2071,7 @@ Unk_NetTeamInfo GetTeamInfo(void*,I32 a,I32 b,bool swap)
 // @func 0x003fed30
 void* sub_03fed30(void* mgr,I32* index)
 {
-    auto* entry=rules(mgr);
+    auto* entry=selectedRule(mgr);
     auto* task=sub_03f8d00(mgr);
     return entry && task ? sub_03feca0(mgr,(U32*)entry,(U32*)task,index) : nullptr;
 }
@@ -2258,7 +2270,7 @@ const char* sub_03ec2d0()
 // @func 0x003fc080
 U32 sub_03fc080(void* mgr)
 {
-    auto* stage=sub_03f9400();
+    auto* stage=sub_03f9400(mgr);
     if (!stage)
         return 1;
     U32 result=1;
@@ -2305,7 +2317,7 @@ U8* sub_03f4b10(void* mgr)
 }
 
 // @func 0x003fe820
-void sub_03fe820()
+void sub_03fe820(void*)
 {
     for (int i=0;i<8;++i) {
         auto* t=onlineSlot(g_15d5d40,i);
@@ -2463,7 +2475,7 @@ void sub_03f2ab0(void* mgr,Process*)
 // @func 0x003edb60
 I32 sub_03edb60(void* mgr)
 {
-    if (!rules(mgr) || field<U8>(&g_1568970,0x17))
+    if (!selectedRule(mgr) || field<U8>(&g_1568970,0x17))
         return 0;
     auto& forced=field<I32>(g_151f734,0xbc);
     if (forced) {
@@ -2575,7 +2587,7 @@ void sub_03ec570(void* mgr,I16 game,void* settings,U32)
     field<I32>(mgr,0x5788)=-1;
     field<I32>(mgr,0x578c)=0;
     field<I32>(mgr,0x5790)=0;
-    auto* entry=rules(mgr);
+    auto* entry=selectedRule(mgr);
     if (settings)
         memcpy((U8*)mgr+0x59e0,settings,20);
     if (!entry)
@@ -2694,7 +2706,7 @@ bool sub_03fd5c0(void* mgr)
 // @func 0x003fcf10
 void sub_03fcf10(void* mgr)
 {
-    auto* entry=rules(mgr);
+    auto* entry=selectedRule(mgr);
     if (!entry)
         return;
     auto* row=levelKey(field<U32>(entry,4));
@@ -2939,7 +2951,7 @@ void sub_03ee860(void* mgr,Process*)
 {
     sub_03eebf0(mgr);
     field<I32>(mgr,0x24)=field<void*>(mgr,0x50)!=nullptr;
-    auto* entry=rules(mgr);
+    auto* entry=selectedRule(mgr);
     sub_03c96e0(g_15c3b60);
     if (field<U8>(sub_09b0ec0(g_1524a70.field_00),0x1cc)&8)
         sub_03ecc20();
@@ -3022,7 +3034,7 @@ bool sub_03f6440(void* mgr,EntitySpawner* spawner)
 {
     if (!g_1524a70.field_10[0x32])
         return false;
-    auto* entry=rules(mgr);
+    auto* entry=selectedRule(mgr);
     if (!entry)
         return true;
     U32 game=field<U32>(entry,0);
@@ -3252,7 +3264,7 @@ Unk_NetPlayerTracker* sub_03f4320(void* mgr,Unk_ProcessHandleRec* rec,U32 id)
 void sub_03f8e80(void* mgr,I32 desired)
 {
     auto* tasks=(const Table*)sub_03eda90(mgr);
-    auto* stage=sub_03f9400();
+    auto* stage=sub_03f9400(mgr);
     if (!stage)
         return;
     auto* list=field<Table*>(stage,0x38);
@@ -3331,7 +3343,7 @@ void sub_03ebdc0(void* mgr)
 // @func 0x003f5e40
 U32 GetRespawnPointId(void* mgr,Unk_NetPlayerTracker* player,bool reverse)
 {
-    auto* entry=player ? rules(mgr) : nullptr;
+    auto* entry=player ? selectedRule(mgr) : nullptr;
     if (!entry)
         return 0;
     if (!field<U32>(entry,12))
@@ -3461,7 +3473,7 @@ void sub_03f2e20(void* mgr)
         }
     }
     if (host(mgr)) {
-        sub_038c8e0(&g_15c2b44,sub_03f3420());
+        sub_038c8e0(&g_15c2b44,sub_03f3420(mgr));
         sub_038c990(&g_15c2b44,count,names[0]);
         g_151dc30.sub_09a11b0(1);
     }
@@ -3470,7 +3482,7 @@ void sub_03f2e20(void* mgr)
         return;
     if (!owner)
         g_151dc18=1;
-    if (!rules(mgr) || !owner)
+    if (!selectedRule(mgr) || !owner)
         return;
     sub_0a7a750(&g_1769bb0,g_1769bb0.field_a0,sub_03f3440,owner);
     sub_03f3470();
@@ -3502,7 +3514,7 @@ void sub_03f8450(void* mgr,I32 task,I32 subtask,I32 value,I32* frame,U32 spawnAl
     field<I32>(mgr,0x59fc)=-1;
     ++field<U32>(mgr,0x5a30);
     field<U16>(mgr,0x59dc)=0;
-    auto* entry=rules(mgr);
+    auto* entry=selectedRule(mgr);
     auto* row=sub_03f8390(mgr)->entries+128*field<I32>(mgr,0x575c);
     for (int i=0;i<2;++i)
         if (auto* p=GetPlayer(i))
@@ -3707,9 +3719,9 @@ Unk_NetPlayerTracker* AddOrUpdateNetPlayer(void* mgr,Unk_NetSession* session,voi
     }
     display[63]=0;
     auto* full=m->sub_09a1fd0(user,data);
-    auto* p=sub_03f9400();
+    auto* p=sub_03f9400(g_15d5d40);
     bool tagged=p && field<U32>(p,0x40) && field<U32>(p,0x44)!=~0u && field<U32>(g_15dee08,0x4a8)==1;
-    p=sub_03f9400();
+    p=sub_03f9400(g_15d5d40);
     if (p && field<U32>(g_15dee08,0x4a8)==1 && field<I32>(p,0x44)>=0 && tagged)
         snprintf(display+64,64,"|@S||@R8080FF|%i|@RFFFFFF||@N| %s",1,full);
     else
@@ -3882,7 +3894,7 @@ void sub_03efa90(void* mgr)
 // @func 0x003eee00
 void sub_03eee00(void* mgr)
 {
-    auto* config=rules(mgr);
+    auto* config=selectedRule(mgr);
     bool normal=!config || field<U32>(config,12)<2;
     U32 lines[2]={};
     auto elapsed=[&]() { return field<I32>(g_156a480,0x250)-field<I32>(mgr,0x5754); };
@@ -3980,7 +3992,7 @@ void sub_03eee00(void* mgr)
 // @func 0x003f1eb0 sym=_Z11sub_03f1eb0Pvjjjjj
 void sub_03f1eb0(void* mgr,U32 load,U32 reset,U32 phase,U32,U32)
 {
-    auto* cfg=rules(mgr);
+    auto* cfg=selectedRule(mgr);
     field<U32>(mgr,0x6dac)=phase;
     if (cfg && ((I32)phase>1 || (U8)load!=1)) {
         Unk_AllocContext ctx={0x12};
@@ -4248,7 +4260,7 @@ void sub_03eccb0(void* mgr)
     }
     if (g_151f734[0x59] && !sub_037cd90())
         return;
-    auto* cfg=rules(mgr);
+    auto* cfg=selectedRule(mgr);
     U32 type=cfg ? field<U32>(cfg,12) : 0;
     auto frame=[]() { return field<I32>(g_156a480,0x250); };
     if (!type && !field<U8>(mgr,0x59d1) && sub_03f4b10(mgr)) {

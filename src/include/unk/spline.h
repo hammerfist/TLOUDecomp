@@ -358,9 +358,12 @@ struct Unk_SplineTransfer
         };
     };
     Unk_CatmullRomHandle m_from;      // +0x18 spline the transfer leaves
-    Unk_SplineTransfer() : m_value(0)
+    // Construction order of 0xfa8e0 and the other queue-entry builders: spline handle,
+    // value clear, then the second handle.
+    Unk_SplineTransfer()
     {
         sub_078b000(&m_spline, NULL);
+        m_value = 0;
         sub_078b000(&m_from, NULL);
     }
 };

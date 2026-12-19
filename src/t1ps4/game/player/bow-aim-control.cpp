@@ -179,7 +179,7 @@ void Unk_51c8e0::sub_051cb30(Character* pPlayer)
         pData->m_e4 = 0.0f;
         Unk_AnimSimpleLayer* pLayer = sub_09f9d20(sub_07dcc00(pPlayer), 0xb67442a2);
         if (pLayer && sub_09b5ef0(pLayer))
-            sub_09c6e90(pLayer, 1, 0.2f);
+            sub_09c6e90(pLayer, 0.2f, 1);
         m_arc.sub_050d6f0();
         m_280 = false;
         m_281 = 0;

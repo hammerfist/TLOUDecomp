@@ -81,9 +81,12 @@ void Unk_14b8110::sub_04838f0()
         return;
     if (!sub_04a0870(pOwner) && !Unk_PlayerObj1180(pOwner)->vf_98())
         return;
-    RigidBodyHandle h;
+    struct { U64 words[2]; } mem;   // constructed in place by sub_0a6dec0
+    RigidBodyHandle& h = (RigidBodyHandle&)mem;
     sub_0a6dec0(&h, NULL);
-    m_110 = h;
+    // Only the body and the id are copied [V 0x4839b6].
+    m_110.m_id = h.m_id;
+    m_110.m_pBody = h.m_pBody;
     m_b0 = *(const Unk_Vec4*)((const uint8_t*)pObj + 0x230);
     m_154 = m_150;
     m_158 = Unk_15f5110F(0x40);

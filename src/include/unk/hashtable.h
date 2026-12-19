@@ -31,6 +31,27 @@
 #define UNK_HASHTABLE_H_FILE ".\\corelib/containers/hashtable.h"
 #endif
 
+template <typename T> struct Unk_IsStruct
+{
+    template <typename U> static char  Test(int U::*);
+    template <typename U> static short Test(...);
+    static const bool value = sizeof(Test<T>(0)) == sizeof(char);
+};
+
+// Q14: the key of a lookup sits in a one-member struct.  An integer key is hashed at its own
+// address and compared through the same slot after the call, as in the original code
+// [V 0x5edfa8, 0x5edfdd]; a struct key goes through the table's Hash, which some files replace.
+template <typename Table, typename Key, bool IsStruct> struct Unk_HashKeySlot
+{
+    Key value;
+    uint32_t Hash(const Table &) const { return sub_0c685e0(this, sizeof(Key), 0x811c9dc5u); }
+};
+template <typename Table, typename Key> struct Unk_HashKeySlot<Table, Key, true>
+{
+    Key value;
+    uint32_t Hash(const Table &table) const { return table.Hash(value); }
+};
+
 template <typename Key, typename Value>
 struct Unk_HashTable
 {
@@ -80,9 +101,13 @@ struct Unk_HashTable
     }
     Iter Find(Key key) const
     {
-        Node **b = BucketFor(key);
+        const Unk_HashKeySlot<Unk_HashTable, Key, Unk_IsStruct<Key>::value> slot = { key };
+        // Q14: the key is read back from the slot between the hash call and the bucket lookup.
+        const uint32_t hash = slot.Hash(*this);
+        const Key slotKey = slot.value;
+        Node **b = &m_buckets[(int32_t)(hash % m_numBuckets)];
         for (Node *n = *b; n; n = n->next)
-            if (n->key == key) {
+            if (n->key == slotKey) {
                 Iter it = { b, n };
                 return it;
             }
@@ -118,6 +143,7 @@ struct Unk_HashTable
         node->next = m_pDeadList;
         m_pDeadList = node;
     }
+    static int64_t RoundUp16(int64_t value) { return (value + 15) & ~(int64_t)15; }
     void RelinkPool()
     {
         Node *nodes = m_pNodes;
@@ -136,9 +162,9 @@ struct Unk_HashTable
     void Init(int32_t numNodes, const char *file, uint32_t line, const char *func)
     {
         m_initialized = false;
-        const int64_t numBuckets = ((int64_t)numNodes + 15) & ~(int64_t)15;
+        const int64_t numBuckets = RoundUp16(numNodes);
         const int64_t bucketBytes = (int64_t)(int32_t)numBuckets * 8;
-        const int64_t nodesOffset = (bucketBytes + 8 + 15) & ~(int64_t)15;
+        const int64_t nodesOffset = RoundUp16(bucketBytes + 8);
         uint8_t *mem = (uint8_t *)sub_0c7d290((uint32_t)numNodes * (uint32_t)sizeof(Node) +
                                               (uint32_t)nodesOffset + (uint32_t)sizeof(Node),
                                               0x10, file, line, func);
@@ -155,11 +181,24 @@ struct Unk_HashTable
         m_pBucketsEnd = (Node **)(mem + bucketBytes);
         m_numBuckets = (uint32_t)numBuckets;
         *(Node **)(mem + bucketBytes) = m_pNodesEnd;
-        Node *sentinel = m_buckets[(int32_t)m_numBuckets];
+        Node *sentinel = m_buckets[(int32_t)numBuckets];
         m_pDeadList[numNodes].prev = sentinel;
         m_pDeadList[numNodes].next = sentinel;
-        RelinkPool();
-        memset(m_buckets, 0, (size_t)(int64_t)(int32_t)numBuckets * 8);
+        // Q14: pointer walk plus a separate last index (-1 for an empty pool), as the original
+        // computes them; RelinkPool's index loop gives the same list.
+        Node *const pool = m_pNodes;
+        m_pDeadList = pool;
+        int32_t last = -1;
+        if (numNodes != 0) {
+            for (Node *n = pool; n != pool + numNodes; ++n) {
+                n->next = n + 1;
+                n->prev = n - 1;
+            }
+            last = numNodes - 1;
+        }
+        pool[0].prev = NULL;
+        pool[last].next = NULL;
+        memset(m_buckets, 0, (size_t)(int64_t)(int32_t)m_numBuckets * 8);
         m_initialized = true;
     }
     // Size of the block Init allocates for numNodes (same arithmetic as Init).  Used by the
@@ -177,26 +216,31 @@ struct Unk_HashTable
     // overwrites.  A new node is pushed at the head of its bucket.
     Iter Insert(Key key, const Value &value, int mode)
     {
+        const Unk_HashKeySlot<Unk_HashTable, Key, Unk_IsStruct<Key>::value> slot = { key };
+        // A found node is reused; only a missing key takes a node from the dead list.  Both cases
+        // share the stores below, and only a new node is linked [V 0x5f3ac4, 0x5f3b68].
         Iter it = Find(key);
+        Node **b = it.bucket;
+        Node *node = NULL;
         if (it.node != EndNode()) {
             if (mode == 1)
                 return End();
-            it.node->key = key;
-            it.node->value = value;
-            return it;
+            node = it.node;
         }
-        Node **b = BucketFor(key);
-        RECON_ASSERTF(m_pDeadList != NULL, "m_pDeadList != NULL", UNK_HASHTABLE_H_FILE,
-                      "Insert", 0x1b4, "Hash table overflow");
-        Node *node = m_pDeadList;
-        m_pDeadList = node->next;
-        node->key = key;
+        if (!node) {
+            b = &m_buckets[(int32_t)(slot.Hash(*this) % m_numBuckets)];
+            RECON_ASSERTF(m_pDeadList != NULL, "m_pDeadList != NULL", UNK_HASHTABLE_H_FILE,
+                          "Insert", 0x1b4, "Hash table overflow");
+            node = m_pDeadList;
+            m_pDeadList = node->next;
+        }
+        node->key = slot.value;
         node->value = value;
         if (node != it.node) {
             node->prev = NULL;
-            if (*b) {
-                node->next = *b;
-                (*b)->prev = node;
+            if (Node *head = *b) {
+                node->next = head;
+                head->prev = node;
                 *b = node;
             } else {
                 *b = node;

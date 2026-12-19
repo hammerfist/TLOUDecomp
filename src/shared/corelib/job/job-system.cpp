@@ -1279,7 +1279,7 @@ Unk_JobSystem::Unk_JobSystem()
     ConstructMutex(&field_4f30);
 
     field_0058 = 0;
-    field_0059 = 0;
+    field_0059 = false;
 
     Unk_MutexDesc powerSaveDesc;
     powerSaveDesc.field_00 = 0;

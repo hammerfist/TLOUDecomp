@@ -18,7 +18,8 @@
 #define CUTSCENE_UTIL_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/cutscene/cutscene-util.cpp"
 
 void* LookupPointerOrDefault(uint32_t id, void* def);   // 0xbc4cb0
-void* sub_0bc4820(void* pTable, uint32_t id);
+struct Unk_DcMap;
+uint64_t sub_0bc4820(const Unk_DcMap* pTable, uint32_t id);   // 0xbc4820 (unk/gl-846.h)
 uint32_t sub_095a2f0(Process* p);
 Process* sub_0755730(Process* p);            // cutscene process cast [I]
 Process* sub_0959d90(Process* p);
@@ -180,7 +181,7 @@ void* sub_0755370(uint32_t id)
     void* pResult = NULL;
     void* pTable = LookupPointerOrDefault(0x4c65996e, NULL);
     if (pTable)
-        pResult = sub_0bc4820(pTable, id);
+        pResult = (void*)sub_0bc4820((const Unk_DcMap*)pTable, id);
     return pResult;
 }
 
@@ -353,7 +354,7 @@ void sub_07552d0(Unk_CutsceneClock* c, bool paused)
 // @func 0x007555e0
 void sub_07555e0()
 {
-    alignas(32) U8 controller[0x460], loader[0x100], scene[0x160], actor[0x400];
+    alignas(32) U8 controller[0x440], loader[0x100], scene[0x160], actor[0x400];
     InitController(controller);
     InitLoader(loader);
     InitCutscene(scene);

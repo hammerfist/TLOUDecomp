@@ -556,7 +556,8 @@ int32_t Unk_Facebook::sub_098bc20(int32_t mode)
         attr.field_08 = 0x2bb;
         attr.m_cpuAffinity = 0xffffffff;
         attr.field_10 = 0;
-        strcpy(attr.field_14, "Facebook SignIn");
+        strncpy(attr.field_14, "Facebook SignIn", 15);
+        attr.field_14[15] = 0;
         *Unk_FbThread(this) = CreateThread(&attr, sub_098b0f0, this);
     }
     return 0;

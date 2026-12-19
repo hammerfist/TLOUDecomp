@@ -22,8 +22,8 @@ static_assert(offsetof(Unk_ReviveGroup,completed)==0x50, "revive count");
 inline I32 Unk_ReviveFrame() { return *(I32*)(g_15c2aa0+0x10); }
 inline float Unk_ReviveClamp(float x,float upper=1.0f)
 {
-    float capped = x < upper ? x : upper;
-    return capped > 0 ? capped : 0;
+    // Vector min/max on splatted values [V 0x41502e..0x41503c].
+    return _mm_cvtss_f32(_mm_max_ps(_mm_min_ps(_mm_set1_ps(x), _mm_set1_ps(upper)), _mm_setzero_ps()));
 }
 inline Process* Unk_ReviveActor(U32 member)
 {
@@ -39,12 +39,14 @@ struct Unk_RevivePacket {
     bool flag;
     U32 completed;
     void init(void** vt, U8 kind) {
-        table = vt+2;
-        type = kind;
+        // Q14: an init call, because the table is stored after the base fields [V 0x415290].
         delivery = 0;
-        refs = flagB = 1;
+        type = kind;
+        refs = 1;
+        flagB = 1;
         flagC = kind==47;
         owned = 0;
+        table = vt+2;
     }
     void local() {
         Unk_NetVSlot<void(*)(void*,void*)>(this,0x20)(this,nullptr);

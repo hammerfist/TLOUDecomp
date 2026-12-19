@@ -140,13 +140,14 @@ void sub_0931170(Unk_PhysFx* pFx)
         pFx->field_3a_b1 = 0;
         return;
     }
-    bool b;
+    // Q14: U32 flag and a lane shuffle of the loaded vector, for the word-sized bit insert and vbroadcastss.
+    U32 b;
     if ((*((const U8*)pHk + 0x15c) | 1) == 5 && !pFx->field_3a_b5)
-        b = false;
-    else if (_mm_cvtss_f32(_mm_broadcast_ss((const float*)&pFx->field_40 + 1)) > 0.0f)
+        b = 0;
+    else if (_mm_cvtss_f32(_mm_permute_ps(pFx->field_40, 0x55)) > 0.0f)
         b = !pFx->field_3a_b6;
     else
-        b = false;
+        b = 0;
     pFx->field_3a_b1 = b;
 }
 

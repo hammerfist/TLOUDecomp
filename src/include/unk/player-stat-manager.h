@@ -71,9 +71,10 @@ void GetPublishStats(void*, Unk_PublishStats*, U32, U32);
 void sub_05eeca0();
 
 // [V] Chapter collector view from task.cpp 0x648b50. That TU uses the
-// non-trivial story ID wrapper, so the constructor takes it by reference.
+// non-trivial story ID wrapper, so the story is passed by value through a pointer.
 struct Unk_TaskNode;
 struct Unk_StoryId {
+    explicit Unk_StoryId(StringId32 id) : m_id(id) {}
     Unk_StoryId(const Unk_StoryId& o) : m_id(o.m_id) {}
     StringId32 m_id;
 };
@@ -87,13 +88,17 @@ struct Unk_ChapterGroup {
     U8 pad_1a[6];
 };
 struct Unk_ChapterCollector {
-    Unk_ChapterCollector(const Unk_StoryId& story);
+    // [V] Callers store -1 at +0x40c themselves, before the call that yields the story (0x321406).
+    Unk_ChapterCollector() : m_storyId(StringId32(-1)) {}
+    // INFERRED: constructs and collects at once; the callers do both steps separately [V 0x4f82f9].
+    Unk_ChapterCollector(const Unk_StoryId& story) : m_storyId(StringId32(-1)) { sub_0648b50(story); }
+    void sub_0648b50(Unk_StoryId story);
     bool Visit(void* a, U32 b);
     U32 m_count;
     U32 pad_004;
     Unk_ChapterGroup m_groups[32];
     I32 m_stopChapter;
-    StringId32 m_storyId;
+    Unk_StoryId m_storyId;
 };
 struct Unk_156a488_target;
 void sub_00571f0(Unk_156a488_target*, U8, bool, const Unk_StoryId&);

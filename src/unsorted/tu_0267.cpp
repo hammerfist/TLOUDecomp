@@ -221,7 +221,8 @@ bool sub_0240f20(Unk_Skill* s)
     if (!rec->m_pProcess || rec->m_pProcess->field_8c!=id) return false;
     if (!Unk_ProcessFromHandle(rec,id)) return false;
     // Q14: swapped-pair dot form (vaddps operand order, 0x24100b).
-    auto d=at<Unk_Vec4>(n,0x110).m-sub_020cc60(e).m;
+    auto pos=sub_020cc60(e);
+    auto d=at<Unk_Vec4>(n,0x110).m-pos.m;
     return UnkV_Dot3P(d,d)[0]<25.f;
 }
 

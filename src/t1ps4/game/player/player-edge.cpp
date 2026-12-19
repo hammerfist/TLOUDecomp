@@ -109,7 +109,7 @@ Unk_FeatureEdgeRef sub_0449f40(Unk_FeatureEdgeRef* edge, Locator* loc, bool clam
             }
             break;
         }
-        *edge = Edge(candidate.m_handle.ToBody(), candidate.m_pSrcEdge);
+        edge->sub_06eba20(candidate.m_handle.ToBody(), candidate.m_pSrcEdge);
         loc->m_rot = grabRotation(*edge);
         t = project(false);
         if (t < 0.f || t > 1.f) {
@@ -186,13 +186,13 @@ Unk_Vec4 sub_044ae70(const Unk_FeatureEdgeRef* edge, const Unk_Vec4* pos, const 
                              _mm_add_ps(cursor, _mm_sub_ps(end.m, begin.m));
         append(goal, size * 0.001f);
         if (!linked) break;
-        current = Edge(following.m_handle.ToBody(), following.m_pSrcEdge);
+        current.sub_06eba20(following.m_handle.ToBody(), following.m_pSrcEdge);
     }
     sub_0923d00("", 0, "");
     sub_06ecf90(&filter, nullptr);
     _SimpleProbeBatched(probes, &filter, count, 0, 7);
     auto adjacentEdge = adjacent(*edge, next);
-    current = Edge(adjacentEdge.m_handle.ToBody(), adjacentEdge.m_pSrcEdge);
+    current.sub_06eba20(adjacentEdge.m_handle.ToBody(), adjacentEdge.m_pSrcEdge);
     if (probes[0].m_fraction >= 0.f) return _mm_set1_ps(distance);
     // The second pass accumulates walkable distance, including unprobed links beyond the batch.
     for (int i = 1; eligible(current); ++i) {
@@ -208,7 +208,7 @@ Unk_Vec4 sub_044ae70(const Unk_FeatureEdgeRef* edge, const Unk_Vec4* pos, const 
         if (!linked) span -= size * 0.05f;
         distance += span;
         if (!linked) break;
-        current = Edge(following.m_handle.ToBody(), following.m_pSrcEdge);
+        current.sub_06eba20(following.m_handle.ToBody(), following.m_pSrcEdge);
     }
     return _mm_set1_ps(__builtin_fmaxf(distance, 0.f));
 }
@@ -1060,9 +1060,7 @@ float sub_0452290(void* self, const Unk_Vec4* target)
 void sub_0452520(MoveActionController* c)
 {
     auto initEdge = [c](int off) {
-        field<U64>(c, off + 8) = 0;
-        field<U32>(c, off + 0x10) = 0;
-        new (&field<Edge>(c, off)) Edge(nullptr, nullptr);
+        new (&field<Edge>(c, off)) Edge;
     };
     auto initFrame = [c](int off) { new (&field<BoundFrame>(c, off)) BoundFrame; };
     auto initHits = [c](int off, int count) {
@@ -1119,8 +1117,12 @@ void sub_0452520(MoveActionController* c)
 void sub_0452ad0(MoveActionController* c)
 {
     field<void**>(c, 0) = vt_14b55d8 + 2;
-    const int jobs[] = {0x14d0, 0x1360, 0xea0, 0xd10, 0x620, 0x550};
+    const int jobs[] = {0x14d0, 0x1360, 0xea0, 0xd10};
     for (int off : jobs) sub_0927c10(&field<Unk_CastJob>(c, off));
+    // The last two jobs are one pair at +0x550, released last to first.
+    U8* pair = &field<U8>(c, 0x550);
+    sub_0927c10(&field<Unk_CastJob>(pair, 0xd0));
+    sub_0927c10(&field<Unk_CastJob>(pair, 0));
     sub_04553e0(c);
 }
 
@@ -1330,13 +1332,13 @@ bool sub_0453600(MoveActionController* c, const Unk_FeatureEdgeRef* edge)
 // @func 0x000453630
 void sub_0453630(MoveActionController* c, const Unk_FeatureEdgeRef* edge)
 {
-    new (&field<Edge>(c, 0x4a0)) Edge(edge->m_handle.ToBody(), edge->m_pSrcEdge);
+    field<Edge>(c, 0x4a0).sub_06eba20(edge->m_handle.ToBody(), edge->m_pSrcEdge);
 }
 
 // @func 0x000453660
 void sub_0453660(MoveActionController* c)
 {
-    new (&field<Edge>(c, 0x4a0)) Edge(nullptr, nullptr);
+    field<Edge>(c, 0x4a0).sub_06eba20(nullptr, nullptr);
 }
 
 // @func 0x000453670
@@ -1691,7 +1693,7 @@ bool sub_0454f00(MoveActionController* c)
 // @func 0x000454f10
 void sub_0454f10(MoveActionController* c, const Unk_FeatureEdgeRef* edge, const Locator* loc)
 {
-    field<Edge>(c, 0x128) = Edge(edge->m_handle.ToBody(), edge->m_pSrcEdge);
+    field<Edge>(c, 0x128).sub_06eba20(edge->m_handle.ToBody(), edge->m_pSrcEdge);
     auto* body = edge->m_handle.ToBody();
     if (body && !sub_0a6c2d0(body)) body = nullptr;
     auto& frame = field<BoundFrame>(c, 0x140);
@@ -1846,7 +1848,8 @@ void sub_0455440(void* self, Character* p)
     U32 id = sub_09cd890(layer);
     if (id == slot<U32>(control(p), 0xe8)) return;
     U32 target = slot<U32>(control(p), 0xe8);
-    auto* ref = field<bool>(self, 0x70) ? &field<BoundFrame>(self, 0x10) : nullptr;
+    BoundFrame* ref = nullptr;
+    if (field<bool>(self, 0x70)) ref = &field<BoundFrame>(self, 0x10);
     sub_09cd8e0(layer, target, ref, -1.f);
 }
 

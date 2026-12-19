@@ -25,14 +25,28 @@ template<class T> static T& at63(const void* p,size_t offset) { return *(T*)((U8
 struct NameTables63 {
     Unk_ScriptPointer tables[6];
     bool dirty;
+
+    NameTables63()
+    {
+        for (I32 i=0;i<6;i++) {
+            tables[i].m_ptr=nullptr;
+            tables[i].m_loadCount=-1;
+            tables[i].m_id=0;
+            tables[i].m_pInfo=nullptr;
+        }
+        dirty=true;
+    }
 };
 struct NameTable63 {
     struct Entry { const char* name; U32 id; };
     I32 count;
     Entry* entries;
 };
+// @func 0x0005db10 sym=_GLOBAL__sub_I_effect_control.cpp
+// Static initialiser: g_156a520 = 0 and the constructor of g_156a580.
+struct Unk_156a520 { U32 value; Unk_156a520(U32 v) : value(v) {} };
+static Unk_156a520 g_156a520(0);
 NameTables63 g_156a580;
-U32 g_156a520;
 
 // @func 0x000578e0
 const char* sub_00578e0(NameTables63* data,U32 type,U32 key)
@@ -90,18 +104,30 @@ bool sub_0057d10(U32 id) { return id==0x9f893922; }
 // @func 0x00057d20
 bool sub_0057d20(U32 id)
 {
-    static const U32 ids[]={0x25b744c0,0xd452be32,0xd91198eb,0xd4b53b6f,0xe0435bbe,
+    // Built on first use behind a guard, so the elements are objects with a constructor [V 0x57d26].
+    struct EffectId {
+        U32 value;
+        EffectId(U32 v):value(v) {}
+    };
+    static EffectId g_156a540[]={0x25b744c0,0xd452be32,0xd91198eb,0xd4b53b6f,0xe0435bbe,
         0x1de658e5,0x9fded775,0x9b0cda35,0xaed9671b,0x1c22aa21,0x11618cf8};
-    for (auto v:ids) if (v==id) return true;
-    return false;
+    bool found=false;
+    for (int i=0;i<11;i++) found|=g_156a540[i].value==id;
+    return found;
+}
+
+// INFERRED inline: name of a surface type; the table has 73 entries [V 0x5812f].
+static inline const char* surfaceName63(U32 index)
+{
+    return index<=72?g_1519620[index]:"invalid-data";
 }
 
 // @func 0x000580e0
-StringId32 GetSoundForImpact(const char* prefix,U8 surface)
+StringId32 GetSoundForImpact(const char* prefix,U64 surface)
 {
     RECON_ASSERT(prefix,"prefix",file63,"GetSoundForImpact",442);
     char sound[64];
-    snprintf(sound,sizeof(sound),"sfx-%s-%s",prefix,surface<=72?g_1519620[surface]:"invalid-data");
+    snprintf(sound,sizeof(sound),"sfx-%s-%s",prefix,surfaceName63(surface&0xff));
     sound[63]=0;
     return StringToStringId(sound,true);
 }
@@ -164,27 +190,57 @@ void Effect63::vf_08(I64 delta,uintptr_t lo,uintptr_t hi)
         if (p&&p>=lo&&p<hi) meshes[i]=(Mesh63*)(p+delta);
     }
 }
-static Mesh63* best63(Effect63* self,U64 offset,int base)
+// The highest-priority mesh with a non-empty name at `offset` of the mesh, of its +0x58 block or of
+// its +0x50 block.  Three separate loops in the original, not one shared helper.
+// @func 0x00058330
+Mesh63* sub_0058330(Effect63* self,U64 offset)
 {
-    Mesh63* best=nullptr;
-    for (U32 i=0;i<self->count;i++) {
+    I32 best=-1;
+    I32 bestPriority=I32(0x80000000);
+    for (U64 i=0;i<self->count;i++) {
         auto* m=self->meshes[i];
-        const void* p=base?at63<const void*>(m,base):m;
-        if (!p) continue;
-        auto* name=at63<const char*>(p,offset);
-        if (name&&*name&&(!best||best->priority<m->priority)) best=m;
+        auto* name=at63<const char*>(m,offset);
+        if (name&&*name&&bestPriority<m->priority) {
+            best=i;
+            bestPriority=m->priority;
+        }
     }
-    return best;
+    return best==-1?nullptr:self->meshes[best];
 }
 
-// @func 0x00058330
-Mesh63* sub_0058330(Effect63* s,U64 off) { return best63(s,off,0); }
-
 // @func 0x000583a0
-Mesh63* sub_00583a0(Effect63* s,U64 off) { return best63(s,off,0x58); }
+Mesh63* sub_00583a0(Effect63* self,U64 offset)
+{
+    I32 best=-1;
+    I32 bestPriority=I32(0x80000000);
+    for (U64 i=0;i<self->count;i++) {
+        auto* m=self->meshes[i];
+        if (!m->custom) continue;
+        auto* name=at63<const char*>(m->custom,offset);
+        if (name&&*name&&bestPriority<m->priority) {
+            best=i;
+            bestPriority=m->priority;
+        }
+    }
+    return best==-1?nullptr:self->meshes[best];
+}
 
 // @func 0x00058410
-Mesh63* sub_0058410(Effect63* s,U64 off) { return best63(s,off,0x50); }
+Mesh63* sub_0058410(Effect63* self,U64 offset)
+{
+    I32 best=-1;
+    I32 bestPriority=I32(0x80000000);
+    for (U64 i=0;i<self->count;i++) {
+        auto* m=self->meshes[i];
+        if (!m->group) continue;
+        auto* name=at63<const char*>(m->group,offset);
+        if (name&&*name&&bestPriority<m->priority) {
+            best=i;
+            bestPriority=m->priority;
+        }
+    }
+    return best==-1?nullptr:self->meshes[best];
+}
 
 // @func 0x00058480
 void Effect63::vf_10() {}
@@ -201,8 +257,17 @@ static bool prop63(Process* p,void* info)
 }
 static U32 meshId63(void* draw,U32 i)
 {
-    auto* entry=at63<U8*>(draw,0x18)+0x210*i;
+    auto* entry=at63<U8*>(draw,0x18)+0x210*U64(i);
     return StringToStringId(*at63<const char**>(entry,16),true);
+}
+
+// INFERRED inline: index of the mesh with this id, or the mesh count when there is none.
+static I32 findMesh63(Effect63* self,U32 id)
+{
+    I32 i=0;
+    for (;U64(i)<U64(self->count);i++)
+        if (self->meshes[i]&&self->meshes[i]->id==id) break;
+    return i;
 }
 
 // @func 0x000584c0
@@ -216,12 +281,12 @@ void Effect63::OnPropAdded(Process* p,void* info)
     for (U32 i=0;i<n;i++) {
         U32 id=meshId63(draw,i);
         if (!id) continue;
-        U32 k=0;
-        while (k<count && (!meshes[k]||meshes[k]->id!=id)) ++k;
+        U32 k=findMesh63(this,id);
         if (k!=count||k>=20) continue;
         auto* mesh=(Mesh63*)sub_0bc4820(map,id);
         if (!mesh) continue;
-        meshes[count++]=mesh;
+        meshes[I32(k)]=mesh;
+        ++count;
         RECON_ASSERT(count<=20,"m_numMeshAudioConfigs <= kMaxMeshAudioConfigs",file63,"OnPropAdded",651);
     }
 }
@@ -235,11 +300,11 @@ void Effect63::OnPropRemoved(Process* p,void* info)
     for (U32 i=0;i<n;i++) {
         U32 id=meshId63(draw,i);
         if (!id) continue;
-        for (U32 k=0;k<count;k++) if (meshes[k]&&meshes[k]->id==id) {
-            RECON_ASSERT(count>0,"m_numMeshAudioConfigs > 0",file63,"OnPropRemoved",694);
-            meshes[k]=meshes[--count];
-            break;
-        }
+        U32 k=findMesh63(this,id);
+        if (k==count) continue;
+        RECON_ASSERT(count>0,"m_numMeshAudioConfigs > 0",file63,"OnPropRemoved",694);
+        --count;
+        meshes[I32(k)]=meshes[count];
     }
 }
 
@@ -247,7 +312,7 @@ void Effect63::OnPropRemoved(Process* p,void* info)
 // @func 0x00059740
 BoundFrame sub_0059740(const Unk_Vec4& pos,const Unk_Vec4& rot)
 {
-    BoundFrame out;
+    BoundFrame out(0);
     out.sub_0a7c000(pos);
     out.sub_0a7c0a0(rot);
     return out;
@@ -272,31 +337,41 @@ void Effect63::vf_50(float window) { recent.m_window=window<0?g_1520674:window; 
 void Effect63::vf_58() { recent.m_enabled=false; }
 
 
+// INFERRED: a 4-byte id object; the original keeps the two locals in separate 8-aligned slots.
+struct RegionId63 {
+    U32 value;
+    RegionId63():value(0) {}
+};
+
+// INFERRED inline: the call result is tested before the id [V 0x5da7b].
+static bool readRegionId63(Unk_Region* region,U32 key,RegionId63& id)
+{
+    if (!sub_0805ff0(region,key,&id.value)) return false;
+    return id.value!=0;
+}
+
 // @func 0x0005da40
 bool sub_005da40(Unk_Region* region,Unk_07fde00*,void* user)
 {
     auto* ids=(I32*)user;
     if (!region||!ids) return true;
-    const U32 keys[]={0xd47b3261,0xd766d29f};
-    for (int i=0;i<2;i++) {
-        U32 id=0;
-        if (!sub_0805ff0(region,keys[i],&id)||!id) continue;
-        if (ids[i]!=-1) {
+    RegionId63 overrideId;
+    if (readRegionId63(region,0xd47b3261,overrideId)) {
+        if (ids[0]!=-1) {
             sub_0c84610(6);
-            sub_0c84a70("ERROR: overlapping pat-%s regions! (rgn %s)\n",
-                        i?"additive":"override",*(const char**)region);
+            sub_0c84a70("ERROR: overlapping pat-override regions! (rgn %s)\n",*(const char**)region);
         }
-        ids[i]=sub_08eb3d0(id);
+        ids[0]=sub_08eb3d0(overrideId.value);
+    }
+    RegionId63 additiveId;
+    if (readRegionId63(region,0xd766d29f,additiveId)) {
+        if (ids[1]!=-1) {
+            sub_0c84610(6);
+            sub_0c84a70("ERROR: overlapping pat-additive regions! (rgn %s)\n",*(const char**)region);
+        }
+        ids[1]=sub_08eb3d0(additiveId.value);
     }
     return true;
-}
-
-// @func 0x0005db10
-void sub_005db10()
-{
-    g_156a520=0;
-    for (auto& slot:g_156a580.tables) slot={nullptr,-1,0,nullptr};
-    g_156a580.dirty=true;
 }
 
 #include "unk/gamelib-script.h"
@@ -308,20 +383,29 @@ float sub_0c6f700();
 Locator FindTriggerLocation(U32 joint,Unk_AnimData* anim,U32 attach,void* system)
 {
     Locator result;
-    result.m_pos=_mm_setzero_ps();
-    result.m_rot=_mm_setr_ps(0,0,0,1);
+    // With neither an attach point nor a joint the result is returned unset, as in the original [V 0x5c904].
     if (attach&&system) {
-        Unk_AttachIndex index(255);
-        if (sub_0a053b0(system,&index,attach)) return GetLocator(system,index);
-        sub_0c84610(6);
-        sub_0c84a70("IEffectControl: Failed finding attach point '%s'\n","");
+        Unk_AttachIndex index=g_115ae20;
+        if (sub_0a053b0(system,&index,attach)) {
+            result=GetLocator(system,index);
+        } else {
+            sub_0c84610(6);
+            sub_0c84a70("IEffectControl: Failed finding attach point '%s'\n","");
+            result.m_pos=_mm_setzero_ps();
+            result.m_rot=_mm_setr_ps(0,0,0,1);
+        }
     } else if (joint&&anim) {
-        I32 index=anim->FindJointIndex(joint);
-        if (index>=0) return *sub_09f6a80((U8*)anim+0x28,index);
-        result=*sub_09f6a80((U8*)anim+0x28,0);
-        sub_0c84610(6);
-        sub_0c84a70("EffectControl::FindTriggerLocation(): Failed finding joint ''\n\n");
-        sub_0c6f700();
+        I16 index=anim->FindJointIndex(joint);
+        if (index>=0) {
+            result=*sub_09f6a80((U8*)anim+0x28,index);
+        } else {
+            result=*sub_09f6a80((U8*)anim+0x28,0);
+            char message[128];
+            sprintf(message,"Failed finding joint '%s'\n","");
+            sub_0c84610(6);
+            sub_0c84a70("EffectControl::FindTriggerLocation(): %s\n",message);
+            sub_0c6f700();
+        }
     }
     return result;
 }
@@ -436,11 +520,18 @@ extern Unk_TypeRecord g_16456c0;
 bool sub_0058000(Process* p,void* copy)
 {
     if (copy&&Unk_TypeRecordIsA(p->field_38,&g_16456c0)) {
-        Unk_BoxedValue args[4]={};
-        args[0].m_type=9;
-        sub_0becb40((void**)&args[0].m_value,copy);
-        sub_0a72150(nullptr,0,&g_176fe00,0x9a4b9490,p->m_pHandle,p->field_8c,
-                    args,args+1,args+2,args+3);
+        Unk_ProcessHandleRec* rec=p->m_pHandle;
+        U32 pid=p->field_8c;
+        Unk_BoxedValue value,empty1,empty2,empty3;
+        value.m_type=9;
+        sub_0becb40((void**)&value.m_value,copy);
+        empty1.m_type=0;
+        empty1.m_value=0;
+        empty2.m_type=0;
+        empty2.m_value=0;
+        empty3.m_type=0;
+        empty3.m_value=0;
+        sub_0a72150(nullptr,0,&g_176fe00,0x9a4b9490,rec,pid,&value,&empty1,&empty2,&empty3);
     }
     return true;
 }
@@ -467,27 +558,33 @@ void sub_0057e00(Unk_EffInfo* info)
     auto* copy=new(&ctx) Unk_EffInfo(*info);
     sub_0a7a750(&g_1769bb0,root,sub_0058000,copy);
 }
-static U32 surfaceSound63(Effect63* s,U32 id,const char* surface)
+// @func 0x000592c0
+U32 sub_00592c0(Effect63* s,U32 id,bool surface)
 {
+    // The surface name is chosen last, after the effect name lookup [V 0x593aa].
     Mesh63* mesh=sub_0058330(s,16);
     const char* before=mesh?at63<const char*>(mesh,16):"";
     const char* after=mesh?at63<const char*>(mesh,32):"";
+    const char* name=sub_0057890(id);
     char sound[64];
-    snprintf(sound,sizeof(sound),"sfx-%s%s-%s%s",before,sub_0057890(id),surface,after);
+    snprintf(sound,sizeof(sound),"sfx-%s%s-%s%s",before,name,surface?"water-surface":"water",after);
     sound[63]=0;
     return StringToStringId(sound,true);
 }
 
-// @func 0x000592c0
-U32 sub_00592c0(Effect63* s,U32 id,bool surface)
-{
-    return surfaceSound63(s,id,surface?"water-surface":"water");
-}
-
 // @func 0x000594f0
-U32 sub_00594f0(Effect63* s,U32 id,U8 index)
+U32 sub_00594f0(Effect63* s,U32 id,U64 surface)
 {
-    return surfaceSound63(s,id,index<=72?g_1519620[index]:"invalid-data");
+    // The argument arrives as a full 64-bit register; only its low byte is used [V 0x59507].
+    // The surface name is chosen last, after the effect name lookup [V 0x595c8].
+    Mesh63* mesh=sub_0058330(s,16);
+    const char* before=mesh?at63<const char*>(mesh,16):"";
+    const char* after=mesh?at63<const char*>(mesh,32):"";
+    const char* name=sub_0057890(id);
+    char sound[64];
+    snprintf(sound,sizeof(sound),"sfx-%s%s-%s%s",before,name,surfaceName63(surface&0xff),after);
+    sound[63]=0;
+    return StringToStringId(sound,true);
 }
 I32 sub_0848170(const struct Unk_Splashers*,U32);
 U32 sub_08481f0(const Unk_Splashers*,I32);

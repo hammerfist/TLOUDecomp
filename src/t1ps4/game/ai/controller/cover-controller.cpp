@@ -68,7 +68,10 @@ BoundFrame sub_0197210(const Unk_CoverActionPack* pack,float offset)
 U32 sub_01973b0(Character* npc,U32 mode)
 {
     const auto* params=GetCombatParams(npc);
-    if ((g_15761d0[0xab] || at<U8>((void*)params,0x19)) && mode<2) return mode+2;
+    if (at<U8>((void*)params,0x19) | g_15761d0[0xab]) {   // both bytes are always read [V 0x1973c4]
+        if (mode==0) return 2;
+        if (mode==1) return 3;
+    }
     return mode;
 }
 
@@ -184,14 +187,18 @@ void sub_01978b0(void* c)
     auto* npc=owner(c);
     void* info=slot<void*>(npc,0x850);
     if (!info || at<U32>(info,8)!=0xac710200) return;
-    bool left=at<U32>(c,0x384)==0;
-    sub_0107320((Process*)npc,0xbd8b808d,0,0,left);
-    slot<void>(npc,0xa20,0,left);
+    if (at<U32>(c,0x384)!=0) {
+        sub_0107320((Process*)npc,0xbd8b808d,0,0,false);
+        slot<void>(npc,0xa20,0,false);
+    } else {
+        sub_0107320((Process*)npc,0xbd8b808d,0,0,true);
+        slot<void>(npc,0xa20,0,true);
+    }
     auto* a=anim(npc);
     BoundFrame ref=sub_0197870(c);
     auto& action=cover(c)->actions[0];
     action.sub_09c9120();
-    action.sub_09c80f0(a,0x4f185c96,&ref,false,false,0,.4f,.4f,1,2,0);
+    action.sub_09c80f0(a,0x4f185c96,0,&ref,false,false,.4f,.4f,1,2,0);
 }
 
 // @func 0x001979d0
@@ -206,7 +213,7 @@ void sub_01979d0(void* c,BoundFrame* target)
     sub_0107320((Process*)npc,0xfccd6c3d,0,0,left);
     slot<void>(npc,0xa20,0,left);
     auto& action=cover(c)->actions[0];
-    action.sub_09c80f0(a,0x0e5eb026,&ref,false,false,0,.4f,.4f,1,2,0);
+    action.sub_09c80f0(a,0x0e5eb026,0,&ref,false,false,.4f,.4f,1,2,0);
     BoundFrame end(ref);
     end.sub_0a7c0a0(target->GetLocatorWs().m_rot);
     Unk_AnimActionBlend blend={.2f,.5f,2};
@@ -225,56 +232,127 @@ U32 Unk_CoverController::CtrlVf80()
     return (state==5?0x8000:state==3?0x800:0x80) << (kind==4?2:kind);
 }
 
-enum CoverDelay { IgnoreDelay, CheckDelay, ClearDelay };
-// Q14: Inline this helper to match its callers.
-static inline void requestCover(void* c,U32 id,CoverDelay delay,int action=0x20,bool checkState=true)
+// Tests shared by the requests below: the base layer already plays one of the two blocking states
+// (state 11 of sub_0197c20), and the base layer of `a` has the state `id`.
+static inline bool coverBlocked(void* c) { return sub_0197c20(c)==11; }
+static inline bool coverHasState(void* a,U32 id)
 {
-    if (checkState && sub_0197c20(c)==11) return;
-    auto* npc=owner(c);
-    if (!npc || (delay==CheckDelay && now(npc)<at<I32>(c,0x3b8))) return;
-    void* a=anim(npc);
     auto* layer=a?sub_09fad80(a):nullptr;
-    if (!layer || !sub_09ccfd0(layer,id)) return;
-    if (delay==ClearDelay) sub_0197840(c);
-    if (id==0xaf443dc1) {
-        cover(c)->actions[0].sub_09c9120();
-        cover(c)->actions[0].Request(a,id,1,nullptr,-1);
-        return;
-    }
+    return layer && sub_09ccfd0(layer,id);
+}
+static inline void coverRequest(void* c,void* a,U32 id)
+{
     BoundFrame ref=sub_0197870(c);
-    if (action==0x20) cover(c)->actions[0].sub_09c9120();
-    at<AnimAction>(c,action).Request(a,id,1,&ref,-1);
+    auto& action=cover(c)->actions[0];
+    action.sub_09c9120();
+    action.Request(a,id,1,&ref,-1);
 }
 
 // @func 0x00197b60
-void sub_0197b60(void* c) { requestCover(c,0xaf443dc1,IgnoreDelay); }
+void sub_0197b60(void* c)
+{
+    if (coverBlocked(c)) return;
+    auto* npc=owner(c);
+    if (!npc) return;
+    void* a=anim(npc);
+    if (!coverHasState(a,0xaf443dc1)) return;
+    auto& action=cover(c)->actions[0];
+    action.sub_09c9120();
+    action.Request(a,0xaf443dc1,1,nullptr,-1);
+}
 
 // @func 0x00198020
-void sub_0198020(void* c) { requestCover(c,0x866200cd,CheckDelay); }
+void sub_0198020(void* c)
+{
+    if (coverBlocked(c)) return;
+    auto* npc=owner(c);
+    if (!npc) return;
+    const I32 delayEnd=at<I32>(c,0x3b8);
+    if (now(npc)<delayEnd) return;
+    void* a=anim(npc);
+    if (!coverHasState(a,0x866200cd)) return;
+    coverRequest(c,a,0x866200cd);
+}
 
 // @func 0x00198130
-void sub_0198130(void* c) { requestCover(c,0xe83a8507,ClearDelay); }
+void sub_0198130(void* c)
+{
+    if (coverBlocked(c)) return;
+    auto* npc=owner(c);
+    if (!npc) return;
+    void* a=anim(npc);
+    if (!coverHasState(a,0xe83a8507)) return;
+    sub_0197840(c);
+    coverRequest(c,a,0xe83a8507);
+}
 
 // @func 0x00198230
-void sub_0198230(void* c) { requestCover(c,0x265c4627,ClearDelay); }
+void sub_0198230(void* c)
+{
+    if (coverBlocked(c)) return;
+    auto* npc=owner(c);
+    if (!npc) return;
+    void* a=anim(npc);
+    if (!coverHasState(a,0x265c4627)) return;
+    sub_0197840(c);
+    coverRequest(c,a,0x265c4627);
+}
 
 // @func 0x001984c0
-void sub_01984c0(void* c) { requestCover(c,0x1f92e10e,CheckDelay); }
+void sub_01984c0(void* c)
+{
+    if (coverBlocked(c)) return;
+    auto* npc=owner(c);
+    if (!npc) return;
+    const I32 delayEnd=at<I32>(c,0x3b8);
+    if (now(npc)<delayEnd) return;
+    void* a=anim(npc);
+    if (!coverHasState(a,0x1f92e10e)) return;
+    coverRequest(c,a,0x1f92e10e);
+}
 
 // @func 0x001985d0
-void sub_01985d0(void* c) { requestCover(c,0xc637b958,IgnoreDelay,0x240); }
+void sub_01985d0(void* c)
+{
+    if (coverBlocked(c)) return;
+    auto* npc=owner(c);
+    if (!npc) return;
+    void* a=anim(npc);
+    if (!coverHasState(a,0xc637b958)) return;
+    BoundFrame ref=sub_0197870(c);
+    cover(c)->plain[2].Request(a,0xc637b958,1,&ref,-1);
+}
 
 // @func 0x001986c0
-void sub_01986c0(void* c) { requestCover(c,0xe37b6360,ClearDelay); }
+void sub_01986c0(void* c)
+{
+    if (coverBlocked(c)) return;
+    auto* npc=owner(c);
+    if (!npc) return;
+    void* a=anim(npc);
+    if (!coverHasState(a,0xe37b6360)) return;
+    sub_0197840(c);
+    coverRequest(c,a,0xe37b6360);
+}
 
 // @func 0x001987c0
-void sub_01987c0(void* c) { requestCover(c,0xe37b6360,CheckDelay); }
+void sub_01987c0(void* c)
+{
+    if (coverBlocked(c)) return;
+    auto* npc=owner(c);
+    if (!npc) return;
+    const I32 delayEnd=at<I32>(c,0x3b8);
+    if (now(npc)<delayEnd) return;
+    void* a=anim(npc);
+    if (!coverHasState(a,0xe37b6360)) return;
+    coverRequest(c,a,0xe37b6360);
+}
 
 // @func 0x001992e0
 void sub_01992e0(void* c)
 {
-    // Q14: this request passes the owner directly to anim without the
-    // state, null-owner and delay gates in requestCover.
+    // This request passes the owner directly to anim, without the state, null-owner and delay
+    // tests of the requests above.
     void* a = anim(owner(c));
     auto* layer = a ? sub_09fad80(a) : nullptr;
     if (!layer || !sub_09ccfd0(layer, 0xd2808f2d))
@@ -286,7 +364,15 @@ void sub_01992e0(void* c)
 }
 
 // @func 0x0019db10
-void sub_019db10(void* c) { requestCover(c,0x3752caf3,IgnoreDelay,0x260,false); }
+void sub_019db10(void* c)
+{
+    auto* npc=owner(c);
+    if (!npc) return;
+    void* a=anim(npc);
+    if (!coverHasState(a,0x3752caf3)) return;
+    BoundFrame ref=sub_0197870(c);
+    cover(c)->plain[3].Request(a,0x3752caf3,1,&ref,-1);
+}
 
 static bool playCoverLayer(Unk_AnimSimpleLayer* layer,U32 id)
 {
@@ -416,9 +502,13 @@ float sub_019beb0(void* p,float phase,float cap)
 void sub_019ceb0(void* c)
 {
     auto* npc=owner(c);
-    void* a=npc?anim(npc):nullptr;
-    auto* overlay=a?at<Unk_AnimOverlays*>(a,0x48):nullptr;
-    bool configured=npc && slot<void*>(npc,0xa78);
+    Unk_AnimOverlays* overlay=nullptr;
+    bool configured=false;
+    if (npc) {
+        void* a=anim(npc);
+        if (a) overlay=at<Unk_AnimOverlays*>(a,0x48);
+        configured=slot<void*>(npc,0xa78)!=nullptr;
+    }
     char name[128];
     sub_01316e0(name,"anim-overlay-%s-cover",slot<const char*>(npc,0xa80));
     U32 id=StringToStringId(name,true);
@@ -467,7 +557,9 @@ const Unk_TapExitAnim* sub_019cf90(void* c,void* context,BoundFrame* out)
     if (!sub_0197860(c)) return nullptr;
     auto* list=(Unk_TapExitList*)sub_01993f0(c,at<U32>(c,0x384));
     BoundFrame ref=sub_0197870(c);
-    return sub_08751d0(cover(c),context && at<U8>(context,0x414)?context:nullptr,&ref,list,out,0,true);
+    void* arg=nullptr;
+    if (context) arg=at<U8>(context,0x414)?context:nullptr;
+    return sub_08751d0(cover(c),arg,&ref,list,out,0,true);
 }
 
 // @func 0x0019d860
@@ -490,7 +582,7 @@ static inline void seekCover(void* c, const float& requestedPhase)
         phase = 1.0f;
     if (sub_09fbd50(sub_09fad80(a))->sub_09e2e50()>=phase) return;
     owner(c);
-    at<AnimAction>(c,Offset).sub_09c80f0(a,Id,nullptr,true,false,phase,.2f,.2f,1,2,0);
+    at<AnimAction>(c,Offset).sub_09c80f0(a,Id,phase,nullptr,true,false,.2f,.2f,1,2,0);
 }
 
 // @func 0x0019d870
@@ -510,9 +602,10 @@ void sub_019da70(void* c)
 {
     owner(c);
     if (!running(c,0x200)) return;
+    auto& action=cover(c)->plain[0];
     void* a=control(c);
     if (auto* layer=sub_09fad80(a)) sub_09ce110(layer,2);
-    cover(c)->plain[0].Request(a,0x0f17aea1,0,nullptr,-1);
+    action.Request(a,0x0f17aea1,0,nullptr,-1);
 }
 
 // @func 0x0019daf0
@@ -532,7 +625,7 @@ bool sub_019dbc0(void* c)
     void* a=anim(npc);
     if (!sub_09f99e0(a,id)) return false;
     sub_0107320((Process*)npc,id,0,0,false);
-    cover(c)->plain[1].sub_09c80f0(a,0xb2ef9377,nullptr,false,false,0,.4f,.4f,1,2,0);
+    cover(c)->plain[1].sub_09c80f0(a,0xb2ef9377,0,nullptr,false,false,.4f,.4f,1,2,0);
     return true;
 }
 
@@ -643,7 +736,7 @@ U32 Unk_CoverController::CtrlVf88(void*)
     if (!layer || !info || !sub_09f99e0(a,0x465ebb88)) return 0;
     sub_09ce110(layer,2);
     BoundFrame frame=sub_0197870(this);
-    actions[0].sub_09c80f0(a,0xb4cd6793,&frame,false,false,0,.2f,.2f,1,2,0);
+    actions[0].sub_09c80f0(a,0xb4cd6793,0,&frame,false,false,.2f,.2f,1,2,0);
     return 1;
 }
 
@@ -653,7 +746,7 @@ void Unk_CoverController::CtrlVf78()
     if (!CtrlVf60()) return;
     GetCharacter();
     if (running(this,0x200)) sub_019d970(this);
-    else if (running(this,0xc0)) { GetCharacter(); actions[1].Reset(); }
+    else if (running(this,0xc0)) { auto& action=actions[1]; GetCharacter(); action.Reset(); }
     else if (running(this,0x20)) actions[0].Reset();
     else if (running(this,0x240)) plain[2].Reset();
 }
@@ -691,42 +784,44 @@ void sub_01973f0()
 
 // @func 0x001a08c0 sym=_ZN17Unk_CoverObserverD2Ev
 Unk_CoverObserver::~Unk_CoverObserver() {}
-static U32 coverCacheId(U32 module)
-{
-    auto* data=sub_01b0e70(&g_151a138);
-    if (module==0xb669b16a) return module;
-    return at<U32>((void*)data,0)==module?0x1c1fc2f8:0;
-}
-
 // @func 0x001a08e0
 void Unk_CoverObserver::vf_28(U32 module,Unk_ScriptObserverArg)
 {
-    U32 key=coverCacheId(module);
-    if (!key) return;
-    g_1721c50.sub_09d66e0();
-    g_1644c78.sub_07b19f0(key);
-    // The binary indexes by count inside this loop, even as the induction variable increments.
-    if (key==0xb669b16a)
+    const U32* data=(const U32*)sub_01b0e70(&g_151a138);
+    if (module==0xb669b16a) {
+        g_1721c50.sub_09d66e0();
+        g_1644c78.sub_07b19f0(0xb669b16a);
+        // The binary indexes by count inside this loop, even as the induction variable increments.
         for (U32 i=0;i<count;++i) sub_01a0a70(keys+count);
+    } else if (*data==module) {
+        g_1721c50.sub_09d66e0();
+        g_1644c78.sub_07b19f0(0x1c1fc2f8);
+    }
 }
 
 // @func 0x001a0990
 void Unk_CoverObserver::vf_30(U32 module,Unk_ScriptObserverArg,I64 delta,uintptr_t lo,uintptr_t hi)
 {
-    if (U32 key=coverCacheId(module)) g_1644c78.sub_07b18f0(key,delta,lo,hi);
+    const U32 data=*(const U32*)sub_01b0e70(&g_151a138);
+    if (module==0xb669b16a) g_1644c78.sub_07b18f0(0xb669b16a,delta,lo,hi);
+    else if (data==module) g_1644c78.sub_07b18f0(0x1c1fc2f8,delta,lo,hi);
 }
 
 // @func 0x001a0a00
 void Unk_CoverObserver::vf_38(U32 module,Unk_ScriptObserverArg)
 {
-    if (U32 key=coverCacheId(module)) {
+    const U32* data=(const U32*)sub_01b0e70(&g_151a138);
+    if (module==0xb669b16a) {
         g_1721c50.sub_09d66e0();
-        g_1644c78.sub_07b19f0(key);
+        g_1644c78.sub_07b19f0(0xb669b16a);
+    } else if (*data==module) {
+        g_1721c50.sub_09d66e0();
+        g_1644c78.sub_07b19f0(0x1c1fc2f8);
     }
 }
 
 // @func 0x001a0a70
-void Unk_CoverObserver::sub_01a0a70(const Unk_CoverKey* key)
+inline void Unk_CoverObserver::sub_01a0a70(const Unk_CoverKey* key)
 {
     for (U32 kind=0;kind<5;++kind) {
         U32 skel=key->skeleton;
@@ -819,12 +914,12 @@ void sub_0198a80(void* c,Process* target,U32 to,U32 overlay,U32 animId,float pha
         sub_0107320((Process*)npc,animId,0,0,false);
         if (!running(c,0x20)) {
             action.sub_09c9120();
-            action.sub_09c80f0(a,0x739488fc,&ref,false,false,phase,.4f,.4f,3,4,0);
+            action.sub_09c80f0(a,0x739488fc,phase,&ref,false,false,.4f,.4f,3,4,0);
         }
     } else if (transition) {
         sub_0107320((Process*)npc,transition,0,0,false);
         action.sub_09c9120();
-        action.sub_09c80f0(a,0xd4c92635,&ref,false,false,0,.4f,.4f,3,2,0);
+        action.sub_09c80f0(a,0xd4c92635,0,&ref,false,false,.4f,.4f,3,2,0);
     } else if (state==0x739488fc) {
         sub_0107320((Process*)npc,animId,0,0,false);
         void* ac=anim(npc);
@@ -925,7 +1020,7 @@ bool sub_019f710(void* c,const BoundFrame* ref,void* def)
             at<float>(data,off+4)=t+sub_09dc570(clip,value?sub_09d4630(value):.2f);
         }
     }
-    cover(c)->plain[0].sub_09c80f0(a,0x81c8a72b,ref,false,false,0,.2f,.2f,1,2,0);
+    cover(c)->plain[0].sub_09c80f0(a,0x81c8a72b,0,ref,false,false,.2f,.2f,1,2,0);
     return true;
 }
 
@@ -996,7 +1091,7 @@ U32 Unk_CoverController::vf_c8(Unk_ActionPack* pack,const Unk_CinematicParams* p
     if (id) {
         bool flip=def && (at<U8>(def,0x1c)&0x20);
         sub_0107320((Process*)GetCharacter(),id,0,0,flip);
-        actions[1].sub_09c80f0(a,0x40684e6f,&ref,false,false,0,.5f,.3f,1,2,0);
+        actions[1].sub_09c80f0(a,0x40684e6f,0,&ref,false,false,.5f,.3f,1,2,0);
     } else {
         BoundFrame frame=GetApReferenceForCover((Unk_CoverActionPack*)pack,kind,at<float>(this,0x3b0));
         Unk_AnimFadeParams fade;
@@ -1161,7 +1256,7 @@ void Unk_CoverController::vf_b0(void* context)
     at<bool>(this,0x3db)=false;
     sub_0197840(this);
     if (!pack) {
-        exit.sub_09c80f0(a,0x5d2424dc,nullptr,false,false,0,.4f,.4f,0,2,0);
+        exit.sub_09c80f0(a,0x5d2424dc,0,nullptr,false,false,.4f,.4f,0,2,0);
         notify.field_0c=0x5d2424dc;
     } else if (state==7) {
         at<I32>(this,0x3bc)=-0x40000000;
@@ -1174,7 +1269,7 @@ void Unk_CoverController::vf_b0(void* context)
     } else if (auto* def=sub_019cf90(this,context,&follow)) {
         sub_0107320((Process*)npc,def->m_animId,0,0,false);
         U32 id=def->field_04?0x0812a2d5:0x800c4e16;
-        exit.sub_09c80f0(a,id,&initial,false,false,0,.4f,.4f,def->field_04?3:1,2,0);
+        exit.sub_09c80f0(a,id,0,&initial,false,false,.4f,.4f,def->field_04?3:1,2,0);
         if (def->field_04) notify.m_mode=at<U32>(npc,0x668);
         notify.field_0c=id;
         auto* settings=at<Unk_NavNotifySettings*>((void*)def,0x30);
@@ -1192,7 +1287,7 @@ void Unk_CoverController::vf_b0(void* context)
         }
         exit.sub_09c9150(blend,follow,true);
     } else {
-        exit.sub_09c80f0(a,0x5d2424dc,&initial,false,false,0,.4f,.4f,0,2,0);
+        exit.sub_09c80f0(a,0x5d2424dc,0,&initial,false,false,.4f,.4f,0,2,0);
         notify.field_0c=0x5d2424dc;
     }
     sub_0874e10(&notify,at<U32>(this,0x16c));
@@ -1227,7 +1322,7 @@ void Unk_CoverController::CtrlVf38()
             if (aligned || !running(this,0xc0)) {
                 U32 id=delayed?0x4b2a308c:0xbf143cc0;
                 if (delayed || !running(this,0xc0))
-                    actions[1].sub_09c80f0(a,id,&frame,false,false,0,.4f,.4f,0,2,0);
+                    actions[1].sub_09c80f0(a,id,0,&frame,false,false,.4f,.4f,0,2,0);
             }
         }
     } else if (state==10 && actions[0].sub_09c94e0(a)) {
@@ -1330,7 +1425,7 @@ void Unk_CoverController::Enter(Unk_ActionPack* pack,const Unk_CinematicParams* 
         at<U32>(this,0x3f0)=0;
     }
     auto& action=actions[1];
-    action.sub_09c80f0(a,state,&initial,direct,direct,phase,start,end,3,3,1);
+    action.sub_09c80f0(a,state,phase,&initial,direct,direct,start,end,3,3,1);
     action.sub_09c9120();
     auto* blend=def?at<Unk_AnimActionBlend*>(def,0x38):nullptr;
     if (blend || entry) {

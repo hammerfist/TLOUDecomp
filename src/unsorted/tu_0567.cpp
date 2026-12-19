@@ -89,7 +89,7 @@ static inline Jump* allocateJumpTableLast(size_t size, int kind, const char* nam
 static inline void addAction(Ctrl* ctrl, bool flag, uint32_t id, const BoundFrame* ref, float in, float out)
 {
     void* memory = operator new(sizeof(Unk_14b9260));
-    auto* update = id ? new Unk_14b8d98(id, ref, false, false, in, out, 0) : NULL;
+    auto* update = id ? new Unk_14b8d98(id, ref, in, out, 0, false, false) : NULL;
     auto* move = new Unk_14b9008;
     auto* action = new (memory) Unk_14b9260(move);
     move->m_08 = flag;
@@ -325,8 +325,8 @@ void sub_0586540(Jump*, const Vec& delta, Ctrl* ctrl)
     if (GetProcessDeltaTime() > 0) {
         frame(ctrl->m_pOwner).GetLocatorWs();
         SetVelocityFromDelta(collision(ctrl->m_pOwner), delta);
-        MoveAtCurrentVelocity(collision(ctrl->m_pOwner));
     }
+    MoveAtCurrentVelocity(collision(ctrl->m_pOwner));   // unconditional [V 0x58658d]
 }
 
 // @func 0x005865b0
@@ -545,7 +545,7 @@ void sub_0587390(Jump* jump, Ctrl* ctrl)
     }
     ctrl->CreateAction(0);
     void* memory = operator new(sizeof(Unk_14b9260));
-    auto* update = new Unk_14b8d98(id, NULL, false, false, 0.2f, 0, 0);
+    auto* update = new Unk_14b8d98(id, NULL, 0.2f, 0, 0, false, false);
     void* move = operator new(0x20);
     at<const uintptr_t*>(move, 0) = vt_14b9108 + 2;
     at<bool>(move, 8) = true;
@@ -660,7 +660,7 @@ void sub_05881c0(Jump* jump, Ctrl* ctrl)
     BoundFrame ref(loc, Unk_Binding(body));
     ctrl->CreateAction(0);
     void* memory = operator new(sizeof(Unk_14b9260));
-    auto* update = new Unk_14b8d98(0x4c879278, &ref, false, false, 0.2f, 0.5f, 0);
+    auto* update = new Unk_14b8d98(0x4c879278, &ref, 0.2f, 0.5f, 0, false, false);
     void* move = operator new(0x20);
     at<const uintptr_t*>(move, 0) = vt_14b9148 + 2;
     at<bool>(move, 8) = false;
@@ -695,7 +695,7 @@ bool sub_0588350(Jump*, Unk_588350* result, Vec* position, const Vec* direction,
             continue;
         best = distance;
         RigidBody* body = item.edge.m_handle.ToBody();
-        new (&result->edge) Unk_FeatureEdgeRef(body, item.edge.m_pSrcEdge);
+        result->edge.sub_06eba20(body, item.edge.m_pSrcEdge);
         result->point = item.point;
         *position = copy.point;
     }

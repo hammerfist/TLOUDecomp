@@ -2,6 +2,18 @@
 // TU 526. Player menu callbacks. [V] Event 4 executes an item.
 #include "unk/player-menu.h"
 
+// File-local menu item callbacks.
+static bool sub_0519250(Unk_DMenuItem*, I32);
+static bool sub_0519650(Unk_DMenuItem*, I32);
+static bool sub_05198d0(Unk_DMenuItem*, I32);
+static bool sub_0519a10(Unk_DMenuItem*, I32);
+static bool sub_0519a80(Unk_DMenuItem*, I32);
+static bool sub_0519b50(Unk_DMenuItem*, I32);
+static bool sub_0519cf0(Unk_DMenuItem*, I32);
+static bool sub_051c400(Unk_DMenuItem*, I32);
+static bool sub_051c500(Unk_DMenuItem*, I32);
+static bool sub_051c2a0(Unk_DMenuItem*, I32);
+
 inline void* operator new(size_t, void* p) noexcept { return p; }
 static I32 g_15f4f30;
 Unk_TypeRecord g_15f4f38;
@@ -322,8 +334,8 @@ Unk_DMenuItem* sub_05190f0()
     return parent;
 }
 
-// @func 0x00519250
-bool sub_0519250(Unk_DMenuItem* item, I32 msg)
+// @func 0x00519250 sym=_ZL11sub_0519250P13Unk_DMenuItemi
+static bool sub_0519250(Unk_DMenuItem* item, I32 msg)
 {
     if (msg != 4 || !GetPlayer(0) || sub_037cd90())
         return true;
@@ -377,8 +389,8 @@ bool sub_0519250(Unk_DMenuItem* item, I32 msg)
     return true;
 }
 
-// @func 0x00519650
-bool sub_0519650(Unk_DMenuItem* , I32 msg)
+// @func 0x00519650 sym=_ZL11sub_0519650P13Unk_DMenuItemi
+static bool sub_0519650(Unk_DMenuItem* , I32 msg)
 {
     if (msg == 4 && GetPlayer(0) && !sub_037cd90())
         SlotCall<0x218, void>(0);
@@ -402,8 +414,8 @@ Unk_DMenuItem* sub_0519690()
     return parent;
 }
 
-// @func 0x005198d0
-bool sub_05198d0(Unk_DMenuItem* item, I32 msg)
+// @func 0x005198d0 sym=_ZL11sub_05198d0P13Unk_DMenuItemi
+static bool sub_05198d0(Unk_DMenuItem* item, I32 msg)
 {
     if (msg != 4 || !GetPlayer(0) || !PlayerSlots() || !item->m_pSubMenu)
         return true;
@@ -428,14 +440,14 @@ bool sub_05198d0(Unk_DMenuItem* item, I32 msg)
     return true;
 }
 
-// @func 0x00519a10
-bool sub_0519a10(Unk_DMenuItem* , I32 msg)
+// @func 0x00519a10 sym=_ZL11sub_0519a10P13Unk_DMenuItemi
+static bool sub_0519a10(Unk_DMenuItem* , I32 msg)
 {
     return ExtraSlot(msg, 0x6d3f69a5);
 }
 
-// @func 0x00519a80
-bool sub_0519a80(Unk_DMenuItem* , I32 msg)
+// @func 0x00519a80 sym=_ZL11sub_0519a80P13Unk_DMenuItemi
+static bool sub_0519a80(Unk_DMenuItem* , I32 msg)
 {
     return ExtraSlot(msg, 0x656d9371);
 }
@@ -446,8 +458,8 @@ Unk_DMenuItem* sub_0519af0()
     return Submenu("Player Buffs...", PlayerMenu("Player Buffs"), sub_0519b50);
 }
 
-// @func 0x00519b50
-bool sub_0519b50(Unk_DMenuItem* item, I32 msg)
+// @func 0x00519b50 sym=_ZL11sub_0519b50P13Unk_DMenuItemi
+static bool sub_0519b50(Unk_DMenuItem* item, I32 msg)
 {
     auto* p = GetPlayer(0);
     if (msg != 4 || !p || !item->m_pSubMenu)
@@ -478,8 +490,8 @@ Unk_DMenuItem* sub_0519c90(const char* title)
     return Submenu(title, PlayerMenu("Weapon Upgrades"), sub_0519cf0);
 }
 
-// @func 0x00519cf0
-bool sub_0519cf0(Unk_DMenuItem* item, I32 msg)
+// @func 0x00519cf0 sym=_ZL11sub_0519cf0P13Unk_DMenuItemi
+static bool sub_0519cf0(Unk_DMenuItem* item, I32 msg)
 {
     if (msg != 4 || !GetPlayer(0) || !PlayerSlots() || !item->m_pSubMenu)
         return true;
@@ -866,8 +878,8 @@ void sub_051c1f0(Unk_DMenu* m)
     Action(m, "Display Selected Medal Popup", sub_051c2a0);
 }
 
-// @func 0x0051c2a0
-bool sub_051c2a0(Unk_DMenuItem* , I32 msg)
+// @func 0x0051c2a0 sym=_ZL11sub_051c2a0P13Unk_DMenuItemi
+static bool sub_051c2a0(Unk_DMenuItem* , I32 msg)
 {
     if (msg == 4)
         g_15686f0.sub_00312a0(0, g_15f4f30);
@@ -884,8 +896,8 @@ void sub_051c2d0(Unk_DMenu* m)
     FloatSetting(m, "Forced Ceiling Clip Height (0 = off)", g_158bf10 + 0x6c, 0, 10, 0.1f, 1);
 }
 
-// @func 0x0051c400
-bool sub_051c400(Unk_DMenuItem* item, I32 msg)
+// @func 0x0051c400 sym=_ZL11sub_051c400P13Unk_DMenuItemi
+static bool sub_051c400(Unk_DMenuItem* item, I32 msg)
 {
     if (!GetPlayer(0) || !PlayerSlots())
         return false;
@@ -909,8 +921,8 @@ I32 sub_051c4b0(Unk_DMenuItem* item, I32 msg, I32 value)
     return value;
 }
 
-// @func 0x0051c500
-bool sub_051c500(Unk_DMenuItem* item, I32 msg)
+// @func 0x0051c500 sym=_ZL11sub_051c500P13Unk_DMenuItemi
+static bool sub_051c500(Unk_DMenuItem* item, I32 msg)
 {
     if (msg != 4 || !item->m_pSubMenu || !GetPlayer(0) || !PlayerSlots())
         return true;
@@ -973,7 +985,7 @@ U32 ProcessDrawTiltInfo::vf_80()
 // @func 0x0051c7d0
 void ProcessDrawTiltInfo::ProcessUpdate()
 {
-    sub_0a47290();
+    sub_0a47290((Unk_Joypad*)(*(U8**)((U8*)&g_1524a70 + 0x18) + 0x830));
 }
 
 // @func 0x0051c7f0

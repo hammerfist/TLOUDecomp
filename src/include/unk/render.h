@@ -1872,8 +1872,9 @@ void     sub_0aff200(void (*fn)(void* p, void* arg), void* arg);                
 void     sub_0aff260(void);                                                           // 0xaff260 list init
 void     sub_0aff280(Unk_MaterialListNode* node);                                     // 0xaff280 append
 void     sub_0aff2b0(Unk_MaterialListNode* node);                                     // 0xaff2b0 unlink
-bool     sub_0afefb0(void);                                                           // 0xafefb0 returns true
-void     sub_0afefc0(void);   // empty; signatures UNRESOLVED
+bool     sub_0afefb0(void* pTable);                                                   // 0xafefb0 returns true
+void     sub_0afefc0(void* pTable);   // empty; called with a level's material table [V 0x79e7b0]
+// The next four: signatures UNRESOLVED.
 void     sub_0aff1a0(void);
 void     sub_0aff1b0(void);
 void     sub_0aff2d0(void);
@@ -2444,7 +2445,7 @@ void            sub_0b40420(void** ppObj);
 void            sub_0b41620(void** ppView);
 void            sub_0b421e0(void** ppUav);
 // pDesc: two 64-bit words packed by the caller [V 0xb853f5..0xb85453].
-uint32_t sub_0b3fae0(void** ppTex, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const uint64_t* pDesc,
+bool sub_0b3fae0(void** ppTex, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const uint64_t* pDesc,
                      void* a, void* b);
 bool sub_0b402d0(void** ppObj, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const uint64_t* pDesc,
                      void* a);
@@ -3402,7 +3403,7 @@ uint32_t sub_0ac0580(const Unk_RenderTargetMgr* self);
 // and compute groups; the look-ups return a pointer to the 8-byte shader slot, or NULL.
 void   sub_0a98550(void);                                   // load all groups with sub_0b3a610()'s device
 void   sub_0a985a0(void* pLib, Unk_GfxDevice* pDevice);     // load all groups
-void   LoadShaderBinary(uint64_t job);                      // 0xa99090 job entry [N job-name record]
+// LoadShaderBinary (0xa99090, job entry) is internal to ingame-shaders.cpp.
 void   sub_0a99400(void* pLib, Unk_GfxDevice* pDevice);     // load the vertex shaders
 void   sub_0a99680(void* pLib, Unk_GfxDevice* pDevice);     // load the pixel shaders
 void   sub_0a998f0(void* pLib, Unk_GfxDevice* pDevice);     // load the compute shaders
@@ -4065,15 +4066,15 @@ struct Unk_NdgiObjectPool
     uint64_t m_1c8;      // +0x1c8 entry count
 };
 extern Unk_NdgiObjectPool g_1961d20;
-void* AllocateBlendState(void* pPool, uint32_t count);          // 0xb37260
+struct Unk_NdgiBlendStateObj* AllocateBlendState(void* pPool, uint32_t count);          // 0xb37260
 void  sub_0b374a0(void* pPool, void* p);                         // free blend state
-void* AllocateDepthStencilState(void* pPool, uint32_t count);   // 0xb37630
+struct Unk_NdgiDepthStencilObj* AllocateDepthStencilState(void* pPool, uint32_t count);   // 0xb37630
 void  sub_0b37870(void* pPool, void* p);
-void* AllocateRasterizerState(void* pPool, uint32_t count);     // 0xb37a00
+struct Unk_NdgiRasterizerObj* AllocateRasterizerState(void* pPool, uint32_t count);     // 0xb37a00
 void  sub_0b37c40(void* pPool, void* p);
-void* AllocateInputLayout(void* pPool, uint32_t count);         // 0xb36e90
+struct Unk_NdgiInputLayoutObj* AllocateInputLayout(void* pPool, uint32_t count);         // 0xb36e90
 void  sub_0b370d0(void* pPool, void* p);
-void* AllocateSamplerState(void* pPool, uint32_t count);        // 0xb37dd0
+struct Unk_NdgiSamplerObj* AllocateSamplerState(void* pPool, uint32_t count);        // 0xb37dd0
 void  sub_0b38010(void* pPool, void* p);
 void  sub_0b383b0(void* pPool, void* pGnmShader, uint32_t count);
 void  sub_0b38220(void* pPool, void* pVertexShader, uint32_t count);
@@ -4131,9 +4132,10 @@ struct Unk_1a392d0         // [V 0xb2d826]; owner and layout UNRESOLVED
 };
 extern Unk_1a392d0 g_1a392d0;
 // TU 1311 functions with callers elsewhere.
-bool   sub_0b2b050(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* pAllocCtx, const void* pData);   // geometry shader
+bool   sub_0b2b050(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* pAllocCtx, const void* pData,
+                   uint64_t size, const char* name, bool bFlag);   // geometry shader; bFlag: stack argument [V 0xb3da54]
 bool   sub_0b2b3d0(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* pAllocCtx, const void* pData,
-                   uint64_t a, const char* name);                                                             // compute shader
+                   uint64_t a, const char* name, bool b);   // compute shader; b: stack argument [V 0xb3da24]
 bool   CommandContextFullCallback(void* a, void* b, uint32_t c, void* pUserData);     // 0xb2b6d0 [N]
 void   sub_0b2b930(Unk_GfxContext* pCtx, uint32_t iCommandBuffer);   // Begin [N assert function]
 void   sub_0b2ba90(Unk_GfxContext* pCtx, uint32_t iCommandBuffer);   // End [N assert function]
@@ -4163,7 +4165,7 @@ void     sub_0b30010(void* pCmd, const uint32_t* pBuffer, uint32_t offset, const
 void     sub_0b30230(Unk_GfxContext* pCtx, uint32_t a, uint32_t b, uint32_t c);
 void     sub_0b302f0(Unk_GfxContext* pCtx, uint32_t a, uint32_t b);   // draw [I]
 void*    AllocJobSignalEntry(void* pPool, void* a, uint32_t b);       // 0xb29cd0 (TU 1311) [I]
-void     sub_0b2ea40(Unk_GfxContext* pCtx, void* a, void* b, uint32_t width, uint32_t rows, bool c);  // [I]
+void     sub_0b2ea40(Unk_GfxContext* pCtx, void* a, void* b, uint32_t width, uint32_t rows, uint8_t c);  // [I]
 // Destination of a GPU read-back (0xb307d0); also the argument of RunUserReadBackCallback, whose
 // first word is the function it calls.
 struct Unk_NdgiReadBackDst
@@ -4213,7 +4215,7 @@ int32_t  sub_0e08e80(SceKernelEqueue eq, uint32_t eventId);     // tail of sceGn
 void     sub_0b29690(void* p);                                   // delete the event queues
 void     sub_103af10(void);                                      // empty (kernel-exception-handling-ps4.cpp)
 bool     sub_0b2a760(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* pAllocCtx, const void* pData,
-                     uint64_t a, const char* name);   // vertex shader Create (TU 1311)
+                     uint64_t a, const char* name, bool b);   // vertex shader Create (TU 1311)
 void*    sub_0b381a0(void* pPool, uint32_t a);       // vertex-shader object (TU 1313)
 bool     patchShaderEnableInterpolationAtSample(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* pAllocCtx,
                                                 const void* pData, uint64_t a, const char* name,
@@ -4542,21 +4544,19 @@ extern uint8_t  g_19b3a00[];   // passed to sub_0b398a0 by sub_0b39880 [V 0xb398
 // g_1a38db8, g_1a38dc0, g_1a38dc8 are file-static in ndgi-orbis-device.cpp (rip-direct access).
 extern uint8_t  g_1a38dd0[0x10];
 extern uint8_t  g_1a38de0[0x10];
-extern void*    g_1a38df0[2];  // indexed by sub_0b3a800
-extern void*    g_1a38e00[2];  // indexed by sub_0b3a810, filled by sub_0b3a820
+// g_1a38df0, g_1a38e00 (and g_1a38e80 below) are file-static in ndgi-orbis-device.cpp (rip-direct access).
 // Per-worker-thread command buffer pair [N 'cmdBuf0' / 'cmdBuf1', 'threadIndex < ndjob::kMaxWorkerThreads'].
 struct Unk_NdgiThreadContext
 {
     Unk_NdgiCommandBuffer m_cmdBuf[2];   // +0x00 / +0x40
 };
-extern Unk_NdgiThreadContext g_1a38e80[6];   // ndjob::kMaxWorkerThreads = 6 [V 0xb3a889]
 Unk_NdgiThreadContext* GetThreadContext(uint64_t threadIndex);   // 0xb3a880 [N]
 uint64_t sub_0c69540(void);    // corelib/job (job-system.cpp): current worker-thread index
 // libSceVideoOut imports (nid-hash names) used by sub_0b3a670.
 struct SceVideoOutColorSettings { float gamma[3]; uint32_t reserved; };   // 0x10 bytes [V 0xb3a68a]
 extern "C" int32_t sceVideoOutColorSettingsSetGamma_(SceVideoOutColorSettings* p, float gamma, uint32_t size);
 extern "C" int32_t sceVideoOutAdjustColor_(int32_t handle, const SceVideoOutColorSettings* p, uint32_t size);
-extern uint32_t* g_1a39180;   // array indexed by sub_0b3aa50 [V 0xb3aa57]
+// g_1a39180 (array indexed by sub_0b3aa50) is file-static in ndgi-orbis-device.cpp (rip-direct access).
 // Pool set and Buffer element: defined (file-local layouts) in ndgi-orbis-device.cpp.
 struct Unk_NdgiDevicePools;
 struct Unk_NdgiBufferObj;
@@ -4749,8 +4749,8 @@ Unk_HudVec2      sub_0af7220(uint32_t index, const Unk_Vec4f* pPoint);
 void sub_0af71a0(Unk_WindowContext* pWin, uint32_t a, const char* fmt, float x, float y, float c,
                  float d, ...);
 // TU 1361: va_list form of the debug text printer sub_0bada70 (unk/ndlib-gui.h) [V abi 0xbad000].
-void sub_0bad000(Unk_WindowContext* pWin, uint32_t a, uint32_t b, const char* fmt, va_list args,
-                 float x, float y, float c, float d);
+void sub_0bad000(Unk_WindowContext* pWin, float x, float y, float c, float d, uint32_t a, uint32_t b,
+                 const char* fmt, va_list args);
 
 // ---- background.cpp (TU 1234, render-10) ----
 // Background object of a level (Unk_Background, 0x160 bytes [V AllocateBackground 0x79cdd0]),
@@ -4948,8 +4948,6 @@ extern uint8_t g_1a7b050;   // when set, sub_0a9c740 calls sub_0b55a80 [V 0xa9c7
 // ---- render-camera.cpp (TU 1240, render-11) ----
 // Unk_RenderCamera layout, constructor and IsValid: in the view-frustum section near the top.
 // Roles [I] unless stated.  Unk_Vec4 return = hidden sret (unk/simd-vec.h).
-extern Unk_RenderCamera g_179daa0[2];   // current cameras [V 0xaa82a9]
-extern Unk_RenderCamera g_179dfc0[2];   // previous frame's cameras [V 0xaa82e9]
 extern Unk_RenderCamera g_179e560;      // [V 0xaac1e0]
 Unk_RenderCamera* sub_0aa82c0(uint32_t index);   // &g_179daa0[index] (second copy of sub_0aa82a0)
 Unk_RenderCamera* sub_0aa82e0(uint32_t index);   // &g_179dfc0[index]
@@ -5612,8 +5610,8 @@ void            sub_0aa0800(Unk_InteractiveBg* p);                              
 void            sub_0aa0ff0(Unk_InteractiveBg* p);                              // not reconstructed
 void            sub_0aa24e0(Unk_InteractiveBg* p, const Unk_RenderCamera* pCam);   // billboards (render-48)
 void            sub_0aa22e0(Unk_Mat44* pOut, const Unk_Vec4f* pDir, const Unk_Vec4f* pUp, bool keepDir);
-void            InteractiveBackgroundJob(uint64_t arg);                         // 0xaa2ea0 [N job name]
-void            InteractiveBackgroundBillboardsJob(uint64_t arg);               // 0xaa2f00 [N job name]
+// InteractiveBackgroundJob (0xaa2ea0) and InteractiveBackgroundBillboardsJob (0xaa2f00) are internal
+// to interactive-background.cpp.
 void            sub_0aa2f20(Unk_InteractiveBg* p, const Unk_RenderCamera* pCam);   // kick the frame jobs
 void            sub_0aa32a0(Unk_InteractiveBg* p);                              // wait for them
 Unk_DMenu*      sub_0aa3360(Unk_InteractiveBg* p);                              // debug menu
@@ -5658,14 +5656,14 @@ void      sub_0b7ff60(Unk_ParticleRenderer* pThis, void* pMaterial);            
 void      sub_0b80030(Unk_ParticleRenderer* pThis, Unk_MaterialTable* pTable);
 void      UpdateStaticJobData(Unk_ParticleRenderer* pThis, uint64_t numViews, Unk_EnvSource** ppSources,
                               Unk_PartRenderInput* pInput);                             // 0xb801a0 (render-50)
-bool      sub_0b80eb0(Unk_ParticleRenderer* pThis, bool skip);
+bool      sub_0b80eb0(Unk_ParticleRenderer* pThis, uint32_t skip);   // low byte tested
 void      UpdateRender(Unk_ParticleRenderer* pThis, Unk_PartRenderInput* pInput, uint64_t numViews,
                        Unk_EnvSource** ppSources);                                      // 0xb80ef0
 void      sub_0b810f0(Unk_ParticleRenderer* pThis, const Unk_EnvXform* pXform);
 void      DrawSetup(Unk_ParticleRenderer* pThis, int32_t view);                         // 0xb81150
 void      sub_0b81260(Unk_ParticleRenderer* pThis);                                     // wait for the render jobs
 void      DrawPass(Unk_ParticleRenderer* pThis, void* pArg1, uint32_t view, Unk_PartDrawOut* pOut, void* pArg3,
-                   uint8_t pass, uint32_t base);                                        // 0xb81430
+                   uint32_t pass, uint32_t base);   // 0xb81430 (only the low byte of pass is used)
 void      AssertGameJobsNotRunning(Unk_ParticleRenderer* pThis);                        // 0xb81500
 void      AssertRenderJobsNotRunning(Unk_ParticleRenderer* pThis);                      // 0xb81740
 void      sub_0b81f30(Unk_PartPassCtx* pCtx, void* pArg1, void* pArg2, void* pArg3, const Unk_PartPassOut* pOut,
@@ -7110,7 +7108,7 @@ extern Unk_NgenDrawState g_153d650;
 struct Unk_DrawItemTable;
 struct Unk_PartBuildBuffer;
 void sub_0b81a60(Unk_ParticleRenderer* pThis, Unk_DrawItemTable* pList, uint32_t type, uint32_t list,
-                 Unk_PartBuildBuffer* pBuffer);   // 0xb81a60
+                 Unk_PartBuildBuffer* pBuffer, const void* pInput);   // 0xb81a60 (pInput unused)
 extern void* vt_14f1f30[];
 // ---- end render-50 ----
 
@@ -7790,7 +7788,7 @@ uint32_t sub_02f4070(void* pMgr);       // 0x2f4070 mask; argument not read [V a
 // player-stat-manager.cpp (TU 516) [N names]; stats object g_15eed78 (task.cpp declares it locally).
 extern uint8_t g_15eed78[];   // uint8_t, not U8: render.h does not include the U8 typedef
 bool GetStatBit(void* pStats, uint8_t bit, uint32_t statId);   // 0x4f6650
-void SetStatBit(void* pStats, uint8_t bit, uint32_t statId);   // 0x4f6550
+void SetStatBit(void* pStats, uint32_t bit, uint32_t statId);   // 0x4f6550
 void sub_007cad0();                     // script-funcs.cpp (TU 89) 0x7cad0, no arguments [V abi]
 // TU 614 (src/unsorted/tu_0614.cpp): HUD element of vtable 0x14c7c88, 0x40 bytes; hud.cpp's
 // ReadConfigFile allocates it (operator new(0x40)) [V 0x611fbe].  Its draw slot draws the second
@@ -8300,8 +8298,8 @@ struct Unk_FgPreparedSet
 void               sub_0accd20(Unk_FgInstanceList* pOut);
 // common-drawscript.cpp (0xef90) and 0xad39f0: snapshots every instance of pList in 12 jobs.
 Unk_FgPreparedSet* sub_0acd210(Unk_FgInstanceList* pList);
-void               UpdateFgJob(uint64_t arg);             // 0xacd1b0 [N]
-void               PrepareForRenderFgJob(uint64_t arg);   // 0xacd3e0 [N]
+// UpdateFgJob (0xacd1b0) and PrepareForRenderFgJob (0xacd3e0) are static in TU 1265: only that TU
+// takes their addresses (lea, no GOT slot) [V 0xacd552, 0xacd56c].
 // ---- end render-44 (TU 1265) ----
 
 // ---- render-44 (TU 1264, src/unsorted/tu_1264.cpp) ----

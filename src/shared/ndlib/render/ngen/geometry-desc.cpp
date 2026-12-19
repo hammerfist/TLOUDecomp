@@ -118,12 +118,13 @@ static const Unk_GeoBoxPoint kGeoBoxMax = { { -1000000.0f, -1000000.0f, -1000000
 // ---------------------------------------------------------------------------
 static inline int32_t GeoIdMapLowerBound(const Unk_GeoIdMap* map, uint32_t key)
 {
+    const Unk_GeoIdMapEntry* entries = map->m_00;
     int32_t lo = 0;
     int32_t len = (int32_t)map->m_10;
     while (len > 0) {
         int32_t half = len / 2;
         int32_t mid = lo + half;
-        if (map->m_00[mid].m_00 < key) {
+        if (entries[mid].m_00 < key) {
             lo = mid + 1;
             len = len - half - 1;
         } else {

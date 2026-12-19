@@ -125,8 +125,8 @@ void AnimAction::sub_09c80b0(Unk_AnimStateLayer* pLayer)
 
 // @func 0x009c80f0
 // Builds the fade parameters and calls sub_09c7ff0 (inlined).
-void AnimAction::sub_09c80f0(void* pAnimControl, uint32_t name, const BoundFrame* pApRef, bool b2, bool b3,
-                             float f0, float f1, float f2, uint32_t finishCondition, uint8_t c8,
+void AnimAction::sub_09c80f0(void* pAnimControl, uint32_t name, float f0, const BoundFrame* pApRef, bool b2,
+                             bool b3, float f1, float f2, uint32_t finishCondition, uint8_t c8,
                              uint8_t mode)
 {
     Unk_AnimFadeParams params;

@@ -1434,7 +1434,8 @@ bool sub_0b6abc0(Unk_NgenMatParam* pass, void* pDevice, Unk_NgenTechnique* t, vo
     pass->m_20 = (const Unk_NgenMatParamDesc*)t;
     if (!t)
         return false;
-    pass->m_18 = RequestBlendState(g_1a51360, t->m_38 != 0, t->m_39 != 0, t->m_3c[1], t->m_3c[2], t->m_3c[0],
+    const uint32_t c = t->m_3c[1], d = t->m_3c[2], e = t->m_3c[0];
+    pass->m_18 = RequestBlendState(g_1a51360, t->m_38 != 0, t->m_39 != 0, c, d, e,
                                    t->m_4c[0], t->m_4c[1], t->m_3c[3], (int32_t)t->m_4c[6]);
     Unk_NgenBindings* ps = new Unk_NgenBindings;
     pass->m_10 = ps;
@@ -1838,12 +1839,11 @@ template <> struct Unk_ShaderPoolTraits<false>
 template <> struct Unk_ShaderPoolTraits<true>
 {
     typedef Unk_NgenVsCacheEntry Entry;
-    // UNRESOLVED: the image also stores a seventh argument 1 on the stack; the shared declaration
-    // of sub_0b2a760 has six parameters and its body reads none beyond them.
+    // The seventh argument is 1 here [V 0xb6cd43] and 0 in sub_0b3d9e0; sub_0b2a760 never reads it.
     static bool Create(void** ppShader, void* pDevice, const Unk_AllocContext* pCtx,
                        const void* binary, uint32_t size, void* name)
     {
-        return sub_0b2a760(ppShader, (Unk_GfxDevice*)pDevice, pCtx, binary, size, (const char*)name);
+        return sub_0b2a760(ppShader, (Unk_GfxDevice*)pDevice, pCtx, binary, size, (const char*)name, true);
     }
     static void Bind(void** ppShader, void* p) { sub_0b2dc50(ppShader, p); }
     static void Release(void** ppShader) { sub_0b2a9b0(ppShader); }

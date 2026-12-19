@@ -75,9 +75,19 @@ static inline U8* Unk_G1524a70Raw()
 }
 
 // Joypad i: g_1524a70.field_18 + 0x830 + i * 0x310 (ndlib/io joypad.cpp object). [V]
+struct Unk_JoypadSlot
+{
+    Unk_Joypad m_joypad;
+    U8         field_308[8];    // the array stride is 0x310 [V]
+};
+struct Unk_JoypadBlock
+{
+    U8             field_00[0x830];
+    Unk_JoypadSlot m_slots[1];  // +0x830 [V], element count not known here
+};
 static inline Unk_Joypad* Unk_JoypadAt(I64 i)
 {
-    return (Unk_Joypad*)((U8*)g_1524a70.field_18 + i * 0x310 + 0x830);
+    return &((Unk_JoypadBlock*)g_1524a70.field_18)->m_slots[i].m_joypad;
 }
 
 // Pad output object (rumble / light bar / button prompts [I]) at g_1524a70+0x60+i*8.
@@ -505,6 +515,10 @@ static inline Unk_Vec4 Unk_FramePosWs(BoundFrame* pFrame)
 {
     return pFrame->GetLocatorWs().m_pos;
 }
+static inline Unk_Vec4 Unk_FrameRotWs(BoundFrame* pFrame)
+{
+    return pFrame->GetLocatorWs().m_rot;
+}
 static inline Unk_Vec4 Unk_FrameAxisZWs(BoundFrame* pFrame)
 {
     Locator loc = pFrame->GetLocatorWs();
@@ -659,7 +673,8 @@ U32   sub_0b7adb0(void* pTable, void* p);      // pointer -> handle index [I]
 void* sub_0b7ad50(void* pTable, U32 index);    // handle index -> pointer [I]
 static inline U64 Unk_EncodeParticle(Unk_ParticleRef r)
 {
-    return ((U64)r.m_gen << 32) | sub_0b7adb0(Unk_ParticleTable(), r.m_p);
+    const U64 index = sub_0b7adb0(Unk_ParticleTable(), r.m_p);
+    return ((U64)r.m_gen << 32) | index;
 }
 static inline Unk_ParticleRef Unk_DecodeParticle(U64 h)
 {
@@ -799,7 +814,7 @@ struct Unk_RippleValues
 };
 void  sub_0c122d0(void* pRipples, const Unk_RippleValues* pValues);
 void  sub_0a35410(void* pWet, float t);
-void  sub_0a35b40(void* pWet, I32 id, int a, float f);
+void  sub_0a35b40(void* pWet, I32 id, float f, int a);
 void  sub_0a34730(void* pWet, I32 id, bool b, int a);
 void  sub_0a35a10(void* pWet, I32 id, int a, int b, float f1, float f2, float f3, float f4, float f0);
 void  sub_0a35cc0(void* pWet, I32 id, float f);
@@ -1354,9 +1369,8 @@ static Unk_ScriptValue sub_0814500(int argc, Unk_ScriptValue* argv, const void* 
         void* pCam = GetPtr(cam);
         if (pCam) {
             void* pLookAt = Unk_CameraLookAt(pCam);
-            Locator loc = pFrame->GetLocatorWs();
-            Unk_Vec4 dir(Unk_QuatAxisZ(loc.m_rot.m));
             Unk_LookAtTarget target;
+            Unk_Vec4 dir = Unk_FrameAxisZWs(pFrame);
             sub_0955ec0(&target, &dir);
             sub_0956570(pLookAt, &target, f1, f0);
         }
@@ -1575,10 +1589,10 @@ static Unk_ScriptValue sub_0814df0(int argc, Unk_ScriptValue* argv, const void* 
             U32* ids = (U32*)__builtin_alloca(((I64)count * 4 + 0xf) & ~(I64)0xf);
             for (I64 i = 0; i < count; i++)
                 ids[i] = it.sub_0811a90(0, g_1520714);
-            sub_0a46110(Unk_JoypadAt(pad), pad, ids, count, time);
+            sub_0a46110(Unk_JoypadAt(pad), time, pad, ids, count);
         } else {
             // As compiled: with no ids the time is dropped (0.0f).
-            sub_0a46110(Unk_JoypadAt(pad), pad, NULL, 0, 0.0f);
+            sub_0a46110(Unk_JoypadAt(pad), 0.0f, pad, NULL, 0);
         }
     }
     return Unk_SV(0);
@@ -2742,7 +2756,7 @@ static Unk_ScriptValue sub_0818220(int argc, Unk_ScriptValue* argv, const void* 
     if (!Unk_ProcessFromHandle(*(Unk_ProcessHandleRec**)(pSpawner + 0x30), *(U32*)(pSpawner + 0x38))
         && !(*(U16*)(pSpawner + 0x50) & 8)
         && sub_0796530((EntitySpawner*)pSpawner, NULL, NULL, 0, 0, 0xffffffff)) {
-        Process* q = Unk_ProcessFromHandle(*(Unk_ProcessHandleRec**)(pSpawner + 0x30), *(U32*)(pSpawner + 0x38));
+        Process* q = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)(pSpawner + 0x30));
         if (sub_07dbfd0(q)) {
             U8* pOldSpawner = (U8*)pObj->vf_138();
             if (pOldSpawner)
@@ -2848,9 +2862,9 @@ static Unk_ScriptValue sub_0818a00(int argc, Unk_ScriptValue* argv, const void* 
         for (U64 i = 0; i < other.m_count; ++i)
             sub_06ed3b0(other.m_pData[i]);
         for (U64 i = 0; i < hits.m_count; ++i) {
-            U8* pEdge = hits.m_pData[i].m_pEdge;
-            *(U32*)(pEdge + 0x30) |= 0x200;
-            pEdge[0x3d] |= 2;
+            Unk_FeatureEdge* pEdge = (Unk_FeatureEdge*)hits.m_pData[i].m_pEdge;
+            pEdge->m_flags |= 0x200;
+            pEdge->field_3c |= 0x200;
         }
     } else {
         it.sub_08118f0("disable-edges-in-region: unknown region %s\n", "");
@@ -2878,9 +2892,9 @@ static Unk_ScriptValue sub_0818b80(int argc, Unk_ScriptValue* argv, const void* 
         sub_0807480(pRegion);   // result unused [V]
         sub_06e4270(pRegion, &hits, NULL, &other, true);
         for (U64 i = 0; i < hits.m_count; ++i) {
-            U8* pEdge = hits.m_pData[i].m_pEdge;
-            *(U32*)(pEdge + 0x30) &= ~0x200u;
-            pEdge[0x3d] &= ~2;
+            Unk_FeatureEdge* pEdge = (Unk_FeatureEdge*)hits.m_pData[i].m_pEdge;
+            pEdge->m_flags &= ~0x200;
+            pEdge->field_3c &= ~0x200;
         }
     } else {
         it.sub_08118f0("enable-edges-in-region: unknown region %s\n", "");
@@ -2917,9 +2931,9 @@ static Unk_ScriptValue sub_0818cc0(int argc, Unk_ScriptValue* argv, const void* 
         for (U64 i = 0; i < other.m_count; ++i)
             sub_06ed3b0(other.m_pData[i]);
         for (U64 i = 0; i < hits.m_count; ++i) {
-            U8* pEdge = hits.m_pData[i].m_pEdge;
-            *(U32*)(pEdge + 0x30) |= 0x200;
-            pEdge[0x3d] |= 2;
+            Unk_FeatureEdge* pEdge = (Unk_FeatureEdge*)hits.m_pData[i].m_pEdge;
+            pEdge->m_flags |= 0x200;
+            pEdge->field_3c |= 0x200;
         }
     } else {
         it.sub_08118f0("disable-edges-in-region: unknown region %s\n", "");
@@ -2954,9 +2968,9 @@ static Unk_ScriptValue sub_0818f40(int argc, Unk_ScriptValue* argv, const void* 
         other.m_pData = new void*[0x64];
         sub_06e4270(pRegion, &hits, &query, &other, false);
         for (U64 i = 0; i < hits.m_count; ++i) {
-            U8* pEdge = hits.m_pData[i].m_pEdge;
-            *(U32*)(pEdge + 0x30) &= ~0x200u;
-            pEdge[0x3d] &= ~2;
+            Unk_FeatureEdge* pEdge = (Unk_FeatureEdge*)hits.m_pData[i].m_pEdge;
+            pEdge->m_flags &= ~0x200;
+            pEdge->field_3c &= ~0x200;
         }
     } else {
         it.sub_08118f0("enable-edges-in-region: unknown region %s\n", "");
@@ -3110,8 +3124,8 @@ static Unk_ScriptValue sub_0819990(int argc, Unk_ScriptValue* argv, const void* 
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
     void* pResult = NULL;
     if (pFrame) {
-        float* p = (float*)Unk_ScriptAlloc(0x10);
-        _mm_storeu_ps(p, pFrame->GetLocatorWs().m_pos.m);
+        float* p = (float*)Unk_ScriptTempAlloc(0x10);
+        _mm_storeu_ps(p, Unk_FramePosWs(pFrame).m);
         pResult = it.sub_0811990(p) ? p : NULL;
     }
     return Unk_SVPtr(pResult);
@@ -3125,8 +3139,8 @@ static Unk_ScriptValue sub_0819a50(int argc, Unk_ScriptValue* argv, const void* 
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
     void* pResult = NULL;
     if (pFrame) {
-        float* p = (float*)Unk_ScriptAlloc(0x10);
-        _mm_storeu_ps(p, pFrame->GetLocatorWs().m_rot.m);
+        float* p = (float*)Unk_ScriptTempAlloc(0x10);
+        _mm_storeu_ps(p, Unk_FrameRotWs(pFrame).m);
         pResult = it.sub_0811990(p) ? p : NULL;
     }
     return Unk_SVPtr(pResult);
@@ -3721,16 +3735,16 @@ static Unk_ScriptValue sub_081c7c0(int argc, Unk_ScriptValue* argv, const void* 
     // The same argument is read as a spawner and as a region id.  [V]
     EntitySpawner* pSpawner = (EntitySpawner*)it.sub_0812490(g_1520710, g_1647b98);
     StringId32 regionId = it.sub_0811bf0(g_1520710, g_1520714);
-    const void* pParent;
+    StringId32 id = 0;
     if (pSpawner) {
-        pParent = Unk_SpawnerParent(pSpawner);
+        if (Unk_SpawnerParent(pSpawner))
+            id = Unk_LevelObjectId(Unk_SpawnerParent(pSpawner));
     } else {
         Unk_07a0120* pRegion = sub_07a0120(g_1524a70.field_48, regionId);
-        if (!pRegion)
-            return Unk_SV(0);
-        pParent = Unk_RegionParent(pRegion);
+        if (pRegion && Unk_RegionParent(pRegion))
+            id = Unk_LevelObjectId(Unk_RegionParent(pRegion));
     }
-    return Unk_SV(pParent ? Unk_LevelObjectId(pParent) : 0);
+    return Unk_SV(id);
 }
 
 // $script::get-object-spawn-locator
@@ -3752,19 +3766,20 @@ static Unk_ScriptValue sub_081c870(int argc, Unk_ScriptValue* argv, const void* 
 }
 
 // $script::get-object-locator
+
 // @func 0x0081c920
 static Unk_ScriptValue sub_081c920(int argc, Unk_ScriptValue* argv, const void* self)
 {
+    char name[0x100];   // debug name of the result, not used afterwards
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = (Process*)it.sub_0812720(g_1520710, g_1520714);
     if (pObj) {
         BoundFrame* pFrame = Unk_ObjFrame(pObj);
-        pFrame->GetLocatorWs();   // result unused [V]
+        (void)pFrame->GetLocatorWs().m_pos;   // result unused [V]
         const char* pName = pObj->vf_30();
-        char name[0x100];
         if (g_16487e0)
             sprintf(name, "%s (%s)", "get-object-locator", pName);
-        BoundFrame* p = new (Unk_ScriptAlloc(0x60)) BoundFrame(*pFrame);
+        BoundFrame* p = new (Unk_ScriptTempAlloc(0x60)) BoundFrame(*pFrame);
         if (it.sub_0811990(p))
             return Unk_SVPtr(p);
     }
@@ -3775,16 +3790,16 @@ static Unk_ScriptValue sub_081c920(int argc, Unk_ScriptValue* argv, const void* 
 // @func 0x0081ca30
 static Unk_ScriptValue sub_081ca30(int argc, Unk_ScriptValue* argv, const void* self)
 {
+    char name[0x100];
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = it.sub_0812890(g_1647b94, g_1520714);
     if (pObj) {
         BoundFrame* pFrame = Unk_ObjFrame(pObj);
-        pFrame->GetLocatorWs();   // result unused [V]
+        (void)pFrame->GetLocatorWs().m_pos;   // result unused [V]
         const char* pName = pObj->vf_30();
-        char name[0x100];
         if (g_16487e0)
             sprintf(name, "%s (%s)", "get-object-lookat", pName);
-        void* pMem = Unk_ScriptAlloc(0x60);
+        void* pMem = Unk_ScriptTempAlloc(0x60);
         BoundFrame* p = new (pMem) BoundFrame(Unk_ObjVf258(pObj, 0xb7483642), *pFrame);
         if (it.sub_0811990(p))
             return Unk_SVPtr(p);
@@ -3829,17 +3844,17 @@ static Unk_ScriptValue sub_081cc00(int argc, Unk_ScriptValue* argv, const void* 
 // @func 0x0081ccb0
 static Unk_ScriptValue sub_081ccb0(int argc, Unk_ScriptValue* argv, const void* self)
 {
+    char name[0x100];
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = (Process*)it.sub_0812720(g_1520710, g_1520714);
     void* pResult = g_1647cb0;
     if (pObj) {
         BoundFrame* pFrame = Unk_ObjFrame(pObj);
-        pFrame->GetLocatorWs();   // result unused [V]
+        (void)pFrame->GetLocatorWs().m_pos;   // result unused [V]
         const char* pName = pObj->vf_30();
-        char name[0x100];
         if (g_16487e0)
             sprintf(name, "%s (%s)", "get-object-locator", pName);
-        BoundFrame* p = new (Unk_ScriptAlloc(0x60)) BoundFrame(*pFrame);
+        BoundFrame* p = new (Unk_ScriptTempAlloc(0x60)) BoundFrame(*pFrame);
         if (it.sub_0811990(p)) {
             Unk_Vec4 identity(_mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f));
             p->sub_0a7c0a0(identity);
@@ -4008,8 +4023,9 @@ static Unk_ScriptValue sub_081d6c0(int argc, Unk_ScriptValue* argv, const void* 
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
     StringId32 joint = it.NextStringId(g_1520710, g_1520714);
-    bool result = pObj && sub_07dea90(pObj) && sub_07e00e0(pObj, joint) >= 0;
-    return Unk_SV(result);
+    if (pObj && sub_07dea90(pObj) && sub_07e00e0(pObj, joint) >= 0)
+        return Unk_SV(true);
+    return Unk_SV(false);
 }
 
 // $script::get-joint-string
@@ -5596,8 +5612,8 @@ static Unk_ScriptValue sub_0822cd0(int argc, Unk_ScriptValue* argv, const void* 
     U64 h = 0;
     if (effect && pFrame) {
         Process* p = sub_0a7a3d0(&g_1769bb0, owner);
-        Unk_ProcessHandleRec* rec = NULL;
         U32 pid = 0;
+        Unk_ProcessHandleRec* rec = NULL;
         if (p) {
             rec = p->m_pHandle;
             pid = p->field_8c;
@@ -5883,9 +5899,10 @@ static Unk_ScriptValue sub_0823e50(int argc, Unk_ScriptValue* argv, const void* 
     it.sub_0811a90(0, g_1647b98);
     Process* p = it.sub_0812670(g_1520710, g_1520714);
     U32 id = it.sub_0811a90(0, g_1520714);
+    Unk_Vec4 v;
     Unk_Vec4 def;
     def.m = _mm_setzero_ps();
-    Unk_Vec4 v = *(const Unk_Vec4*)it.sub_0812430(&def, g_1520714);
+    v = *(const Unk_Vec4*)it.sub_0812430(&def, g_1520714);
     if (p && Unk_IsPartSpawner(p)) {
         Unk_ProcessHandleRec* rec = p->m_pHandle;
         U32 pid = p->field_8c;
@@ -5894,8 +5911,10 @@ static Unk_ScriptValue sub_0823e50(int argc, Unk_ScriptValue* argv, const void* 
         *(U32*)&p0.m_value = id;
         p1.m_type = 0xb;
         sub_0becb40((void**)&p1, &v);
-        Unk_BoxClear(&p2);
-        Unk_BoxClear(&p3);
+        p2.m_type = 0;
+        p3.m_type = 0;
+        p2.m_value = 0;
+        p3.m_value = 0;
         sub_0a71ca0(&ret, NULL, 0, 0x51c96c5c, rec, pid, &p0, &p1, &p2, &p3);
         return Unk_SV(1);
     }
@@ -6453,11 +6472,12 @@ static Unk_ScriptValue sub_08258e0(int argc, Unk_ScriptValue* argv, const void* 
 
 // $script::set-deformation-of-water-unit
 // @func 0x00825950
-// Reads its six arguments and does nothing with them (compiled-out body).
+// Reads its seven arguments and does nothing with them (compiled-out body).
 static Unk_ScriptValue sub_0825950(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 5);
     it.sub_08119f0(0, g_1520714);
+    it.NextFloat(0.0f, g_1520714);
     it.NextFloat(0.0f, g_1520714);
     it.NextFloat(0.0f, g_1520714);
     it.NextFloat(0.0f, g_1520714);
@@ -6681,7 +6701,7 @@ static Unk_ScriptValue sub_0826470(int argc, Unk_ScriptValue* argv, const void* 
     ScriptArgIterator it(argc, argv, self, 1);
     I32 id = it.sub_08119f0(0, g_1520714);
     float f = it.NextFloat(0.0f, g_1520714);
-    sub_0a35b40(g_172e520, id, 0, f);
+    sub_0a35b40(g_172e520, id, f, 0);
     return Unk_SV(1);
 }
 
@@ -8100,15 +8120,15 @@ static Unk_ScriptValue sub_082a4c0(int argc, Unk_ScriptValue* argv, const void* 
     ScriptArgIterator it(argc, argv, self, 1);
     Unk_TaskNode* pNode = (Unk_TaskNode*)it.sub_0811b90(g_1520710, g_1520714);
     if (pNode) {
-        int mode = 2;
         float t = 0.0f;
+        int mode = 2;
         if (argc >= 2) {
             t = it.NextFloat(0.0f, g_1520714);
             if (argc >= 3)
                 mode = it.sub_08119d0(false, g_1520714) ? 8 : 2;
         }
-        I32 ticks = (I32)(t * 300.0f);
-        sub_08349d0(g_164a780, pNode, &ticks, mode, 1);
+        struct { I32 m_value; } ticks = { (I32)(t * 300.0f) };   // 8-aligned slot: a one-member object
+        sub_08349d0(g_164a780, pNode, &ticks.m_value, mode, 1);
     }
     return Unk_SV(1);
 }
@@ -8163,7 +8183,7 @@ static Unk_ScriptValue sub_082a780(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_082a7e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 0);
-    return Unk_SV(Unk_ProcessFromHandle(Unk_TaskGraphRec(), Unk_TaskGraphPid()) != NULL);
+    return Unk_SV(Unk_ProcessFromHandle(g_164a9c8) != NULL);
 }
 
 // $script::task-attempt-count

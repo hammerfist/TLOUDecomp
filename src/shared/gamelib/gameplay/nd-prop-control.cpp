@@ -805,9 +805,10 @@ Process* Unk_PropControl::sub_07a9990(I32 index) const
 Unk_ProcessHandle Unk_PropControl::sub_07a9a30(I32 index) const
 {
     Unk_ProcessHandle h;
+    h.m_id = 0;   // cleared too [V 0x7a9a30]
     h.m_pRec = NULL;
     if (index >= 0 && (U32)index < m_size)
-        h = m_pData[index].m_hProp;
+        h = m_pData[(U32)index].m_hProp;
     return h;
 }
 
@@ -1006,7 +1007,10 @@ U32 sub_07aa760(const Unk_NamedAt20* p, U32 def)
 StringId32 Unk_PropControl::sub_07aa7a0(U32 type) const
 {
     I32 index = sub_07a96d0(type);
-    const Unk_PropDef* pDef = sub_07a9a80(index);
+    // Q14: the lookup of sub_07a9a80 written out; the bound test is in the other order here.
+    const Unk_PropDef* pDef = NULL;
+    if (index >= 0 && (U32)index < m_size)
+        pDef = m_pData[(U32)index].m_pDef;
     if (pDef)
         return StringToStringId(pDef->m_name, true);
     return 0;

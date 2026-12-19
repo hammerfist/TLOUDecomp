@@ -692,7 +692,9 @@ void Unk_LightEnvMgr::AddHeadInfoToList(const Unk_HeadDirectionInfo* pInfo)
 {
     RECON_ASSERT(m_numHeadDirectionInfo < 0x200, "m_numHeadDirectionInfo < kNumHeadDirectionInfo", kFile,
                  "AddHeadInfoToList", 0x3bb);
-    m_headInfo[m_numHeadDirectionInfo] = *pInfo;
+    Unk_HeadDirectionInfo& info = m_headInfo[m_numHeadDirectionInfo];
+    info.m_00 = pInfo->m_00;
+    info.m_10 = pInfo->m_10;
     m_numHeadDirectionInfo++;
 }
 

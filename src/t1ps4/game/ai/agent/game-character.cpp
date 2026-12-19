@@ -2,6 +2,7 @@
 // [N] GameCharacter and GameCharacterSnapshot (registration, HasFirearmInHand).
 // [V] dispatch offsets from vtable 0x147e948, [I] signature and field roles.
 // Character* stands for the derived instance. Reconstructed by pending3.
+#include "unk/static-init.h"
 #include "unk/game-character.h"
 #include "unk/gamelib-player.h"
 
@@ -258,7 +259,8 @@ bool sub_0093630(Character* p) {
 // @func 0x00093670
 bool sub_0093670(Character* p) {
     auto c=entry(actions(p),0x30);
-    return (c && slot<bool>(c,0x118) && slot<bool>(c,0x128)) || at<U32>(g_15207a0,0x18)==2;
+    const bool active=c && slot<bool>(c,0x118) && slot<bool>(c,0x128);
+    return (at<U32>(g_15207a0,0x18)==2) | active;   // both sides are always evaluated [V 0x936ae]
 }
 
 // @func 0x000936d0
@@ -614,8 +616,7 @@ const void* sub_0094d50(Character* p) { return at<void*>(p,0x5e8); }
 // @func 0x00094d60
 bool sub_0094d60(Character* p) {
     if (auto key=slot<Unk_NavIndex*>(p,0x850)) {
-        // sub_0874a50 inlined here with the pointer-width result observed at 0x94d80.
-        auto action=slot<void*>(actions(p),0x18,key->index);
+        auto action=sub_0874a50((Unk_NavActionLookup*)actions(p),key);
         if (action && slot<bool>(action,0xe0)) return true;
     }
     return slot<bool>(gestures(p),0xb0);
@@ -847,14 +848,13 @@ void sub_00954f0(void* list) {
     }
     sub_038f040((Unk_AnimPlayback::AnimList*)list);
 }
-extern U32 g_156f9e4;
+static Unk_StaticWord g_156f9e4(0);
 
 // Q14: internal linkage, so the constructor is inlined into the static initialiser.
 namespace {
 // @func 0x00095880 sym=_GLOBAL__sub_I_game_character.cpp
 struct Unk_Init104 {
     Unk_Init104() {
-        g_156f9e4=0;
         auto reg=[](Unk_TypeRecord& r,const char* name,const char* base,U32 bytes,Unk_TypeCreateFn create) {
             U32 id=StringToStringId(name,true);
             sub_0beb8e0(&r,(void*)name,id,create,bytes,StringToStringId(base,true));

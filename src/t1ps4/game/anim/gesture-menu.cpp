@@ -28,9 +28,9 @@ struct Unk_DMenuItem                    // 0xa0 bytes
     Unk_DMenu*  m_pSubMenu;   // +0x98 [V]
 };
 typedef bool (*Unk_DMenuCallback)(Unk_DMenuItem* pItem, I32 msg);   // 4 = execute, 0 = open [I]
-void           sub_0a2d900(Unk_DMenu* m, const char* name, U64 a, U64 b);
+void           sub_0a2d900(Unk_DMenu* m, const char* name, U32 a, U32 b);
 void           sub_0a2cdc0(Unk_DMenuItem* it, const char* name, Unk_DMenu* sub, Unk_DMenuCallback cb, U64 a);
-void           sub_0a2c830(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, U64 data, U64 a);
+void           sub_0a2c830(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, U64 data, U32 a);
 void           sub_0a29830(Unk_DMenuItem* it, const char* name, bool* pValue);
 void           sub_0a29510(Unk_DMenuItem* it);                         // separator (0x90 bytes)
 void           sub_0a2dcc0(Unk_DMenu* m, Unk_DMenuItem* it);           // append

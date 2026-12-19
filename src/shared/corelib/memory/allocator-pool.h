@@ -155,4 +155,7 @@ public:
     U64               field_c8;   // +0xc8  `size` argument of Init (stored as 64 bits, read back as 32)
 };
 
+// The 'Network' and 'Network Process' pools of common-allocator.cpp [V 0x9356, 0x9986].
+extern Unk_AllocatorPool_14f47b0 g_1564980, g_15651c0;
+
 #endif // RECON_CORELIB_MEMORY_ALLOCATOR_POOL_H

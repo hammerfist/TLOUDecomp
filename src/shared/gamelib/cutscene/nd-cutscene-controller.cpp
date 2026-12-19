@@ -527,8 +527,10 @@ NdCutsceneController::Idle::~Idle()
 void NdCutsceneController::Idle::OnEvent(Unk_Event* pEvent)
 {
     NdCutsceneController* o = (NdCutsceneController*)m_pOwner;
-    switch (pEvent->m_message) {
-    case 0xc02fc362: {
+    // Q14: tests in the reverse of the image's compare order.
+    if (pEvent->m_message == 0xa2414c64) {
+        o->vf_58();
+    } else if (pEvent->m_message == 0xc02fc362) {
         Process* pLoader = sub_0959d90(Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&pEvent->m_senderRec));   // handle form [V]
         if (pLoader == NULL || sub_095a2f0(pLoader) != o->m_sequenceId)
             return;
@@ -538,13 +540,6 @@ void NdCutsceneController::Idle::OnEvent(Unk_Event* pEvent)
         o->m_40c = true;
         o->m_40d = flag;
         o->vf_58();
-        return;
-    }
-    case 0xa2414c64:
-        o->vf_58();
-        return;
-    default:
-        return;
     }
 }
 
@@ -582,6 +577,7 @@ NdCutsceneController::Active::~Active()
 {
 }
 
+
 // @func 0x00758b60
 // 0xa2414c64 is forwarded to the current cutscene process; 0xcaa880ee (params: U32 read and
 // unused, two floats) calls sub_0757710(param 1 >= 0) and continues with
@@ -599,14 +595,16 @@ void NdCutsceneController::Active::OnEvent(Unk_Event* pEvent)
         const float a = sub_0bed080(Unk_AsBoxed(Unk_CsEventParam(pEvent, 1)), 0.0f);
         const float b = sub_0bed080(Unk_AsBoxed(Unk_CsEventParam(pEvent, 2)), 0.0f);
         o->sub_0757710(a >= 0.0f);
-        if ((o->m_index < 0 || o->m_current == o->m_index) && o->m_current >= 0
-            && (U32)o->m_current < o->m_count) {
-            o->BeginPlayingActiveCutscene(a, b);
+        const I32 index = o->m_index;
+        const I32 current = o->m_current;
+        const bool moved = index >= 0 && current != index;
+        if (moved || current < 0 || (U32)current >= o->m_count) {
+            o->m_mode = 0;
+            o->m_current = -1;
+            o->vf_648();
             return;
         }
-        o->m_mode = 0;
-        o->m_current = -1;
-        o->vf_648();
+        o->BeginPlayingActiveCutscene(a, b);
         return;
     }
     case 0xc799f880:

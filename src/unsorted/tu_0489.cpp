@@ -1,5 +1,6 @@
 // TU 489 (0x4c1280..0x4c43a8), 40 functions. No source path string.
 // Fall and DiveFall [N] precede player-push-object.cpp.
+#include "unk/static-init.h"
 #include "unk/player-fall.h"
 #include "unk/ndlib-io.h"
 #include "unk/anim-layer.h"
@@ -264,11 +265,11 @@ void Unk_FallController::vf_50()
     Unk_14b8d98* update = NULL;
     void* move;
     if (transition) {
-        update = new Unk_14b8d98(0xcd1f769, NULL, false, false, 0.2f, 0.2f, 0);
+        update = new Unk_14b8d98(0xcd1f769, NULL, 0.2f, 0.2f, 0, false, false);
         move = new Unk_14b9008;
     } else {
         if (id != 0xa8dd61b6 && id != 0x80d3cabd)
-            update = new Unk_14b8d98(0x80d3cabd, NULL, false, false, 0.75f, 0.5f, 0);
+            update = new Unk_14b8d98(0x80d3cabd, NULL, 0.75f, 0.5f, 0, false, false);
         move = new Unk_FallMove();
     }
     auto* action = new (mem) Unk_14b9260(move);
@@ -292,7 +293,7 @@ void Unk_FallController::vf_58()
     if (!m_128) {
         CreateAction(1);
         void* mem = operator new(sizeof(Unk_14b9260));
-        auto* update = new Unk_14b8d98(0xe77691e8, NULL, false, false, 0.2f, 0.2f, 0);
+        auto* update = new Unk_14b8d98(0xe77691e8, NULL, 0.2f, 0.2f, 0, false, false);
         auto* action = new (mem) Unk_14b9260(NULL);
         action->m_pUpdate = update;
         action->ValidatePointers();
@@ -323,7 +324,7 @@ void Unk_FallController::vf_78()
         auto* instance = sub_09fbd50(layer);
         if (instance) {
             float duration = sub_09b6c90(instance);
-            sub_09c6e90((AnimLayer*)layer, 2, (1.0f - instance->sub_09e2e50()) * duration);
+            sub_09c6e90((AnimLayer*)layer, (1.0f - instance->sub_09e2e50()) * duration, 2);
         }
     }
 }
@@ -333,7 +334,7 @@ void Unk_FallController::vf_80(float t)
 {
     auto* layer = sub_09fa100(sub_07dcc00(m_pOwner), 0xa79e226a);
     if (layer && (!at<uint8_t>(layer, 0x3d) || slot<float>(layer, 0x10) > t))
-        sub_09c6e90((AnimLayer*)layer, 1, t);
+        sub_09c6e90((AnimLayer*)layer, t, 1);
 }
 
 // @func 0x004c3e30
@@ -392,14 +393,13 @@ void Unk_FallMove::vf_20() {}
 // @func 0x004c4310
 void Unk_FallMove::vf_28() {}
 
-uint32_t g_15ea8e0;
+static Unk_StaticWord g_15ea8e0(0x70027340);
 Unk_StateRecord g_15ea8e8, g_15ea908;
 // @func 0x004c4320 sym=_GLOBAL__sub_I_tu_0489.cpp
 static struct Init489
 {
     Init489()
     {
-        g_15ea8e0 = 0x70027340;
         sub_001b9a0(&g_15ea8e8, "Player", "Fall", sub_04c1280, StringToStringId("Fall", true), 6);
         sub_001b9a0(&g_15ea908, "Player", "DiveFall", sub_04c12d0, StringToStringId("DiveFall", true), 6);
     }
@@ -713,8 +713,8 @@ void sub_04c35b0(Unk_FallController* c, BoundFrame frame, bool clear)
         sub_084b110(at<int>(c->m_pOwner, 0x27d4), effect, false, 1, -1);
     c->CreateAction(2);
     auto* update = small
-        ? new Unk_14b8d98(forward > 0 ? 0x9c07ca40 : 0x18b42c6c, NULL, false, false, 0.4f, 0.4f, 0)
-        : new Unk_14b8d98(anim, &frame, false, false, g_1520260, 0, 0);
+        ? new Unk_14b8d98(forward > 0 ? 0x9c07ca40 : 0x18b42c6c, NULL, 0.4f, 0.4f, 0, false, false)
+        : new Unk_14b8d98(anim, &frame, g_1520260, 0, 0, false, false);
     void* mem = operator new(sizeof(Unk_14b9260));
     auto* action = new (mem) Unk_14b9260(new void**(vt_014b92d0 + 2));
     action->m_pUpdate = update;

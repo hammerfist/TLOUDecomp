@@ -61,12 +61,29 @@ struct Unk_NavMeshMgrEntry
     }
 };
 
+// The manager's lock and the word after it are cleared by their own (member) constructors,
+// before the slots are constructed [V 0x899edc..0x899eed].  File-local wrappers: the shared
+// Unk_SpinLock has no constructor.
+struct Unk_NavMeshMgrLock : Unk_SpinLock
+{
+    Unk_NavMeshMgrLock()
+    {
+        __sync_lock_test_and_set(&m_word, (int64_t)0);
+        field_10 = 0;
+    }
+};
+struct Unk_NavMeshMgrWord
+{
+    volatile int64_t m_value;
+    Unk_NavMeshMgrWord() { __sync_lock_test_and_set(&m_value, (int64_t)0); }
+};
+
 struct Unk_NavMeshMgr              // 0x18088 bytes
 {
     enum { kMaxMeshes = 0x400 };
 
-    Unk_SpinLock        m_lock;                // +0x00000 [V]
-    volatile int64_t    field_20;              // +0x00020 [V] cleared atomically by the constructor
+    Unk_NavMeshMgrLock  m_lock;                // +0x00000 [V]
+    Unk_NavMeshMgrWord  field_20;              // +0x00020 [V] cleared atomically by the constructor
     U64                 pad_28;
     Unk_NavMeshMgrEntry m_entries[kMaxMeshes]; // +0x00030 [V]
     U32                 field_18030;           // +0x18030 [V] 0xbadb100d
@@ -113,9 +130,6 @@ static inline bool AllLe3(__m128 v, __m128 lim)
 // INFERRED: constructor.
 Unk_NavMeshMgr::Unk_NavMeshMgr()
 {
-    __sync_lock_test_and_set(&m_lock.m_word, (int64_t)0);
-    m_lock.field_10 = 0;
-    __sync_lock_test_and_set(&field_20, (int64_t)0);
     memset(m_entries, 0, sizeof(m_entries));
     m_numMeshes = 0;
     m_nextUnique = 1;
@@ -586,9 +600,11 @@ U32 sub_089b0d0(Unk_NavMeshMgr* pMgr, const Unk_Vec4& pos, U32 maxCount, Unk_Nav
         const __m128 size = _mm_unpacklo_ps(_mm_unpacklo_ps(_mm_set1_ps(sx), _mm_set1_ps(sz)), _mm_set1_ps(sy));
         if (!AllLe3(p, _mm_add_ps(lo, size)))
             continue;
+        // The slot is taken before the handle is built [V 0x89b1a9].
+        Unk_NavMeshHandle* pSlot = &pOut[count++];
         Unk_NavMeshHandle h;
         sub_08990b0(&h, pMesh);
-        pOut[count++] = h;
+        *pSlot = h;
     }
     return count;
 }

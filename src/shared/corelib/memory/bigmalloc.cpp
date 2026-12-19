@@ -624,7 +624,7 @@ uint32_t sub_0c789c0(Unk_BigMallocHeap* pHeap, void* p)
     if (pNode->m_header.m_magic != pHeap->m_magic)
         return 0;
     const int32_t size = pNode->m_header.field_04;
-    return size < 0 ? (uint32_t)AbsSize(size) : 0;
+    return size >= 0 ? 0 : (uint32_t)-size;
 }
 
 // @func 0x00c78a00

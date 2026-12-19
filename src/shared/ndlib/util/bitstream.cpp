@@ -415,7 +415,7 @@ void Unk_BitStream::sub_0bffb90(const Unk_PosRot *v)
 // @func 0x00c00250
 // Position: flag 0 and 18/17/18-bit fixed point (x, z in 1/512, y in 1/256) when
 // |x| < 255, |y| < 127 and |z| < 255; otherwise flag 1 and three raw floats.
-void Unk_BitStream::sub_0c00250(Unk_Vec4 pos)
+void Unk_BitStream::sub_0c00250(const Unk_Vec4 &pos)
 {
     float p[4];
     _mm_storeu_ps(p, pos.m);

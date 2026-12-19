@@ -249,8 +249,8 @@ void Unk_14bb070::vf_30()
     Unk_AllocContext ctx;
     ctx.field_00 = 0x12;
     sub_0bbf120(0x71eea63a, &ctx);
-    if (sub_0bee120(0x71eea63a) != NULL)
-        sub_0bee140();   // UNRESOLVED: the original passes the look record (see unk/ndlib-util.h)
+    if (void* pLook = sub_0bee120(0x71eea63a))
+        sub_0bee140(pLook);
     vf_38();
 }
 
@@ -621,7 +621,8 @@ void Unk_PlayerRideHorse::Enter()
 {
     void* p10c8 = UNK_AT(void*, m_pOwner, 0x10c8);
     void* pObj = UNK_VCALL(void*, p10c8, 0x178, U32)(p10c8, 0);
-    RigidBodyHandle h;
+    struct { U64 words[2]; } mem;   // constructed in place by sub_0a6dec0
+    RigidBodyHandle& h = (RigidBodyHandle&)mem;
     sub_0a6dec0(&h, NULL);
     // Only the body and the id are copied (+0x5c is left alone) [V 0x4cbf40].
     RigidBodyHandle& dst = UNK_AT(RigidBodyHandle, pObj, 0x50);
@@ -636,6 +637,11 @@ void Unk_PlayerRideHorse::vf_38()
     Unk_RideHorseCtrl(m_pOwner)->vf_70();
 }
 
+static inline Unk_Vec4 worldPosition(BoundFrame& frame)
+{
+    return frame.GetLocatorWs().m_pos;
+}
+
 // @func 0x004cc390
 // The player's position plus the controller's rider offset; while the anim state 0x245a35b1 /
 // 0xe0396cbc runs, blended from the player's point 0xb7483642 (player slot +0x258) by its phase.
@@ -644,21 +650,22 @@ Unk_Vec4 Unk_PlayerRideHorse::vf_50()
     NdGameObject* pPlayer = (NdGameObject*)m_pOwner;
     Unk_14bb070* pCtrl = Unk_RideHorseCtrl(pPlayer);
     if (pCtrl == NULL)
-        return pPlayer->m_boundFrame.GetLocatorWs().m_pos;
+        return worldPosition(pPlayer->m_boundFrame);
     const Unk_AnimStateInstance* pInst = Unk_CurrentInstance(pCtrl->m_pOwner);
     if (pInst != NULL) {
         const U32 id = pInst->sub_09e2b40();
         if (id == 0x245a35b1 || id == 0xe0396cbc) {
             const float phase = pInst->sub_09e2e50();
             if (phase >= 0.0f) {
-                const Unk_Vec4 from = ((Unk_Vec4(*)(void*, U32))((*(void***)pPlayer)[0x258 / 8]))(pPlayer, 0xb7483642);
-                const __m128 pos = pPlayer->m_boundFrame.GetLocatorWs().m_pos.m;
+                // The slot returns a whole locator (32-byte result [V 0x4cc486]).
+                const __m128 from = ((Locator(*)(void*, U32))((*(void***)pPlayer)[0x258 / 8]))(pPlayer, 0xb7483642).m_pos.m;
+                const __m128 pos = worldPosition(pPlayer->m_boundFrame).m;
                 const __m128 to = _mm_add_ps(pos, pCtrl->vf_f8().m);
-                return Unk_Vec4(_mm_add_ps(from.m, _mm_mul_ps(_mm_set1_ps(phase), _mm_sub_ps(to, from.m))));
+                return Unk_Vec4(_mm_add_ps(from, _mm_mul_ps(_mm_set1_ps(phase), _mm_sub_ps(to, from))));
             }
         }
     }
-    const __m128 pos = pPlayer->m_boundFrame.GetLocatorWs().m_pos.m;
+    const __m128 pos = worldPosition(pPlayer->m_boundFrame).m;
     return Unk_Vec4(_mm_add_ps(pos, pCtrl->vf_f8().m));
 }
 
@@ -706,7 +713,7 @@ void rideAction(Unk_14bb070* c, U32 state, float fade)
 {
     c->CreateAction(2);
     c->sub_07f4cd0(0,new Unk_CommonAction(nullptr,nullptr,
-        new Unk_14b8da8(state,nullptr,false,false,fade,fade,0.f)));
+        new Unk_14b8da8(state,nullptr,fade,fade,0.f,false,false)));
 }
 }
 
@@ -751,7 +758,7 @@ void updateDuck(Character* p, Process* horse)
             sub_09cd0d0(layer,0xb20b6ed8,&fade);
         }
     } else if (layer) {
-        sub_09c6e90((AnimLayer*)layer,1,1.f);
+        sub_09c6e90((AnimLayer*)layer,1.f,1);
     }
 }
 
@@ -885,7 +892,7 @@ bool Unk_14bb070::sub_04cb5e0(I32 mode)
     float fade = mode == 0 ? .4f : mode <= 3 ? .8f : .7f;
     sub_07f4cd0(0,new Unk_CommonAction(new Unk_14b9018,
         mode ? new Unk_14b8d10(state,mode <= 3 ? .7f : .9f) : nullptr,
-        new Unk_14b8da8(state,mode ? &target : nullptr,false,false,.4f,fade,0.f)));
+        new Unk_14b8da8(state,mode ? &target : nullptr,.4f,fade,0.f,false,false)));
     if (mode > 0 && mode <= 3) {
         m_178 = false;
         rideEvent(0x34f62aff);
@@ -931,10 +938,11 @@ void sub_04cbad0(Unk_14bb070* c)
 // @func 0x0004cbf60
 void Unk_PlayerRideHorse::Exit()
 {
-    auto* c = Unk_RideHorseCtrl(m_pOwner);
-    sub_04ba5a0((Unk_AimSettings*)(g_15ea780 + UNK_AT(U32,m_pOwner,0x27d4)*0x50));
-    if (sub_0a7f2c0(m_pOwner)!=0xbc9990a7 && sub_04af130(m_pOwner))
-        sub_0669710((Process*)sub_04af130(m_pOwner),nullptr,c->m_144);
+    auto* player = m_pOwner;
+    auto* c = Unk_RideHorseCtrl(player);
+    sub_04ba5a0((Unk_AimSettings*)(g_15ea780 + size_t(UNK_AT(U32,player,0x27d4))*0x50));
+    if (sub_0a7f2c0(player)!=0xbc9990a7 && sub_04af130(player))
+        sub_0669710((Process*)sub_04af130(player),nullptr,c->m_144);
     if (c && c->m_138) c->m_138 = 0;
 }
 
@@ -1030,9 +1038,9 @@ void sub_04cc7b0(Unk_14bb070* c)
     c->sub_07f4e80(0,true);
     c->CreateAction(3);
     c->sub_07f4cd0(0,new Unk_CommonAction(new Unk_14b9018,new Unk_14b8ce8(id),
-        new Unk_14b8da8(id,nullptr,false,false,.4f,.4f,0.f)));
+        new Unk_14b8da8(id,nullptr,.4f,.4f,0.f,false,false)));
     if (auto* layer = sub_09fa100(sub_07dcc00(c->m_pOwner),0x65ab6922))
-        sub_09c6e90((AnimLayer*)layer,1,2.5f);
+        sub_09c6e90((AnimLayer*)layer,2.5f,1);
     auto* layer = sub_09fad80(sub_07dcc00(c->m_pOwner));
     SetApRefOnCurrentState(layer,resolveHorse(c)->m_boundFrame);
     c->m_138 = 3;

@@ -367,9 +367,10 @@ void sub_0964a50(Unk_14e9008* self, void* state)
 {
     Finish(self);
     self->job = sub_0c6a5e0("", 0, "", 0);
-    Unk_AllocContext ctx = {11};
-    auto* job = new (&ctx, 64) Unk_JobDesc;
-    auto* a = new (&ctx) UpdateFeetArgs;
+    Unk_AllocContext jobCtx = {11};
+    auto* job = new (&jobCtx, 64) Unk_JobDesc;
+    Unk_AllocContext argsCtx = {11};
+    auto* a = new (&argsCtx) UpdateFeetArgs;
     for (int i = 0; i < 2; ++i) {
         auto* chain = self->leg[i];
         auto* joint = sub_0a17480(chain, chain->m_joints[3]);

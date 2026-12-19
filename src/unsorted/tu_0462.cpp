@@ -222,14 +222,19 @@ void Unk_WallShimmy::Enter()
 {
     auto* p = m_pOwner;
     bool special = slot<bool>(part(p,0x1150), 0x78);
-    slot<void>(part(p,0x10b0), special ? 0x58 : 0x98, 0.2f);
+    // Q14: one call per branch; below, index / camera / params are read and stored in this order.
+    if (special)
+        slot<void>(part(p,0x10b0), 0x58, 0.2f);
+    else
+        slot<void>(part(p,0x10b0), 0x98, 0.2f);
     auto* mode = &at<Unk_PlayerMoveMode>(p,0x2528);
     sub_0473160(mode, false, false);
     sub_0472bc0(mode, true);
     sub_04724c0(mode, sub_0472860(mode));
-    U64 params = 0;
+    const U32 index = at<U32>(p,0x27d4);
     void* camera = g_158ad80;
-    sub_028c780(at<U32>(p,0x27d4), &camera, 0, &params, NULL);
+    U64 params = 0;
+    sub_028c780(index, &camera, 0, &params, NULL);
     slot<void>(part(p,0x1150), 0x80, 0);
     slot<void>(part(p,0x1088), 0x1a8);
 }
@@ -559,7 +564,7 @@ bool Unk_ShimmyCtrl::vf_38(float blend)
     sub_07f4e80(0,true);
     CreateAction(2);
     void* mem = operator new(sizeof(Unk_14b9260));
-    auto* update = new Unk_14b8d98(0x1e414a8e,&frame,false,false,blend,blend,0);
+    auto* update = new Unk_14b8d98(0x1e414a8e,&frame,blend,blend,0,false,false);
     enqueue(this,mem,new ShimmyMove(&path),NULL,update);
     return true;
 }
@@ -662,7 +667,7 @@ void Unk_ShimmyCtrl::vf_50()
                 CreateAction(1);
                 anim = anim == 0xe2d1872c ? 0x3e8f2f85 : 0x9df2c03d;
                 auto* mem = operator new(sizeof(Unk_14b9260));
-                auto* update = new Unk_14b8d98(anim,NULL,false,false,0.2f,0.2f,0);
+                auto* update = new Unk_14b8d98(anim,NULL,0.2f,0.2f,0,false,false);
                 auto* move = new ShimmyMove(&path);
                 enqueue(this,mem,move,new Unk_14b8cd8(anim),update);
                 return;
@@ -772,14 +777,14 @@ bool transfer462(Unk_WallShimmy* state, Character* p, float scale)
     if (!sub_04cdbf0(&list,p,&loc,&edge,0,&direction,&result,0,&sphere,0))
         return false;
     auto& hit = at<Unk_LedgeCandidate>(p,0x24f0);
-    new (&hit.edge) Unk_FeatureEdgeRef(result.hit.edge.m_handle.ToBody(),result.hit.edge.m_pSrcEdge);
+    hit.edge.sub_06eba20(result.hit.edge.m_handle.ToBody(),result.hit.edge.m_pSrcEdge);
     hit.point = result.hit.point;
     auto& target = at<BoundFrame>(p,0x2490);
     target = result.frame;
     ctrl(p)->sub_07f4e80(0,true);
     ctrl(p)->CreateAction(0);
     void* mem = operator new(sizeof(Unk_14b9260));
-    auto* update = new Unk_14b8d98(0x2113723f,&target,false,false,0.5f,0.5f,0);
+    auto* update = new Unk_14b8d98(0x2113723f,&target,0.5f,0.5f,0,false,false);
     auto* move = new Unk_14b9008;
     auto* action = new (mem) Unk_14b9260(move);
     action->m_pUpdate = update;

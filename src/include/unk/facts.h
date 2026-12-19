@@ -57,7 +57,8 @@ struct FactEntry
     Unk_BoxedValue m_value;   // +0x08 [V] m_type 0 = no value
 
     FactEntry() { m_value.m_value = 0; m_value.m_type = 0; }
-    FactEntry(StringId32 key, const Unk_BoxedValue& v) : m_key(key)
+    // The key is read after the value argument is built, so it is taken by reference [V 0x4f491b].
+    FactEntry(const StringId32& key, const Unk_BoxedValue& v) : m_key(key)
     { sub_0becd80(Unk_AsBoxed(&m_value), Unk_AsBoxed(&v)); }
     FactEntry(const FactEntry& o) : m_key(o.m_key)
     { sub_0becd80(Unk_AsBoxed(&m_value), Unk_AsBoxed(&o.m_value)); }

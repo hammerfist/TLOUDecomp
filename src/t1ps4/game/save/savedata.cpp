@@ -126,32 +126,37 @@ bool sub_06cf410(void*,Session687 s) {
 
 // @func 0x006cdd10
 Unk_TaskNode* sub_06cdd10(void*,Session687,U32 create,const Unk_StoryId& story,I32 chapter,bool fallback) {
-    if (!create) {
+    if (create==0) {
         if (auto t=sub_0835960(g_164a780,false)) return t;
         if (!fallback) {
             puts("*** Could not determine the state of the game -- aborting this save to prevent corruption of the user's saved data.");
             return nullptr;
         }
         if (auto t=sub_0834370(g_164a780)) if (auto node=sub_08361d0(t,true)) return node;
+        return sub_0646f50(story);
+    } else if (create==1 || create==2) {
+        return sub_0646f50(story);
     } else if (create==3) {
-        Unk_ChapterCollector chapters(story);
+        Unk_ChapterCollector chapters;
+        chapters.sub_0648b50(story);
         if (chapter>=0 && U32(chapter)<chapters.m_count) return chapters.m_groups[chapter].m_pFirst;
-    } else if (create>3) return nullptr;
-    return sub_0646f50(story);
+        return sub_0646f50(story);
+    }
+    return nullptr;
 }
 
 // @func 0x006cdf50
 void sub_06cdf50(void*,Session687 s,U32 tag,U8* data) {
-    I32 count=at<I32>(data,0x2b20);
-    RECON_ASSERT(count<=10,"kMaxStoredBodies >= pBodyManagerState->m_numRecords",file687,"WriteDeadBodies",0x269);
+    RECON_ASSERT(at<I32>(data,0x2b20)<=10,"kMaxStoredBodies >= pBodyManagerState->m_numRecords",file687,"WriteDeadBodies",0x269);
+    const U32 count=at<U32>(data,0x2b20);
     header687(s,tag,count,0x450);
-    for (I32 i=0;i<count;++i) (*s)->Write(data+i*0x450,0x450);
+    for (U32 i=0;i<count;++i) (*s)->Write(data+(U64)i*0x450,0x450);
 }
 
 // @func 0x006d04d0
 bool sub_06d04d0(void*,Session687 s,U32 major,U8* out,Log687* log) {
     Chunk687 h;
-    U32 key=major?190:180;
+    U32 key=major==0?180:190;
     if (!(*s)->FindChunk(key,&h)) return true;
     log->sub_0a4ce10("%s\n",sub_06cbd70(key));
     U32& count=at<U32>(out,0x2b20);
@@ -160,28 +165,38 @@ bool sub_06d04d0(void*,Session687 s,U32 major,U8* out,Log687* log) {
     return true;
 }
 
+// Chapter checkpoints: one id and two 0x560-byte states per chapter [V 0x6ce0cd-0x6ce118, 0x6cf56a-0x6cf59b].
+struct Checkpoints687 {
+    U32 chapters[29];
+    U32 pad_74[3];
+    U8 states[29][2][0x560];   // 0x80
+    U32 count;                 // 0x13840
+};
+static_assert(offsetof(Checkpoints687,states)==0x80 && offsetof(Checkpoints687,count)==0x13840,"chapter checkpoints");
+
 // @func 0x006ce050
-void WriteChapterCheckpoint(void*,Session687 s,U32 tag,U8* data) {
-    U32 count=at<U32>(data,0x13840);
-    RECON_ASSERT(count<=29,"ChapterCheckpoint::kChapterCount >= pChapters->m_numChapters",file687,"WriteChapterCheckpoint",0x27f);
+void WriteChapterCheckpoint(void*,Session687 s,U32 tag,U8* bytes) {
+    auto* data=(const Checkpoints687*)bytes;
+    RECON_ASSERT(data->count<=29,"ChapterCheckpoint::kChapterCount >= pChapters->m_numChapters",file687,"WriteChapterCheckpoint",0x27f);
+    const U32 count=data->count;
     header687(s,tag,count,0xac4);
     for (U32 i=0;i<count;++i) {
-        (*s)->Write(data+4*i,4);
-        (*s)->Write(data+0x80+0xac0*i,0x560);
-        (*s)->Write(data+0x5e0+0xac0*i,0x560);
+        (*s)->Write(&data->chapters[i],4);
+        (*s)->Write(data->states[i][0],0x560);
+        (*s)->Write(data->states[i][1],0x560);
     }
 }
 
 // @func 0x006cf500
-bool sub_06cf500(void*,Session687 s,U8* out,Log687* log) {
+bool sub_06cf500(void*,Session687 s,U8* bytes,Log687* log) {
+    auto* out=(Checkpoints687*)bytes;
     Chunk687 h;
     if (!(*s)->FindChunk(260,&h)) return true;
     log->sub_0a4ce10("%s\n",sub_06cbd70(260));
-    U32& count=at<U32>(out,0x13840);
-    count=h.m_elemSize;
-    for (U32 i=0;i<count;++i) {
-        if (!(*s)->Read(out+4*i,4) || !(*s)->Read(out+0x80+0xac0*i,0x560) ||
-            !(*s)->Read(out+0x5e0+0xac0*i,0x560)) return false;
+    out->count=h.m_elemSize;
+    for (U32 i=0;i<out->count;++i) {
+        if (!(*s)->Read(&out->chapters[i],4) || !(*s)->Read(out->states[i][0],0x560) ||
+            !(*s)->Read(out->states[i][1],0x560)) return false;
     }
     return true;
 }
@@ -219,9 +234,16 @@ bool sub_06d05a0(void*,Session687 s) {
 
 // @func 0x006ce2b0
 void sub_06ce2b0(void*,Session687 s,U32 tag) {
-    I32 total=g_15686f0.sub_00313c0();
+    const U32 total=g_15686f0.sub_00313c0();
     header687(s,tag,g_15686f0.sub_0031420(),4);
-    for (I32 i=0;i<total;++i) if (g_15686f0.sub_0031640(i)) (*s)->Write(&i,4);
+    for (U32 i=0;i<total;++i) {
+        if (g_15686f0.sub_0031640(i)) {
+            // Q14: the buffer is read before the value is stored [V 0x6ce31e, 0x6ce329].
+            SaveBuffer* buffer=*s;
+            const U32 index=i;
+            buffer->Write(&index,4);
+        }
+    }
 }
 
 // @func 0x006cf340

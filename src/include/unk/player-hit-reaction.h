@@ -53,7 +53,6 @@ extern void* const g_1512c00;
 extern void* const g_1512c10;
 extern void* vt_014bdb38[];
 extern Unk_StateRecord g_15f7618;
-extern U32 g_15f7100;
 extern bool g_15f7610,g_15f7611,g_15f7612;
 extern char g_15f7510[];
 char* sub_053e740(U16);
@@ -71,8 +70,8 @@ int sub_053e130(void*,NetCharacter*,Unk_NetAttack*,Unk_Vec4*);
 
 void* LookupPointerOrDefault(U32,void*);
 U32 sub_0c6f800();
-void sub_0497c80(void*,U32,U32,const BoundFrame*,bool,bool,float,float,float)
-    __asm__("_ZN11Unk_14b8da8C2EjjPK10BoundFramebbfff");
+void sub_0497c80(void*,U32,U32,const BoundFrame*,float,float,float,bool,bool)
+    __asm__("_ZN11Unk_14b8da8C2EjjPK10BoundFramefffbb");
 extern void* vt_014b91d0[];
 extern void* vt_014bdcf0[];
 bool sub_04a5810(Character*);

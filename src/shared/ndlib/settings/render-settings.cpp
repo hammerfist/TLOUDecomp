@@ -1293,8 +1293,9 @@ void sub_0bdea70(U32 index, U32 id, U32 c, const U32* pD, void* p, float t)
     if (p) {
         sub_0bd2f10(index, block, c, p, t);
     } else {
-        U32 d = *pD;
-        sub_0bdb7d0(index, id, block, c, &d, t);
+        // INFERRED: a 4-byte class copied into an argument temporary of its own slot [V 0xbdeb42].
+        struct Duration { U32 m_value; Duration(U32 v) : m_value(v) {} U32* Ptr() { return &m_value; } };
+        sub_0bdb7d0(index, id, block, c, Duration(*pD).Ptr(), t);
     }
 }
 
@@ -1304,11 +1305,9 @@ void sub_0bdea70(U32 index, U32 id, U32 c, const U32* pD, void* p, float t)
 // A dead or foreign process gives a NULL dereference (as in the image).
 void sub_0bdeb60(int32_t index, void* pOut)
 {
-    RenderSettingProcess* p = sub_0be0000(Unk_ProcessFromHandle(g_1a89190[index].m_pRec, g_1a89190[index].m_id));
+    RenderSettingProcess* p = sub_0be0000(Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&g_1a89190[index]));
     const U8* pSrc;
-    if (p->field_1200 && p->field_d0 != 0)
-        pSrc = p->m_settings3;
-    else if ((p->field_1200 || p->field_cc == 0) && p->field_45ec)
+    if ((p->field_1200 && p->field_d0 != 0) || ((p->field_1200 || p->field_cc == 0) && p->field_45ec))
         pSrc = p->m_settings3;
     else
         pSrc = p->m_settings2;
@@ -1952,10 +1951,12 @@ bool sub_0be1350(int i)
 // @func 0x00be1440 sym=_ZN20RenderSettingProcessD0Ev
 RenderSettingProcess::~RenderSettingProcess()
 {
-    if (g_1a891b8.m_bufs[0] == field_45e0)
-        g_1a891b8.m_used[0] = false;
-    else if (g_1a891b8.m_bufs[1] == field_45e0)
-        g_1a891b8.m_used[1] = false;
+    for (U32 i = 0; i < 2; ++i) {
+        if (g_1a891b8.m_bufs[i] == field_45e0) {
+            g_1a891b8.m_used[i] = false;
+            break;
+        }
+    }
     field_45e0 = NULL;
 }
 

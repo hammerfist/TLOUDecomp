@@ -209,7 +209,7 @@ static inline Unk_FgSubMeshView* SubMeshes(Unk_FgInstView* v) { return (Unk_FgSu
 static inline bool IsGameFrameJob()
 {
     Unk_c6acc0_out info;
-    return sub_0c6acc0(&info) && (info.field_38 & 0x40);
+    return sub_0c6acc0(&info) && (*(const U32*)&info.field_38 & 0x40);   // tested as a dword [V 0xafb660]
 }
 static inline bool IsRenderFrameJob()
 {

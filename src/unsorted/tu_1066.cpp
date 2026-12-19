@@ -28,7 +28,9 @@ static inline Value real1066(float x)
 static inline float wrap1066(float x)
 {
     float angle=fmodf(x,360);
-    return angle<-180 ? angle+360 : angle>180 ? angle-360 : angle;
+    if (angle<-180) return angle+360;
+    if (angle>180) return angle-360;
+    return angle;
 }
 
 // @func 0x009b4e40

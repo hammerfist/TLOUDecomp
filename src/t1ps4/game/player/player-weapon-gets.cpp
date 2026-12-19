@@ -241,19 +241,19 @@ void sub_04df420(Character* pPlayer)
 }
 
 // @func 0x004df440
-void sub_04df440(float f)
+void sub_04df440(Character* pPlayer, float f)
 {
     g_15eac28 = f;
 }
 
 // @func 0x004df450
-float sub_04df450()
+float sub_04df450(Character* pPlayer)
 {
     return g_15eac28;
 }
 
 // @func 0x004df460
-void sub_04df460(float f)
+void sub_04df460(Character* pPlayer, float f)
 {
     g_15eac2c = f;
 }

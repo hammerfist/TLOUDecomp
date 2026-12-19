@@ -820,7 +820,12 @@ AnimLayer* sub_09f9c90(void* pAnimControl, uint32_t id)
 // Active simple layer `id`, or NULL.
 Unk_AnimSimpleLayer* sub_09f9d20(void* pAnimControl, uint32_t layerId)
 {
-    return (Unk_AnimSimpleLayer*)AnimCtrl_GetLayerOfType(AnimCtrl(pAnimControl), layerId, 1);
+    // Q14: type test into a result local; the original returns NULL from it separately.
+    AnimLayer* pLayer = AnimCtrl_GetLayer(AnimCtrl(pAnimControl), layerId);
+    Unk_AnimSimpleLayer* pResult = NULL;
+    if (pLayer != NULL && pLayer->m_type == 1)
+        pResult = (Unk_AnimSimpleLayer*)pLayer;
+    return pResult;
 }
 
 // Fade parameters for a state started from a DC record: the inlined constructor, a fresh
@@ -890,7 +895,12 @@ AnimLayer* sub_09f9fe0(void* pAnimControl, uint32_t layerId, uint32_t state, uin
 // Active state layer `id`, or NULL.
 Unk_AnimStateLayer* sub_09fa100(void* pAnimControl, uint32_t layerId)
 {
-    return (Unk_AnimStateLayer*)AnimCtrl_GetLayerOfType(AnimCtrl(pAnimControl), layerId, 2);
+    // Q14: type test into a result local; the original returns NULL from it separately.
+    AnimLayer* pLayer = AnimCtrl_GetLayer(AnimCtrl(pAnimControl), layerId);
+    Unk_AnimStateLayer* pResult = NULL;
+    if (pLayer != NULL && pLayer->m_type == 2)
+        pResult = (Unk_AnimStateLayer*)pLayer;
+    return pResult;
 }
 
 // Layer `id` of `type` (reactivated when inactive), set up with its own blend mode and pData.
@@ -931,7 +941,12 @@ AnimLayer* sub_09fa160(void* pAnimControl, uint32_t id, void* pData)
 // Active pose layer `id`, or NULL.
 AnimLayer* sub_09fa230(void* pAnimControl, uint32_t id)
 {
-    return AnimCtrl_GetLayerOfType(AnimCtrl(pAnimControl), id, 4);
+    // Q14: type test into a result local; the original returns NULL from it separately.
+    AnimLayer* pLayer = AnimCtrl_GetLayer(AnimCtrl(pAnimControl), id);
+    AnimLayer* pResult = NULL;
+    if (pLayer != NULL && pLayer->m_type == 4)
+        pResult = pLayer;
+    return pResult;
 }
 
 // @func 0x009fa290
@@ -952,7 +967,12 @@ AnimLayer* sub_09fa370(void* pAnimControl, uint32_t id, void* pData)
 // Active snapshot layer `id`, or NULL.
 AnimLayer* sub_09fa440(void* pAnimControl, uint32_t id)
 {
-    return AnimCtrl_GetLayerOfType(AnimCtrl(pAnimControl), id, 8);
+    // Q14: type test into a result local; the original returns NULL from it separately.
+    AnimLayer* pLayer = AnimCtrl_GetLayer(AnimCtrl(pAnimControl), id);
+    AnimLayer* pResult = NULL;
+    if (pLayer != NULL && pLayer->m_type == 8)
+        pResult = pLayer;
+    return pResult;
 }
 
 // @func 0x009fa4a0
@@ -973,7 +993,12 @@ AnimLayer* sub_09fa580(void* pAnimControl, uint32_t id, void* pData)
 // Active command-generator layer `id`, or NULL.
 AnimLayer* sub_09fa650(void* pAnimControl, uint32_t id)
 {
-    return AnimCtrl_GetLayerOfType(AnimCtrl(pAnimControl), id, 0x10);
+    // Q14: type test into a result local; the original returns NULL from it separately.
+    AnimLayer* pLayer = AnimCtrl_GetLayer(AnimCtrl(pAnimControl), id);
+    AnimLayer* pResult = NULL;
+    if (pLayer != NULL && pLayer->m_type == 0x10)
+        pResult = pLayer;
+    return pResult;
 }
 
 // @func 0x009fa6b0
@@ -1167,14 +1192,24 @@ const AnimLayer* sub_09fad30(const void* pAnimControl, uint32_t layerId)
 // The base state layer 0x7339d08c, or NULL.
 Unk_AnimStateLayer* sub_09fad80(void* pAnimControl)
 {
-    return (Unk_AnimStateLayer*)AnimCtrl_GetLayerOfType(AnimCtrl(pAnimControl), 0x7339d08c, 2);
+    // Q14: type test into a result local; the original returns NULL from it separately.
+    AnimLayer* pLayer = AnimCtrl_GetLayer(AnimCtrl(pAnimControl), 0x7339d08c);
+    Unk_AnimStateLayer* pResult = NULL;
+    if (pLayer != NULL && pLayer->m_type == 2)
+        pResult = (Unk_AnimStateLayer*)pLayer;
+    return pResult;
 }
 
 // @func 0x009fade0
 // The base state layer 0x7339d08c, or NULL (second copy).
 void* sub_09fade0(void* pAnimControl)
 {
-    return AnimCtrl_GetLayerOfType(AnimCtrl(pAnimControl), 0x7339d08c, 2);
+    // Q14: type test into a result local; the original returns NULL from it separately.
+    AnimLayer* pLayer = AnimCtrl_GetLayer(AnimCtrl(pAnimControl), 0x7339d08c);
+    AnimLayer* pResult = NULL;
+    if (pLayer != NULL && pLayer->m_type == 2)
+        pResult = pLayer;
+    return pResult;
 }
 
 // @func 0x009fae60
@@ -1263,7 +1298,7 @@ bool sub_09fb640(void* pAnimControl, uint32_t layerId, uint8_t mode, float time)
     AnimLayer* pLayer = AnimCtrl_GetLayer(AnimCtrl(pAnimControl), layerId);
     if (pLayer == NULL)
         return false;
-    sub_09c6e90(pLayer, mode, time);
+    sub_09c6e90(pLayer, time, mode);
     return true;
 }
 

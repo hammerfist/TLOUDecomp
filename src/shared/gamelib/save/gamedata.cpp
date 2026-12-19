@@ -43,14 +43,19 @@ public:
 };
 extern Unk_GameData g_1647420;
 
+// Mount point name passed to the app-content call: 16 bytes at rbp-0x38 [V 0x809452], an address
+// that is not 16-aligned, so a structure holding the characters rather than a bare char array
+// (clang gives a 16-byte char array 16-byte alignment).  File-local overlay; name UNRESOLVED.
+struct Unk_MountPoint { char m_data[0x10]; };
+
 // @func 0x00809440
 // Name: Init [string-evidence: assert function name, expression 'ret == SCE_OK'].
 int Unk_GameData::Init(const char* subDir)
 {
     size_t availableKb = 0;
-    char mountPoint[0x10];
-    strncpy(mountPoint, "/download0", sizeof(mountPoint));
-    int ret = sceAppContentDownloadDataGetAvailableSpaceKb(mountPoint, &availableKb);
+    Unk_MountPoint mountPoint;
+    strncpy(mountPoint.m_data, "/download0", sizeof(mountPoint.m_data));
+    int ret = sceAppContentDownloadDataGetAvailableSpaceKb(mountPoint.m_data, &availableKb);
     if (ret != SCE_OK) {
         const char* err;
         switch (ret) {

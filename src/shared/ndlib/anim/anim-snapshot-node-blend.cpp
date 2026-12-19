@@ -211,15 +211,16 @@ void Unk_AnimSnapshotNodeBlend::vf_50(Unk_AnimStateSnapshot* pSnap, const Unk_An
                                       Unk_AnimSnapshotBuildCtx* pCtx, Unk_AnimSnapshotBuildOut* pOut)
 {
     const Unk_AnimNodeBlendDesc* pNodeLs = (const Unk_AnimNodeBlendDesc*)pDesc;
+    const uint8_t flags = pNodeLs->m_flags;
     Unk_AnimSnapshotBuildCtx ctx = *pCtx;
-    if (pNodeLs->m_flags & 0x40)
+    if (flags & 0x40)
     {
         ctx.m_pOverlay = NULL;
         ctx.m_08 = NULL;
     }
     m_childA = (uint32_t)-1;
     m_childB = (uint32_t)-1;
-    m_flags = pNodeLs->m_flags;
+    m_flags = flags;
     m_38 = pNodeLs->m_2c;
     m_pBlendLambda = pNodeLs->m_pBlendLambda;
     m_blend = pNodeLs->m_blend;

@@ -141,7 +141,7 @@ void sub_0922520(Composite939*, bool, I32);
 void sub_0922620(Composite939*, bool, I32);
 void sub_0922720(Composite939*, U32, I32, bool);
 bool sub_0a6c4c0(const void*);
-void sub_0a35b40(U8*, U32, bool, float);
+void sub_0a35b40(U8*, U32, float, bool);
 void sub_0bee270(ResolvedLook*);
 void sub_0bee3c0(ResolvedLook*, U32, U32, U32, const Unk_Look*);
 void sub_0acd760(IDrawControl*, Unk_AnimData*, U32);

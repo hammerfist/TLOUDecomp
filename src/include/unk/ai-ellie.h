@@ -46,4 +46,4 @@ void sub_0945680(Rag962*,U32,U32);
 void sub_0945890(Rag962*);
 U32 sub_08d2850(void*);
 void sub_08d4b90(void*,U32);
-void sub_08da760(void*,U8);
+void sub_08da760(void*,U32);   // 0x8da760 the byte is zero-extended in the callee [V 0x8da771]

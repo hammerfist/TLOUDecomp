@@ -273,24 +273,26 @@ void NdCutsceneLoader::vf_158()
     Process::vf_158();
 }
 
+// In-range pointer relocation through a reference to the pointer.  Q14: the reference form keeps
+// the reload of m_pActors after its m_data is relocated [V 0x95a2c2].  Remaining difference:
+// register allocation only (this / hi swapped between rbx and r12).
+template <class T>
+static inline void RelocatePointer(T*& p, I64 delta, uintptr_t lo, uintptr_t hi)
+{
+    char* q = (char*)p;
+    if (q < (char*)hi && q >= (char*)lo && q)
+        p = (T*)(q + delta);
+}
+
 // @func 0x0095a240
 void NdCutsceneLoader::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
 {
     Process::vf_10(delta, lo, hi);
-    char* q = (char*)m_ids;
-    if (q < (char*)hi && q >= (char*)lo && q)
-        m_ids = (U32*)(q + delta);
-    q = (char*)m_levelIds;
-    if (q < (char*)hi && q >= (char*)lo && q)
-        m_levelIds = (U32*)(q + delta);
-    if (m_pActors) {
-        q = (char*)m_pActors->m_data;
-        if (q < (char*)hi && q >= (char*)lo && q)
-            m_pActors->m_data = (WantLoadInfo*)(q + delta);
-    }
-    q = (char*)m_pActors;
-    if (q < (char*)hi && q >= (char*)lo && q)
-        m_pActors = (Unk_WantLoadListArray*)(q + delta);
+    RelocatePointer(m_ids, delta, lo, hi);
+    RelocatePointer(m_levelIds, delta, lo, hi);
+    if (m_pActors)
+        RelocatePointer(m_pActors->m_data, delta, lo, hi);
+    RelocatePointer(m_pActors, delta, lo, hi);
 }
 
 // @func 0x0095a2f0

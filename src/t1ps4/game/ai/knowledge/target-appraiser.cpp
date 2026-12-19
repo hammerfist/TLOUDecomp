@@ -193,7 +193,7 @@ void Unk_TargetAppraiser::Init(Unk_ProcessSpawnInfo* pSpawn, Character* pOwner)
     RECON_ASSERT(pOwner, "pOwner", TARGET_APPRAISER_FILE, "Init", 0x37);
     m_hOwner = Unk_AiProcessHandle(pOwner);
     sub_0214cc0(Unk_TaNpcOf(pOwner)->GetSpawnInfo()->field_24);
-    char def = 0;
+    bool def = false;
     field_30 = pSpawn->vf_08(kSpawnKey26b33bd2, &def);
     m_preferTarget = Unk_TaNpcOf(pOwner)->GetSpawnInfo()->field_44;
     m_shootTarget = 0;

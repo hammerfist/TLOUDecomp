@@ -44,7 +44,8 @@ static inline const Unk_InvItemTable* Inv_Table(const Unk_InvStore* self)
 // Handle of the owner process, NULL handle when it is gone (inlined access-hook idiom).
 static inline Unk_ProcessHandle Inv_Owner(const Unk_InvStore* self)
 {
-    return Unk_NetHandleOf(Unk_ProcessFromHandle(self->m_pOwnerRec, self->m_ownerId));
+    // The id is loaded only after the record test [V 0x896ee].
+    return Unk_NetHandleOf(Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&self->m_pOwnerRec));
 }
 
 // @func 0x0088ca0 sym=_ZN12Unk_InvStoreC2Ev

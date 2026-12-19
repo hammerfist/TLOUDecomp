@@ -65,9 +65,11 @@ void sub_0ae52f0(void)
 float sub_0ae5300(Unk_DMenuItem* it, int32_t msg, float value)
 {
     float* p = (float*)it->m_data;
-    if (msg == 7)
+    // Q14: tests written in the reverse of the compare order in the image.
+    if (msg == 4)
     {
-        sub_0a28840(&g_172e1b0, (double)*p);
+        *p = value;
+        sub_0b3a670(*(const float*)(g_181a770 + 0x3fc));
     }
     else if (msg == 6)
     {
@@ -76,10 +78,9 @@ float sub_0ae5300(Unk_DMenuItem* it, int32_t msg, float value)
             *p = (float)sub_0be7d00(pNode);
         sub_0b3a670(*(const float*)(g_181a770 + 0x3fc));
     }
-    else if (msg == 4)
+    else if (msg == 7)
     {
-        *p = value;
-        sub_0b3a670(*(const float*)(g_181a770 + 0x3fc));
+        sub_0a28840(&g_172e1b0, (double)*p);
     }
     return *p;
 }

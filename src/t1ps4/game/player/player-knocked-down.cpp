@@ -3,6 +3,7 @@
 // come from the TU initializer. [I] Callback prototypes and flag interpretations.
 // UNRESOLVED: unused virtual parameters and result types of indirect tail jumps.
 // Empty callbacks are single-return functions in the image.
+#include "unk/static-init.h"
 #include "unk/player-knocked-down.h"
 #include "unk/script.h"
 
@@ -12,7 +13,7 @@ using Vec = Unk_Vec4;
 static inline uint8_t* at(void* p, size_t offset) { return (uint8_t*)p + offset; }
 
 #define KNOCKDOWN_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-knocked-down.cpp"
-uint32_t g_15eabbc;
+static Unk_StaticWord g_15eabbc(0);
 Unk_StateRecord g_15eabc0, g_15eabe0, g_15eac00;
 
 // @func 0x004db5d0
@@ -543,7 +544,7 @@ bool sub_04dcdc0(MoveActionController* self, Unk_NetAttack* attack)
     field<uint32_t>(control, 0xa8) = *reaction;
     self->CreateAction(10);
     void* storage = operator new(sizeof(Unk_14b9260));
-    auto* update = new Unk_14b8d98(0xafb7dfb0, NULL, false, false, 0.15f, 0.15f, 0.0f);
+    auto* update = new Unk_14b8d98(0xafb7dfb0, NULL, 0.15f, 0.15f, 0.0f, false, false);
     auto* action = new (storage) Unk_14b9260(new Unk_14b9008);
     action->m_pUpdate = update;
     action->ValidatePointers();
@@ -558,7 +559,7 @@ void sub_04dcf90(MoveActionController* self)
     field<uint32_t>(sub_09f9630(sub_07dcc00(self->m_pOwner)), 0xa8) = 0x1c97a99d;
     self->CreateAction(10);
     void* storage = operator new(sizeof(Unk_14b9260));
-    auto* update = new Unk_14b8d98(0xafb7dfb0, NULL, false, false, 0.15f, 0.15f, 0.0f);
+    auto* update = new Unk_14b8d98(0xafb7dfb0, NULL, 0.15f, 0.15f, 0.0f, false, false);
     auto* move = new Unk_14b9008;
     auto* action = new (storage) Unk_14b9260(move);
     action->m_pUpdate = update;
@@ -573,7 +574,7 @@ void sub_04dd090(MoveActionController* self)
     sub_04724c0(at(self->m_pOwner, 0x2528), 0xde559577);
     self->CreateAction(10);
     void* storage = operator new(sizeof(Unk_14b9260));
-    auto* update = new Unk_14b8d98(0x41c84248, NULL, false, false, 0.15f, 0.15f, 0.0f);
+    auto* update = new Unk_14b8d98(0x41c84248, NULL, 0.15f, 0.15f, 0.0f, false, false);
     auto* move = operator new(8);
     *(void***)move = vt_014b92d0 + 2;
     auto* action = new (storage) Unk_14b9260(move);
@@ -733,7 +734,7 @@ void sub_04dd670(MoveActionController* self, Process* target)
     Vec forward = UnkV_NormalizeOr(d, UnkV_Dot3(d, d), _mm_setr_ps(0, 0, 1, 0));
     frame.sub_0a7c0a0(sub_0c6e230(forward, Vec(_mm_setr_ps(0, 1, 0, 0)), true));
     void* storage = operator new(sizeof(Unk_14b9260));
-    auto* update = new Unk_14b8d98(0x8d361374, &frame, false, false, 0.15f, 0.15f, 0.0f);
+    auto* update = new Unk_14b8d98(0x8d361374, &frame, 0.15f, 0.15f, 0.0f, false, false);
     auto* action = new (storage) Unk_14b9260(new Unk_14b93d0);
     action->m_pUpdate = update;
     action->ValidatePointers();
@@ -780,7 +781,7 @@ void sub_04ddcd0(MoveActionController* self)
     self->sub_07f4e80(0, true);
     self->CreateAction(0);
     void* storage = operator new(sizeof(Unk_14b9260));
-    auto* update = new Unk_14b8d98(0x8314132c, NULL, false, false, 0.15f, 0.15f, 0.0f);
+    auto* update = new Unk_14b8d98(0x8314132c, NULL, 0.15f, 0.15f, 0.0f, false, false);
     auto* move = new Unk_14b93d0;
     auto* action = new (storage) Unk_14b9260(move);
     action->m_pUpdate = update;
@@ -1005,7 +1006,6 @@ void sub_04dec30(void* self)
 static struct Init505 {
     Init505()
     {
-        g_15eabbc = 0;
         sub_001b9a0(&g_15eabc0, "Player", "KnockedDownFalling", sub_04db670,
                     StringToStringId("KnockedDownFalling", true), 1);
         sub_001b9a0(&g_15eabe0, "Player", "KnockedDown", sub_04db6b0,

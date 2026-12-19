@@ -191,7 +191,7 @@ I32 NdAttachableObject::vf_60(Unk_ProcessSpawnInfo* info)
     if (result > 0)
         return result;
     if (args[0x65] == g_115ae20.m_value) {
-        U8 slot = sub_07d4ae0(*(const U32*)(args + 0x58));
+        U8 slot = sub_07d4ae0(*(const U32*)(args + 0x58)).m_value;
         sub_07d47f0(holder(), slot);
     } else {
         auto* parent = holder();

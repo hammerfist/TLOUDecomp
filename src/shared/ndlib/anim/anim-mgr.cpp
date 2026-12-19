@@ -68,10 +68,10 @@ struct Unk_AnimMgrBoneMat
 };
 static inline void AnimMgr_SetIdentity(Unk_AnimMgrBoneMat* pMats, uint32_t count)
 {
-    for (; count != 0; count--, pMats++) {
-        _mm_storeu_ps(pMats->m_row[0], _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f));
-        _mm_storeu_ps(pMats->m_row[1], _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f));
-        _mm_storeu_ps(pMats->m_row[2], _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
+    for (uint32_t i = 0; i < count; i++) {
+        _mm_storeu_ps(pMats[i].m_row[0], _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f));
+        _mm_storeu_ps(pMats[i].m_row[1], _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f));
+        _mm_storeu_ps(pMats[i].m_row[2], _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
     }
 }
 
@@ -426,12 +426,14 @@ void AsyncObjectUpdate_JointBlend_Job(uint64_t arg)
 {
     Unk_AnimMgrJobParams* pParams = (Unk_AnimMgrJobParams*)arg;
     Unk_AnimData* pAnim = pParams->m_pAnim;
+    const auto m14 = pParams->m_14;
+    const auto m18 = pParams->m_18;
     Unk_AnimMgrBlendArgs args;
     args.m_04 = 1;
     args.m_08 = g_1524d10[0x2d];
-    args.m_09 = pParams->m_14;
+    args.m_09 = m14;
     args.m_0a = 0;
-    args.m_10 = pParams->m_18;
+    args.m_10 = m18;
     args.m_pAnim = pAnim;
     sub_0a032d0(&args);
     if (!pParams->m_14 && (pAnim->m_flags & 0x20))

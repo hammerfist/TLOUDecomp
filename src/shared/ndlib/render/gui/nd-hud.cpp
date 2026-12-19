@@ -196,7 +196,9 @@ void Unk_NdHud::sub_0af3ef0()
     if (g_1524a70.field_20->field_17) {
         m_08 = m_0c;
     } else {
-        m_08 = m_18 & (m_08 | 1) & m_1c;   // Q14: operand order (pure commutation)
+        m_08 |= 1;
+        m_08 &= m_18;
+        m_08 &= m_1c;
         if (g_1520720->vtbl->slot_38(g_1520720)) {
             m_08 = 0;
             m_0c = 0;
@@ -410,8 +412,7 @@ bool Unk_NdHudManagedElement::sub_0af46e0()
 void Unk_NdHud::sub_0af4740(uint32_t id)
 {
     m_08 |= id;
-    const uint32_t n = m_40;   // INFERRED: loaded once [V 0xaf4743]
-    for (uint32_t i = 0; i < n; i++) {
+    for (uint64_t i = 0; i < m_40; i++) {
         Unk_NdHudManagedElement* pElem = m_48[i];
         if (pElem && pElem->m_08 == id) {
             pElem->m_0c = 1;
@@ -1082,7 +1083,7 @@ void sub_0af71a0(Unk_WindowContext* pWin, uint32_t a, const char* fmt, float x, 
 {
     va_list args;
     va_start(args, d);
-    sub_0bad000(pWin, a, 1, fmt, args, x, y, c, d);
+    sub_0bad000(pWin, x, y, c, d, a, 1, fmt, args);
     va_end(args);
 }
 

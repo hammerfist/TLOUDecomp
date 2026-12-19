@@ -2310,15 +2310,17 @@ void sub_08cd470(uint8_t* pMgr, Unk_GfxContext* pCtx, uint32_t a, void* b, void*
                  uint32_t e)
 {
     if (FrameRenderInput()[9])
-        DrawPass(Mgr(pMgr)->m_pRenderer, pCtx, a, (Unk_PartDrawOut*)b, c, (uint8_t)d, e);
+        DrawPass(Mgr(pMgr)->m_pRenderer, pCtx, a, (Unk_PartDrawOut*)b, c, d, e);
 }
 
 // @func 0x008cd4e0
 // Adds the particle draw items (caller sub_0ab33a0).
 void sub_08cd4e0(uint8_t* pParticleMgr, Unk_DrawItemTable* pItems, uint32_t view, uint32_t pass, void* a4)
 {
-    if (FrameRenderInput()[9])
-        sub_0b81a60(Mgr(pParticleMgr)->m_pRenderer, pItems, view, pass, (Unk_PartBuildBuffer*)a4);
+    // The render input block stays in r9, the sixth argument [V 0x8cd502, 0x8cd52e].
+    const uint8_t* pInput = FrameRenderInput();
+    if (pInput[9])
+        sub_0b81a60(Mgr(pParticleMgr)->m_pRenderer, pItems, view, pass, (Unk_PartBuildBuffer*)a4, pInput);
 }
 
 // @func 0x008cd550
@@ -3196,8 +3198,9 @@ void sub_08cfc70(void* pMgr, const int32_t* pKind, const Unk_RtSpotLight* pLight
     rec.m_t[0] = pLight->m_radius;
     const float cos0 = cosf(0.5f * pLight->m_angle0);
     const float cos1 = cosf(0.5f * pLight->m_angle1);
+    const float range = _mm_cvtss_f32(_mm_max_ss(_mm_set_ss(cos1 - cos0), _mm_set_ss(0.0001f)));   // vmaxss [V]
     rec.m_t[1] = cos0;
-    rec.m_t[2] = _mm_cvtss_f32(_mm_max_ss(_mm_set_ss(cos1 - cos0), _mm_set_ss(0.0001f)));   // vmaxss [V]
+    rec.m_t[2] = range;
     sub_0b810f0(Mgr(pMgr)->m_pRenderer, &rec);
 }
 
@@ -3217,7 +3220,7 @@ void sub_08cfda0(void* pMgr)
 
 // @func 0x008cfdb0
 // No callers in the image.
-bool sub_08cfdb0(Unk_ParticleMgr* m, bool skip)
+bool sub_08cfdb0(Unk_ParticleMgr* m, uint32_t skip)
 {
     return sub_0b80eb0(m->m_pRenderer, skip);
 }
@@ -3298,7 +3301,11 @@ Unk_ParticleRef sub_08cfeb0(void* pMgr, StringId32 spawnerId, Unk_ProcessHandleR
     EntitySpawner* pSpawner = sub_07a0730(g_1524a70.field_48, spawnerId);
     if (pSpawner == NULL)
         return Unk_ParticleRef();
-    const StringId32 effect = Unk_GetPropStringId(pSpawner->m_pProps, 0xe57536b9u);
+    // Q14: Unk_GetPropStringId written out, so that the default's slot precedes the frame's.
+    union { StringId32 m_id; U64 m_raw; } def;
+    def.m_id = 0;
+    const Unk_EntityDbValue* pValue = sub_079ea80(pSpawner->m_pProps, 0xe57536b9u);
+    const StringId32 effect = pValue ? sub_079eba0(pValue, &def.m_id) : 0;
     BoundFrame frame = sub_0796fb0(pSpawner);
     WaitForEngine(m);
     return SpawnGroup(m, &frame, spawnerId, rec, pid, effect, file, line);

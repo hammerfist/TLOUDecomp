@@ -240,10 +240,10 @@ SV sub_09bc640(int argc,SV* argv,const void* self)
     auto* group=sub_0762560(sub_0761c10(),-1);
     auto* track=sub_0762610(sub_0761c10(),-1);
     if (!instance || !group || !track) return Unk_SV(0);
-    U32 token=0;
-    auto result=sub_09bb970(argc,argv,self,true,&token);
+    struct { U32 m_value; } token={0};   // 8-aligned slot: a one-member object
+    auto result=sub_09bb970(argc,argv,self,true,&token.m_value);
     if (*(U32*)&result) {
-        sub_07748e0();
+        ((void (*)(const char*))sub_07748e0)("wait-animate");   // unread label argument [V 0x9bc6f1]
         sub_0bbd5a0(argv);
         return Unk_SV(1);
     }

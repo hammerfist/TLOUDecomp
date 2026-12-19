@@ -23,6 +23,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/process.h"
 #include "unk/ndlib-util.h"      // Unk_TypeRecord, StringToStringId
@@ -76,7 +77,7 @@ struct Unk_TracerSpawn
 class Tracer : public Process
 {
 public:
-    Tracer() { m_hChild.m_pRec = NULL; m_hChild.m_id = 0; }   // inlined into the factory [V 0x6b3b7a]
+    Tracer() : m_hChild{NULL, 0} {}   // inlined into the factory, in member order [V 0x6b3b7a]
     virtual ~Tracer();                                // +0x000 D1 0x06b3bc0, +0x008 D0 0x06b3c10
     virtual void vf_58();                             // +0x058 0x06b4f30 request "Active"
     virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);  // +0x060 0x06b3c70 Init [N]
@@ -123,7 +124,7 @@ Unk_StateRecord g_1610198;   // Tracer "Active", priority 6
 // UNRESOLVED: 32-bit variable zeroed by the static initialiser (mov to the rip-relative address,
 // so internal in the original); no reader was found in the reconstructed functions.  External
 // linkage here only so that the store is kept.
-I32 g_1610100;
+static Unk_StaticWord g_1610100(0);
 
 // Liveness of a process handle without the access hooks [V 0x6b4ec4..0x6b4ee9].
 static inline bool Unk_HandleLive(const Unk_ProcessHandle& h)
@@ -173,12 +174,7 @@ I32 Tracer::vf_60(Unk_ProcessSpawnInfo* pInfo)
         m_hBody.m_pBody = h.m_pBody;   // the original copies the two fields, not 16 bytes
         m_hBody.m_id = h.m_id;
         if (pSpawn->m_flags & 0x400) {
-            // INFERRED: slot +0x418 returns a rigid body here; game-object.h declares
-            // NdGameObject::vf_418 as U32 vf_418(U64), so the slot is called directly (as in
-            // platform-control.cpp).
-            typedef RigidBody* (*Unk_BodyFn)(NdGameObject*, U64);
-            const Unk_BodyFn fn = (Unk_BodyFn)(*(void***)pShooter)[0x418 / 8];
-            pBody = fn(pShooter, 0);
+            pBody = pShooter->vf_418(0);
         } else {
             pBody = m_hBody.ToBody();
         }
@@ -434,7 +430,6 @@ Tracer::Active::~Active()
 static void RegisterTypes()
 {
     static const char kName[] = "Tracer";
-    g_1610100 = 0;
     const StringId32 id = StringToStringId(kName, true);
     sub_0beb8e0(&g_1610108, (void*)kName, id, Tracer_Factory, 0x1000, StringToStringId("Process", true));
     __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_1610108, g_1520448);

@@ -79,7 +79,7 @@ public:
     bool vf_190(const Unk_CameraStartInfo&) override;
     void vf_1c0() override;
     Unk_CameraLocation vf_1b8(const Unk_CameraLocation&) override;
-    I32 vf_208() override;
+    bool vf_208() override;
     void sub_028b850(U32);
     bool sub_028b860();
 };
@@ -266,7 +266,7 @@ Unk_CameraLocation CameraLookAround::vf_1b8(const Unk_CameraLocation& input) {
 }
 
 // @func 0x0028b840
-I32 CameraLookAround::vf_208() { return tracking; }
+bool CameraLookAround::vf_208() { return tracking; }
 
 // @func 0x0028b850
 void CameraLookAround::sub_028b850(U32 id) { overrideId=id; }

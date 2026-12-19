@@ -42,10 +42,20 @@ ND_TU_STATIC_HELPERS(sub_0acd580, sub_0acd640)
 // unk/foreground.h; Unk_MeshRes declares only its name; Unk_GoAmbientOccluders is file-local
 // to nd-game-object.cpp).  Offsets [V] at the addresses given.
 // ---------------------------------------------------------------------------
-static inline uint32_t& InstFlags(Unk_FgInstance* p)      { return *(uint32_t*)(p->m_bytes + 0x198); }  // [V 0xacec23]
-static inline uint8_t&  InstByteDc(Unk_FgInstance* p)     { return p->m_bytes[0xdc]; }                    // [V 0xad244f]
-static inline uint8_t&  InstByteDd(Unk_FgInstance* p)     { return p->m_bytes[0xdd]; }                    // [V 0xacec2a]
-static inline uint32_t& InstWord04(Unk_FgInstance* p)     { return *(uint32_t*)(p->m_bytes + 0x4); }    // [V 0xad2448]
+// These words are accessed as structure members: the original keeps GetNumMeshes() and the mesh
+// pointer in registers across the stores to them, so they are distinct fields to the compiler
+// [V 0xacf934..0xacf996, 0xad2400..0xad2476].
+struct Unk_FgInstanceView
+{
+    uint8_t  pad_00[4];
+    uint32_t m_04;      // +0x04 [V 0xad2448]
+    uint8_t  pad_08[0xd4];
+    uint8_t  m_dc;      // +0xdc [V 0xad244f]
+    uint8_t  m_dd;      // +0xdd [V 0xacec2a]
+    uint8_t  pad_de[0xba];
+    uint32_t m_flags;   // +0x198 [V 0xacec23]
+};
+static inline Unk_FgInstanceView* InstView(Unk_FgInstance* p) { return (Unk_FgInstanceView*)p; }
 static inline uint64_t& InstQword3d0(Unk_FgInstance* p)   { return *(uint64_t*)(p->m_bytes + 0x3d0); }  // [V 0xacefe7]
 
 // Instance sub-elements (0x390 bytes, array at +0x2f8, count at +0x2f0) [V 0xacecc6..0xaced06]:
@@ -454,8 +464,8 @@ void NotifyMeshUnloaded(IDrawControl* pDc, Unk_MeshRes* pGeo)
                          "NotifyMeshUnloaded", 0x154);
             g_17a8d00.DetachInstanceFromAnimData(currentLod.m_pInstance, pDc->m_pAnimData);
             Unk_FgInstance* pInst = currentLod.m_pInstance;
-            InstFlags(pInst) |= 2;
-            InstByteDd(pInst) = 0;
+            InstView(pInst)->m_flags |= 2;
+            InstView(pInst)->m_dd = 0;
             currentLod.m_pFreedInstance = pInst;
             currentLod.m_pInstance = NULL;
             currentLod.m_pGeo = NULL;
@@ -478,7 +488,7 @@ void sub_0acec90(IDrawControl* pDc)
         for (uint32_t j = 1; j < mesh.m_availableLods; j++) {
             Unk_FgInstance* pInst = mesh.m_lods[j].m_pInstance;
             if (pInst && InstHasFlaggedElement(pInst)) {
-                InstFlags(pInst) |= 0x400;
+                InstView(pInst)->m_flags |= 0x400;
                 break;
             }
         }
@@ -515,7 +525,7 @@ void Relink(IDrawControl* pDc)
                 if (sub_0afc910(lod.m_pFreedInstance))
                     AllocateShaderInstanceParams(lod.m_pInstance);
                 sub_09cb760(pArtItemGeo);
-                InstFlags(lod.m_pInstance) &= ~2u;
+                InstView(lod.m_pInstance)->m_flags &= ~2u;
                 sub_0ae06b0(g_180cbc0, lod.m_pInstance, g_180cbb0, 0);
                 g_17a8d00.FreeInstance(lod.m_pFreedInstance, pDc->m_pAnimData, true);
                 lod.m_pFreedInstance = NULL;
@@ -620,9 +630,9 @@ uint32_t GetActiveLodList(void* pDrawControl, int32_t view, const Unk_Vec4* pPos
         *ppOut++ = pInst;
         count++;
         if (selMesh != -1 && i != (uint32_t)selMesh)
-            InstFlags(pInst) |= 1;
+            InstView(pInst)->m_flags |= 1;
         else
-            InstFlags(pInst) &= ~1u;
+            InstView(pInst)->m_flags &= ~1u;
     }
     return count;
 }
@@ -685,7 +695,7 @@ void sub_0acf6f0(IDrawControl* pDc, Unk_DrawControlMesh* pMesh)
     (void)pDc;
     for (uint64_t j = 0; j < pMesh->m_availableLods; j++) {
         if (pMesh->m_lods[j].m_pGeo)
-            InstFlags(pMesh->m_lods[j].m_pInstance) |= 0x40;
+            InstView(pMesh->m_lods[j].m_pInstance)->m_flags |= 0x40;
     }
 }
 
@@ -696,7 +706,7 @@ void sub_0acf730(IDrawControl* pDc, Unk_DrawControlMesh* pMesh)
     (void)pDc;
     for (uint64_t j = 0; j < pMesh->m_availableLods; j++) {
         if (pMesh->m_lods[j].m_pGeo)
-            InstFlags(pMesh->m_lods[j].m_pInstance) &= ~0x40u;
+            InstView(pMesh->m_lods[j].m_pInstance)->m_flags &= ~0x40u;
     }
 }
 
@@ -737,10 +747,7 @@ void sub_0acf840(void* pDrawControl, int32_t view)
 void sub_0acf930(IDrawControl* pDc)
 {
     pDc->m_flags |= 1;
-    // Q14: count read once; the original keeps it in a register across the instance
-    // stores (they cannot alias it there; here they go through a byte overlay).
-    uint32_t n = pDc->m_numMeshes;
-    for (uint64_t i = 0; i < n; i++)
+    for (uint64_t i = 0; i < pDc->m_numMeshes; i++)
         sub_0acf6f0(pDc, &pDc->m_pMeshes[i]);
 }
 
@@ -762,10 +769,7 @@ void sub_0acf9a0(void* pDrawControl, uint32_t meshId, int32_t view)
 // Disables the meshes with the given id in the main view.
 void sub_0acfaa0(IDrawControl* pDc, uint32_t meshId)
 {
-    // Q14: count read once; the original keeps it in a register across the instance
-    // stores (they cannot alias it there; here they go through a byte overlay).
-    uint32_t n = pDc->m_numMeshes;
-    for (uint64_t i = 0; i < n; i++) {
+    for (uint64_t i = 0; i < pDc->m_numMeshes; i++) {
         if (pDc->m_pMeshes[i].m_lods[0].m_meshId == meshId)
             sub_0acf6f0(pDc, &pDc->m_pMeshes[i]);
     }
@@ -808,10 +812,7 @@ void sub_0acfd80(IDrawControl* pDc)
     pDc->m_flags = flags & ~1u;
     if (flags & 2)
         return;
-    // Q14: count read once; the original keeps it in a register across the instance
-    // stores (they cannot alias it there; here they go through a byte overlay).
-    uint32_t n = pDc->m_numMeshes;
-    for (uint64_t i = 0; i < n; i++)
+    for (uint64_t i = 0; i < pDc->m_numMeshes; i++)
         sub_0acf730(pDc, &pDc->m_pMeshes[i]);
 }
 
@@ -833,10 +834,7 @@ void sub_0acfe00(void* pDrawControl, uint32_t meshId, int32_t view)
 // Enables the meshes with the given id in the main view.
 void sub_0acff00(IDrawControl* pDc, uint32_t meshId)
 {
-    // Q14: count read once; the original keeps it in a register across the instance
-    // stores (they cannot alias it there; here they go through a byte overlay).
-    uint32_t n = pDc->m_numMeshes;
-    for (uint64_t i = 0; i < n; i++) {
+    for (uint64_t i = 0; i < pDc->m_numMeshes; i++) {
         if (pDc->m_pMeshes[i].m_lods[0].m_meshId == meshId)
             sub_0acf730(pDc, &pDc->m_pMeshes[i]);
     }
@@ -880,7 +878,8 @@ bool sub_0ad00f0(IDrawControl* pDc, uint32_t meshId, int32_t view)
 // True when mesh 0 is hidden in `view` (no mesh-count test).
 bool sub_0ad0150(IDrawControl* pDc, int32_t view)
 {
-    return (pDc->m_pMeshes[0].m_visMask & (uint8_t)ViewBit(view)) == 0;
+    const uint8_t mask = (uint8_t)ViewBit(view);
+    return (pDc->m_pMeshes[0].m_visMask & mask) == 0;
 }
 
 // @func 0x00ad0180
@@ -950,7 +949,8 @@ void sub_0ad0450(void* pDrawControl, int32_t view)
 // True when the control is hidden in `view`.
 bool sub_0ad0560(const IDrawControl* pDc, int32_t view)
 {
-    return (pDc->m_visMask & (uint8_t)ViewBit(view)) == 0;
+    const uint8_t mask = (uint8_t)ViewBit(view);
+    return (pDc->m_visMask & mask) == 0;
 }
 
 // @func 0x00ad0590
@@ -987,14 +987,11 @@ void sub_0ad0830(IDrawControl* pDc, const IDrawControl* pOther)
 void sub_0ad0930(void* pDrawControl, uint32_t flags)
 {
     IDrawControl* pDc = (IDrawControl*)pDrawControl;
-    // Q14: count read once; the original keeps it in a register across the instance
-    // stores (they cannot alias it there; here they go through a byte overlay).
-    uint32_t n = pDc->m_numMeshes;
-    for (uint64_t i = 0; i < n; i++) {
+    for (uint64_t i = 0; i < pDc->m_numMeshes; i++) {
         for (uint64_t j = 0; j < pDc->m_pMeshes[i].m_availableLods; j++) {
             Unk_FgInstance* pInst = pDc->m_pMeshes[i].m_lods[j].m_pInstance;
             if (pInst)
-                InstFlags(pInst) |= flags;
+                InstView(pInst)->m_flags |= flags;
         }
     }
 }
@@ -1004,14 +1001,11 @@ void sub_0ad0930(void* pDrawControl, uint32_t flags)
 void sub_0ad09c0(void* pDrawControl, uint32_t flags)
 {
     IDrawControl* pDc = (IDrawControl*)pDrawControl;
-    // Q14: count read once; the original keeps it in a register across the instance
-    // stores (they cannot alias it there; here they go through a byte overlay).
-    uint32_t n = pDc->m_numMeshes;
-    for (uint64_t i = 0; i < n; i++) {
+    for (uint64_t i = 0; i < pDc->m_numMeshes; i++) {
         for (uint64_t j = 0; j < pDc->m_pMeshes[i].m_availableLods; j++) {
             Unk_FgInstance* pInst = pDc->m_pMeshes[i].m_lods[j].m_pInstance;
             if (pInst)
-                InstFlags(pInst) &= ~flags;
+                InstView(pInst)->m_flags &= ~flags;
         }
     }
 }
@@ -1028,10 +1022,10 @@ void sub_0ad0a50(IDrawControl* pDc, uint32_t flags, bool set, uint64_t* pBits, u
             Unk_FgInstance* pInst = pDc->m_pMeshes[i].m_lods[j].m_pInstance;
             if (!pInst)
                 continue;
-            uint32_t f = InstFlags(pInst);
+            uint32_t f = InstView(pInst)->m_flags;
             if ((f & flags) && (bit >> 6) < numWords)
                 pBits[bit >> 6] |= 1ull << (bit & 63);
-            InstFlags(pInst) = set ? (f | flags) : (f & ~flags);
+            InstView(pInst)->m_flags = set ? (f | flags) : (f & ~flags);
             bit++;
         }
     }
@@ -1049,9 +1043,9 @@ void sub_0ad0c30(IDrawControl* pDc, uint32_t flags, const uint64_t* pBits, uint3
                 continue;
             if ((bit >> 6) < numWords) {
                 if ((pBits[bit >> 6] >> (bit & 63)) & 1)
-                    InstFlags(pInst) |= flags;
+                    InstView(pInst)->m_flags |= flags;
                 else
-                    InstFlags(pInst) &= ~flags;
+                    InstView(pInst)->m_flags &= ~flags;
             }
             bit++;
         }
@@ -1138,10 +1132,13 @@ void InheritCapsuleAmbientOccluderEnabledFrom(IDrawControl* pDc, const IDrawCont
     RECON_ASSERT(AoCount(pOtherDrawCtrl->m_pAmbientOccluders) == numAmbientOccluders,
                  "pOtherDrawCtrl->m_pAmbientOccluders->GetNumAmbientOccluders() == numAmbientOccluders",
                  DRAW_CONTROL_FILE, "InheritCapsuleAmbientOccluderEnabledFrom", 0x57f);
+    if (!numAmbientOccluders)
+        return;
     const Unk_AmbientOccluderGpu* pSrc = AoOccluders(pOtherDrawCtrl->m_pAmbientOccluders);
     Unk_AmbientOccluderGpu* pDst = AoOccluders(pDc->m_pAmbientOccluders);
     for (uint32_t i = 0; i < numAmbientOccluders; i++)
-        pDst[i].m[0].m[3] = pSrc[i].m[0].m[3];
+        _mm_storeu_ps(pDst[i].m[0].m, _mm_blend_ps(_mm_loadu_ps(pDst[i].m[0].m),
+                                                   _mm_loadu_ps(pSrc[i].m[0].m), 8));   // vblendps [V 0xad1054]
 }
 
 // @func 0x00ad1080
@@ -1152,12 +1149,16 @@ void EnableCapsuleAmbientOccluder(IDrawControl* pDc, uint32_t id)
                  "m_pAmbientOccluders->m_ambientOccludersList.m_occluders != NULL", DRAW_CONTROL_FILE,
                  "EnableCapsuleAmbientOccluder", 0x58a);
     Unk_GoAmbientOccluders* ao = pDc->m_pAmbientOccluders;
-    for (uint32_t i = 0; i < AoCount(ao); i++) {
-        if (AoAux(ao)[i].m_id != id)
+    const uint32_t count = AoCount(ao);
+    const auto* pAux = AoAux(ao);
+    for (uint32_t i = 0; i < count; i++) {
+        if (pAux[i].m_id != id)
             continue;
-        float& w = AoOccluders(ao)[i].m[0].m[3];
-        if (0.0f > w)
-            w = -w;
+        // The whole vector is loaded and stored back [V 0xad10f7, 0xad1118].
+        float* pVec = AoOccluders(ao)[i].m[0].m;
+        __m128 v = _mm_loadu_ps(pVec);
+        if (0.0f > v[3])
+            _mm_storeu_ps(pVec, _mm_blend_ps(v, _mm_set1_ps(-v[3]), 8));
     }
 }
 
@@ -1169,12 +1170,16 @@ void DisableCapsuleAmbientOccluder(IDrawControl* pDc, uint32_t id)
                  "m_pAmbientOccluders->m_ambientOccludersList.m_occluders != NULL", DRAW_CONTROL_FILE,
                  "DisableCapsuleAmbientOccluder", 0x5a0);
     Unk_GoAmbientOccluders* ao = pDc->m_pAmbientOccluders;
-    for (uint32_t i = 0; i < AoCount(ao); i++) {
-        if (AoAux(ao)[i].m_id != id)
+    const uint32_t count = AoCount(ao);
+    const auto* pAux = AoAux(ao);
+    for (uint32_t i = 0; i < count; i++) {
+        if (pAux[i].m_id != id)
             continue;
-        float& w = AoOccluders(ao)[i].m[0].m[3];
-        if (w > 0.0f)
-            w = -w;
+        // The whole vector is loaded and stored back, as in EnableCapsuleAmbientOccluder.
+        float* pVec = AoOccluders(ao)[i].m[0].m;
+        __m128 v = _mm_loadu_ps(pVec);
+        if (v[3] > 0.0f)
+            _mm_storeu_ps(pVec, _mm_blend_ps(v, _mm_set1_ps(-v[3]), 8));
     }
 }
 
@@ -1458,13 +1463,15 @@ void sub_0ad23f0(IDrawControl* pDc, Unk_MeshAoInfo* pInfo)
 void sub_0ad2400(void* pDrawControl, bool b)
 {
     IDrawControl* pDc = (IDrawControl*)pDrawControl;
-    for (int32_t i = 0; i < (int32_t)pDc->m_numMeshes; i++) {
-        for (int64_t j = 0; j < pDc->m_pMeshes[i].m_availableLods; j++) {
-            Unk_FgInstance* pInst = pDc->m_pMeshes[i].m_lods[j].m_pInstance;
+    const int32_t n = (int32_t)pDc->m_numMeshes;   // read once [V 0xad2400, 0xad2480]
+    for (int32_t i = 0; i < n; i++) {
+        Unk_DrawControlMesh& mesh = pDc->m_pMeshes[i];
+        for (int64_t j = 0; j < mesh.m_availableLods; j++) {
+            Unk_FgInstance* pInst = mesh.m_lods[j].m_pInstance;
             if (pInst) {
-                InstWord04(pInst) = 100;
-                InstByteDc(pInst) = b;
-                InstByteDd(pInst) = 1;
+                InstView(pInst)->m_04 = 100;
+                InstView(pInst)->m_dc = b;
+                InstView(pInst)->m_dd = 1;
             }
         }
     }
@@ -1475,11 +1482,13 @@ void sub_0ad2400(void* pDrawControl, bool b)
 void sub_0ad2480(void* pDrawControl)
 {
     IDrawControl* pDc = (IDrawControl*)pDrawControl;
-    for (int32_t i = 0; i < (int32_t)pDc->m_numMeshes; i++) {
-        for (int64_t j = 0; j < pDc->m_pMeshes[i].m_availableLods; j++) {
-            Unk_FgInstance* pInst = pDc->m_pMeshes[i].m_lods[j].m_pInstance;
+    const int32_t n = (int32_t)pDc->m_numMeshes;   // read once [V 0xad2400, 0xad2480]
+    for (int32_t i = 0; i < n; i++) {
+        Unk_DrawControlMesh& mesh = pDc->m_pMeshes[i];
+        for (int64_t j = 0; j < mesh.m_availableLods; j++) {
+            Unk_FgInstance* pInst = mesh.m_lods[j].m_pInstance;
             if (pInst)
-                InstByteDd(pInst) = 0;
+                InstView(pInst)->m_dd = 0;
         }
     }
 }

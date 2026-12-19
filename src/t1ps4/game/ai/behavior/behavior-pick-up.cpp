@@ -10,6 +10,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/process.h"   // Process, Unk_ProcessFromHandle, type registration helpers
 #include "unk/ndlib-util.h"   // Unk_TypeRecord
@@ -113,9 +114,11 @@ bool BehaviorPickUp::sub_01186a0(Unk_Npc* pNpc)
     if (m_params.m_heldItem) {
         if (Unk_HeldItem* pItem = (Unk_HeldItem*)sub_021ce40(pNpc->m_pF40)) {
             if (Process* pHeld = Unk_ProcessFromHandle(pItem->m_hRec, pItem->m_hId)) {
-                typedef void (*FnHeld)(Unk_PickUpCtrl*, Process*, int, const U32*);
-                U32 zero = 0;
-                Unk_Slot<FnHeld>(pCtrl, 0xa8)(pCtrl, pHeld, 0, &zero);
+                // INFERRED: the last argument is an id class passed by reference; the temporary is
+                // built after the slot is loaded [V 0x11882c].
+                struct Id { U32 m_value; Id(U32 value) : m_value(value) {} };
+                typedef void (*FnHeld)(Unk_PickUpCtrl*, Process*, int, const Id&);
+                Unk_Slot<FnHeld>(pCtrl, 0xa8)(pCtrl, pHeld, 0, Id(0));
             }
         }
     }
@@ -173,12 +176,10 @@ BehaviorPickUp::~BehaviorPickUp()
 
 // Static data (g_1577630): the same four integers as in other AI TUs (a header-level
 // object, INFERRED); no readers here.
-struct Unk_AiTimes
-{
-    I32 a, b, c, d;
-    Unk_AiTimes(I32 a_, I32 b_, I32 c_, I32 d_) : a(a_), b(b_), c(c_), d(d_) {}
-};
-static Unk_AiTimes s_aiTimes(0, 150, 300, 300);
+static Unk_StaticWord g_1577630(0);
+static Unk_StaticWord g_1577634(150);
+static Unk_StaticWord g_1577638(300);
+static Unk_StaticWord g_157763c(300);
 
 static void RegisterTypes()
 {
@@ -190,5 +191,5 @@ static void RegisterTypes()
 }
 
 // @func 0x00118940 sym=_GLOBAL__sub_I_behavior_pick_up.cpp
-// Static initialiser: s_aiTimes and the BehaviorPickUp type record (parent "Behavior").
+// Static initialiser: g_1577630..g_157763c and the BehaviorPickUp type record (parent "Behavior").
 static struct Unk_Init146 { Unk_Init146() { RegisterTypes(); } } s_init146;

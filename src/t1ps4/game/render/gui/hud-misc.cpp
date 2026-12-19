@@ -769,7 +769,7 @@ void Unk_Hud14c81f8::Draw(void* p)
         }
     }
     const uint32_t ids[1] = {0x90e7b79c};
-    sub_0a46110((Unk_Joypad*)((uint8_t*)g_1524a70.field_18 + 0xe50), 0, ids, 1, 0.1f);
+    sub_0a46110((Unk_Joypad*)((uint8_t*)g_1524a70.field_18 + 0xe50), 0.1f, 0, ids, 1);
 }
 
 // The two words after m_4c are faded alphas in the draw below (Unk_Hud14c8258 declares them
@@ -977,36 +977,37 @@ void Unk_Hud14c8258::sub_063bef0()
 // the entry count).  Hidden (m_0c = 0) when g_156a488 +0x2eb4 is 0 or the entry does not exist.
 void Unk_Hud14c8258::vf_48(uint32_t a, uint32_t b, bool alt)
 {
-    if (*(const int32_t*)((const uint8_t*)g_156a488 + 0x2eb4) == 0) {
-        m_0c = 0;
-        return;
-    }
-    m_50 = 0;
-    m_54 = 0;
-    if (alt) {
-        const uint8_t* pTable = (const uint8_t*)LookupPointer(0x3c59783c);
-        if (pTable == NULL || *(const uint32_t*)pTable <= a ||
-            *(void* const*)(*(const uint8_t* const*)(pTable + 8) + (uint64_t)a * 0x18 + 0x10) == NULL) {
-            m_0c = 0;
-            return;
+    bool found = false;
+    if (*(const int32_t*)((const uint8_t*)g_156a488 + 0x2eb4) != 0) {
+        m_50 = 0;
+        m_54 = 0;
+        if (alt) {
+            const uint8_t* pTable = (const uint8_t*)LookupPointer(0x3c59783c);
+            if (pTable != NULL && a < *(const uint32_t*)pTable &&
+                *(void* const*)(*(const uint8_t* const*)(pTable + 8) + (uint64_t)a * 0x18 + 0x10) != NULL) {
+                m_40 = a;
+                m_44 = b;
+                m_4a = 1;
+                found = true;
+            }
+        } else {
+            m_4a = 0;
+            const uint8_t* pTable = (const uint8_t*)LookupPointer(0x39459791);
+            if (a < *(const uint32_t*)pTable &&
+                b < *(const uint32_t*)(*(const uint8_t* const*)(pTable + 8) + (uint64_t)a * 0x18 + 8)) {
+                m_40 = a;
+                m_44 = b;
+                found = true;
+            }
         }
-        m_40 = a;
-        m_44 = b;
-        m_4a = 1;
+    }
+    if (found) {
+        m_48 = 1;
+        g_162d0a9 = 1;
+        m_4c = HudMisc_Clocks()[3].m_frame;
     } else {
-        m_4a = 0;
-        const uint8_t* pTable = (const uint8_t*)LookupPointer(0x39459791);
-        if (*(const uint32_t*)pTable <= a ||
-            *(const uint32_t*)(*(const uint8_t* const*)(pTable + 8) + (uint64_t)a * 0x18 + 8) <= b) {
-            m_0c = 0;
-            return;
-        }
-        m_40 = a;
-        m_44 = b;
+        m_0c = 0;
     }
-    m_48 = 1;
-    g_162d0a9 = 1;
-    m_4c = HudMisc_Clocks()[3].m_frame;
 }
 
 // @func 0x0063bfd0 sym=_ZN14Unk_Hud14c825811sub_063bfd0Ev

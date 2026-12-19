@@ -1,12 +1,13 @@
 // t1ps4/src/game/weapon/weapon-pickup.cpp (TU 660)
 // WeaponPickup and Active named by 0x676c60. [I] fields from spawn and interaction.
+#include "unk/static-init.h"
 #include "unk/game-weapon-pickups.h"
 #include "unk/level.h"
 #include <float.h>
 using namespace Unk_Pickup;
 
 extern Unk_TypeRecord g_160e138;
-extern U32 g_160e134;
+static Unk_StaticWord g_160e134(0);
 extern Unk_StateRecord g_160e1c8;
 extern U8 g_15dee08[];
 extern U8* const g_1512a10;
@@ -63,7 +64,7 @@ public:
     ~Unk_14cc0e8() override;
     __m128 vf_58(const void*,const void*) override;
     U32 vf_98(const void*,Process*) override;
-    void vf_10(Process*,Process*,bool) override;
+    void vf_10(Process*,Process*,const Unk_InteractAnimArgs*) override;
     U32 vf_a8(const void*) override;
 };
 
@@ -243,10 +244,10 @@ U32 Unk_14cc0e8::vf_98(const void* a,Process* who) {
 }
 
 // @func 0x00676230
-void Unk_14cc0e8::vf_10(Process* a,Process* who,bool flag) {
+void Unk_14cc0e8::vf_10(Process* a,Process* who,const Unk_InteractAnimArgs* pArgs) {
     auto pSelf=(WeaponPickup*)sub_06755c0(a);
     RECON_ASSERT(pSelf,"pSelf",kFile,"OnInteract",424);
-    if (sub_02d8fe0(pSelf)) return Unk_PickupInteractControl::vf_10(a,who,flag);
+    if (sub_02d8fe0(pSelf)) return Unk_PickupInteractControl::vf_10(a,who,pArgs);
     if (auto player=sub_049c950(who)) {
         auto def=sub_0bbdbf0(sub_06bee00(),pSelf->weaponId);
         if (!def || !sub_04a1410(player,def,pSelf->weaponId)) {
@@ -294,7 +295,7 @@ void Unk_14cc0e8::vf_10(Process* a,Process* who,bool flag) {
         if (!vf_e8())
             if (auto art=sub_06be9d0(pSelf->weaponId))
                 sub_06c3a20(pSelf,player,at<U32>(art,0xc8),at<U32>(art,0xcc),at<U32>(art,0xd0));
-        Unk_PickupInteractControl::vf_10(a,who,flag);
+        Unk_PickupInteractControl::vf_10(a,who,pArgs);
         sub_0a72680(&e);
         return;
     }
@@ -360,7 +361,6 @@ void WeaponPickup::Active::Update() {
 static struct Unk_Init660 {
     Unk_Init660() {
         static const char name[]="WeaponPickup";
-        g_160e134=0;
         U32 id=StringToStringId(name,true);
         sub_0beb8e0(&g_160e138,(void*)name,id,WeaponPickup_Factory,0x10000,StringToStringId("ProcessPickup",true));
         __cxa_atexit((void(*)(void*))sub_0bebaa0,&g_160e138,g_1520448);

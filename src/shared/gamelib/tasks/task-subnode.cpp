@@ -571,29 +571,39 @@ static bool sub_0836b90(Unk_TaskNode* pNode, void* pUser)
 // @func 0x00836bb0
 void sub_0836bb0(Unk_TaskNode* pNode, U32 continueId, const I32* pFrames)
 {
-    I32 frames = *pFrames;
-    sub_08368f0(pNode, continueId, 2, &frames, 1);
+    // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x836bba].
+    struct { I32 value; U32 unk; } frames;
+    frames.value = *pFrames;
+    sub_08368f0(pNode, continueId, 2, &frames.value, 1);
 }
 
 // @func 0x00836be0
 void sub_0836be0(Unk_TaskNode* pNode, U32 continueId)
 {
-    I32 frames = 0;
-    sub_08368f0(pNode, continueId, 2, &frames, 1);
+    // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x836be0].
+    struct { I32 value; U32 unk; } frames;
+    frames.value = 0;
+    sub_08368f0(pNode, continueId, 2, &frames.value, 1);
 }
 
 // @func 0x00836c10
 void sub_0836c10(Unk_TaskNode* pNode)
 {
-    I32 frames = 0;
-    sub_08368f0(pNode, 0, 2, &frames, 1);
+    // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x836c10].
+    struct { I32 value; U32 unk; } frames;
+    frames.value = 0;
+    sub_08368f0(pNode, 0, 2, &frames.value, 1);
 }
 
 // @func 0x00836c40
 void sub_0836c40(Unk_TaskNode* pNode)
 {
-    I32 frames = 0;
-    sub_08368f0(pNode, pNode->m_continueId, 1, &frames, 1);
+    // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x836c40].
+    struct { I32 value; U32 unk; } frames;
+    // Q14: the continue id is read before the frame count is stored [V 0x836c48].
+    U32 continueId = pNode->m_continueId;
+    frames.value = 0;
+    sub_08368f0(pNode, continueId, 1, &frames.value, 1);
 }
 
 // @func 0x00836c70
@@ -983,9 +993,11 @@ U32 sub_0837b90(Unk_TaskNode* pNode)
 {
     if (pNode->field_100 != 0)
         return pNode->field_100;
-    U32 found = 0;
-    sub_0833780(pNode->m_pDef, pNode->m_kind, sub_0837be0, &found, true);
-    return found;
+    // UNRESOLVED: the type of the second word; the result sits in an 8-byte slot [V 0x837ba2].
+    struct { U32 value; U32 unk; } found;
+    found.value = 0;
+    sub_0833780(pNode->m_pDef, pNode->m_kind, sub_0837be0, &found.value, true);
+    return found.value;
 }
 
 // @func 0x00837be0 sym=_ZL11sub_0837be0P12Unk_TaskNodePv

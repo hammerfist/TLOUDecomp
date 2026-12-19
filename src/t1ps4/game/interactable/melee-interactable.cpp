@@ -106,7 +106,7 @@ class Unk_MeleeInteractControl : public Unk_GameInteractControl
 public:
     virtual ~Unk_MeleeInteractControl();
     virtual I32    vf_08(const void* a, Unk_ProcessHandleRec* pRec, U32 id);
-    virtual void   vf_10(Process* pObj, Process* pWho, bool a);
+    virtual void   vf_10(Process* pObj, Process* pWho, const Unk_InteractAnimArgs* pArgs);
     virtual void   vf_20(Process* pObj);
     virtual void   vf_28(Process* pObj, Process* pWho, bool a, bool b);
     virtual __m128 vf_58(const void* a, const void* b);
@@ -238,7 +238,7 @@ __m128 Unk_MeleeInteractControl::vf_58(const void* a, const void* b)
 }
 
 // @func 0x002d3740
-void Unk_MeleeInteractControl::vf_10(Process* pObj, Process* pWho, bool a)
+void Unk_MeleeInteractControl::vf_10(Process* pObj, Process* pWho, const Unk_InteractAnimArgs* pArgs)
 {
 }
 

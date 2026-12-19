@@ -223,22 +223,22 @@ public:
     OrphanedIdGroup*       sub_07b4cb0();
     const OrphanedIdGroup* sub_07b4cf0() const;
 
-    void Resolve()
+    void Resolve(StringId32 id)
     {
         typedef Unk_IdList* (*Unk_GroupFn)(Unk_GameIface*, StringId32);
         Unk_GameIface* pGame = g_1524a70.field_00;
-        Unk_IdList* pExt = ((Unk_GroupFn)(*(void***)pGame)[0xa8 / 8])(pGame, m_id);
+        Unk_IdList* pExt = ((Unk_GroupFn)(*(void***)pGame)[0xa8 / 8])(pGame, id);
         if (pExt) {
             m_pExternal = pExt;
             return;
         }
-        Process* p = sub_0a7a3d0(&g_1769bb0, m_id);
+        Process* p = sub_0a7a3d0(&g_1769bb0, id);
         if (p && Unk_TypeRecordIsA(p->field_38, &g_1644d98)) {
             m_pGroup = (DynamicIdGroup*)p;
             return;
         }
         m_pGroup = NULL;
-        m_pArray = (Unk_SymbolArray*)LookupPointerOrDefault(m_id, NULL);
+        m_pArray = (Unk_SymbolArray*)LookupPointerOrDefault(id, NULL);
     }
     // Writable group: a static group is first copied into a DynamicIdGroup.
     DynamicIdGroup* MakeDynamic()
@@ -571,7 +571,7 @@ bool sub_07b3a80(DynamicIdGroup* g, U64 id, U32 index)
 // an emptied trailing part (other than this) is killed.
 void DynamicIdGroup::sub_07b3b00(DynamicIdGroup* pNode, U32 index)
 {
-    const I32 n = (I32)pNode->m_count - (I32)index - 1;
+    const I32 n = (I32)(pNode->m_count - index - 1);
     if (n > 0)
         memmove(&pNode->m_items[index], &pNode->m_items[index + 1], (I64)n * 8);
     for (DynamicIdGroup* next = pNode->Next(); next; next = pNode->Next()) {
@@ -790,7 +790,7 @@ Unk_IdGroupRef::Unk_IdGroupRef(StringId32 id)
     m_pArray = NULL;
     m_pGroup = NULL;
     m_pExternal = NULL;
-    Resolve();
+    Resolve(id);
 }
 
 // @func 0x007b4570
@@ -898,7 +898,7 @@ Unk_IdGroupRef::Unk_IdGroupRef(ScriptArgIterator* pIter, StringId32* pIdOut)
     m_pArray = NULL;
     m_pGroup = NULL;
     m_pExternal = NULL;
-    Resolve();
+    Resolve(id);
     if (!m_pExternal && !m_pGroup && !m_pArray)
         pIter->sub_08118f0("%s: Unknown group '%s'\n", pIter->sub_0811900(), "");
     *pIdOut = id;

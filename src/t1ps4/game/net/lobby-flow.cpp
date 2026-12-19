@@ -241,7 +241,10 @@ void sub_03c0af0(U8* data)
 {
     sub_037c5b0();
     sub_037c270(0x102,g_15dee08+0x168,at<U64>(g_15dee08,0x160),false);
-    g_151dc30.sub_09a11b0(data[0x30]!=0);
+    if (data[0x30])
+        g_151dc30.sub_09a11b0(1);
+    else
+        g_151dc30.sub_09a11b0(0);
 }
 
 // @func 0x003c0b50
@@ -594,11 +597,11 @@ void sub_03bec40(U8* data)
 void sub_03bedf0()
 {
     LookupPointer(0xa3721717);
-    I32 mode=sub_03fb690();
+    I32 mode=sub_03fb690(g_15d5d40);
     if (!sub_03e3420(g_15d1a00,0,mode) || (sub_0411e40(&g_1520050) && !sub_03e3420(g_15d1a00,(void*)1,mode)))
         return lobbyError(0xe2a5231c,0xe2a5231c);
     U32 count=g_151c030.sub_09a0910();
-    if (count>sub_03fbf10()) return lobbyError(0x58b7e078,0x3a586923);
+    if (count>sub_03fbf10(g_15d5d40)) return lobbyError(0x58b7e078,0x3a586923);
     if (sub_09a0b70(&g_151c030)) g_151c030.sub_09a10f0(true);
     ShowCountdownPopup(g_158d680,0x73a73dd8,2,0x4055f45f,0xbbb649ef,0,nullptr);
     auto* entry=sub_03fb450(g_15d5d40,sub_03fb380(g_15d5d40));

@@ -41,7 +41,7 @@ bool Unk_14923b0::sub_0159510(const Unk_Vec4& target)
     U32 id=angle<45 && angle>-45 ? 0x0906796c : angle>=45 ? 0x47dde4a7 : 0x2fba28ba;
     if (!sub_09f99e0(ac,id)) return false;
     sub_0107320(Unk_NavCharProcess(c),id,0,0,false);
-    action.sub_09c80f0(ac,0x050a67d9,nullptr,false,false,0,.4f,.4f,1,2,0);
+    action.sub_09c80f0(ac,0x050a67d9,0,nullptr,false,false,.4f,.4f,1,2,0);
     return true;
 }
 

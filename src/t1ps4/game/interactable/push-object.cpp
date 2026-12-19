@@ -16,6 +16,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/process.h"
 #include "unk/ndlib-util.h"         // Unk_TypeRecord
 #include "unk/script.h"             // LookupPointer
@@ -274,19 +275,19 @@ const float* PushObject::sub_02de460()
 }
 
 // @func 0x002de470
-const void* PushObject::sub_02de470()
+const Unk_365Property* PushObject::sub_02de470()
 {
     if (!field_5b4)
         return NULL;
-    return LookupPointer(field_5b4);
+    return (const Unk_365Property*)LookupPointer(field_5b4);
 }
 
 // @func 0x002de490
-const void* PushObject::sub_02de490()
+const Unk_PushObjectRec5b8* PushObject::sub_02de490()
 {
     if (!field_5b8)
         return NULL;
-    return LookupPointer(field_5b8);
+    return (const Unk_PushObjectRec5b8*)LookupPointer(field_5b8);
 }
 
 // @func 0x002de4b0
@@ -455,12 +456,11 @@ Locator PushObject::sub_02dcfa0(U32 id)
     return Locator(rotate(inv,joint.m_pos.m-base.m_pos.m),product(inv,joint.m_rot.m));
 }
 
-U64 g_158bae0;
+static Unk_StaticWord g_158bae0(0);
 // @func 0x002e0310 sym=_GLOBAL__sub_I_push_object.cpp
 static struct Unk_Init363 {
     Unk_Init363() {
         static const char name[]="PushObject";
-        g_158bae0=0;
         U32 id=StringToStringId(name,true);
         sub_0beb8e0(&g_158bae8,(void*)name,id,PushFactory,0x10000,StringToStringId("NdSimpleObject",true));
         __cxa_atexit((void (*)(void*))sub_0bebaa0,&g_158bae8,g_1520448);
@@ -474,10 +474,12 @@ ProcessSnapshot* pushSnapshot(Process* p,bool player)
     auto* snapshot=at<ProcessSnapshot*>(p,0x80);
     if (!snapshot || !sub_0a73a90(snapshot)) return nullptr;
     auto* type=player ? sub_04d6c80() : sub_07dc960();
-    U32 bit=at<U32>(type,20);
+    U64 bit=at<U32>(type,20);
     snapshot=at<ProcessSnapshot*>(p,0x80);
-    return at<U64>(ptr(snapshot,8),32+8*(bit>>6))&(1ull<<(bit&63)) ? snapshot : nullptr;
+    const U64* bits=&at<U64>(ptr(snapshot,8),32);
+    return bits[bit>>6]&(1ull<<(bit&63)) ? snapshot : nullptr;
 }
+inline Unk_Vec4 snapshotPos(ProcessSnapshot* snap) { return at<BoundFrame>(snap,0x60).GetLocatorWs().m_pos; }
 }
 
 // @func 0x002da760
@@ -515,8 +517,8 @@ Locator PushObject::vf_1f0(Unk_ProcessHandleRec* rec,U32 id)
     if (!sub_02da760(rec,id)) return sub_02e12a0();
     auto* p=rec && id ? rec->m_pProcess : nullptr;
     auto* snap=p && p->field_8c==id ? pushSnapshot(p,false) : nullptr;
-    auto pos=at<BoundFrame>(snap,0x60).GetLocatorWs().m_pos;
-    return sub_02db0f0(pos).GetLocatorWs();
+    auto frame=sub_02db0f0(snapshotPos(snap));
+    return frame.GetLocatorWs();
 }
 
 // @func 0x002dece0
@@ -593,21 +595,30 @@ void Unk_PushInteractControl::vf_60(const void* obj,const void* user,bool,bool a
     auto* p=(Process*)user;
     RECON_ASSERT(self,"pSelf",PUSH_OBJECT_FILE,"DrawInteractHudIcon",0x747);
     RECON_ASSERT(p,"pUser",PUSH_OBJECT_FILE,"DrawInteractHudIcon",0x748);
-    if (!(self->m_flags&2)) {
-        I32 avail=vf_08(self,p ? p->m_pHandle : nullptr,p ? p->field_8c : 0);
-        slot<void>(this,0xb8,self,p,alt,avail,0);
-    }
+    if (!(self->m_flags&2))
+        vf_b8(self,p,alt,vf_08(self,p ? p->m_pHandle : nullptr,p ? p->field_8c : 0),false);
 }
 
 namespace {
-void sendPushLocation(PushObject* self,Process* user)
+
+// The event goes to the object as passed in (null tested [V 0x2dfc22]), not to the checked downcast.
+inline void sendPushLocation(PushObject* self,Process* obj,Process* user)
 {
     auto loc=world(self);
-    Unk_BoxedValue ret={},arg={},nil={};
+    Unk_ProcessHandleRec* objRec=obj ? obj->m_pHandle : nullptr;
+    const U32 objId=obj ? obj->field_8c : 0;
+    Unk_ProcessHandleRec* userRec=user ? user->m_pHandle : nullptr;
+    const U32 userId=user ? user->field_8c : 0;
+    Unk_BoxedValue arg,a1,a2,a3,ret;
     arg.m_type=12;
     sub_0becb40(&at<void*>(&arg),&loc);
-    sub_0a71ca0(&ret,self->m_pHandle,self->field_8c,0x4825a9f1,
-                 user ? user->m_pHandle : nullptr,user ? user->field_8c : 0,&arg,&nil,&nil,&nil);
+    a1.m_type=0;
+    a1.m_value=0;
+    a2.m_type=0;
+    a2.m_value=0;
+    a3.m_type=0;
+    a3.m_value=0;
+    sub_0a71ca0(&ret,objRec,objId,0x4825a9f1,userRec,userId,&arg,&a1,&a2,&a3);
 }
 }
 
@@ -616,10 +627,9 @@ void Unk_PushInteractControl::vf_28(Process* obj,Process* user,bool,bool)
 {
     auto* self=sub_02da010(obj);
     RECON_ASSERT(self,"pSelf",PUSH_OBJECT_FILE,"RequestInteract",0x753);
-    auto* body=ptr(self,0x210);
-    if (!body || !ptr(body,16)) return;
+    if (!self->field_210 || !at<U32>(self->field_210,16)) return;
     if (Unk_NetIsNetGame()) sub_041d1a0(user,self->field_a8);
-    else sendPushLocation(self,user);
+    else sendPushLocation(self,obj,user);
 }
 
 // @func 0x002dfcf0
@@ -627,7 +637,7 @@ void Unk_PushInteractControl::vf_30(Process* obj,Process* user,U32)
 {
     auto* self=sub_02da010(obj);
     RECON_ASSERT(self,"pSelf",PUSH_OBJECT_FILE,"RequestNetInteract",0x766);
-    sendPushLocation(self,user);
+    sendPushLocation(self,obj,user);
 }
 
 #include "unk/sfx-process.h"

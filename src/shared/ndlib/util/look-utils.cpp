@@ -57,7 +57,7 @@ void sub_07e4450(Unk_NdGameObject *obj, uint32_t index);
 void sub_07e42b0(Unk_NdGameObject *obj, uint32_t index, bool b, const float *rgba);
 
 Unk_RandomMother g_1a8b018;   // 0x1a8b018 (.bss)
-uint8_t          g_1a8b02c;   // 0x1a8b02c (.bss) resolve generation
+static uint8_t   g_1a8b02c;   // 0x1a8b02c (.bss) resolve generation
 
 static inline const uint8_t *Config()     // see tu_1387.cpp
 {
@@ -146,8 +146,10 @@ void sub_0bee0f0(void *user, uint32_t symbolId, uint32_t typeId, void *value)
     Unk_PtrCollector *c = (Unk_PtrCollector *)user;
     if (c == NULL || typeId != 0xa399fa92)
         return;
-    if (c->count < c->capacity)
-        c->items[c->count++] = value;
+    if (c->count < c->capacity) {
+        c->items[c->count] = value;
+        c->count++;
+    }
 }
 
 // @func 0x00bee120
@@ -160,7 +162,7 @@ void *sub_0bee120(uint32_t id)
 }
 
 // @func 0x00bee140
-void sub_0bee140(void)
+void sub_0bee140(const void *pLook)
 {
 }
 
@@ -208,8 +210,8 @@ static inline void ResolvedLookInit(ResolvedLook *r)
     r->field_0c = 0;
     r->field_0d = 0;
     r->fromLook = 0;
-    memset(&r->m_numMeshes, 0, 0x644);
     memset(r->field_658, 0, sizeof(r->field_658));
+    memset(&r->m_numMeshes, 0, 0x644);
 }
 
 // @func 0x00bee270

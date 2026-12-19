@@ -98,9 +98,11 @@ const I32*          sub_079ec30(const Unk_EntityDbValue* v, const I32* pDef);
 // default of 0.  [I] (the call pair 0x79ea80 + 0x79eba0 recurs in many TUs)
 static inline StringId32 Unk_GetPropStringId(const Unk_EntityDbTable* pTable, StringId32 key)
 {
-    StringId32 def = 0;
+    // Q14: the default lives in an 8-byte slot [V 0x795966].
+    union { StringId32 m_id; U64 m_raw; } def;
+    def.m_id = 0;
     const Unk_EntityDbValue* v = sub_079ea80(pTable, key);
-    return v ? sub_079eba0(v, &def) : 0;
+    return v ? sub_079eba0(v, &def.m_id) : 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -260,7 +262,14 @@ public:
     // 0x20 dataError, 0x40 [I] spawn requested, 0x80 property 0x351ff562, 0x200 task error,
     // 0x1000 [I] keep process, 0x4000 [I], 0x0800.. bits 11+ spawn argument,
     // 0x10000 property 0xe5d5e502 ('EXCLA' check), 0x20000 / 0x40000 checked against g_181a770.
-    U32                   m_flags;        // +0x50
+    // The bits are one 24-bit field: read and written as word + byte [V 0x7964e2, 0x79650a].
+    union {
+        U32               m_flags;        // +0x50
+        struct {
+            U32           m_flags24 : 24;
+            U8            pad_53;
+        };
+    };
     U32                   pad_54;
     Level*                m_pLevel;       // +0x58 [V] (a pointer to it before init, 0x7970c0)
     EntitySpawner*        m_pParent;      // +0x60 [V] 'Parent Spawner'
@@ -418,10 +427,10 @@ struct Unk_DMenuItem                 // 0xa0 bytes [V operator new]
     Unk_DMenu* m_pSubMenu;            // +0x98 [V] submenu of a submenu item
 };
 struct Unk_DMenu { U8 pad_00[0xb0]; };   // 0xb0 bytes [V operator new]
-void sub_0a2d900(Unk_DMenu* m, const char* name, U64 a, U64 b);                                   // menu ctor
+void sub_0a2d900(Unk_DMenu* m, const char* name, U32 a, U32 b);                                   // menu ctor
 void sub_0a2cdc0(Unk_DMenuItem* it, const char* name, Unk_DMenu* sub, Unk_DMenuCallback cb, U64 a); // submenu item
-void sub_0a2c830(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, U64 data, U64 a);      // function item
-void sub_0a29930(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, U64 data, U64 a);      // bool item [I]
+void sub_0a2c830(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, U64 data, U32 a);      // function item
+void sub_0a29930(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, U64 data, U32 a);      // bool item [I]
 void sub_0a2da80(Unk_DMenu* m);                     // remove all items [I]
 void sub_0a2db80(Unk_DMenu* m, Unk_DMenuItem* it);  // append item [I]
 // Appended for catmull-rom-manager.cpp (o55-gspl-1); prototypes as in ss-menu.cpp's local copies.
@@ -463,10 +472,11 @@ StringId32      sub_0795950(const EntitySpawner* p);
 bool            sub_0795990(const EntitySpawner* p, StringId32 type);
 bool            sub_0796030(const EntitySpawner* p);
 Process*        sub_07960d0(const EntitySpawner* p);
-Process*        sub_0796160(const EntitySpawner* p);
+class NdGameObject;
+NdGameObject*   sub_0796160(const EntitySpawner* p);
 U64             sub_07961f0(const EntitySpawner* p);
 Unk_Binding     sub_07962e0(const EntitySpawner* p);
-Process*        sub_0796840(const EntitySpawner* p);
+NdGameObject*   sub_0796840(const EntitySpawner* p);
 Locator         sub_07968d0(const EntitySpawner* p);
 Locator         sub_0796a00(const EntitySpawner* p);
 void            sub_0796c40(EntitySpawner* p, BoundFrame* pFrame);

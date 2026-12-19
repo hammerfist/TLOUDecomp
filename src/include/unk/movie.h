@@ -338,7 +338,9 @@ static inline uint32_t Unk_MovieDcModule()       // +0x2f94 module id of movies.
 // Callees in TUs without a header area (provisional, not reconstructed).
 struct Unk_181dc20;                       // subtitle display object (TU 1287; languagemanager.cpp has a local view)
 extern Unk_181dc20 g_181dc20;
-void sub_0af1550(Unk_181dc20 *self, uint32_t lineSid, bool a2, bool a3, float f);   // 0xaf1550 [I] show subtitle line (0 = none); a2/a3 bool [V movzx r15b/cl, render-55]
+// 0xaf1550 [I] show subtitle line (0 = none); a2/a3 bool [V 0x7d2e0 passes movzx edx, r15b / movzx ecx, r12b].
+// The float comes before the two flags: the callers set esi, xmm0, edx, ecx in that order [V 0x216c7, 0x217ef].
+void sub_0af1550(Unk_181dc20 *self, uint32_t lineSid, float f, bool a2, bool a3);
 void sub_0af1e30(Unk_181dc20 *self);      // 0xaf1e30
 
 void sub_0badd90(Unk_WindowContext *ctx, float x, float y, uint32_t color, const char *fmt, ...);   // 0xbadd90 (TU 1361) [I] debug text

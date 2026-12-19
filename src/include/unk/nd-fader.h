@@ -8,7 +8,7 @@
 #include "unk/bound-frame.h"
 struct Unk_RenderOptions;
 extern U8 g_181a770[],g_1a85e50[];
-extern float g_1a7f6f8[4],g_1520540,g_1526220;
+extern float g_1a7f6f8[2],g_1a7f700[2],g_1520540,g_1526220;
 extern Unk_ProcessHandle g_1a7f708;
 extern Unk_TypeRecord g_1a7f718;
 void sub_0c1a240(void*,I32,const Locator*);

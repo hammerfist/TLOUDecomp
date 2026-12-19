@@ -202,7 +202,8 @@ void sub_037c110(Unk_NetSession* s)
 // @func 0x0037c130
 void sub_037c130(U32 message,const void* data,U32 size)
 {
-    Members list={};
+    Members list;
+    list.m_count=0;
     g_151c030.sub_09a0cf0(&list,false);
     for (U32 i=0;i<list.m_count;i++)
         sub_03d8760(list.m_members[i]->field_f0,message,data,size);
@@ -225,13 +226,18 @@ static void collect(PeerList& out,const Members& list,bool filter=false,I32 inde
 // @func 0x0037c1c0
 I32 sub_037c1c0(U64 id,I32 index)
 {
-    Members list={};
     struct { U64 id; PeerList peers; } payload;
     payload.id=id;
-    if (g_151c030.sub_09a0cf0(&list,false)>=0 && list.m_count) {
-        collect(payload.peers,list);
-        sub_03d8760(index,0x100,&payload,0x1c0);
+    payload.peers.count=0;
+    Members list;
+    list.m_count=0;
+    if (g_151c030.sub_09a0cf0(&list,false)>=0) {
+        for (U32 i=0;i<list.m_count;i++) {
+            payload.peers.names[i]=list.m_members[i]->field_00;
+            payload.peers.count=i+1;
+        }
     }
+    sub_03d8760(index,0x100,&payload,0x1c0);   // sent with an empty list too [V 0x37c247]
     return 0;
 }
 
@@ -243,7 +249,8 @@ struct HostData {
 // @func 0x0037c270
 void sub_037c270(U32 message,const void* member,U64 id,bool reserve)
 {
-    Members list={};
+    Members list;
+    list.m_count=0;
     if (g_151c030.sub_09a0cf0(&list,false)<0) return;
     if (reserve) {
         PeerList peers;
@@ -261,7 +268,8 @@ void sub_037c270(U32 message,const void* member,U64 id,bool reserve)
 // @func 0x0037c3b0
 void sub_037c3b0(U32 index,U32 message,const Unk_NetSessionMember* host,U64 id,U32 reserve)
 {
-    Members list={};
+    Members list;
+    list.m_count=0;
     if (g_151c030.sub_09a0cf0(&list,false)<0) return;
     if ((U8)reserve) {
         PeerList peers;
@@ -277,8 +285,12 @@ void sub_037c3b0(U32 index,U32 message,const Unk_NetSessionMember* host,U64 id,U
 // @func 0x0037c4c0
 void sub_037c4c0(U64 id)
 {
-    Members list={};
-    if (g_151c030.sub_09a0cf0(&list,false)>=0) sub_037c130(0x103,&id,8);
+    Members list;
+    list.m_count=0;
+    if (g_151c030.sub_09a0cf0(&list,false)>=0) {
+        const U64 payload=id;   // a local of its own, stored after the check [V 0x37c503]
+        sub_037c130(0x103,&payload,sizeof(payload));
+    }
 }
 
 // @func 0x0037c570
@@ -294,11 +306,13 @@ void sub_037c570(U64 id)
 // @func 0x0037c5b0
 void sub_037c5b0()
 {
-    Members list={};
+    Members list;
+    list.m_count=0;
     g_151c030.sub_09a0cf0(&list,false);
     for (U32 i=0;i<list.m_count;i++) {
-        auto m=list.m_members[i];
-        at<U32>(m,0xf4)=g_151c030.sub_09a04a0(m->field_e8);
+        // Q14: the member is read from the list again after the call, as in the image.
+        const U32 state=g_151c030.sub_09a04a0(list.m_members[i]->field_e8);
+        at<U32>(list.m_members[i],0xf4)=state;
     }
 }
 
@@ -318,7 +332,8 @@ static void pollResponse(Members& list)
 // @func 0x0037c630
 void sub_037c630(bool* rejected,bool* complete)
 {
-    Members list={};
+    Members list;
+    list.m_count=0;
     pollResponse(list);
     *rejected=false;
     *complete=true;
@@ -333,7 +348,8 @@ void sub_037c630(bool* rejected,bool* complete)
 // @func 0x0037c740
 I32 sub_037c740(I32 index,bool* rejected,bool* complete)
 {
-    Members list={};
+    Members list;
+    list.m_count=0;
     pollResponse(list);
     *rejected=false;
     *complete=false;
@@ -355,8 +371,8 @@ void sub_037c880(U32 value)
 {
     auto host=g_151c030.sub_099ff80();
     if (host) {
-        U8 v=U8(value);
-        sub_03d8760(host->field_f0,0x10d,&v,1);
+        struct { U8 m_value; } message={U8(value)};   // 8-aligned slot: a one-member object
+        sub_03d8760(host->field_f0,0x10d,&message,1);
     }
 }
 

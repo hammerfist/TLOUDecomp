@@ -167,8 +167,11 @@ struct Unk_671be0_bufs {
 // Filled by sub_0c6acc0; only the byte at +0x38 is read by the startup path.
 struct alignas(64) Unk_c6acc0_out {
     uint8_t pad_00[0x38];
-    int8_t  field_38; // +0x38  tested for sign
-    uint8_t pad_39[7];
+    union {
+        int8_t   field_38;   // +0x38  low byte, tested for sign (bit 7)
+        uint32_t m_flags;    // +0x38  whole word, read for bit 6 [V 0xa9d1a5]
+    };
+    uint8_t pad_3c[4];
 };
 // Size 0x40: submit-queue.cpp's Add (0xb500a0) reserves exactly 0x80 bytes of stack, 0x40 of them for this block.
 
@@ -304,8 +307,11 @@ extern uint8_t  g_1715200;
 extern uint64_t g_1715208;
 extern uint8_t  g_1715210, g_1715212, g_1715220;
 extern bool     g_1715211;   // returned with mov al [V 0x9b32f0]
-extern uint8_t  g_17152a0, g_17152a1, g_17152a2, g_17152a3, g_17152a4, g_17152a5,
+extern uint8_t  g_17152a0, g_17152a1, g_17152a3, g_17152a4, g_17152a5,
                 g_17152a6, g_17152a7, g_17152a8, g_17152a9;
+// Cross-thread flag: 0x9b33b0 re-reads it after storing g_17152a3 and on every pass of its wait
+// loop, before the first sleep as well (no value forwarded from the earlier test) [V].
+extern volatile uint8_t g_17152a2;
 extern Unk_177f750 g_177f750;
 extern uint8_t  g_17aaa20, g_17aaa21;
 extern uint8_t  g_19734d0;
@@ -321,11 +327,11 @@ extern uint64_t g_1b76778;
 // g_1b76780 (assert recursion depth), g_1b76788, g_1b76790, g_1b76798: statics of tu_1528.cpp.
 
 // Thread-local variables, addressed as fs:[0] + (negative offset from a relro slot).
-extern thread_local uint64_t tls_m0a8; // tp-0xa8, offset slot 0x15132b0
-extern thread_local uint64_t tls_m0a0; // tp-0xa0, offset slot 0x1513280
-extern thread_local uint64_t tls_m098; // tp-0x98, offset slot 0x15132b8 (current message channel)
-extern thread_local uint64_t tls_m090; // tp-0x90, offset slot 0x15132a8 (TU 1530 accessors)
-extern thread_local uint64_t tls_m0b0; // tp-0xb0, offset slot 0x15132a0 (TU 1391 per-thread DoutJob data, recon-util)
+extern __thread uint64_t tls_m0a8;     // tp-0xa8, offset slot 0x15132b0
+extern __thread uint64_t tls_m0a0;     // tp-0xa0, offset slot 0x1513280
+extern __thread uint64_t tls_m098;     // tp-0x98, offset slot 0x15132b8 (current message channel)
+extern __thread uint64_t tls_m090;     // tp-0x90, offset slot 0x15132a8 (TU 1530 accessors)
+extern __thread uint64_t tls_m0b0;     // tp-0xb0, offset slot 0x15132a0 (TU 1391 per-thread DoutJob data, recon-util)
 
 // ---------------------------------------------------------------------------
 // Functions reconstructed by the startup pilot

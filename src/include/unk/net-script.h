@@ -29,7 +29,7 @@ void sub_06126f0(Unk_GameHud*, I32, I32, I32);
 void sub_0612720(Unk_GameHud*, I32);
 void sub_0612750(Unk_GameHud*, I32, float);
 void sub_06106a0(Unk_GameHud*, const Unk_HudPrioRec*);
-void sub_03fe820();
+void sub_03fe820(void* pMgr);
 
 namespace Unk_NetScript {
 template<class T> inline T& field(void* obj, size_t offset)

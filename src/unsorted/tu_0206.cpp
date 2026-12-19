@@ -33,13 +33,15 @@ void sub_01a2f50(void* p)
 // @func 0x001a3250
 void sub_01a3250(void* p)
 {
-    auto n=owner(p);
-    auto table=at<const Unk_DcMap*>(LookupPointer(0x5bfca00e),16);
+    auto n=Unk_ProcessFromHandle(at<Unk_ProcessHandle>(p,0x808));
+    auto record=LookupPointer(0x5bfca00e);   // its table (+0x10) is read again for each lookup [V 0x1a3308, 0x1a3333]
     auto& fallback=at<const void*>(p,0x850);
-    fallback=(const void*)sub_0bc4820(table,slot<U32>(n,0xc18));
-    if(!fallback)fallback=(const void*)sub_0bc4820(table,0xf19e22dc);
+    const U32 key=slot<U32>(n,0xc18);   // Q14: called before the table is read
+    fallback=(const void*)sub_0bc4820(at<const Unk_DcMap*>(record,16),key);
+    if(!fallback)fallback=(const void*)sub_0bc4820(at<const Unk_DcMap*>(record,16),0xf19e22dc);
+    at<const void*>(p,0x848)=nullptr;
     U32 id=at<U32>(p,0x860);
-    at<const void*>(p,0x848)=id?(const void*)sub_0bc4820(table,id):nullptr;
+    if(id)at<const void*>(p,0x848)=(const void*)sub_0bc4820(at<const Unk_DcMap*>(record,16),id);
 }
 
 // @func 0x001a30c0

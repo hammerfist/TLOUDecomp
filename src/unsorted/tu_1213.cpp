@@ -66,9 +66,14 @@ U32 sub_0a75ae0(StringIdSelection* pSel, Unk_ProcessHandleOut* pOut, U32 maxCoun
     for (; count != 0; --count, ++pIds) {
         Process* p = sub_0a7a3d0(&g_1769bb0, *pIds);
         if (p) {
-            const U32 i = n++;
-            pOut[i].m_pRec = p->m_pHandle;
-            pOut[i].m_id = p->field_8c;
+            // Q14: entry address taken before both reads and the count bumped after them,
+            // the order the original's loads and stores keep.
+            Unk_ProcessHandleOut* pEntry = &pOut[n];
+            Unk_ProcessHandleRec* pRec = p->m_pHandle;
+            U32 id = p->field_8c;
+            n++;
+            pEntry->m_pRec = pRec;
+            pEntry->m_id = id;
         }
     }
     return n;
@@ -85,9 +90,14 @@ U32 sub_0a75b90(StringIdSelection* pSel, Unk_ProcessHandleOut* pOut, U32 maxCoun
     for (; count != 0; --count, ++pIds) {
         Process* p = sub_07dbfd0(sub_0a7a3d0(&g_1769bb0, *pIds));
         if (p) {
-            const U32 i = n++;
-            pOut[i].m_pRec = p->m_pHandle;
-            pOut[i].m_id = p->field_8c;
+            // Q14: entry address taken before both reads and the count bumped after them,
+            // the order the original's loads and stores keep.
+            Unk_ProcessHandleOut* pEntry = &pOut[n];
+            Unk_ProcessHandleRec* pRec = p->m_pHandle;
+            U32 id = p->field_8c;
+            n++;
+            pEntry->m_pRec = pRec;
+            pEntry->m_id = id;
         }
     }
     return n;

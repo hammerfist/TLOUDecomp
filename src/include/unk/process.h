@@ -446,7 +446,7 @@ struct Unk_ProcessMgr
     U8       field_00;            // +0x000 [V] 0
     U8       field_01;            // +0x001 [V] 0
     U8       field_02;            // +0x002 [V] 0
-    U8       field_03;            // +0x003 [V] 1; swapped by sub_0a78090/sub_0a780a0; sub_0a78070 is false while set
+    bool     field_03;            // +0x003 [V] 1; bool: returned as the raw byte by sub_0a78090/sub_0a780a0; sub_0a78070 is false while set
     U8       field_04;            // +0x004 [V] 0
     U8       field_05;            // +0x005 [V] 0
     U8       field_06;            // +0x006 [V] 1; ProcessError::ProcessUpdate: keep error processes alive while set
@@ -631,7 +631,7 @@ bool             sub_0a73a90(const ProcessSnapshot* p);                      // 
 struct Unk_ProcessSpawnInfo
 {
     virtual const char* vf_00(const char* def);  // 0x57550 returns def; 0xa77d10 uses it as the process name
-    virtual char vf_08(StringId32 key, const char* pDef);   // 0x57560 returns *pDef
+    virtual bool vf_08(StringId32 key, const bool* pDef);   // 0x57560 returns *pDef; bool: the override 0x180c0 normalises it (setne)
     virtual void vf_10();  virtual void vf_18();  virtual void vf_20();
     virtual void vf_28();  virtual void vf_30();  virtual void vf_38();
     virtual U64  vf_40();                        // 0x575d0 returns 0
@@ -689,7 +689,7 @@ struct Unk_SpawnInfo_14ed1f0 : public Unk_ProcessSpawnInfo
     void*      sub_0a6ed20() const;                  // spawner ? spawner+0x68 : NULL
     void*      sub_0a6ed30() const;                  // spawner ? spawner+0x58 : NULL
     virtual const char* vf_00(const char* def);  // 0xa6eca0
-    virtual char vf_08(StringId32 key, const char* pDef);   // 0x180c0
+    virtual bool vf_08(StringId32 key, const bool* pDef);   // 0x180c0
     virtual void vf_10();  virtual void vf_18();  virtual void vf_20();
     virtual void vf_28();  virtual void vf_30();  virtual void vf_38();
     virtual U64  vf_40();                        // 0x182c0

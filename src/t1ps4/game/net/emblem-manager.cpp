@@ -118,8 +118,13 @@ void sub_037fb70(void* p)
 // @func 0x0037ee00
 void sub_037ee00(void* p)
 {
-    sub_037fb70(p);
-    sub_037fb70((U8*)p+0x24);
+    // Q14: both designs (+0x04, +0x28) cleared inline, images before the count: the original's
+    // store order here, the reverse of the out-of-line sub_037fb70.
+    for (int i=0;i<2;i++) {
+        Design& d=at<Design>(p,4+0x24*i);
+        for (auto& layer:d.layers) layer.image=0;
+        d.count=0;
+    }
     for (int i=0;i<10;i++) {
         memset(texture(p,i),0,16);
         at<U8>(texture(p,i),16)=0;
@@ -373,14 +378,16 @@ static U32 byteChannel(float f) { return (U8)(I64)(255.0f*f); }
 U32 sub_037ff70(void* p)
 {
     const auto& c=color(selected(p).color);
-    return 0xff000000 | byteChannel(c.v[0]) | byteChannel(c.v[1])<<8 | byteChannel(c.v[2])<<16;
+    // Q14: channels ORed high to low, then the alpha: the original's conversion and or order.
+    return byteChannel(c.v[2])<<16 | byteChannel(c.v[1])<<8 | byteChannel(c.v[0]) | 0xff000000;
 }
 
 // @func 0x0037fff0
-U32 sub_037fff0(void*,I32 index)
+U32 sub_037fff0(void*,U8 index)
 {
     const auto& c=color(index);
-    return 0xff000000 | byteChannel(c.v[2]) | byteChannel(c.v[1])<<8 | byteChannel(c.v[0])<<16;
+    // Q14: channels ORed high to low, then the alpha: the original's conversion and or order.
+    return byteChannel(c.v[0])<<16 | byteChannel(c.v[1])<<8 | byteChannel(c.v[2]) | 0xff000000;
 }
 
 // @func 0x00380070

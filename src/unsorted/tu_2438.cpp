@@ -102,15 +102,21 @@ SV sub_1037400(int argc,SV* argv,const void* self) {
 
 // tag-symbol
 
+struct Unk_SymbolResult2438 {
+    U32 value;
+    U32 unused;   // UNRESOLVED: never accessed
+};
+
 // @func 0x01037490
 SV sub_1037490(int argc,SV* argv,const void* self) {
     Args it(argc,argv,self,1);
     auto key=id2438(it);
     auto name=id2438(it);
-    U32 value={};
-    if (!sub_0765210(name,key,&value))
+    Unk_SymbolResult2438 result;
+    result.value=0;
+    if (!sub_0765210(name,key,&result.value))
         sub_0776450(&g_1642b90,1,"tag-symbol: Couldn't find tag %s on script/spawner %s","","");
-    return Unk_SV(value);
+    return Unk_SV(result.value);
 }
 
 // tag-string
@@ -185,11 +191,6 @@ SV sub_1037960(int argc,SV* argv,const void* self) {
 
 // INFERRED: the result sits in an 8-byte slot at rbp-0x28 (get-float's at rbp-0x24), so it is a
 // small object, not a bare U32 [V 0x10379d1]; only its first word is touched.
-struct Unk_SymbolResult2438 {
-    U32 value;
-    U32 unused;   // UNRESOLVED: never accessed
-};
-
 // @func 0x010379b0
 SV sub_10379b0(int argc,SV* argv,const void* self) {
     Unk_SymbolResult2438 result;

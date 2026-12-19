@@ -3,6 +3,7 @@
 // Path from the assertions in OnAddContact, DetermineAvailability and RequestInteract.
 // ProcessWeaponPickupObject and its three states are named by the registrations at
 // 0x695b00. [I] Callback types and roles are inferred from the calls and vtables.
+#include "unk/static-init.h"
 #include "unk/game-weapon-pickups.h"
 using namespace Unk_Pickup;
 
@@ -53,7 +54,7 @@ public:
     void sub_0693bd0(const V&);
     V sub_0694170(const V&);
     V sub_0694280();
-    void* sub_0694ce0();
+    const struct Unk_WeaponPickupDef* sub_0694ce0();   // looked-up record, layout UNRESOLVED
     void OnAddContact(RigidBody*,Process*);
 };
 static_assert(sizeof(ProcessWeaponPickupObject)==0x840,"factory size");
@@ -356,9 +357,9 @@ done:
 }
 
 // @func 0x00694ce0
-void* ProcessWeaponPickupObject::sub_0694ce0() {
+const Unk_WeaponPickupDef* ProcessWeaponPickupObject::sub_0694ce0() {
     auto table=sub_06c10f0(this);
-    return table && at<U32>(table) ? sub_0bc4c30(at<U32>(table)) : nullptr;
+    return table && at<U32>(table) ? (const Unk_WeaponPickupDef*)sub_0bc4c30(at<U32>(table)) : nullptr;
 }
 
 // @func 0x00694d10
@@ -520,8 +521,9 @@ void ProcessWeaponPickupObject::Active::Update() {
     p=(Pickup*)m_pOwner;
     if (p->timer() && !--p->timer()) sub_091c500(p->field_210,8);
     p=(Pickup*)m_pOwner;
+    if (p->m_weaponId!=0xb2a7bceb) return;
     auto composite=p->field_210;
-    if (p->m_weaponId==0xb2a7bceb && composite && at<U32>(composite,0x10)>=2)
+    if (composite && at<U32>(composite,0x10)>=2)
         sub_0a6c7a0((RigidBody*)(at<U8*>(composite,0x48)+0x120),p->body());
 }
 
@@ -531,11 +533,12 @@ ProcessWeaponPickupObject::Broken::~Broken() {}
 
 // Q14: internal linkage, so the constructor is inlined into the static initialiser.
 namespace {
+static Unk_StaticWord g_160f4f0(0);
+
 // @func 0x00695b00 sym=_GLOBAL__sub_I_process_weapon_pickup_object.cpp
 struct Unk_Init667 {
     Unk_Init667() {
         static const char name[]="ProcessWeaponPickupObject";
-        g_160f4f0=0;
         U32 id=StringToStringId(name,true);
         sub_0beb8e0(&g_160f4f8,(void*)name,id,ProcessWeaponPickupObject_Factory,0x10000,
                     StringToStringId("ProcessWeaponBase",true));

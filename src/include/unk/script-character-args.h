@@ -6,7 +6,8 @@
 Unk_ProcessHandle sub_0a7a540(Unk_ProcessMgr*, StringId32);
 Process* sub_00d24c0(Unk_NpcManager*, U32);
 const U8* sub_00cfee0(Unk_NpcManager*, U32);
-void* sub_003dd70(Unk_Event*);
+struct Unk_NetAttack;   // unk/game-net.h
+Unk_NetAttack* sub_003dd70(Unk_Event*);   // 0x3dd70 same code as sub_003dd90 (attack record of an attack event)
 
 namespace Unk_CharacterArgs {
 inline Process* resolve(Unk_ProcessHandle handle)

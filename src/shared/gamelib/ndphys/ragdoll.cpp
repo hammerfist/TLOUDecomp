@@ -274,11 +274,13 @@ bool sub_093e5f0(void* constraint)
 // @func 0x0093e630
 void CreateRagdollMotors(Skel962* skel)
 {
-    for (I32 i = 0, n = skel->field_40->m_count; i < n; ++i) {
-        I32 index = skel->field_30[i];
+    struct Name { uintptr_t text; uintptr_t unused; };   // stride 16 [V 0x93e682]
+    // Q14: unsigned counter, sign-extended where it indexes [V 0x93e64f, 0x93e664].
+    for (U32 i = 0, n = skel->field_40->m_count; i < n; ++i) {
+        I32 index = skel->field_30[(I32)i];
         if (index <= 0 || index > Field962<I32>(skel, 0x28)) continue;
-        auto names = Field962<uintptr_t*>(skel->field_40, 0x28);
-        StringToStringId((const char*)(names[i * 2] & ~uintptr_t(1)), true);
+        auto names = Field962<Name*>(skel->field_40, 0x28);
+        StringToStringId((const char*)(names[(I32)i].text & ~uintptr_t(1)), true);
         auto constraint = Field962<void**>(skel, 0x20)[index - 1];
         if (constraint)
             RECON_ASSERT(sub_093e5f0(constraint), "ConstraintHasMotor(pConstraint)",
@@ -346,15 +348,23 @@ void sub_0940810(Rag962* self, bool enabled)
     sub_0940830(self);
 }
 
+// Uninitialised storage for a handle that 0xa6dec0 fills: the caller never clears it first.
+// INFERRED form (as in phys-fx.cpp).
+struct Unk_RawHandle
+{
+    RigidBody* m_pBody;
+    U32        m_id;
+};
+
 // @func 0x00940a60
 void sub_0940a60(Rag962* self, const RigidBody* body)
 {
     auto& handle = Field962<RigidBodyHandle>(self, 0x258);
     if (handle.ToBody() == body) return;
-    RigidBodyHandle h;
-    sub_0a6dec0(&h, body);
-    handle.m_pBody = h.m_pBody;
-    handle.m_id = h.m_id;
+    Unk_RawHandle h;
+    sub_0a6dec0((RigidBodyHandle*)&h, body);
+    // Q14: one 12-byte copy instead of two member stores; the id is stored first [V 0x940a93].
+    memcpy(&handle, &h, 12);
     sub_0940830(self);
 }
 
@@ -378,8 +388,10 @@ void sub_0940ec0(Def962* def, Body962* entity, void* constraint)
     Field962<void*>(def, 0x28) = constraint;
     if (!constraint) return;
     Field962<float>(def, 0x3c) = sub_093e310(constraint);
+    // The constraint is read again from the definition [V 0x940f18].
+    void* again = Field962<void*>(def, 0x28);
     float value = g_1520a18[3];
-    SetConstraint962(constraint, value);
+    SetConstraint962(again, value);
 }
 
 // @func 0x00941b90
@@ -420,7 +432,10 @@ void sub_0941d60(Def962* def, float duration)
 {
     if (!(Field962<U8>(def, 0x44) & 1) || Field962<float>(def, 0x14) > 0) return;
     Field962<float>(def, 0x14) = .001f;
-    Field962<float>(def, 0x1c) = duration <= 0 ? g_1520a18[0] : duration;
+    // Q14: the default is read first and then replaced, for the select form [V 0x941d83..0x941d8c].
+    float value = g_1520a18[0];
+    if (!(duration <= 0)) value = duration;
+    Field962<float>(def, 0x1c) = value;
 }
 
 // @func 0x00941da0

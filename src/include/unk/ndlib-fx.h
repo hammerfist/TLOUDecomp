@@ -781,7 +781,7 @@ Unk_Vec4 sub_0a38190(const Unk_Vec4* pPos, const Unk_Vec4* pDir, const Unk_1163P
 void GetMaterials(U8* pFx, I32 a);   // 0xa340c0 [N]; esi = 1 at every call here, abi sees only rdi read
 void sub_0a35a10(U8* pFx, U32 charId, bool sub, bool type1, float u0, float v0, float u1, float v1,
                  float value);       // 0xa35a10 (bools: test of r15b / r14b [V 0xa35acc])
-void sub_0a35b40(U8* pFx, U32 charId, bool all, float value); // 0xa35b40 (all: every mask) [V 0xa35bc5]
+void sub_0a35b40(U8* pFx, U32 charId, float value, bool all); // 0xa35b40 (all: every mask) [V 0xa35bc5]
 void sub_0a35cc0(U8* pFx, I32 index, float delta);           // 0xa35cc0 (index 0 / 1, +-0.1)
 I32  sub_0a35f40(U8* pFx, I32 id);                           // 0xa35f40 returns an id (-1 none)
 void sub_0a360b0(U8* pFx, I32 id);                           // 0xa360b0 release id

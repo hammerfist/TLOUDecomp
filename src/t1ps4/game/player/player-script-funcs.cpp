@@ -769,7 +769,7 @@ Unk_ScriptValue sub_0524dd0(int argc, Unk_ScriptValue* argv, const void* self)
     auto& frame = player->m_boundFrame;
     const auto dest = _mm_setr_ps(target->x, target->y, target->z, target->y);
     const auto delta = _mm_blend_ps(_mm_sub_ps(dest, frame.GetLocatorWs().m_pos.m), _mm_setzero_ps(), 2);
-    const auto dir = UnkV_NormalizeOr(delta, UnkV_Dot3(delta, delta), _mm_setr_ps(0, 0, 1, 0));
+    const auto dir = UnkV_NormalizeOr(delta, UnkV_Dot3P(delta, delta), _mm_setr_ps(0, 0, 1, 0));
     const auto forward = forwardVector(frame.GetLocatorWs().m_rot.m);
     const auto dot = _mm_max_ss(UnkV_Dot3(forward, dir), _mm_set_ss(-1.0f));
     const float angle = acosf(_mm_cvtss_f32(_mm_min_ss(dot, _mm_set_ss(1.0f)))) * 57.29578f;
@@ -867,14 +867,11 @@ Unk_ScriptValue sub_0525740(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 0);
     Character* player = sub_0042ee0(&args, 0, g_1520714);
-    Unk_BoxedValue params[4];
-    for (auto& param : params) {
-        param.m_type = 0;
-        param.m_value = 0;
-    }
-    Unk_BoxedValue result;
-    sub_0a71ca0(&result, nullptr, 0, 0x91f4ca21, player ? player->m_pHandle : nullptr,
-                player ? player->field_8c : 0, &params[0], &params[1], &params[2], &params[3]);
+    const auto handle = Unk_NetHandleOf(player);
+    Unk_BoxedValue p0, p1, p2, p3, result;
+    p0.m_type = 0; p1.m_type = 0; p2.m_type = 0; p3.m_type = 0;
+    p0.m_value = 0; p1.m_value = 0; p2.m_value = 0; p3.m_value = 0;
+    sub_0a71ca0(&result, nullptr, 0, 0x91f4ca21, handle.m_pRec, handle.m_id, &p0, &p1, &p2, &p3);
     return Unk_SV(0);
 }
 
@@ -1225,7 +1222,7 @@ Unk_ScriptValue sub_0526830(int argc, Unk_ScriptValue* argv, const void* self)
         return Unk_SV(0);
     }
     Process* current = invokeSlot<Process*>(field<void*>(player, 0x11a8), 0x80);
-    return Unk_SV(current && current == object);
+    return Unk_SV(current && object == current);
 }
 
 // $script::player-climb-up
@@ -1246,10 +1243,10 @@ Unk_ScriptValue sub_0526930(int argc, Unk_ScriptValue* argv, const void* self)
     Character* player = sub_0042ee0(&args, 0, g_1520714);
     if (!spawner || !player || !sub_0a7f180(player, 0xd69dcc37))
         return Unk_SV(0);
-    const auto a = sub_044cfb0(player)->GetLocatorWs();
+    const __m128 origin = sub_044cfb0(player)->GetLocatorWs().m_pos.m;
     const auto b = sub_0795d20(spawner);
-    const __m128 delta = _mm_sub_ps(b.m_pos.m, a.m_pos.m);
-    const __m128 square = UnkV_Dot3(delta, delta);
+    const __m128 delta = _mm_sub_ps(b.m_pos.m, origin);
+    const __m128 square = UnkV_Dot3P(delta, delta);
     return Unk_SV(radius > maskedLength(square, UnkV_RsqrtNR(square)));
 }
 
@@ -1879,11 +1876,14 @@ Unk_ScriptValue sub_052b310(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 1);
     if (EntitySpawner* spawner = args.sub_0812490(g_1520710, g_1520714)) {
         auto* setting = reinterpret_cast<uint32_t*>(g_15f5110 + 0x2dc);
-        const uint32_t initial = 0;
-        sub_0bcbce0(setting, &initial);
-        const uint32_t value = spawner->m_nameId;
-        const int32_t duration = 0;
-        sub_0bca830(0xceeed15e, setting, &value, 100, &duration, 1.0f);
+        SettingSlot<uint32_t> initial;
+        initial.value = 0;
+        sub_0bcbce0(setting, &initial.value);
+        SettingSlot<uint32_t> id;
+        id.value = spawner->m_nameId;
+        TimedDuration duration;
+        duration.value = 0;
+        sub_0bca830(0xceeed15e, setting, &id.value, 100, &duration.value, 1.0f);
     }
     return Unk_SV(0);
 }
@@ -4038,12 +4038,15 @@ Unk_ScriptValue sub_052a570(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 2);
     auto* target = args.sub_0812890(g_1520710, g_1520714);
-    U32 id = args.NextStringId(g_1520710, g_1520714);
+    SettingSlot<U32> id;
+    id.value = args.NextStringId(g_1520710, g_1520714);
     auto handle = Unk_NetHandleOf(target);
-    if (!target || !id)
-        id = 0x9c4fb3b0;
-    I32 duration = 0;
-    sub_0bca830(0xa60ee080, (U32*)(g_15f5110 + 0x228), &id, 100, &duration, 1);
+    // Only the id selects the default; a null target still clears the handle [V 0x52a5dc-0x52a5f0].
+    if (!id.value)
+        id.value = 0x9c4fb3b0;
+    TimedDuration duration;
+    duration.value = 0;
+    sub_0bca830(0xa60ee080, (U32*)(g_15f5110 + 0x228), &id.value, 100, &duration.value, 1);
     field<Unk_ProcessHandleRec*>(g_15f5110, 0x218) = handle.m_pRec;
     field<U32>(g_15f5110, 0x220) = handle.m_id;
     return Unk_SV(0);
@@ -4127,9 +4130,10 @@ Unk_ScriptValue sub_052ac00(int argc, Unk_ScriptValue* argv, const void* self)
     field<U32>(data, 0x8e0) = 1;
     memset(data + 0x8f0, 0, 0xc4);
     event->field_9b4 &= 0xfc00;
+    const Unk_ProcessHandle attacker = {target->m_pHandle, target->field_8c};
+    event->m_attackerRec = attacker.m_pRec;
+    event->m_attackerId = attacker.m_id;
     event->m_sourceWeaponId = 0x94b0435b;
-    event->m_attackerRec = target->m_pHandle;
-    event->m_attackerId = target->field_8c;
     event->m_damage = damage;
     field<U32>(data, 0x850) = invokeSlot<void*>(target, 0x4b8)
         ? invokeSlot<U32>(invokeSlot<void*>(target, 0x4b8), 0) : 0;
@@ -4420,12 +4424,15 @@ Unk_ScriptValue sub_052d860(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_052e3e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
-    U32 id = args.NextStringId(g_1520710, g_1520714);
-    U32 initial = 0;
-    I32 duration = 0;
+    SettingSlot<U32> id;
+    id.value = args.NextStringId(g_1520710, g_1520714);
     auto* setting = (U32*)(g_15f8988 + 0x30);
-    sub_0bcbce0(setting, &initial);
-    sub_0bca830(0x3ff825f1, setting, &id, 100, &duration, 1);
+    SettingSlot<U32> initial;
+    initial.value = 0;
+    sub_0bcbce0(setting, &initial.value);
+    TimedDuration duration;
+    duration.value = 0;
+    sub_0bca830(0x3ff825f1, setting, &id.value, 100, &duration.value, 1);
     return Unk_SV(0);
 }
 

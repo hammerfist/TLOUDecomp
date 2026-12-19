@@ -30,10 +30,18 @@ static inline float Unk_Limit01(float x)
 
 // Flag bits 3..11 of the traversal pack (+0x1a4) tested as one group; the same group as
 // npc-action-pack-util.cpp (TU 108) tests. [V 0x161e04..0x161e2e]
+static inline bool Unk_TapHasBits3To5(const TraversalActionPack* pTap)
+{
+    return pTap->m_bit3 || pTap->m_bit4 || pTap->m_bit5;
+}
+static inline bool Unk_TapHasBits9To11(const TraversalActionPack* pTap)
+{
+    return pTap->m_bit9 || pTap->m_bit10 || pTap->m_bit11;
+}
 static inline bool Unk_TapHasBits3To11(const TraversalActionPack* pTap)
 {
-    return pTap->m_bit3 || pTap->m_bit4 || pTap->m_bit5 || pTap->m_bit6 || pTap->m_bit7 ||
-           pTap->m_bit8 || pTap->m_bit9 || pTap->m_bit10 || pTap->m_bit11;
+    return Unk_TapHasBits3To5(pTap) || pTap->m_bit6 || pTap->m_bit7 || pTap->m_bit8 ||
+           Unk_TapHasBits9To11(pTap);
 }
 
 // @func 0x0015cf50
@@ -138,7 +146,7 @@ U32 Unk_TraversalController::CtrlVf80()
 void Unk_TraversalController::sub_015f3a0()
 {
     void* pAc = sub_07dcc00(Unk_NavCharProcess(GetCharacter()));
-    m_actionC0.sub_09c80f0(pAc, 0x8aba861d, NULL, false, false, 0.0f, 0.4f, 0.4f, 2, 2, 0);
+    m_actionC0.sub_09c80f0(pAc, 0x8aba861d, 0.0f, NULL, false, false, 0.4f, 0.4f, 2, 2, 0);
     m_actionC0.sub_09c9120();
 }
 
@@ -355,15 +363,20 @@ bool SelectBestVarTapAnims(TapCtrl* ctrl,TraversalActionPack* pack,Unk_VarTapAni
     auto* set=sub_0090c50(tapKey(pack));
     if (!set) return false;
     U32 kind=at<U32>((void*)set,0x40);
-    if (!kind) kind=at<U16>(pack,0x1a4)&0xec0?2:1;
+    if (!kind) kind=pack->m_bit6 || Unk_TapHasBits9To11(pack) || pack->m_bit7 ? 2 : 1;
     I32 index=0;
-    while (auto* e=sub_00c6f50(pack,ctrl->GetCharacter(),&index)) {
-        auto select=kind==1?SelectBestVarTapAnimsSpan:kind==2?sub_0160c20:SelectBestVarTapAnimsAngle;
-        if (kind>3) {
-            RECON_ASSERTF(false,"0",TAP_FILE,"SelectBestVarTapAnims",0x3f2,"You really shouldn't be here");
-        } else if (select(ctrl,pack,e,ppOutAnims,pOutEntry)) return true;
+    bool found=false;
+    while (!found) {
+        auto* e=sub_00c6f50(pack,ctrl->GetCharacter(),&index);
+        if (!e) break;
+        switch (kind) {
+        case 1: found=SelectBestVarTapAnimsSpan(ctrl,pack,e,ppOutAnims,pOutEntry); break;
+        case 2: found=sub_0160c20(ctrl,pack,e,ppOutAnims,pOutEntry); break;
+        case 3: found=SelectBestVarTapAnimsAngle(ctrl,pack,e,ppOutAnims,pOutEntry); break;
+        default: RECON_ASSERTF(false,"0",TAP_FILE,"SelectBestVarTapAnims",0x3f2,"You really shouldn't be here"); break;
+        }
     }
-    return false;
+    return found;
 }
 
 
@@ -390,7 +403,9 @@ void sub_015e030(TapCtrl* ctrl,TraversalActionPack* pack)
     if (!overlays) return;
     auto* name=slot<const char*>(p,0xa80);
     overlays->sub_09ee180(sub_0108c90(name,"boost-tap-mode",pack->sub_0891a60()),false);
-    overlays->sub_09ee180(sub_0108c90(name,"look",pack->m_bit6||pack->m_bit7?"head-only":"default"),false);
+    auto* look=pack->m_bit6?"head-only":"default";
+    if (pack->m_bit7) look="head-only";
+    overlays->sub_09ee180(sub_0108c90(name,"look",look),false);
 }
 
 
@@ -399,7 +414,8 @@ bool sub_015f410(TapCtrl* ctrl,TraversalActionPack* pack,U32 id)
 {
     if (!Unk_TapHasBits3To11(pack)) {
         auto* record=sub_0090c20(tapKey(pack));
-        if (id || record) ctrl->sub_0161db0(pack,id?id:at<U32>((void*)record,0x30));
+        if (id) ctrl->sub_0161db0(pack,id);
+        else if (record) ctrl->sub_0161db0(pack,at<U32>((void*)record,0x30));
         else ctrl->m_flags2=1;
     } else {
         auto* ac=anim(ctrl->GetCharacter());
@@ -520,7 +536,7 @@ void Unk_TraversalController::UpdateStatus()
         auto step=unit(delta,_mm_setzero_ps())*_mm_set1_ps(GetProcessDeltaTime());
         if (dot(delta,delta)<dot(step,step)) {
             m_flags6=1;
-            m_actionC0.sub_09c80f0(ac,0x5d2424dc,nullptr,false,false,0,.4f,.4f,2,2,0);
+            m_actionC0.sub_09c80f0(ac,0x5d2424dc,0,nullptr,false,false,.4f,.4f,2,2,0);
             m_actionC0.sub_09c9120();
             CtrlVf20();
             step=delta;
@@ -924,7 +940,7 @@ void Unk_TraversalController::sub_01622e0(TraversalActionPack* pack,U32 id,const
             fade=duration*(1-phase);
             if (fade>.5f) fade=.5f;
         }
-        action.sub_09c80f0(ac,name,&current,false,false,phase,fade,fade,finish,2,0);
+        action.sub_09c80f0(ac,name,phase,&current,false,false,fade,fade,finish,2,0);
         action.sub_09c9120();
         auto* data=at<void*>(clip,0x28);
         float seconds=at<float>(data,0x28)*at<float>(data,0x2c);
@@ -937,7 +953,7 @@ void Unk_TraversalController::sub_01622e0(TraversalActionPack* pack,U32 id,const
         }
         action.sub_09c9150(&local,at<BoundFrame>(pack,0x20),true);
     } else {
-        action.sub_09c80f0(ac,name,ref,false,false,0,fade,fade,finish,2,0);
+        action.sub_09c80f0(ac,name,0,ref,false,false,fade,fade,finish,2,0);
         action.sub_09c9120();
     }
     if (out) __builtin_memcpy(out,&phase,4);
@@ -1010,7 +1026,7 @@ void sub_015f840(TapCtrl* ctrl,TraversalActionPack* pack,U32 id)
     float weight=Unk_Limit01(__builtin_fabsf(acosf(d<-1?-1:d>1?1:d))/3.14159265f);
     float fade=weight+(1-weight)*.3f;
     auto& action=ctrl->m_actionC0;
-    action.sub_09c80f0(ac,0xe5dfb0f0,&ref,false,false,0,fade,weight+(1-weight)*.2f,3,2,0);
+    action.sub_09c80f0(ac,0xe5dfb0f0,0,&ref,false,false,fade,weight+(1-weight)*.2f,3,2,0);
     action.sub_09c9120();
     Unk_NavCharAnimNotify notify;
     sub_0874e10(&notify,action.m_instanceId);
@@ -1025,7 +1041,7 @@ void sub_015f840(TapCtrl* ctrl,TraversalActionPack* pack,U32 id)
         if (g_15207a0[0x94] && error>limit) ctrl->m_flags4=1;
         if (error>limit || !(ref==adjusted)) {
             if (auto* clip=sub_09f99e0(ac,id)) {
-                action.sub_09c80f0(ac,0xe5dfb0f0,&adjusted,false,false,0,fade,sub_09dc500(clip),3,2,0);
+                action.sub_09c80f0(ac,0xe5dfb0f0,0,&adjusted,false,false,fade,sub_09dc500(clip),3,2,0);
                 action.sub_09c9120();
                 sub_0874e10(&notify,action.m_instanceId);
                 sub_0872a20(p,&notify,"",0,"");
@@ -1093,7 +1109,7 @@ void Unk_TraversalController::Enter(Unk_ActionPack* ap,const Unk_CinematicParams
     if (!id || !sub_015f410(this,pack,id)) {
         if (!id) sub_00c6f00(pack);
         mode=m_flags0?0xcb9918bf:0x812b8345;
-        m_actionC0.sub_09c80f0(anim(GetCharacter()),0x8aba861d,nullptr,false,false,0,.4f,.4f,2,2,0);
+        m_actionC0.sub_09c80f0(anim(GetCharacter()),0x8aba861d,0,nullptr,false,false,.4f,.4f,2,2,0);
         m_actionC0.sub_09c9120();
         m_flags6=0;
         if (!id) m_flags2=1;

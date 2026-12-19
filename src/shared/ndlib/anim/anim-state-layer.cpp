@@ -296,10 +296,14 @@ const Unk_AnimStateInstance* sub_09cde70(const Unk_AnimStateLayer* pLayer, uint3
 // Used instance with key `key`, or NULL.
 Unk_AnimStateInstance* sub_09cdf30(Unk_AnimStateLayer* pLayer, uint32_t key)
 {
+    Unk_AnimStateInstance* pResult = NULL;
     for (uint64_t i = 0; (uint32_t)i < pLayer->m_numInstances; i++)
         if (((pLayer->m_used[i >> 6] >> (i & 63)) & 1) && pLayer->m_pInstances[i].m_164 == key)
-            return &pLayer->m_pInstances[i];
-    return NULL;
+        {
+            pResult = &pLayer->m_pInstances[i];
+            break;
+        }
+    return pResult;
 }
 
 // @func 0x009cdfa0

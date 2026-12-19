@@ -1,6 +1,7 @@
 // Original path absent. game/ai/skill from neighbouring files and skill descriptors.
 // TU 270, 0x0243660..0x024408c, 31 functions. Reconstructed by pending1.
 // INFERRED private field roles and call signatures. Class names from constructor strings.
+#include "unk/static-init.h"
 #include "unk/skill-fsm.h"
 using namespace Unk_SkillDetail;
 
@@ -251,10 +252,9 @@ Unk_1497048::~Unk_1497048() {}
 bool Unk_1497048::Eval() { return slot<bool>(GetNpc(),0x9b0,0); }
 
 // @func 0x00244020 sym=_GLOBAL__sub_I_tu_0270.cpp
-U32 g_15875a0;
+static Unk_StaticWord g_15875a0(0);
 static struct Unk_Init15875a0 {
     Unk_Init15875a0() {
-        g_15875a0 = 0;
     }
 } s_init15875a0;
 Unk_SkillStateDesc g_15875a8(sub_0243af0,"MoveToWeapon",3);

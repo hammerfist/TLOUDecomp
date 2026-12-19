@@ -204,7 +204,13 @@ struct Unk_FeatureEdgeRef
     const Unk_FeatureEdge* m_pSrcEdge;   // +0x00 [V][N]
     RigidBodyHandle        m_handle;     // +0x08 [V] (pointer +0x08, id +0x10)
 
-    Unk_FeatureEdgeRef(const RigidBody* pBody, const Unk_FeatureEdge* pEdge);   // 0x6eba20
+    // 0x6eba20 sets both members and returns *this (mov rax, rbx), so it is a method and not a
+    // constructor; the constructors are inline: they clear the handle, then call it [V 0x5a1927].
+    Unk_FeatureEdgeRef& sub_06eba20(const RigidBody* pBody, const Unk_FeatureEdge* pEdge);
+    Unk_FeatureEdgeRef() { sub_06eba20(NULL, NULL); }
+    Unk_FeatureEdgeRef(const RigidBody* pBody, const Unk_FeatureEdge* pEdge) { sub_06eba20(pBody, pEdge); }
+    // Copied member by member: 8 bytes, then the 16-byte handle [V 0x44cfd7..0x44cfec, 0x44d00f..0x44d029].
+    Unk_FeatureEdgeRef(const Unk_FeatureEdgeRef& o) : m_pSrcEdge(o.m_pSrcEdge), m_handle(o.m_handle) {}
 
     Unk_Vec4 GetVert0() const;                                 // 0x6eb0b0 [N]
     Unk_Vec4 GetVert1() const;                                 // 0x6eb1e0 [N]

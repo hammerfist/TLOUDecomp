@@ -978,7 +978,7 @@ Unk_ScriptValue sub_03d4ce0(int, Unk_ScriptValue*, const void*)
 // @func 0x003d4d10
 Unk_ScriptValue sub_03d4d10(int, Unk_ScriptValue*, const void*)
 {
-    sub_03fe820();
+    sub_03fe820(g_15d5d40);
     return Unk_SV(0);
 }
 

@@ -39,7 +39,7 @@ struct Unk_EdgeCandidate566
     void assign(const Unk_EdgeCandidate566& o)
     {
         frame = o.frame;
-        edge = Edge(o.edge.m_handle.ToBody(), o.edge.m_pSrcEdge);
+        edge.sub_06eba20(o.edge.m_handle.ToBody(), o.edge.m_pSrcEdge);
         __builtin_memcpy(values, o.values, 16);
         flag = o.flag;
         __builtin_memcpy(&primary, &o.primary, 16);
@@ -93,10 +93,14 @@ static inline Job* jobAt(void* p, int offset) { return (Job*)((uint8_t*)p + offs
 // @func 0x00581730
 int sub_0581730(const Candidate* a, const Candidate* b)
 {
-    float x = a->rating(), y = b->rating();
+    float x = a->primary < a->secondary ? a->primary : a->secondary;
+    float y = b->primary < b->secondary ? b->primary : b->secondary;
     if (x > y) return 1;
-    if (x != y || a->key > b->key) return -1;
-    return a->key != b->key;
+    if (x == y) {
+        if (a->key > b->key) return -1;
+        return a->key != b->key;
+    }
+    return -1;
 }
 
 // @func 0x00581780
@@ -463,7 +467,7 @@ Candidate* sub_0580fd0(Candidate* result, void* p, Edge* edge, Vec* direction, V
     if (distance < 1) return result;
     Vec target = sub_0495300(&pt, edge, false);
     if (at<float>(GetPlayer(at<int>(p, 0x484)), 0x1070) - target.m[1] > scale * 8) return result;
-    result->edge = Edge(edge->m_handle.ToBody(), edge->m_pSrcEdge);
+    result->edge.sub_06eba20(edge->m_handle.ToBody(), edge->m_pSrcEdge);
     _mm_store_ps(result->values, ref.m);
     auto* body = edge->m_handle.ToBody();
     if (body && !sub_0a6c2d0(body)) body = nullptr;

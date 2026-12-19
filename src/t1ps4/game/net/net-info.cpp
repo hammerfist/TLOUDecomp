@@ -27,6 +27,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/process.h"       // U8..U64
 #include "unk/startup.h"       // g_156a480, g_156a488
@@ -470,10 +471,8 @@ U32 sub_0418a10(void* pInfo)
     return 8;
 }
 
-// Dword 0x15dee00 just before g_15dee08: only written (0) by the static initialiser.  Direct
-// rip store (internal in the image), but a never-read static store would be dropped, so it is
-// defined non-static here (accessed through the GOT in this build).  Type and role UNRESOLVED.
-I32 g_15dee00;
+// Dword 0x15dee00 just before g_15dee08: only written (0) by the static initialiser.
+static Unk_StaticWord g_15dee00(0);
 
 // @func 0x00418a20 sym=_GLOBAL__sub_I_net_info.cpp
 // Static initialiser: g_15dee00 = 0, then the inlined constructor on g_15dee08.
@@ -481,7 +480,6 @@ static struct Unk_Init445
 {
     Unk_Init445()
     {
-        g_15dee00 = 0;
         Unk_NetInfoConstruct((Unk_NetInfo*)g_15dee08);
     }
 } s_init445;

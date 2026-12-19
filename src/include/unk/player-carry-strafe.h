@@ -73,8 +73,6 @@ void* operator new(size_t);
 void* operator new(size_t, void*);
 extern void *vt_014b4b68[], *vt_014bc010[], *vt_014b50f0[], *vt_014b5220[], *vt_014bbfb8[];
 extern Unk_StateRecord g_15df338, g_15df358;
-extern uint32_t g_15df328;
-extern uint64_t g_15df330;
 Unk_CarryController* sub_043d980();
 bool sub_043db10(Process* p);
 bool sub_043db70(Process* p);

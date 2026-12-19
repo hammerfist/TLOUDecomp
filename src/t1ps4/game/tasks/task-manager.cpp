@@ -5,7 +5,7 @@
 
 // Checkpoint snapshots. Offsets and widths follow each save/restore pair.
 static const char file631[]="c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/tasks/task-manager.cpp";
-static volatile I64 g_1600bd0;
+volatile I64 g_1600bd0;
 static float g_1600b78;
 void* g_1600e10;
 
@@ -15,7 +15,8 @@ float sub_064fc70() { return g_1600b78; }
 
 // @func 0x0064fc80
 Unk_GameTaskMgrLock::Unk_GameTaskMgrLock() : m_pLock(&g_1600bd0) {
-    for (U64 n=1;*m_pLock || !__sync_bool_compare_and_swap(m_pLock,0,-1);++n) {
+    volatile I64* lock=&g_1600bd0;   // Q14: the spin reads the global, not the member
+    for (U64 n=1;*lock || !__sync_bool_compare_and_swap(lock,0,-1);++n) {
         if (n>10000) sub_0c823f0(1);
         __builtin_ia32_pause();
     }
@@ -40,7 +41,8 @@ bool sub_064fd00(Stats631* stats) {
     stats->count=sub_04f6c00(g_15eed78,false);
     for (U32 i=0;i<stats->count;++i) {
         sub_04f6e10(g_15eed78,false,i,&id,&value);
-        stats->entries[i]={id,value};
+        stats->entries[i].id=id;
+        stats->entries[i].value=value;
     }
     return true;
 }
@@ -83,15 +85,17 @@ static void collect631(GameTaskSubnodeCollection& list) {
 // @func 0x0064ffa0
 bool sub_064ffa0(Tasks631* out) {
     GameTaskSubnodeCollection collection;
-    collect631(collection);
+    collection.m_id=~0u;
+    auto story=sub_0810ac0();
+    sub_0837fb0(&collection,(const U32*)&story,false);
     out->count=collection.m_numTaskSubnodes;
     for (U32 i=0;i<collection.m_numTaskSubnodes;++i) {
         auto t=collection.m_subnodes[i];
         auto& e=out->entries[i];
         e.id=t->m_id;
         e.state=t->m_state;
-        e.flags=t->field_64;
         e.difficulty=t->field_6a;
+        e.flags=t->field_64;
         if (sub_031e110(t) && e.state==3) e.difficulty=at<I32>(g_156a488,0x2f30);
     }
     return true;
@@ -126,12 +130,12 @@ static_assert(offsetof(Clocks631,count)==0x230,"clock snapshot");
 
 // @func 0x00650180
 bool sub_0650180(Clocks631* out) {
-    auto state=(Unk_NdFrameState*)g_156a480;
-    out->count=state->sub_09b3ec0();
-    for (U32 i=0;i<U32(state->sub_09b3ec0());++i) {
+    out->count=((Unk_NdFrameState*)g_156a480)->sub_09b3ec0();
+    for (U32 i=0;i<U32(((Unk_NdFrameState*)g_156a480)->sub_09b3ec0());++i) {
+        const I32 index=((Unk_NdFrameState*)g_156a480)->sub_09b3ed0(i);
         auto& e=out->clocks[i];
-        e.index=state->sub_09b3ed0(i);
-        auto clock=(U8*)state+0x48+0x48*e.index;
+        auto clock=(U8*)g_156a480+0x48+0x48*ptrdiff_t(index);
+        e.index=index;
         e.value=at<I32>(clock,0);
         e.frame=at<I32>(clock,16);
         e.stamp=at<I32>(clock,20);
@@ -156,17 +160,27 @@ void sub_0653f60(Times631* out) {
 
 // @func 0x00653f90
 void sub_0653f90(Times631* before) {
-    I32 diff=at<I32>(g_156a480,0xa0)-before->game;
-    I32 other=at<I32>(g_156a480,0x1c0)-before->photo;
+    // Q14: each delta is passed by address from its own 8-byte slot.
+    union { I32 value; U64 raw; } frames;
+    union { U32 value; U64 raw; } change;
+    union { I32 value; U64 raw; } photo;
+    I32 game=at<I32>(g_156a480,0xa0);
+    I32 photoNow=at<I32>(g_156a480,0x1c0);
+    I32 diff=game-before->game;
     if (diff) {
-        U32 change=diff;
-        sub_0895b80(&g_167b580,&change);
+        frames.value=diff;
+        change.value=diff;
+        sub_0895b80(&g_167b580,&change.value);
         sub_070d450(&g_1622210,diff);
         vf<void>(g_1566198,0x28,diff);
         sub_0021ce0(diff);
-        sub_0bcd1a0(&diff);
+        sub_0bcd1a0(&frames.value);
     }
-    if (other) sub_02f40c0(g_158bf10,&other);
+    I32 other=photoNow-before->photo;
+    if (other) {
+        photo.value=other;
+        sub_02f40c0(g_158bf10,&photo.value);
+    }
 }
 
 // @func 0x00650240
@@ -220,6 +234,7 @@ void sub_06503d0(void* data) {
 
 // @func 0x00650670
 void sub_0650670(void* data) {
+    auto words=(U64*)data;
     auto p=(U8*)data;
     at<I32>(p,0)=100;
     memset(p+0x3f0,0,0x70);
@@ -236,9 +251,9 @@ void sub_0650670(void* data) {
         }
         at<U16>(p,0x380+2*i)=0;
     }
-    for (U32 i=0;i<sub_00691f0(g_156abe0);++i) {
+    for (size_t i=0;i<sub_00691f0(g_156abe0);++i) {
         auto kind=at<I32>(sub_0069210(g_156abe0,i),44);
-        if (kind!=2 && kind!=4) at<U64>(p,0x540+8*(i>>6))&=~(1ull<<(i&63));
+        if (kind!=2 && kind!=4) words[0x540/8+(i>>6)]&=~(1ull<<(i&63));
     }
 }
 
@@ -248,9 +263,10 @@ void sub_0650810(void* p,I32 id) {
     if (!src) return;
     memcpy((U8*)p+8,src,0x378);
     auto table=(const Table631*)LookupPointer(0x1d2671be);
-    for (int i=0;i<table->count;++i) {
-        auto entry=sub_0bc4820(at<const Unk_DcMap*>(src,0x368),at<U32>(table->entries,40*i));
-        if (entry) at<U8>(p,0x460+i)=*(I32*)entry-1;
+    struct Row { U32 id, rest[9]; };   // 40-byte table row
+    for (U32 i=0;i<(U32)table->count;++i) {
+        auto entry=sub_0bc4820(at<const Unk_DcMap*>(src,0x368),((const Row*)table->entries)[i].id);
+        if (entry) ((U8*)p+0x460)[i]=*(I32*)entry-1;
     }
 }
 
@@ -262,12 +278,17 @@ void sub_06508b0(void* p,I32 id) {
     if (!values) return;
     auto table=(const Table631*)sub_0459fc0();
     for (int i=0;i<table->count && i<56;++i) {
-        auto item=table->entries+88*i;
-        auto v=(U16*)sub_0bc4820(values,at<U32>(item,0));
-        U16 maximum=at<U16>(item,28);
-        if (v) at<U16>(p,0x380+i*2)=*v<maximum?*v:maximum;
+        auto v=(U16*)sub_0bc4820(values,at<U32>(table->entries,88*i));
+        if (v) {
+            auto& maximum=at<U16>(table->entries,88*i+28);
+            ((U16*)p)[0x380/2+i]=*v<maximum?*v:maximum;
+        }
     }
 }
+
+struct Id631 { U32 id; };
+struct Entry631 { U32 id; U8 pad_04[0x2c]; };
+struct Flags631 { U8 pad_000[0x480]; U32 bits; };
 
 // @func 0x00650970
 void sub_0650970(void* p,I32 id) {
@@ -277,10 +298,11 @@ void sub_0650970(void* p,I32 id) {
     if (!map) return;
     auto values=(const Table631*)sub_0bc4820(map,id);
     if (!values) return;
-    for (int i=0;i<values->count;++i)
-        for (int j=0;j<table->count;++j)
-            if (at<U32>(values->entries,4*i)==at<U32>(table->entries,48*j))
-                at<U32>(p,0x480)|=1u<<(j&31);
+    auto flags=(Flags631*)p;
+    for (size_t i=0;i<U32(values->count);++i)
+        for (size_t j=0;j<U32(table->count);++j)
+            if (((const Id631*)values->entries)[i].id==((const Entry631*)table->entries)[j].id)
+                flags->bits|=1u<<(j&31);
 }
 static void preset631(void* p,U32 inventory,U32 values,U32 flags) {
     sub_0650810(p,inventory);
@@ -301,7 +323,9 @@ void sub_0650d10(void* p,void* src) { preset631(p,at<U32>(src,32),at<U32>(src,48
 
 // @func 0x00650e80
 void sub_0650e80(void* tasks) {
-    for (int i=0x80;i!=0x13840;i+=0x560) sub_0650350((U8*)tasks+i);
+    auto p=(U8*)tasks+0x80;
+    auto end=(U8*)tasks+0x13840;
+    for (;p!=end;p+=0x560) sub_0650350(p);
 }
 
 // @func 0x00650f20
@@ -475,13 +499,14 @@ void sub_06520b0() {
     auto story=sub_0810ac0();
     sub_0837fb0(&tasks,(const U32*)&story,true);
     bool prefix=true;
-    for (U32 i=0;i<tasks.m_numTaskSubnodes;++i) {
+    for (size_t i=0;i<tasks.m_numTaskSubnodes;++i) {
         auto t=tasks.m_subnodes[i];
         if (!t->m_pDefault) continue;
         if (sub_0837ad0(t))
             RECON_ASSERT(t->field_6a>=0,"pSub->m_instance.m_maxCompletedDifficulty >= 0",file631,"ValidateTaskGraph",0x2e4);
-        if (t->field_6a<0) prefix=false;
-        else RECON_ASSERT(prefix,"false",file631,"ValidateTaskGraph",0x2ec);
+        const I16 difficulty=t->field_6a;
+        if (difficulty<0) prefix=false;
+        if (difficulty>=0) RECON_ASSERT(prefix,"false",file631,"ValidateTaskGraph",0x2ec);
     }
 }
 
@@ -563,16 +588,19 @@ void sub_06538d0(U32 index,void* check) {
 // @func 0x00653c40
 void sub_0653c40(void* chapter) {
     Unk_GameTaskMgrLock lock;
-    memcpy(g_1600bb0,chapter,0x13850);
+    // The original passes the address of the pointer, not its value (lea at 0x653c99).
+    memcpy(&g_1600bb0,chapter,0x13850);
 }
 
 // @func 0x00653d40
 bool sub_0653d40(void* a,U32 b,void* context) {
     auto counters=(U32*)context;
     auto task=sub_0833650(a,b);
-    if (!task) return true;
-    if ((task->m_flags88&16) && at<U32>(task,16)) ++counters[1];
-    return task->m_kind!=counters[0];
+    if (task) {
+        if ((task->m_flags88&16) && at<U32>(task,16)) ++counters[1];
+        if (task->m_kind==counters[0]) return false;
+    }
+    return true;
 }
 
 // @func 0x00653cd0
@@ -619,7 +647,7 @@ static Unk_StateRecord g_1600e20,g_1600e40,g_1600e60;
 U32 g_1600b70,g_1600b74;
 U64 g_1600be0;
 struct Slot631 { U32 name; Unk_ProcessHandle handle; };
-static Slot631 g_1600c00[16];
+Slot631 g_1600c00[16];
 static_assert(sizeof(Slot631)==24,"continue character");
 
 // @func 0x00654030
@@ -663,6 +691,9 @@ Slot631* sub_0654b10(U32 name,bool create) {
     return slot;
 }
 
+// The joypad array of g_156a480: 0x310-byte elements from +0x830 (0xe50 and 0x1160 here).
+struct Pads631 { U8 pad[0x830]; struct Pad { U8 bytes[0x310]; } pads[5]; };
+
 // @func 0x00655d50
 void sub_0655d50(Process* p) {
     auto link=sub_08360e0(task631(p));
@@ -671,8 +702,8 @@ void sub_0655d50(Process* p) {
         vf<void>(p,0x200,link);
     }
     if (g_1526220<=.05f) {
-        sub_0a44aa0((Unk_Joypad*)((U8*)g_156a480+0xe50),true,1);
-        sub_0a44aa0((Unk_Joypad*)((U8*)g_156a480+0x1160),true,1);
+        sub_0a44aa0((Unk_Joypad*)&((const Pads631*)g_156a480)->pads[2],true,1);
+        sub_0a44aa0((Unk_Joypad*)&((const Pads631*)g_156a480)->pads[3],true,1);
     }
     sub_0838600(p);
 }
@@ -689,11 +720,15 @@ void sub_0655e00(Process* p) {
             if (at<I32>(p->field_b0,0x10)>at<I32>(g_15198f8,0x1c)) {
                 g_15198f8[13]=1;
                 at<I32>(g_15198f8,0x1c)=0x70000000;
-                sub_0841560(g_15ffd10,sub_00727f0(g_15198f8)<2?0xce733862:0xadbf74a9);
+                if (sub_00727f0(g_15198f8)>=2) sub_0841560(g_15ffd10,0xadbf74a9);
+                else sub_0841560(g_15ffd10,0xce733862);
             }
         }
         switch (sub_0649970()) {
-        case 3: sub_0072dd0(g_15198f8,sub_0a74fe0()); // falls through
+        case 3:
+            sub_0072dd0(g_15198f8,sub_0a74fe0());
+            sub_0072db0(g_15198f8,sub_0a74fe0());
+            break;
         case 2: case 4: sub_0072db0(g_15198f8,sub_0a74fe0()); break;
         }
     }
@@ -1105,8 +1140,8 @@ void sub_06543c0(Process* p,Unk_TaskNodeLink* link) {
         RECON_ASSERT(task631(p),"m_gameTaskSubnode",file631,"SpawnPlayer",0x551);
     }
     if (valid631(sub_04ab7e0(0,link,data))) {
-        sub_0a44aa0((Unk_Joypad*)((U8*)g_156a480+0xe50),true,1);
-        sub_0a44aa0((Unk_Joypad*)((U8*)g_156a480+0x1160),true,1);
+        sub_0a44aa0((Unk_Joypad*)&((const Pads631*)g_156a480)->pads[2],true,1);
+        sub_0a44aa0((Unk_Joypad*)&((const Pads631*)g_156a480)->pads[3],true,1);
         vf<void>(p,0x1f8,link);
         auto player=(Process*)GetPlayer(0);
         sub_06d0860(&g_16107e8);

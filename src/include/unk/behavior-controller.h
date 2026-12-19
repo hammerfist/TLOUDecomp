@@ -46,6 +46,10 @@ void sub_086b570(Unk_NavCharacter*,U32);
 extern U64 g_1512b58,g_1512b60;
 
 // BehaviorShoot [N] TU 132, 0x10e800. Shared with BehaviorShootMoving (TU 137).
+// Two one-byte flag groups of the shoot behaviours' parameters, each set by its own constructor [I]:
+// the image writes and copies them one byte at a time [V 0x10e8a0, 0x1110a5].
+struct Unk_ShootFlagsA { U8 a : 3; U8 b : 5; Unk_ShootFlagsA() { a=0; } };
+struct Unk_ShootFlagsB { U8 c : 4; U8 d : 4; Unk_ShootFlagsB() { c=12; } };
 class BehaviorShoot : public BehaviorFsm {
 public:
     class Active : public Unk_BehaviorFsmState {
@@ -61,11 +65,9 @@ public:
     };
     struct Params {
         Params();
-        U32 m_typeId;
-        U8 a : 3;
-        U8 b : 5;
-        U8 c : 4;
-        U8 d : 4;
+        Unk_BehaviorId m_typeId;
+        Unk_ShootFlagsA flagsA;
+        Unk_ShootFlagsB flagsB;
         U8 field_06;
     };
     explicit BehaviorShoot(const void*);

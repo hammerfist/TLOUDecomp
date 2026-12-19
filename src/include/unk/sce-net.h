@@ -100,8 +100,8 @@ void sub_0c83080(Unk_SocketData *sock);                                // 0x0c83
 bool sub_0c83090(const Unk_SocketData *sock);                          // 0x0c83090 holds a handle
 int  sub_0c83690(Unk_SocketData *sock, const void *buf, size_t len);   // 0x0c83690 send
 int  Receive(Unk_SocketData *sock, void *buf, size_t len);             // 0x0c836e0
-int  CreateSocket(Unk_SocketData *sock, uint32_t type);                // 0x0c83d00
-int  ResolveAddressByName(Unk_NetAddress *out, const char *host, uint16_t port);   // 0x0c83e80
+int  CreateSocket(Unk_SocketData *sock, int type);     // 0x0c83d00
+int  ResolveAddressByName(Unk_NetAddress *out, const char *host, int port);   // 0x0c83e80 (port: full dword loaded by sub_09af9b0)
 void sub_0c83f70(Unk_SocketData *sock, const Unk_NetAddress *addr);    // 0x0c83f70 blocking connect
 
 // ---------------------------------------------------------------------------
@@ -842,7 +842,7 @@ extern Unk_Semaphore g_16e62d0;  // .bss of http.cpp (TU 1022): web-api.cpp Requ
 // connection manager.  The manager and connection classes are file-local; below are
 // the SDK imports and the interfaces of unreconstructed TUs it uses.
 // ---------------------------------------------------------------------------
-void sub_0c82ff0(Unk_NetAddress *addr, int a, int b, int c, int d, uint16_t port); // 0x0c82ff0 endpoint a.b.c.d:port (socket-ps4.cpp)
+void sub_0c82ff0(Unk_NetAddress *addr, uint8_t a, uint8_t b, uint8_t c, uint8_t d, uint16_t port); // 0x0c82ff0 endpoint a.b.c.d:port (socket-ps4.cpp)
 
 // libSceNpSignaling / libSceNet (import NIDs).  Layouts: only what TU 1039 touches.
 union Unk_NpSignalingConnectionInfo {     // 0x24 bytes (zeroed as 0x20 + 4 [V] 0x9a477e)

@@ -767,7 +767,8 @@ struct Unk_NdgiTexture3dObj
 };
 
 // The other element types: only their sizes are known here [V 0xb34f10 allocation sizes].
-struct Unk_NdgiResourceViewObj { uint32_t m_00; uint32_t m_04; uint64_t m_08; };   // 'Resource Views', 0x10 [V 0xb38a65]
+struct Unk_NdgiBufferSharp { uint32_t m[4]; };
+struct Unk_NdgiResourceViewObj { uint32_t m_00; uint32_t m_04; union { uint64_t m_08; const Unk_NdgiBufferSharp* u_pBuffer; }; };   // 'Resource Views', 0x10 [V 0xb38a65]
 struct Unk_NdgiInputLayoutObj { uint64_t m_00; uint64_t m_08; };    // 'Input Layout', 0x10
 struct Unk_NdgiBlendStateObj { uint64_t m_00; };                    // 'Blend State', 8
 struct Unk_NdgiDepthStencilObj { uint64_t m_00; uint64_t m_08; };   // 'Depth/Stencil', 0x10
@@ -1386,14 +1387,6 @@ void sub_0b36d20(Unk_NdgiPool<Unk_NdgiBufferObj>* pPool, Unk_NdgiBufferObj* pDat
 // Pooled: a zeroed element of the type's pool.  Otherwise a heap object (context 0x44, align 16)
 // with the type's own 'ret' assert line.  The free functions release pooled objects only.
 
-static NDGI_INLINE void* Ndgi_AllocateUnpooled(uint64_t size, const char* pFunc, int line)
-{
-    Unk_AllocContext ctx;
-    ctx.field_00 = 0x44;
-    void* ret = sub_0c81270(size, &ctx, 0x10);
-    RECON_ASSERT(ret, "ret", NDGI_DEVICE_FILE, pFunc, line);
-    return ret;
-}
 
 // @func 0x00b36f10
 Unk_NdgiInputLayoutObj* sub_0b36f10(Unk_NdgiPool<Unk_NdgiInputLayoutObj>* pPool)
@@ -1409,12 +1402,16 @@ void sub_0b37100(Unk_NdgiPool<Unk_NdgiInputLayoutObj>* pPool, Unk_NdgiInputLayou
 
 // @func 0x00b36e90
 // [N assert function 'AllocateInputLayout', line 0x27f]
-void* AllocateInputLayout(void* pPool, uint32_t bPooled)
+Unk_NdgiInputLayoutObj* AllocateInputLayout(void* pPool, uint32_t bPooled)
 {
     Unk_NdgiDevicePools* pPools = (Unk_NdgiDevicePools*)pPool;
     if (bPooled)
         return sub_0b36f10(&pPools->m_inputLayouts);
-    return Ndgi_AllocateUnpooled(sizeof(Unk_NdgiInputLayoutObj), "AllocateInputLayout", 0x27f);
+    Unk_AllocContext ctx;
+    ctx.field_00 = 0x44;
+    Unk_NdgiInputLayoutObj* ret = (Unk_NdgiInputLayoutObj*)sub_0c81270(sizeof(Unk_NdgiInputLayoutObj), &ctx, 0x10);
+    RECON_ASSERT(ret, "ret", NDGI_DEVICE_FILE, "AllocateInputLayout", 0x27f);
+    return ret;
 }
 
 // @func 0x00b370d0
@@ -1440,12 +1437,16 @@ void sub_0b374d0(Unk_NdgiPool<Unk_NdgiBlendStateObj>* pPool, Unk_NdgiBlendStateO
 
 // @func 0x00b37260
 // [N assert function 'AllocateBlendState', line 0x29b]
-void* AllocateBlendState(void* pPool, uint32_t bPooled)
+Unk_NdgiBlendStateObj* AllocateBlendState(void* pPool, uint32_t bPooled)
 {
     Unk_NdgiDevicePools* pPools = (Unk_NdgiDevicePools*)pPool;
     if (bPooled)
         return sub_0b372e0(&pPools->m_blendStates);
-    return Ndgi_AllocateUnpooled(sizeof(Unk_NdgiBlendStateObj), "AllocateBlendState", 0x29b);
+    Unk_AllocContext ctx;
+    ctx.field_00 = 0x44;
+    Unk_NdgiBlendStateObj* ret = (Unk_NdgiBlendStateObj*)sub_0c81270(sizeof(Unk_NdgiBlendStateObj), &ctx, 0x10);
+    RECON_ASSERT(ret, "ret", NDGI_DEVICE_FILE, "AllocateBlendState", 0x29b);
+    return ret;
 }
 
 // @func 0x00b374a0
@@ -1471,12 +1472,16 @@ void sub_0b378a0(Unk_NdgiPool<Unk_NdgiDepthStencilObj>* pPool, Unk_NdgiDepthSten
 
 // @func 0x00b37630
 // [N assert function 'AllocateDepthStencilState', line 0x2b7]
-void* AllocateDepthStencilState(void* pPool, uint32_t bPooled)
+Unk_NdgiDepthStencilObj* AllocateDepthStencilState(void* pPool, uint32_t bPooled)
 {
     Unk_NdgiDevicePools* pPools = (Unk_NdgiDevicePools*)pPool;
     if (bPooled)
         return sub_0b376b0(&pPools->m_depthStencils);
-    return Ndgi_AllocateUnpooled(sizeof(Unk_NdgiDepthStencilObj), "AllocateDepthStencilState", 0x2b7);
+    Unk_AllocContext ctx;
+    ctx.field_00 = 0x44;
+    Unk_NdgiDepthStencilObj* ret = (Unk_NdgiDepthStencilObj*)sub_0c81270(sizeof(Unk_NdgiDepthStencilObj), &ctx, 0x10);
+    RECON_ASSERT(ret, "ret", NDGI_DEVICE_FILE, "AllocateDepthStencilState", 0x2b7);
+    return ret;
 }
 
 // @func 0x00b37870
@@ -1502,12 +1507,16 @@ void sub_0b37c70(Unk_NdgiPool<Unk_NdgiRasterizerObj>* pPool, Unk_NdgiRasterizerO
 
 // @func 0x00b37a00
 // [N assert function 'AllocateRasterizerState', line 0x2d3]
-void* AllocateRasterizerState(void* pPool, uint32_t bPooled)
+Unk_NdgiRasterizerObj* AllocateRasterizerState(void* pPool, uint32_t bPooled)
 {
     Unk_NdgiDevicePools* pPools = (Unk_NdgiDevicePools*)pPool;
     if (bPooled)
         return sub_0b37a80(&pPools->m_rasterizers);
-    return Ndgi_AllocateUnpooled(sizeof(Unk_NdgiRasterizerObj), "AllocateRasterizerState", 0x2d3);
+    Unk_AllocContext ctx;
+    ctx.field_00 = 0x44;
+    Unk_NdgiRasterizerObj* ret = (Unk_NdgiRasterizerObj*)sub_0c81270(sizeof(Unk_NdgiRasterizerObj), &ctx, 0x10);
+    RECON_ASSERT(ret, "ret", NDGI_DEVICE_FILE, "AllocateRasterizerState", 0x2d3);
+    return ret;
 }
 
 // @func 0x00b37c40
@@ -1533,12 +1542,16 @@ void sub_0b38040(Unk_NdgiPool<Unk_NdgiSamplerObj>* pPool, Unk_NdgiSamplerObj* pD
 
 // @func 0x00b37dd0
 // [N assert function 'AllocateSamplerState', line 0x2ef]
-void* AllocateSamplerState(void* pPool, uint32_t bPooled)
+Unk_NdgiSamplerObj* AllocateSamplerState(void* pPool, uint32_t bPooled)
 {
     Unk_NdgiDevicePools* pPools = (Unk_NdgiDevicePools*)pPool;
     if (bPooled)
         return sub_0b37e50(&pPools->m_samplers);
-    return Ndgi_AllocateUnpooled(sizeof(Unk_NdgiSamplerObj), "AllocateSamplerState", 0x2ef);
+    Unk_AllocContext ctx;
+    ctx.field_00 = 0x44;
+    Unk_NdgiSamplerObj* ret = (Unk_NdgiSamplerObj*)sub_0c81270(sizeof(Unk_NdgiSamplerObj), &ctx, 0x10);
+    RECON_ASSERT(ret, "ret", NDGI_DEVICE_FILE, "AllocateSamplerState", 0x2ef);
+    return ret;
 }
 
 // @func 0x00b38010
@@ -2215,6 +2228,11 @@ void sub_0b3a670(float value)
 static void* g_1a38db8;     // 0xc0 bytes, context 0x2e, created by sub_0b3a700
 static void* g_1a38dc0;     // 0x16800000 bytes, context 0xf, created by sub_0b3a740
 static void* g_1a38dc8;     // 0x3a8000 bytes, context 0xf, created by sub_0b3a790
+// File-local: every reference in the image is in this file, rip-direct [V 0xb3a803, 0xb3a813, 0xb3a8c6].
+static void*    g_1a38df0[2];  // indexed by sub_0b3a800
+static void*    g_1a38e00[2];  // indexed by sub_0b3a810, filled by sub_0b3a820
+static Unk_NdgiThreadContext g_1a38e80[6];   // ndjob::kMaxWorkerThreads = 6 [V 0xb3a889]
+static uint32_t* g_1a39180;   // array indexed by sub_0b3aa50 [V 0xb3aa57]
 
 // @func 0x00b3a700
 // INFERRED: the return value (rax holds the pointer on both paths).
@@ -3387,7 +3405,9 @@ bool DoesTvSupport4K(void)
     int32_t ret = sceVideoOutGetResolutionStatus(g_1a38db0, &status);
     RECON_ASSERTF(ret == 0, "ret == SCE_VIDEO_OUT_OK", NDGI_DEVICE_FILE, "DoesTvSupport4K", 0x6f1,
                   "sceVideoOutGetResolutionStatus failed: 0x%08X\n", ret);
-    return status.fullWidth > 1920 && status.fullHeight > 1080;
+    uint64_t size;   // both dimensions are read as one 8-byte word [V 0xb3cd0a]
+    memcpy(&size, &status.fullWidth, sizeof(size));
+    return (uint32_t)size > 1920 && (uint32_t)(size >> 32) > 1080;
 }
 
 // @func 0x00b3cd30
@@ -3656,7 +3676,7 @@ void sub_0b3d9e0(Unk_GfxDevice* pDevice, const uint32_t* pMemType, void** ppShad
                  uint64_t size, const char* name)
 {
     Unk_AllocContext ctx = { *pMemType };
-    sub_0b2a760(ppShader, pDevice, &ctx, pData, size, name);
+    sub_0b2a760(ppShader, pDevice, &ctx, pData, size, name, false);
 }
 
 // @func 0x00b3da10
@@ -3664,18 +3684,15 @@ void sub_0b3da10(Unk_GfxDevice* pDevice, const uint32_t* pMemType, void** ppShad
                  uint64_t size, const char* name)
 {
     Unk_AllocContext ctx = { *pMemType };
-    sub_0b2b3d0(ppShader, pDevice, &ctx, pData, size, name);
+    sub_0b2b3d0(ppShader, pDevice, &ctx, pData, size, name, false);
 }
 
 // @func 0x00b3da40
-// UNRESOLVED: size and name are also passed in r8 / r9 [V 0xb3da40]; 0xb2b050 is declared with four.
 void sub_0b3da40(Unk_GfxDevice* pDevice, const uint32_t* pMemType, void** ppShader, const void* pData,
                  uint64_t size, const char* name)
 {
-    (void)size;
-    (void)name;
     Unk_AllocContext ctx = { *pMemType };
-    sub_0b2b050(ppShader, pDevice, &ctx, pData);
+    sub_0b2b050(ppShader, pDevice, &ctx, pData, size, name, false);
 }
 
 // @func 0x00b3da70
@@ -3706,7 +3723,7 @@ void* sub_0b3fe70(const Unk_AllocContext* pCtx, const uint64_t* pDesc, const voi
 
 // @func 0x00b3fae0
 // [N assert function 'Create', line 0xbde: 'pSecondTexture']
-uint32_t sub_0b3fae0(void** ppTex, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const uint64_t* pDesc,
+bool sub_0b3fae0(void** ppTex, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const uint64_t* pDesc,
                      void* a, void* b)
 {
     void** pSecondTexture = (void**)b;
@@ -4144,7 +4161,11 @@ static inline const Unk_TSharp32* Ndgi_ViewTexture(const void* pView)
 {
     const Unk_TSharp32* pTex = NULL;
     uint32_t type = Ndgi_ViewType(pView);
-    if (type == 3 || type == 2)
+    // Q14: the two texture view types are tested separately (cmp 3, cmp 2 [V 0xb43bf3]); one
+    // combined test folds into a single compare.
+    if (type == 2)
+        pTex = *(const Unk_TSharp32* const*)((const uint8_t*)pView + 8);
+    else if (type == 3)
         pTex = *(const Unk_TSharp32* const*)((const uint8_t*)pView + 8);
     return pTex;
 }
@@ -4469,8 +4490,6 @@ bool sub_0b41e70(void** ppUav, Unk_GfxDevice* pDevice, void* pObj, uint32_t a)
 }
 
 // The 16-byte Gnm buffer descriptor (V#) a buffer view points to (+0x08).  FILE-LOCAL.
-struct Unk_NdgiBufferSharp { uint32_t m[4]; };
-
 // @func 0x00b41fe0
 // [N GetVSharp, lines 0xe87..0xe89] The V# of a buffer view (type 1, 'kOsrBufferRef'), with Gnm
 // memory type 0x6d (sub_0dde5d0).
@@ -4480,8 +4499,8 @@ Unk_VSharp GetVSharp(const uint64_t* pView)
     RECON_ASSERT(m_pNdgiObject, "m_pNdgiObject", NDGI_DEVICE_FILE, "GetVSharp", 0xe87);
     RECON_ASSERT(m_pNdgiObject->m_00 == 1, "m_pNdgiObject->m_type == kOsrBufferRef", NDGI_DEVICE_FILE,
                  "GetVSharp", 0xe88);
-    RECON_ASSERT(m_pNdgiObject->m_08, "m_pNdgiObject->u_pBuffer", NDGI_DEVICE_FILE, "GetVSharp", 0xe89);
-    const Unk_NdgiBufferSharp* pSrc = (const Unk_NdgiBufferSharp*)m_pNdgiObject->m_08;
+    RECON_ASSERT(m_pNdgiObject->u_pBuffer, "m_pNdgiObject->u_pBuffer", NDGI_DEVICE_FILE, "GetVSharp", 0xe89);
+    const Unk_NdgiBufferSharp* pSrc = m_pNdgiObject->u_pBuffer;
     Unk_NdgiBufferSharp v;
     v.m[0] = pSrc->m[0];
     v.m[1] = pSrc->m[1];
@@ -4502,9 +4521,9 @@ Unk_VSharp GetVSharpAsReadOnly(const uint64_t* pView)
     RECON_ASSERT(m_pNdgiObject, "m_pNdgiObject", NDGI_DEVICE_FILE, "GetVSharpAsReadOnly", 0xe98);
     RECON_ASSERT(m_pNdgiObject->m_00 == 1, "m_pNdgiObject->m_type == kOsrBufferRef", NDGI_DEVICE_FILE,
                  "GetVSharpAsReadOnly", 0xe99);
-    RECON_ASSERT(m_pNdgiObject->m_08, "m_pNdgiObject->u_pBuffer", NDGI_DEVICE_FILE, "GetVSharpAsReadOnly",
+    RECON_ASSERT(m_pNdgiObject->u_pBuffer, "m_pNdgiObject->u_pBuffer", NDGI_DEVICE_FILE, "GetVSharpAsReadOnly",
                  0xe9a);
-    Unk_NdgiBufferSharp v = *(const Unk_NdgiBufferSharp*)m_pNdgiObject->m_08;
+    Unk_NdgiBufferSharp v = *m_pNdgiObject->u_pBuffer;
     sub_0dde5d0(&v, 0x10);
     Unk_VSharp r;
     r.m_00 = (uint64_t)v.m[0] | ((uint64_t)v.m[1] << 32);
@@ -5229,7 +5248,12 @@ Unk_VSharp sub_0b43b60(const uint64_t* pView, uint32_t offset, uint32_t stride, 
 // A copy of the Gnm texture of a texture view after Gnm sub_0e08d30(&t, 0x10).
 Unk_TSharp32 sub_0b43be0(const uint64_t* pTex)
 {
-    Unk_TSharp32 t = *Ndgi_ViewTexture((const void*)*pTex);
+    const Unk_TSharp32* pSrc = Ndgi_ViewTexture((const void*)*pTex);
+    Unk_TSharp32 t;
+    // Q14: copied dword by dword (8 dword moves [V 0xb43c01..0xb43c34]); a struct copy is one
+    // 32-byte move.
+    for (uint32_t i = 0; i < 8; i++)
+        t.m[i] = pSrc->m[i];
     sub_0e08d30(&t, 0x10);
     return t;
 }
@@ -5240,7 +5264,10 @@ void sub_0b43c50(void* const* ppView, uint32_t firstMip, uint32_t numMips)
 {
     uint8_t* pObj = (uint8_t*)*ppView;
     uint32_t type = *(uint32_t*)pObj & 3;
-    if (type == 3 || type == 2)
+    // Q14: the two texture view types are tested separately (cmp 3, cmp 2 [V 0xb43c58]).
+    if (type == 2)
+        sub_0e071d0(*(void**)(pObj + 8), firstMip, numMips);
+    else if (type == 3)
         sub_0e071d0(*(void**)(pObj + 8), firstMip, numMips);
 }
 
@@ -5365,7 +5392,12 @@ Unk_TSharp32 sub_0b43e10(const uint64_t* pView)
 // Same code as sub_0b43be0 (no caller).
 Unk_TSharp32 sub_0b43e40(const uint64_t* pView)
 {
-    Unk_TSharp32 t = *Ndgi_ViewTexture((const void*)*pView);
+    const Unk_TSharp32* pSrc = Ndgi_ViewTexture((const void*)*pView);
+    Unk_TSharp32 t;
+    // Q14: copied dword by dword (8 dword moves [V 0xb43c01..0xb43c34]); a struct copy is one
+    // 32-byte move.
+    for (uint32_t i = 0; i < 8; i++)
+        t.m[i] = pSrc->m[i];
     sub_0e08d30(&t, 0x10);
     return t;
 }

@@ -28,7 +28,7 @@ void* sub_0bc4c30(U32);
 U32 sub_06c0f30(const void*);
 extern Unk_TypeRecord g_160f4f8;
 extern Unk_StateRecord g_160f590,g_160f5b0,g_160f5d0;
-extern U32 g_160f4f0,g_160f588;
+extern U32 g_160f588;
 
 namespace Unk_Pickup {
 using V=Unk_Vec4;

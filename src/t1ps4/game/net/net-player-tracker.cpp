@@ -25,14 +25,14 @@ void sub_03808a0(Unk_NetDamageHistory* p)
 }
 
 // @func 0x00380940
-I32 sub_0380940(void* data,I32 amount,I32 slot,float time)
+// Returns nothing: rax keeps the incremented sequence byte only by accident (no zero-extension).
+void sub_0380940(void* data,I32 amount,I32 slot,float time)
 {
     auto* p=(Unk_NetDamageHistory*)data;
     U8 seq=++p->sequence;
     for (int i=7;i>0;--i)
         p->list[i]=p->list[i-1];
     p->list[0]={seq,amount,time,slot};
-    return seq;
 }
 
 // @func 0x003809a0

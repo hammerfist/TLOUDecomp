@@ -381,10 +381,8 @@ Locator Unk_NdPlayerCollision::sub_07fb320(bool b) const
 float Unk_NdPlayerCollision::sub_07fb470()
 {
     Process* p = Unk_OwnerUnchecked(m_hOwner);
-    if (p->field_b0->m_frame - m_17c > 60) {
+    if (p->field_b0->m_frame - m_17c > 60)
         m_178 = 0.0f;
-        return 0.0f;
-    }
     return m_178;
 }
 
@@ -1401,6 +1399,7 @@ int sub_07fdcf0(const Unk_NdPlayerCollision* c, char* out, int size)
     unsigned index = uint8_t(surface);
     const char* name = index<=0x48 ? g_1519620[index]:"invalid-data";
     char flags[256];
-    sub_08eb290(&surface,flags,sizeof(flags));
-    return snprintf(out,size-1,"%s (%s)",name,flags[0] ? flags:"");
+    uint64_t bits = surface;   // Q14: the copy whose address is passed lies below flags on the stack
+    sub_08eb290(&bits,flags,sizeof(flags));
+    return snprintf(out,size-1,"%s (%s)",name,flags[0] ? flags:"-");
 }

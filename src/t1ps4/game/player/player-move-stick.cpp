@@ -203,7 +203,7 @@ void Unk_14bd870::sub_0537820(Character* pPlayer, float* pSpeed, Unk_Vec4* pDir)
         float s = sinf(angle);
         float c = cosf(angle);
         __m128 heading = _mm_setr_ps(s, 0.0f, c, 0.0f);
-        if (_mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(heading, pDir->m))) > 0.0f) {
+        if (_mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(heading, pDir->m))) > 0.0f) {
             pDir->m = _mm_setzero_ps();
             *pSpeed = 0.0f;
         } else {
@@ -240,7 +240,7 @@ bool Unk_14bd870::vf_08(void* a1, float* pOut, void* a3, const Unk_CastProbe90* 
         return false;
     if (0.0f > p1->field_30)
         return false;
-    if (!(0.86f >= _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(p0->field_50.m, p1->field_50.m)))))
+    if (!(0.86f >= _mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(p0->field_50.m, p1->field_50.m)))))
         return false;
     field_90 = true;
     *pOut = 0.0f;

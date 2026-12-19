@@ -36,7 +36,7 @@ void* sub_09fa290(void* pAnimControl, StringId32 layer, U32 a, U32 b, void* p);
 void* sub_09f9460(void* pAnimControl, StringId32 layer, U32 a, U32 b);
 void* sub_09fab70(void* pAnimControl, StringId32 layer);
 void* sub_09f9d20(void* pAnimControl, StringId32 layer);
-void  sub_09c6e90(float t, void* pLayer, U32 a);
+void  sub_09c6e90(AnimLayer* pLayer, float time, uint8_t mode);   // unk/anim-layer.h
 void* sub_09b5ef0(void* pLayer);
 void  sub_09e0380(void* pInst, U32 b);
 void  sub_07bfbe0(float t, Character* self, bool b, U32 a2);   // character.cpp: go ragdoll
@@ -205,7 +205,7 @@ void sub_07b7e10(NdProcessRagdoll* self)
     void* layer = sub_09f9d20(ac, 0x711d8d5b);
     if (layer == NULL)
         return;
-    sub_09c6e90(0.2f, layer, 1);
+    sub_09c6e90((AnimLayer*)layer, 0.2f, 1);
     self->field_608 = 0;
     sub_07bfbe0(0.2f, self, true, 0);
 }

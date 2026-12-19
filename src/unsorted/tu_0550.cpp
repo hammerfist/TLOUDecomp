@@ -116,7 +116,11 @@ bool sub_0561960(Unk_CastJob* job, int index, bool* flag)
 // @func 0x00561af0
 bool sub_0561af0(const Probe* p)
 {
-    return p->m_fraction >= 0 && surface(p->m_result.m_surface, p->m_fraction, p->m_result.m_normal.m[1]);
+    if (p->m_fraction >= 0 && (p->m_result.m_surface & 0x1000))
+        return true;
+    if (!(p->m_result.m_surface & 0x400000) && p->m_fraction > .1f && p->m_result.m_normal.m[1] > .5f)
+        return true;
+    return false;
 }
 
 // @func 0x00561b40

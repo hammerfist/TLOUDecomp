@@ -40,11 +40,15 @@ inline float length(__m128 v) {
     return sq[0]>=__FLT_MIN__?(sq*UnkV_RsqrtNR(sq))[0]:0;
 }
 inline __m128 norm(__m128 v) {return UnkV_NormalizeOr(v,UnkV_Dot3(v,v),_mm_setzero_ps());}
+// Quaternion Z basis in vector form (lane splats, squares, two unpacks), as 0xed970 computes it.
 inline __m128 forward(__m128 q) {
-    float x=2*(q[0]*q[2]+q[3]*q[1]);
-    float y=2*(q[1]*q[2]-q[3]*q[0]);
-    float z=1-2*(q[0]*q[0]+q[1]*q[1]);
-    return _mm_setr_ps(x,y,z,y);
+    __m128 x=UnkV_Splat0(q),y=UnkV_Splat1(q),z=UnkV_Splat2(q),w=UnkV_Splat3(q);
+    __m128 squares=_mm_mul_ps(q,q);
+    __m128 xz=_mm_add_ps(_mm_mul_ps(x,z),_mm_mul_ps(w,y));
+    __m128 yz=_mm_sub_ps(_mm_mul_ps(y,z),_mm_mul_ps(w,x));
+    __m128 zz=_mm_sub_ps(_mm_setzero_ps(),_mm_add_ps(UnkV_Splat0(squares),UnkV_Splat1(squares)));
+    __m128 axis=_mm_unpackhi_ps(_mm_unpackhi_ps(xz,zz),yz);
+    return _mm_add_ps(_mm_add_ps(axis,axis),_mm_setr_ps(0,0,1,0));
 }
 inline AnimAction& action(void* p) {return at<AnimAction>(p,0xb0);}
 inline Unk_Fsm_14f2948& machine(void* p) {return at<Unk_Fsm_14f2948>(p,8);}

@@ -275,7 +275,7 @@ bool AiThreatGroup::sub_02003e0(NdGameObject* pObj) const
         if (pChar == NULL)
             continue;
         Unk_Vec4 sphere = sub_07dcbe0(pObj);
-        if ((U8)sub_07c2770(pChar, (U64)(uintptr_t)&sphere))
+        if (sub_07c2770(pChar, (U64)(uintptr_t)&sphere))
             return true;
     }
     return false;

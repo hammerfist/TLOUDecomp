@@ -62,7 +62,6 @@ struct Unk_05f31e0 {
     I32 size;
 };
 
-Unk_05ee770::Iter sub_05f21d0(Unk_05ee770*, U32, const Unk_05edfa0&, I32);
 Character* GetPlayer(I32 index);
 struct Unk_05ef670 {
     U32 m_size, m_allocSize;
@@ -135,10 +134,6 @@ using Unk_05f2fe0 = Unk_HashTable<const void*, Unk_05f3a30>;
 static_assert(offsetof(Unk_05f3ed0::Node, value) == 0x14, "packed size record");
 void sub_05f2360(const Unk_05eed90*, Unk_05f2970*, Unk_05f27e0*);
 void sub_05f3370(void*, Unk_05f2fe0*, const Unk_05f3370*);
-Unk_05f27e0::Iter sub_05f27e0(Unk_05f27e0* table, const Unk_05eed90* key, const U32& value, I32 mode);
-Unk_05f2970::Iter sub_05f2970(Unk_05f2970* table, U32 key, const char* const& value, I32 mode);
-Unk_05f3ed0::Iter sub_05f3ed0(Unk_05f3ed0* table, U32 key, const Unk_05f3a30& value, I32 mode);
-Unk_05f2fe0::Iter sub_05f3a30(Unk_05f2fe0* table, const void* key, const Unk_05f3a30& value, I32 mode);
 void sub_05f3250(void*, Unk_05f2fe0* table, const Unk_05f3250* clip);
 void sub_05f0c60(void* self, Unk_05ee770* table);
 const char* sub_05f2db0(void*, const Unk_05f2db0* edge);

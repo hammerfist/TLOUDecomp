@@ -73,7 +73,6 @@ void  sub_07deaa0(NdGameObject* pObj, const Unk_Vec4* pValue); // TU 818: vector
 void  sub_0ad0930(void* pDrawControl, U32 flags);              // draw-control.cpp set flags [I]
 void  sub_0ad09c0(void* pDrawControl, U32 flags);              // draw-control.cpp clear flags [I]
 void* sub_07dcc00(NdGameObject* pObj);                         // TU 818: anim control (+0x150)
-void  sub_09e1050(void* pLayer, StringId32 anim, const void* pParams);
 void  sub_0c04b80(void* p, const BoundFrame* pFrame, U32 a, float time);   // TU 1406: forwards to (+0x30)->slot 0
 void  sub_07e9990(Unk_ProcessStateObj* pState);                // TU 818: empty Enter of NdGameObject's Active
 
@@ -100,12 +99,6 @@ static inline bool Unk_IsFiniteLocator(const Locator& l)
 }
 
 RigidBody* sub_07e49a0(NdGameObject* pObj);                  // TU 818: platform body of the binding chain
-
-// Animation start parameters (0x90 bytes), as in NdBgAnimObject::vf_68; meanings UNRESOLVED.
-struct Unk_AnimPlayParams813 {
-    U8 mode; U8 pad1[3]; float f4[4]; U32 f14; U16 f18; U8 f1a; U8 pad1b[5];
-    BoundFrame frame; U32 f80; float fade; U16 f88;
-};
 
 // Virtual slots whose frozen declarations return U32/void although the callers test al [V].
 #define RECON_VCALL_BOOL(obj, off) ((*(bool (**)(void*))(*(char**)(obj) + (off)))(obj))
@@ -266,14 +259,14 @@ Unk_AttachHook::~Unk_AttachHook()
 }
 
 // @func 0x007d4ae0
-U8 NdAttachableObject::sub_07d4ae0(U32 id)
+Unk_AttachIndex NdAttachableObject::sub_07d4ae0(U32 id)
 {
     Unk_AttachIndex result = g_115ae20;
     if (Process* parent = Unk_ProcessFromHandle(field_3e0, field_3e8)) {
         if (void* p = sub_07e05f0((NdGameObject*)parent))
             sub_0a053b0(p, &result, id);
     }
-    return result.m_value;
+    return result;
 }
 
 // @func 0x007d4b90
@@ -425,6 +418,14 @@ Unk_Vec4 NdAttachableObject::sub_07d5330() const
     return sub_0909b20((const RigidBody*)field_510);
 }
 
+// INFERRED: frame accessor kept as an inlined helper: its locator temporary sits above the
+// caller's own locals in the frame [V 0x7d6ef6, 0x7d7dee].
+static inline Unk_Vec4 FramePosWs(BoundFrame& frame)
+{
+    Locator loc = frame.GetLocatorWs();
+    return loc.m_pos;
+}
+
 // @func 0x007d5d20
 // INFERRED: while attached (flags 0x3), follow the parent's joint / hand slot.  The two
 // GetLocatorWs results that are never used are kept [V].
@@ -435,18 +436,15 @@ void NdAttachableObject::vf_668()
     if (field_54c & 3) {
         if (Process* parent = Unk_ProcessFromHandle(field_3e0, field_3e8)) {
             if (void* attach = sub_07e3df0((NdGameObject*)parent)) {
-                Locator loc;
-                if (field_544 == g_115ae20.m_value)
-                    loc = ((NdGameObject*)parent)->m_boundFrame.GetLocatorWs();
-                else
-                    loc = GetLocator(attach, field_544);
+                Locator loc = field_544 == g_115ae20.m_value
+                                  ? ((NdGameObject*)parent)->m_boundFrame.GetLocatorWs()
+                                  : GetLocator(attach, field_544);
                 Locator target = sub_07d5350(loc);
                 sub_07cdd90(target);
             }
         }
     }
-    Locator unused1 = m_boundFrame.GetLocatorWs();
-    (void)unused1;
+    (void)m_boundFrame.GetLocatorWs().m_pos;
 }
 
 // @func 0x007d5e60
@@ -512,7 +510,7 @@ void NdAttachableObject::vf_78(Unk_Event* pEvent)
             if (Process* parent = Unk_ProcessFromHandle(field_3e0, field_3e8)) {
                 if (void* attach = sub_07e3df0((NdGameObject*)parent)) {
                     const Unk_BoxedValue* v0 = pEvent->m_numParams > 0 ? &pEvent->m_params[0] : &g_17697c0;
-                    Locator unused = GetLocator(attach, sub_07d4ae0(*(const U32*)v0));
+                    Locator unused = GetLocator(attach, sub_07d4ae0(*(const U32*)v0).m_value);
                     (void)unused;
                     sub_09f6a80(sub_09f88d0(sub_07dcc00(this)), field_548);
                 }
@@ -592,8 +590,7 @@ void NdAttachableObject::sub_07d6dc0(const Unk_Vec4* pA, const Unk_Vec4* pB, boo
     } else {
         char msg[0x80];
         sub_01316e0(msg, "Object \"%s\" can't detach because it has no collision", "");
-        Locator unused = m_boundFrame.GetLocatorWs();
-        (void)unused;
+        (void)FramePosWs(m_boundFrame);
         sub_0a7f5b0(this);
     }
     vf_430();
@@ -704,19 +701,8 @@ void NdAttachableObject::NetDropped::Enter()
     sub_0c04b80(*(void**)((U8*)o + 0x2e0), &o->m_boundFrame, 0, (float)frame / 300.0f);
     if (void* ac = sub_07dcc00(o)) {
         void* layer = sub_09f9d20(ac, 0x7339d08c);
-        Unk_AnimPlayParams813 params;
-        params.mode = 2;
-        params.f4[0] = 0.0f;
-        params.f4[1] = 0.0f;
-        params.f4[2] = 1.0f;
-        params.f4[3] = 1.0f;
-        params.f1a = 0;
-        params.f18 = 0;
-        params.f14 = 0;
-        params.f80 = 0;
-        params.fade = 0.3f;
-        params.f88 = 2;
-        sub_09e1050(layer, 0x41c84248, &params);
+        Unk_AnimSimplePlayParams params;
+        sub_09e1050((Unk_AnimSimpleLayer*)layer, 0x41c84248, &params);
     }
     if (o->field_510) {
         sub_091dd60(o->field_210, 8);
@@ -758,19 +744,8 @@ void NdAttachableObject::Dropped::Enter()
     if (void* ac = sub_07dcc00(o)) {
         if (sub_09f99e0(ac, 0x41c84248)) {
             void* layer = sub_09f9d20(ac, 0x7339d08c);
-            Unk_AnimPlayParams813 params;
-            params.mode = 2;
-            params.f4[0] = 0.0f;
-            params.f4[1] = 0.0f;
-            params.f4[2] = 1.0f;
-            params.f4[3] = 1.0f;
-            params.f1a = 0;
-            params.f18 = 0;
-            params.f14 = 0;
-            params.f80 = 0;
-            params.fade = 0.3f;
-            params.f88 = 2;
-            sub_09e1050(layer, 0x41c84248, &params);
+            Unk_AnimSimplePlayParams params;
+            sub_09e1050((Unk_AnimSimpleLayer*)layer, 0x41c84248, &params);
         }
     }
     RECON_ASSERT(o->field_510, "pp.m_pRigidBody", s_file813, "Enter", 0x528);
@@ -801,11 +776,9 @@ void NdAttachableObject::Dropped::Update()
         memcpy(o->field_4a0, &r, 0x10);
         sub_08e41b0();
     }
-    {
-        Locator l = o->m_boundFrame.GetLocatorWs();
-        RECON_ASSERT(Unk_IsFiniteLocator(l), "IsFinite(pp.GetLocator())", s_file813, "Update", 0x559);
-    }
-    const __m128 a = o->field_430.GetLocatorWs().m_pos.m;
+    RECON_ASSERT(Unk_IsFiniteLocator(o->m_boundFrame.GetLocatorWs()), "IsFinite(pp.GetLocator())", s_file813, "Update",
+                 0x559);
+    const __m128 a = FramePosWs(o->field_430).m;
     const __m128 d = _mm_sub_ps(a, o->m_boundFrame.GetLocatorWs().m_pos.m);
     const __m128 len = UnkV_SafeSqrt(UnkV_Dot3P(d, d)); // Q14: swapped-pair add order
     if (UnkV_AllTrue(_mm_cmplt_ps(_mm_set1_ps(5000.0f), len)))
@@ -858,12 +831,12 @@ void NdAttachableObject::NetDropped::Exit()
 // @func 0x007d84b0
 // INFERRED: notify the interaction listener (NdGameObject +0x2e0, slot +0x38) with the
 // holder process (as NdGameObject::vf_500 does with NULL).
-U64 NdAttachableObject::vf_500()
+void NdAttachableObject::vf_500()
 {
     Unk_AttachListener813* l = (Unk_AttachListener813*)field_2e0;
     if (!l)
-        return 0;
-    return l->vf_38(this, Unk_ProcessFromHandle(field_3e0, field_3e8));
+        return;
+    l->vf_38(this, Unk_ProcessFromHandle(field_3e0, field_3e8));
 }
 
 // @func 0x007d8300

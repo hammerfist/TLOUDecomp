@@ -17,6 +17,7 @@
 #include "unk/assert.h"
 #include "unk/nd-tu-statics.h"
 #include "unk/ndlib-util.h"
+#include "unk/simd-vec.h"
 
 void *sub_0c81130(size_t size, uint32_t align);   // corelib operator new[] (size, align)
 
@@ -146,7 +147,8 @@ void *sub_0bec4b0(const void *src, size_t size, uint32_t align)
 // SMath::Point formatter (x, y, z).
 int sub_0bec500(char *buf, size_t size, const BoxedValue *v)
 {
-    const float *p = (const float *)(uintptr_t)v->m_value;
+    // The point is read as one 16-byte vector and its lanes extracted. [V]
+    const __m128 p = ((const Unk_Vec4 *)(uintptr_t)v->m_value)->m;
     return snprintf(buf, size, "(%g, %g, %g)", (double)p[0], (double)p[1], (double)p[2]);
 }
 
@@ -154,7 +156,8 @@ int sub_0bec500(char *buf, size_t size, const BoxedValue *v)
 // SMath::Vector formatter (same code as the Point one).
 int sub_0bec530(char *buf, size_t size, const BoxedValue *v)
 {
-    const float *p = (const float *)(uintptr_t)v->m_value;
+    // The point is read as one 16-byte vector and its lanes extracted. [V]
+    const __m128 p = ((const Unk_Vec4 *)(uintptr_t)v->m_value)->m;
     return snprintf(buf, size, "(%g, %g, %g)", (double)p[0], (double)p[1], (double)p[2]);
 }
 
@@ -308,13 +311,15 @@ bool sub_0becf20(const BoxedValue *v, bool def)
 
 // @func 0x00becf70
 // Value as I32.
+// Each integer id reads its own type (I32, U32, I64, U64): the cases stay separate and the
+// switch keeps its jump table, as in the original. [V]
 int32_t sub_0becf70(const BoxedValue *v, int32_t def)
 {
     switch (v->m_type) {
     case 1: return *(const uint8_t *)&v->m_value;
-    case 2:
-    case 3:
-    case 4:
+    case 2: return *(const int32_t *)&v->m_value;
+    case 3: return *(const uint32_t *)&v->m_value;
+    case 4: return (int32_t)(int64_t)v->m_value;
     case 5: return (int32_t)v->m_value;
     case 6: return (int32_t)*(const float *)&v->m_value;
     default: return def;
@@ -323,13 +328,15 @@ int32_t sub_0becf70(const BoxedValue *v, int32_t def)
 
 // @func 0x00becfa0
 // Value as U32 (F32 converted through a 64-bit integer).
+// Each integer id reads its own type (I32, U32, I64, U64): the cases stay separate and the
+// switch keeps its jump table, as in the original. [V]
 uint32_t sub_0becfa0(const BoxedValue *v, uint32_t def)
 {
     switch (v->m_type) {
     case 1: return *(const uint8_t *)&v->m_value;
-    case 2:
-    case 3:
-    case 4:
+    case 2: return *(const int32_t *)&v->m_value;
+    case 3: return *(const uint32_t *)&v->m_value;
+    case 4: return (uint32_t)(int64_t)v->m_value;
     case 5: return (uint32_t)v->m_value;
     case 6: return (uint32_t)*(const float *)&v->m_value;
     default: return def;
@@ -403,31 +410,35 @@ const char *sub_0bed110(const BoxedValue *v, const char *def)
 // @func 0x00bed120
 Unk_SMathVec4 BoxedValue::GetAsPoint() const
 {
+    // Q14: two separate tests (not one ||, which folds into a mask test), written in the reverse
+    // of the original's compare order.
+    if (m_type == 10)
+        return *(const Unk_SMathVec4 *)(uintptr_t)m_value;
+    if (m_type == 11)
+        return *(const Unk_SMathVec4 *)(uintptr_t)m_value;
+    Unk_AssertHandler h = sub_0c86ae0();
+    if (h)
+        h("false", kThisFile, "GetAsPoint", "", 0x188, NULL);
+    RECON_TRAP();
     Unk_SMathVec4 r;
-    if (m_type == 11 || m_type == 10) {
-        r = *(const Unk_SMathVec4 *)(uintptr_t)m_value;
-    } else {
-        Unk_AssertHandler h = sub_0c86ae0();
-        if (h)
-            h("false", kThisFile, "GetAsPoint", "", 0x188, NULL);
-        RECON_TRAP();
-        r.v[0] = r.v[1] = r.v[2] = r.v[3] = 0.0f;
-    }
+    r.v[0] = r.v[1] = r.v[2] = r.v[3] = 0.0f;
     return r;
 }
 
 // @func 0x00bed190
 Unk_SMathVec4 BoxedValue::GetAsVector() const
 {
+    // Q14: two separate tests (not one ||, which folds into a mask test), written in the reverse
+    // of the original's compare order.
+    if (m_type == 11)
+        return *(const Unk_SMathVec4 *)(uintptr_t)m_value;
+    if (m_type == 10)
+        return *(const Unk_SMathVec4 *)(uintptr_t)m_value;
+    Unk_AssertHandler h = sub_0c86ae0();
+    if (h)
+        h("false", kThisFile, "GetAsVector", "", 0x199, NULL);
+    RECON_TRAP();
     Unk_SMathVec4 r;
-    if (m_type == 10 || m_type == 11) {
-        r = *(const Unk_SMathVec4 *)(uintptr_t)m_value;
-    } else {
-        Unk_AssertHandler h = sub_0c86ae0();
-        if (h)
-            h("false", kThisFile, "GetAsVector", "", 0x199, NULL);
-        RECON_TRAP();
-        r.v[0] = r.v[1] = r.v[2] = r.v[3] = 0.0f;
-    }
+    r.v[0] = r.v[1] = r.v[2] = r.v[3] = 0.0f;
     return r;
 }

@@ -166,12 +166,13 @@ public:
     U8                     field_169;                          // +0x169 [V] copy of g_15f5110 +0x2e1
 };
 
-static inline Unk_PlayerMoveMode* MoveModeOf(Character* pPlayer)
+// Sub-objects of the player, by byte offset from the untyped object pointer.
+static inline Unk_PlayerMoveMode* MoveModeOf(void* pPlayer)
 {
     return (Unk_PlayerMoveMode*)((U8*)pPlayer + 0x2528);
 }
-static inline U32 PlayerIndex(Character* pPlayer) { return UNK_AT(U32, pPlayer, 0x27d4); }
-static inline Unk_PlayerJoypad* Joypad(Character* pPlayer)
+static inline U32 PlayerIndex(void* pPlayer) { return UNK_AT(U32, pPlayer, 0x27d4); }
+static inline Unk_PlayerJoypad* Joypad(void* pPlayer)
 {
     return (Unk_PlayerJoypad*)((U8*)pPlayer + 0x1cb0);
 }
@@ -179,7 +180,7 @@ static inline Unk_AnimOverlays* Overlays(Character* pPlayer)
 {
     return UNK_AT(Unk_AnimOverlays*, sub_07dcc00(pPlayer), 0x48);
 }
-static inline const char* PlayerSuffix(Character* pPlayer)
+static inline const char* PlayerSuffix(void* pPlayer)
 {
     return PlayerIndex(pPlayer) != 0 ? "-2" : "-1";
 }
@@ -959,15 +960,25 @@ void sub_0474160(Unk_PlayerMoveMode* self)
         self->field_160 = sub_0649970();
 }
 
+// File-local overlay: the value and duration words of the setters below each sit in an 8-aligned
+// slot (rbp-0x20/-0x28 [V 0x4741a0]), the stack placement of a class object, not of a scalar (as
+// 0x28c6f0 in camera-interface.cpp).  INFERRED: a 4-byte wrapper; UNRESOLVED: the original type.
+struct Unk_MoveModeSettingWord { U32 m_value; };
+
 // Thirteen setters: a timed setting (priority 1, duration 0, blend 1.0) of one of this player's
 // settings, named '<name>-1' / '<name>-2'.  The default is registered first.
+// Q14: the value is copied into a wrapper so it gets the original's 8-aligned slot.
 #define UNK_MOVE_MODE_SETTER(fn, seed, arr, def)                                       \
     void fn(Unk_PlayerMoveMode* self, U32 value)                                       \
     {                                                                                  \
+        Unk_MoveModeSettingWord setting;                                               \
+        setting.m_value = value;                                                       \
         const U32 id = sub_0be8610(seed, PlayerSuffix(self->m_pPlayer), true);         \
         sub_0bcbce0(&arr[PlayerIndex(self->m_pPlayer)], &def);                         \
-        I32 duration = 0;                                                              \
-        sub_0bca830(id, &arr[PlayerIndex(self->m_pPlayer)], &value, 1, &duration, 1.0f); \
+        U32* slot = &arr[PlayerIndex(self->m_pPlayer)];                                \
+        Unk_MoveModeSettingWord duration;                                              \
+        duration.m_value = 0;                                                          \
+        sub_0bca830(id, slot, &setting.m_value, 1, (const I32*)&duration.m_value, 1.0f); \
     }
 
 // @func 0x00474190 sym=_Z11sub_0474190P18Unk_PlayerMoveModej
@@ -1567,7 +1578,9 @@ U32 Unk_14b7838::vf_28(Character* pPlayer)
 // @func 0x004762c0 sym=_ZN11Unk_14b78385vf_38EP9Character
 bool Unk_14b7838::vf_38(Character* pPlayer)
 {
-    return sub_0473060(MoveModeOf(pPlayer));
+    if (sub_0473060(MoveModeOf(pPlayer)))
+        return true;
+    return false;
 }
 
 // @func 0x00476300 sym=_ZN11Unk_14b78985vf_10EP9Character

@@ -20,7 +20,7 @@ void sub_09d0710(float, void*);
 const U8* sub_0a74fc0();
 I32 sub_07e00e0(Process*, StringId32);
 bool sub_0c6e5d0(const Unk_Vec4&);
-void* sub_07e4900(NdGameObject*);
+struct Unk_CollisionRes* sub_07e4900(NdGameObject*);
 struct Composite939;
 void sub_091dc00(Composite939*, void*);
 U32 sub_091e340(const Composite939*, U32);

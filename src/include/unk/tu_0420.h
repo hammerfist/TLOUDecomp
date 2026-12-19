@@ -28,13 +28,14 @@ void sub_03eac00(void*);
 
 namespace Unk_CustomMenu {
 using namespace Unk_Custom;
+struct Tint { U32 color; float alpha; };   // Row tint/alpha, stored as one value [V 0x3e6564]
 struct Row {
     I32 op,pad04;
     I64 index;
     I32 kind,pad14;
     void* texture;
-    U32 param,tableLo,tableHi,texIndex,extra,tint;
-    float alpha;
+    U32 param,tableLo,tableHi,texIndex,extra;
+    Tint tint;                              // +0x34
     I32 pad3c,flag,pad44;
     const char* text;
     I32 category;
@@ -50,14 +51,16 @@ inline I32 screen() { return at<I32>(g_158d680,0x2890); }
 inline const char* label(U32 key) { return sub_0be50f0(&g_1a89460,key); }
 inline void* unlock(U32 id) { return sub_0405e90(g_15dd3b0,id,0); }
 inline I32 state(I32 slot,U32 id) { return sub_04068e0(g_15dd3b0,slot,unlock(id)); }
-inline void icon(Row* r,I32 kind,void* texture=nullptr,U32 tint=~0u)
+inline void icon(Row* r,I32 kind,void* texture=nullptr,Tint tint=Tint{~0u,1})
 {
     r->kind=kind;
     r->texture=texture;
-    r->param=r->tableLo=r->tableHi=r->extra=0;
+    r->param=0;
+    r->tableLo=0;
+    r->tableHi=0;
     r->texIndex=~0u;
+    r->extra=0;
     r->tint=tint;
-    r->alpha=1;
 }
 inline void material(Row* r,U32 id)
 {
@@ -160,7 +163,7 @@ I32 sub_037fef0(void*,I32);
 I32 sub_037ff10(void*);
 U32 sub_037ff30(void*,I32,I32);
 U32 sub_037ff70(void*);
-U32 sub_037fff0(void*,I32);
+U32 sub_037fff0(void*,U8);
 void sub_0380080(void*,float,float);
 void sub_03800e0(void*,float);
 void sub_0380130(void*,float);

@@ -13,6 +13,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/process.h"
 #include "unk/ndlib-util.h"    // Unk_TypeRecord
@@ -170,7 +171,8 @@ void BehaviorThrow::vf_50(Unk_Npc* pNpc)
         sub_086a6b0(Unk_NpcAsCharacter(pNpc), &probe.m_pos);
     } else {
         if (!Unk_GameInfoSlot50()) {
-            if (!(m_status == kStatusFailed || m_status == kStatusCompleted))
+            U32 status = m_status;   // read once: whole-dword test ((s & 2) | 1) == 3 [V 0x112705]
+            if (!(status == kStatusFailed || status == kStatusCompleted))
                 sub_010dd90(0x428c13be);
             return;
         }
@@ -259,12 +261,10 @@ BehaviorThrow::~BehaviorThrow()
 
 // Static data (0x15771b8): the four AI times also found in other AI TUs (header-level
 // object, INFERRED); no readers here.
-struct Unk_AiTimes
-{
-    I32 a, b, c, d;
-    Unk_AiTimes(I32 a_, I32 b_, I32 c_, I32 d_) : a(a_), b(b_), c(c_), d(d_) {}
-};
-Unk_AiTimes g_15771b8(0, 150, 300, 300);
+static Unk_StaticWord g_15771b8(0);
+static Unk_StaticWord g_15771bc(150);
+static Unk_StaticWord g_15771c0(300);
+static Unk_StaticWord g_15771c4(300);
 
 static void RegisterTypes()
 {

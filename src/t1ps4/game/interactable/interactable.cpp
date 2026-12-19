@@ -61,7 +61,8 @@ static inline void* Unk_ScreenHud(U32 screen)
 // @func 0x002d1c50
 bool Unk_GameInteractControl::vf_e8()
 {
-    return ((m_flags & 0x20) | g_15f5110[0x2e2]) != 0;
+    // Q14: the U8 cast (value unchanged, both operands fit in a byte) gives the byte-wide or [V 0x2d1c5c].
+    return (U8)((m_flags & 0x20) | g_15f5110[0x2e2]) != 0;
 }
 
 // @func 0x002d1c70
@@ -142,6 +143,14 @@ void Unk_GameInteractControl::vf_b8(const void* a, const void* b, bool c, I32 d,
     m_selFrame = g_1524a70.field_18->field_38;
 }
 
+// Reads a player stat into *pValue, 0 when it is missing.  INFERRED helper: the original
+// clears the value only after the stat id is computed [V 0x2d2219, 0x2d22a9].
+static inline bool Unk_GetPlayerStat(int32_t* pValue, StringId32 statId)
+{
+    *pValue = 0;
+    return sub_04f4990(g_0015eed78, pValue, statId);
+}
+
 // @func 0x002d20d0
 // Name: NotifyInteracted [string-evidence: assert function name].  Event 0xfe27e7e to the player
 // stats with the icon (or the definition id), then the stat counters of the definition (+0xcc
@@ -169,8 +178,8 @@ void Unk_GameInteractControl::vf_e0(const void* a, Process* pWho)
         if (pDef->m_type == 10) {
             I32 count = 0;
             for (I32 i = 1; i != 0x28; i++) {
-                int32_t value = 0;
-                sub_04f4990(g_0015eed78, &value, sub_0be8750(0x2545d, i, true));
+                int32_t value;
+                Unk_GetPlayerStat(&value, sub_0be8750(0x2545d, i, true));
                 count += value > 0;
             }
             sub_04f49d0(g_0015eed78, count, 0x73052f94, false);
@@ -181,8 +190,8 @@ void Unk_GameInteractControl::vf_e0(const void* a, Process* pWho)
         if (pDef->m_type == 10) {
             I32 count = 0;
             for (I32 i = 1; i != 0x1f; i++) {
-                int32_t value = 0;
-                sub_04f4990(g_0015eed78, &value, sub_0be8750(0x3d36235a, i, true));
+                int32_t value;
+                Unk_GetPlayerStat(&value, sub_0be8750(0x3d36235a, i, true));
                 count += value > 0;
             }
             sub_04f49d0(g_0015eed78, count, 0x9b62bbaf, false);

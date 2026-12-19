@@ -44,17 +44,18 @@ bool sub_0c82d20(const Unk_Semaphore* pSemaphore)
 bool Wait(Unk_Semaphore* pSemaphore, U32 timeoutMs)
 {
     int err;
-    if (timeoutMs == 0xffffffff)                     // cmp ebx,-1
-    {
-        err = sceKernelWaitSema(pSemaphore->field_00, 1, NULL);
-    }
-    else
+    // Q14: the timed branch is written first (`!=`); this gives the original's block order.
+    if (timeoutMs != 0xffffffff)                     // cmp ebx,-1
     {
         RECON_ASSERTF(timeoutMs > 0, "timeoutMs > 0", s_file, "Wait", 0x28,
                       "Zero timeout is not allowed - Use TryLock instead.");
 
         SceKernelUseconds usec = timeoutMs * 0x3e8;  // imul eax,ebx,0x3e8 ; stored at rbp-0x1c
         err = sceKernelWaitSema(pSemaphore->field_00, 1, &usec);
+    }
+    else
+    {
+        err = sceKernelWaitSema(pSemaphore->field_00, 1, NULL);
     }
 
     // lea eax,[rbx+0x7ffdfff5] ; cmp eax,0x31 ; bt 0x2000000000801,rax ; then test ebx,ebx

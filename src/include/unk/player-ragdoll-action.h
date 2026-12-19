@@ -12,7 +12,7 @@ float GetProcessDeltaTime();
 void sub_09406c0(Unk_14e87b8*, Unk_CompositeBodyData*);
 void* sub_09fa230(void*, StringId32);
 
-extern U8 g_15f5450[];
+extern bool g_15f5450[];
 extern float g_15202b8;
 extern U32 g_15202bc;
 

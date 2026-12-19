@@ -34,7 +34,7 @@ bool Unk_1494798::vf_90(U32 id)
     auto c=GetCharacter();
     if (!c) return false;
     sub_0107320(Unk_NavCharProcess(c),id,0,0,false);
-    action.sub_09c80f0(anim(c),0xd831fe14,&at<BoundFrame>(c,0xd0),false,false,0,.4f,.4f,1,2,0);
+    action.sub_09c80f0(anim(c),0xd831fe14,0,&at<BoundFrame>(c,0xd0),false,false,.4f,.4f,1,2,0);
     return true;
 }
 

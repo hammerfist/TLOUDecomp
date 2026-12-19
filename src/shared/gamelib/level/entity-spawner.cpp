@@ -54,12 +54,6 @@ static inline Locator Compose(const Locator& parent, const Locator& local)
                    UnkQ_Mul(parent.m_rot.m, local.m_rot.m));
 }
 
-// Process type-record membership: bit `bit` of the record's bitset at +0x20.
-static inline bool IsProcessKind(const Process* p, U32 bit)
-{
-    const U64* bits = (const U64*)((const U8*)p->field_38 + 0x20);
-    return (bits[bit >> 6] >> (bit & 63)) & 1;
-}
 
 // The spawner's process without the access hooks (pid comparison only).  [I helper]
 static inline bool HasLiveProcess(const EntitySpawner* p)
@@ -155,9 +149,10 @@ bool sub_0795780(const EntitySpawner* p)
 // Required level id (property 0x7248708a), 0 without properties.
 StringId32 sub_0795950(const EntitySpawner* p)
 {
-    if (p->m_pProps == NULL)
-        return 0;
-    return Unk_GetPropStringId(p->m_pProps, 0x7248708a);
+    StringId32 levelId = 0;
+    if (p->m_pProps != NULL)
+        levelId = Unk_GetPropStringId(p->m_pProps, 0x7248708a);
+    return levelId;
 }
 
 // @func 0x00795990
@@ -190,16 +185,15 @@ bool sub_0795ac0(const EntitySpawner* p)
         return false;
     if (p->m_processType == 0)
         return true;
-    U32 f = p->m_flags;
-    if (f & 2)
+    if (p->m_flags24 & 2)
         return true;
-    if ((f & 0x20000) && sub_0aebba0(g_181a770))
+    if ((p->m_flags24 & 0x20000) && sub_0aebba0(g_181a770))
         return true;
-    if ((f & 0x40000) && sub_0aebb90(g_181a770))
+    if ((p->m_flags24 & 0x40000) && sub_0aebb90(g_181a770))
         return true;
-    if (f & 0x228)
+    if (p->m_flags24 & 0x228)
         return true;
-    if (HasLiveProcess(p) && (f & 0x1000) == 0)
+    if (HasLiveProcess(p) && (p->m_flags24 & 0x1000) == 0)
         return true;
     return false;
 }
@@ -287,14 +281,24 @@ Process* sub_07960d0(const EntitySpawner* p)
 
 // @func 0x00796160
 // Process of the parent spawner when it is of the kind g_164628c.
-Process* sub_0796160(const EntitySpawner* p)
+NdGameObject* sub_0796160(const EntitySpawner* p)
 {
     if (p->m_pParent == NULL)
         return NULL;
     Process* pProc = p->m_pParent->GetProcess();
     if (pProc == NULL)
         return NULL;
-    return IsProcessKind(pProc, g_164628c) ? pProc : NULL;
+    return sub_07dbfd0(pProc);
+}
+
+// String id property of a spawner, `def` without it.
+static inline StringId32 Unk_GetSpawnerPropId(const EntitySpawner* p, StringId32 key, StringId32 def)
+{
+    // Q14: the default lives in an 8-byte slot, set before the table is read [V 0x796291].
+    union { StringId32 m_id; U64 m_raw; } d;
+    d.m_id = def;
+    const Unk_EntityDbValue* v = sub_079ea80(p->m_pProps, key);
+    return v ? sub_079eba0(v, &d.m_id) : def;
 }
 
 // @func 0x007961f0
@@ -307,7 +311,7 @@ U64 sub_07961f0(const EntitySpawner* p)
         if (pProc != NULL)
             pObj = sub_07dbfd0(pProc);
     }
-    StringId32 attach = Unk_GetPropStringId(p->m_pProps, 0x990eb6f7);
+    StringId32 attach = Unk_GetSpawnerPropId(p, 0x990eb6f7, 0);
     if (pObj == NULL)
         return 0;
     typedef U64 (*Fn418)(Unk_AttachObj*, StringId32);
@@ -324,7 +328,7 @@ Unk_Binding sub_07962e0(const EntitySpawner* p)
         if (pProc != NULL)
             pObj = sub_07dbfd0(pProc);
     }
-    StringId32 attach = Unk_GetPropStringId(p->m_pProps, 0x990eb6f7);
+    StringId32 attach = Unk_GetSpawnerPropId(p, 0x990eb6f7, 0);
     if (pObj == NULL)
         return Unk_Binding();
     return sub_07e5540(pObj, attach);
@@ -337,7 +341,8 @@ bool sub_07963e0(const EntitySpawner* p)
 {
     if (p->m_pTaskNode == NULL)
         return false;
-    if ((int8_t)p->m_flags < 0 || (int16_t)p->m_flags < 0)
+    const U32 f = p->m_flags24;
+    if ((f & 0x80) || (f & 0x8000))
         return false;
     return !sub_0837a60(p->m_pTaskNode);
 }
@@ -358,12 +363,8 @@ void sub_0796410(EntitySpawner* p, const char* reason)
             sub_07643b0(pInst, reason);
         sub_0a7f5b0(pProc);
     }
-    U32 f = p->m_flags;
-    if (f & 0x4000)
-        f = (f & 0xffbfc0) | 2;
-    else
-        f = f & 0xffffc2;
-    p->m_flags = (p->m_flags & 0xff000000) | (f & 0xffffff);
+    const U32 f = p->m_flags24;
+    p->m_flags24 = !(f & 0x4000) ? (f & 0xffffc2) : ((f & 0xffbfc0) | 2);
 }
 
 // @func 0x00796520
@@ -450,12 +451,12 @@ Process* sub_0796530(EntitySpawner* p, void* pArg, const Locator* pLoc, I16 spaw
 
 // @func 0x00796840
 // The spawner's process when it is of the kind g_164628c.
-Process* sub_0796840(const EntitySpawner* p)
+NdGameObject* sub_0796840(const EntitySpawner* p)
 {
     Process* pProc = p->GetProcess();
     if (pProc == NULL)
         return NULL;
-    return IsProcessKind(pProc, g_164628c) ? pProc : NULL;
+    return sub_07dbfd0(pProc);
 }
 
 // @func 0x007968d0

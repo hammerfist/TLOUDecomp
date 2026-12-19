@@ -17,6 +17,9 @@
 
 class Unk_MoveAction;
 
+// Constructor tag: the action links itself after its own fields are stored.  Name INFERRED.
+enum Unk_LinkLast { kLinkLast };
+
 // Link part of a move action (non-polymorphic base at +0x08 of the action).  A channel's list
 // head is one of these (allocated with new[] and an array cookie, so the type has a non-trivial
 // destructor [V 0x7f3574]); the end of the list is static_cast<Unk_MoveAction*>(&head), which is
@@ -28,6 +31,7 @@ struct Unk_MoveActionLink
     Unk_MoveAction* m_pPrev;   // +0x08 [V]
 
     inline Unk_MoveActionLink();
+    explicit Unk_MoveActionLink(Unk_LinkLast) {}
     ~Unk_MoveActionLink() {}
 
     // Inlined into PlayerMoveSequencer::sub_07f37c0 (defined in movesequencer.cpp): relocate the
@@ -51,6 +55,9 @@ class Unk_MoveAction : public Unk_MoveActionLink
 {
 public:
     // [I] No base cleanup. Derived destructors return immediately [V 0x49a690, 0x571d90, 0x5732a0].
+    Unk_MoveAction() = default;
+    // The common action stores +0x18..+0x28 first and the links after them [V 0x5952b0..0x5952d1].
+    inline explicit Unk_MoveAction(Unk_LinkLast);
     virtual ~Unk_MoveAction() = default;                              // +0x00 / +0x08 [V 0x7f3ea1 slot 0]
     virtual void        vf_10(void* pOwner);                          // +0x10 start (state 0 -> 1) [V 0x7f3fe6]
     virtual void        vf_18(void* pOwner);                          // +0x18 stop (on removal of a started action) [V 0x7f3e60]
@@ -69,6 +76,13 @@ public:
     uint32_t pad_24;
     void*   m_pOwner;   // +0x28 [V] controller that created the action (relocated by sub_07f4930)
 };
+
+inline Unk_MoveAction::Unk_MoveAction(Unk_LinkLast)
+    : Unk_MoveActionLink(kLinkLast), m_state(0), m_id(-1), m_flags(0), m_pOwner(NULL)
+{
+    m_pNext = this;
+    m_pPrev = this;
+}
 
 inline Unk_MoveActionLink::Unk_MoveActionLink()
 {
@@ -156,13 +170,7 @@ class Unk_14b9260 : public Unk_MoveAction
 {
 public:
     // [V 0x57c240..0x57c2a3]: the base fields are stored by the inlined constructors.
-    Unk_14b9260(void* pMove) : m_pMove(pMove), m_pFinishCondition(NULL), m_pUpdate(NULL)
-    {
-        m_state = 0;
-        m_id = -1;
-        m_flags = 0;
-        m_pOwner = NULL;
-    }
+    Unk_14b9260(void* pMove) : Unk_MoveAction(kLinkLast), m_pMove(pMove), m_pFinishCondition(NULL), m_pUpdate(NULL) {}
     virtual ~Unk_14b9260();       // 0x49a690 / 0x49a6a0
     void ValidatePointers();      // 0x49a280 [N]
 
@@ -214,8 +222,9 @@ class BoundFrame;
 class Unk_14b8d98
 {
 public:
-    Unk_14b8d98(uint32_t stateId, const BoundFrame* pFrame, bool b0, bool b1, float f0, float f1,
-                float f2);   // 0x497bf0
+    // The floats come before the flags: every direct caller sets xmm2 before ecx / r8d
+    // [V 0x59527d..0x595283, 0x59a5e0, 0x4416c0].
+    Unk_14b8d98(uint32_t stateId, const BoundFrame* pFrame, float f0, float f1, float f2, bool b0, bool b1);   // 0x497bf0
 
     alignas(16) uint8_t m_data[0xa0];   // [V operator new(0xa0) 0x5801bc]
 };

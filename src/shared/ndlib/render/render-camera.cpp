@@ -151,8 +151,8 @@ static inline void RC_ViewPlanes(const Unk_RenderCamera* pCam, Unk_Vec4f* pPlane
 
 // @func 0x00aadf70 sym=_GLOBAL__sub_I_render_camera.cpp
 // (static initialiser: the Unk_RenderCamera constructor on the five objects below.)
-Unk_RenderCamera g_179daa0[2];   // current cameras [V 0xaa82a9]
-Unk_RenderCamera g_179dfc0[2];   // previous frame's cameras [V 0xaa82e9]
+static Unk_RenderCamera g_179daa0[2];   // current cameras [V 0xaa82a9]
+static Unk_RenderCamera g_179dfc0[2];   // previous frame's cameras [V 0xaa82e9]
 Unk_RenderCamera g_179e560;      // saved source camera of sub_0aac1a0 [V 0xaac1e0]
 
 // A compiler-only fence keeps the startup stores from folding into static data.

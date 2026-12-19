@@ -180,10 +180,11 @@ void Unk_BodyManager::Clear()
     if (m_pSlots == NULL)
         return;
     for (U32 i = 0; i < kMaxStoredBodies; i++) {
-        Process* p = Unk_SlotProcess(m_pSlots[i]);
+        Unk_StoredBody& slot = m_pSlots[i];   // the array pointer is read once per slot [V 0xd8980]
+        Process* p = Unk_SlotProcess(slot);
         if (p) {
             UNK_AT(U8, p, 0x609) = 1;
-            sub_0a7f5c0(m_pSlots[i].m_hProcess.m_pRec, m_pSlots[i].m_hProcess.m_id);
+            sub_0a7f5c0(slot.m_hProcess.m_pRec, slot.m_hProcess.m_id);
         }
         RemoveAt(i);
     }
@@ -597,18 +598,32 @@ U32 Unk_BodyManager::sub_00d9ff0(U32* out, U32 limit)
     return i;
 }
 
-static void copyStoredFields(void* to, const void* from)
+static inline void copyStoredFields(void* pTo, const void* pFrom)
 {
-    // Do not copy padding or a process handle into checkpoint storage.
-    __builtin_memcpy(to,from,0x422);
-    __builtin_memcpy((U8*)to+0x424,(const U8*)from+0x424,0x12);
-    __builtin_memcpy((U8*)to+0x440,(const U8*)from+0x440,9);
+    // Field by field: padding and the process handle stay out of checkpoint storage [V 0xda2b5].
+    auto* to = (Unk_StoredBody*)pTo;
+    auto* from = (const Unk_StoredBody*)pFrom;
+    to->m_desc.field_00 = from->m_desc.field_00;
+    to->m_desc.field_10 = from->m_desc.field_10;
+    for (U32 i = 0; i < 32; i++)
+        to->m_desc.m_joints[i] = from->m_desc.m_joints[i];
+    // The flag pairs (+0x420/+0x421, +0x434/+0x435) move as 16-bit values [V 0xda2f3, 0xda336].
+    UNK_AT(U16, pTo, 0x420) = UNK_AT(const U16, pFrom, 0x420);
+    UNK_AT(U32, pTo, 0x424) = UNK_AT(const U32, pFrom, 0x424);
+    UNK_AT(U32, pTo, 0x428) = UNK_AT(const U32, pFrom, 0x428);
+    UNK_AT(U32, pTo, 0x42c) = UNK_AT(const U32, pFrom, 0x42c);
+    UNK_AT(U32, pTo, 0x430) = UNK_AT(const U32, pFrom, 0x430);
+    UNK_AT(U16, pTo, 0x434) = UNK_AT(const U16, pFrom, 0x434);
+    UNK_AT(U32, pTo, 0x440) = UNK_AT(const U32, pFrom, 0x440);   // m_levelId
+    UNK_AT(U32, pTo, 0x444) = UNK_AT(const U32, pFrom, 0x444);   // field_444
 }
 
 // @func 0x000da2a0
 void Unk_BodyManager::sub_00da2a0(U32 index, void* entry)
 {
-    copyStoredFields(entry,&m_pSlots[index < kMaxStoredBodies ? index : 0]);
+    const Unk_StoredBody& slot = m_pSlots[index > kMaxStoredBodies - 1 ? 0 : index];
+    copyStoredFields(entry,&slot);
+    UNK_AT(U8, entry, 0x448) = slot.m_priority;
 }
 
 // @func 0x000da370
@@ -616,9 +631,11 @@ void Unk_BodyManager::sub_00da370(const void* entry)
 {
     for (U32 i=0; i<kMaxStoredBodies; ++i) {
         auto& slot = m_pSlots[i];
-        if (slot.m_priority != kFreeSlot)
+        U8& priority = slot.m_priority;
+        if (priority != kFreeSlot)
             continue;
         copyStoredFields(&slot,entry);
+        priority = UNK_AT(const U8, entry, 0x448);
         slot.m_hProcess.m_pRec = nullptr;
         slot.m_hProcess.m_id = 0;
         slot.field_460 = 0;

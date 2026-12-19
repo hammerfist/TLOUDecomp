@@ -382,7 +382,7 @@ void Unk_14bfa98::vf_40(Unk_JumpController* pCtrl)
     UNK_AT(U16, pCtrl->m_pOwner, 0x1400) |= 0x20;
     pCtrl->CreateAction(0);
     void* pMem = operator new(sizeof(Unk_14b9260));
-    Unk_14b8d98* pUpdate = new Unk_14b8d98(0x7220b882, &m_frameB0, false, false, 0.6f, 0.6f, 0.0f);
+    Unk_14b8d98* pUpdate = new Unk_14b8d98(0x7220b882, &m_frameB0, 0.6f, 0.6f, 0.0f, false, false);
     Unk_14b9260* pAction = new (pMem) Unk_14b9260(new Unk_14b9008);
     pAction->m_pUpdate = pUpdate;
     pAction->ValidatePointers();
@@ -422,12 +422,7 @@ int32_t Unk_14bfa98::vf_68()
 // coincides with it.
 void Unk_14bfa98::GetEdgeData(Unk_FeatureEdgeRef& edge, Locator& edgeLocator)
 {
-    // Built in place [V 0x580309: the reference is the constructor's this].  0x6eba20 returns its
-    // this in rax [V 0x6eba46], which an Itanium constructor does not: it may be a method returning
-    // *this on a default-constructed object (that would also explain the zero stores to +0x28 /
-    // +0x30 before the call in the factory 0x57f9a0, which this source does not reproduce).
-    // UNRESOLVED.
-    new (&edge) Unk_FeatureEdgeRef(m_edge.m_handle.ToBody(), m_edge.m_pSrcEdge);
+    edge.sub_06eba20(m_edge.m_handle.ToBody(), m_edge.m_pSrcEdge);   // assigned in place [V 0x580309]
     edgeLocator = m_frame50.GetLocatorWs();
     const Locator adjustedLoc = sub_0495670(edgeLocator, &edge);
     RECON_ASSERT(UnkV_AllTrue(_mm_cmplt_ps(Unk_Dist(adjustedLoc.m_pos.m, edgeLocator.m_pos.m), _mm_set1_ps(0.01f))),

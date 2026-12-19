@@ -94,7 +94,7 @@ bool sub_01a0ee0(Controller203* c)
     auto control=sub_07dcc00((NdGameObject*)p);
     if (call203<void*>(p,0x718)) return false;
     sub_0107320((Process*)p,sub_0104b10()<.4f?0xcf71f3b2:0xb61d02f6,0,0,false);
-    c->primary.sub_09c80f0(control,0x286fd282,nullptr,false,false,0,.5f,.5f,2,2,0);
+    c->primary.sub_09c80f0(control,0x286fd282,0,nullptr,false,false,.5f,.5f,2,2,0);
     Unk_NavCharAnimNotify notify;
     sub_0874e10(&notify,c->primary.m_instanceId);
     sub_0872a20(p,&notify,"",0,"");
@@ -142,10 +142,10 @@ void sub_01a1160(Controller203* c)
     auto control=sub_07dcc00((NdGameObject*)p);
     Unk_NavCharAnimNotify notify;
     if (sub_09fbd50(sub_09fad80(control))->sub_09b6a20()==0xe53be083)
-        c->primary.sub_09c80f0(control,0x85510166,nullptr,false,false,0,0,0,0,2,0);
+        c->primary.sub_09c80f0(control,0x85510166,0,nullptr,false,false,0,0,0,2,0);
     else {
         BoundFrame frame(field203<BoundFrame>(p,0xd0));
-        c->primary.sub_09c80f0(control,0x1c0c0612,&frame,false,false,0,.2f,.2f,2,2,0);
+        c->primary.sub_09c80f0(control,0x1c0c0612,0,&frame,false,false,.2f,.2f,2,2,0);
         notify.field_0c=0x1c0c0612;
     }
     c->grace=6;
@@ -160,7 +160,7 @@ void sub_01a1160(Controller203* c)
 void sub_01a12d0(Controller203* c)
 {
     auto p=c->owner();
-    c->primary.sub_09c80f0(sub_07dcc00((NdGameObject*)p),0x6c46a0eb,nullptr,false,false,0,.4f,.4f,1,2,0);
+    c->primary.sub_09c80f0(sub_07dcc00((NdGameObject*)p),0x6c46a0eb,0,nullptr,false,false,.4f,.4f,1,2,0);
     Unk_NavCharAnimNotify notify;
     sub_0874e10(&notify,c->primary.m_instanceId);
     notify.m_mode=3;

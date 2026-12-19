@@ -42,13 +42,12 @@ class BehaviorGive : public BehaviorFsm
 public:
     struct Params   // 0x18 bytes
     {
-        U32 m_typeId;     // +0x00 [V][N]
-        U32 field_04;     // +0x04 [V] item pickup id (key of the sub_02c07f0 list) [I]
+        Unk_BehaviorId m_typeId;   // +0x00 [V][N]
+        Unk_BehaviorId field_04;   // +0x04 [V] item pickup id (key of the sub_02c07f0 list) [I]
         U32 field_08;     // +0x08 [V] passed to the player's +0x11c0 object
         U32 field_0c;     // +0x0c [V] 1..3 selects a call in the update
         U8  field_10 : 1; // +0x10 bit 0 [V] never follow
-        U8  pad_10 : 7;
-        U8  pad_11[7];
+        U8  pad_10 : 7;   // the copy stops here: 9 bytes from +0x08 [V 0x117225]
 
         Params();
     };
@@ -115,11 +114,11 @@ extern Unk_FsmStateDesc g_1577618;   // "Follow"
 // item id asked of the NPC's inventory (slot 0x2d0 object, slot 0x78) [V]; roles [I].
 struct Unk_1577568
 {
-    U32 field_00;
-    U32 m_itemId;
-    Unk_1577568() : field_00(0), m_itemId(0x4e753073) {}
+    U32 m_value;
+    Unk_1577568(U32 value) : m_value(value) {}
 };
-static Unk_1577568 g_1577568;
+static Unk_1577568 g_1577568(0);
+static Unk_1577568 g_157756c(0x4e753073);
 
 // @func 0x001170e0 sym=_ZN12BehaviorGive6ParamsC2Ev
 // 12 callers (script functions and AI skills).
@@ -138,12 +137,11 @@ void* BehaviorGive::TypeFactory(void* pParams, void* pMem)
 }
 
 // @func 0x00117140 sym=_ZN12BehaviorGiveC2EPKv
-BehaviorGive::BehaviorGive(const void* pRawParams) : BehaviorFsm(kBehaviorGiveTypeId)
+BehaviorGive::BehaviorGive(const void* pRawParams) : BehaviorFsm(kBehaviorGiveTypeId), m_hItem{NULL, 0}
 {
-    m_hItem.m_pRec = NULL;
-    m_hItem.m_id = 0;
     const Params* pParams = BehaviorPunRequired<Params>(pRawParams, m_typeId);
-    m_params = *pParams;
+    if (pParams)
+        m_params = *pParams;
 }
 
 // @func 0x00117280
@@ -399,7 +397,7 @@ void BehaviorGive::sub_0117c40(Unk_Npc* n)
     options.limits = _mm_setr_ps(-1, 0, -1, -1);
     options.duration = -1;
     typedef void (*Fn)(void*, U32, const Unk_Vec4*, const Options*);
-    Unk_VirtualSlot<Fn>(controller, 0x38)(controller, g_1577568.m_itemId, &point, &options);
+    Unk_VirtualSlot<Fn>(controller, 0x38)(controller, g_157756c.m_value, &point, &options);
     field_a0_3 = 1;
 }
 
@@ -430,7 +428,7 @@ void BehaviorGive::sub_0117cf0(Unk_Npc* n, U32 kind, U32 id)
 }
 
 // @func 0x00118050
-// The NPC's slot 0x2d0 object (inventory [I]) holds item g_1577568.m_itemId (slot 0x78 != -1).
+// The NPC's slot 0x2d0 object (inventory [I]) holds item g_157756c.m_value (slot 0x78 != -1).
 // One caller (in this TU's update).
 bool sub_0118050(Character* pNpc)
 {
@@ -439,7 +437,7 @@ bool sub_0118050(Character* pNpc)
     if (pInv == NULL)
         return false;
     typedef I32 (*FnSlot78)(void*, U32);
-    return Unk_VirtualSlot<FnSlot78>(pInv, 0x78)(pInv, g_1577568.m_itemId) != -1;
+    return Unk_VirtualSlot<FnSlot78>(pInv, 0x78)(pInv, g_157756c.m_value) != -1;
 }
 
 // @func 0x00118080
@@ -470,9 +468,8 @@ bool BehaviorGive::vf_38(Unk_Npc* pNpc, void* pOut)
         pSettings->m_pDcSettings = LookupPointer(0x298ea3e);
     }
     const Unk_ProcessHandle& h = pSettings->m_hLeader;
-    if (h.m_pRec && h.m_id && h.m_pRec->m_pProcess)
-        return (h.m_pRec->m_pProcess->field_8c == h.m_id) & (pSettings->m_pDcSettings != NULL);
-    return false;
+    return h.m_pRec && h.m_id && h.m_pRec->m_pProcess &&
+           ((h.m_pRec->m_pProcess->field_8c == h.m_id) & (pSettings->m_pDcSettings != NULL));
 }
 
 // @func 0x001181d0 sym=_ZN12BehaviorGive6Follow12StateFactoryEPK16Unk_FsmStateDescPv

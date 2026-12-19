@@ -109,15 +109,16 @@ void SetColliderEdgeEnabled(Unk_ClothBody* p,U32 name,bool enabled)
     auto* collider=CB<Unk_ClothCollider*>(p,0x158);
     if (!collider || !collider->m_pProto) return;
     auto* proto=collider->m_pProto;
-    for (U32 i=0;i<proto->field_1c;++i) {
+    // Q14: 64-bit index, compared as 32 bits [V 0x8ee269, 0x8ee270].
+    for (U64 i=0;(U32)i<proto->field_1c;++i) {
         auto& e=proto->field_10[i];
         if (e.field_00!=name && e.field_04!=name) continue;
         RECON_ASSERT(proto->field_1c<=64,"m_pCollider->m_edgeEnabledBits.GetMaxBitCount() >= numProtoEdges",
                      CB_FILE,"SetColliderEdgeEnabled",0x17f);
         U64 bit=1ull<<(i&63);
-        U64& bits=CB<U64>(p,0x518+8*(i>>6));
-        if (enabled) bits|=bit;
-        else bits&=~bit;
+        U64* words=&CB<U64>(p,0x518);
+        if (enabled) words[i>>6]|=bit;
+        else words[i>>6]&=~bit;
         break;
     }
 }

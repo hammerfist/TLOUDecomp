@@ -84,11 +84,13 @@ static_assert(sizeof(ProcessWeaponBase::NetDropped) == 0x20, "NetDropped size");
 static_assert(sizeof(ProcessWeaponBase::BrokenBase) == 0x18, "BrokenBase size");
 
 // Initialised by the static initialiser below (the constructors are inlined there).
-U32               g_1610340;
-Unk_ScriptPointer g_1610348;
-Unk_ScriptPointer g_1610360;
-Unk_ScriptPointer g_1610378;
-Unk_ScriptPointer g_1610390;
+// Weapon definitions and the gameplay maps.  Internal linkage: only this TU refers to them, and it
+// addresses them directly [V 0x6be9d6].
+static U32               g_1610340;   // [V] 0; not referenced otherwise
+static Unk_ScriptPointer g_1610348;   // DC hash table 0x61d589d9
+static Unk_ScriptPointer g_1610360;   // DC map 0xb4ca46a6 (single player)
+static Unk_ScriptPointer g_1610378;   // DC map 0x50cf921f (network games)
+static Unk_ScriptPointer g_1610390;   // DC map 0x8921b9b7 (network games with sub_03eb200)
 U8                g_16103a8;   // UNRESOLVED: only read here (0x6c2bd8); writer not found in this TU
 Unk_TypeRecord    g_16103b0;
 Unk_StateRecord   g_1610440;
@@ -171,41 +173,46 @@ static inline const Unk_WeaponFirearmInfo* GetFirearm(U32 id)
 
 static inline const Unk_WeaponUpgradeData* GetUpgradeData(U32 id)
 {
-    const Unk_DcHashTable* pTable =
-        (const Unk_DcHashTable*)LookupPointer(IsNetGame() ? 0xdd82985a : 0x1ff2f208);
+    // Q14: one lookup per branch; the original loads each id in its own block (je/jmp), which the
+    // single call with a conditional id does not give.
+    const Unk_DcHashTable* pTable;
+    if (IsNetGame())
+        pTable = (const Unk_DcHashTable*)LookupPointer(0xdd82985a);
+    else
+        pTable = (const Unk_DcHashTable*)LookupPointer(0x1ff2f208);
     return pTable ? (const Unk_WeaponUpgradeData*)sub_0bbdbf0(pTable, id) : NULL;
 }
 // Level limited to the number of levels the list defines (low byte of the count).
-static inline signed char ClampLevel(const Unk_WeaponUpgradeData* pData, I32 level, I32 type)
+static inline signed char ClampLevel(const Unk_WeaponUpgradeData* pData, signed char level, I32 type)
 {
     const Unk_WeaponUpgradeList* pList = &pData->m_types[type];
     if (level > pList->m_count) {
         sub_0776d40(&g_1642b90, "The upgrade %s level %i for weapon %s is higher than the actual number of defined upgrade levels!\n",
                     UpgradeName(type), level, "");
-        return (signed char)pList->m_count;
+        level = pList->m_count;
     }
-    return (signed char)level;
+    return level;
 }
-// The level record, or NULL when the weapon is not upgraded.
-static inline const Unk_WeaponUpgradeLevel* FindUpgradeLevel(U32 id, I32 type, signed char level)
+// The level's record, or NULL when the weapon is not upgraded (the level entry is read in place).
+static inline const void* FindUpgradeRecord(U32 id, I32 type, signed char level)
 {
     const Unk_WeaponUpgradeData* pData = GetUpgradeData(id);
     if (level > 0 && pData != NULL) {
         level = ClampLevel(pData, level, type);
         if (level > 0)
-            return &pData->m_types[type].m_pLevels[level - 1];
+            return pData->m_types[type].m_pLevels[level - 1].m_pData;
     }
     return NULL;
 }
-static inline const void* FindUpgradeRecord(U32 id, I32 type, signed char level)
-{
-    const Unk_WeaponUpgradeLevel* pLevel = FindUpgradeLevel(id, type, level);
-    return pLevel ? pLevel->m_pData : NULL;
-}
 static inline float FindUpgradeValue(U32 id, I32 type, signed char level)
 {
-    const Unk_WeaponUpgradeLevel* pLevel = FindUpgradeLevel(id, type, level);
-    return pLevel ? pLevel->m_08 : 0.0f;
+    const Unk_WeaponUpgradeData* pData = GetUpgradeData(id);
+    if (level > 0 && pData != NULL) {
+        level = ClampLevel(pData, level, type);
+        if (level > 0)
+            return pData->m_types[type].m_pLevels[level - 1].m_08;
+    }
+    return 0.0f;
 }
 static inline float PositiveOrOne(float f) { return 0.0f < f ? f : 1.0f; }
 
@@ -504,7 +511,7 @@ ProcessWeaponBase::~ProcessWeaponBase()
 {
     if (m_pJointModifiers) {
         sub_0a0d040(m_pJointModifiers);
-        operator delete(m_pJointModifiers);
+        delete m_pJointModifiers;
         m_pJointModifiers = NULL;
     }
 }
@@ -1024,7 +1031,9 @@ bool sub_06c1310(void* pWeapon)
 bool ProcessWeaponBase::sub_06c1390()
 {
     const Unk_WeaponGameplayDef* pDef = GetGameplay(m_weaponId);
-    return pDef && pDef->m_08 != NULL && pDef->m_pFirearm == NULL;
+    if (pDef && pDef->m_08 != NULL && pDef->m_pFirearm == NULL)
+        return true;
+    return false;
 }
 
 // @func 0x006c13d0
@@ -1051,7 +1060,9 @@ bool ProcessWeaponBase::sub_06c14d0(bool /*unused*/)
 bool sub_06c1510(void* pWeapon)
 {
     const Unk_WeaponDefinition* pDef = GetDefinition(((ProcessWeaponBase*)pWeapon)->m_weaponId);
-    return pDef && (pDef->m_08 == 1 || pDef->m_08 == 2);
+    if (pDef && (pDef->m_08 == 1 || pDef->m_08 == 2))
+        return true;
+    return false;
 }
 
 // @func 0x006c1590
@@ -1235,7 +1246,7 @@ bool ProcessWeaponBase::sub_06c21c0(const Unk_Vec4* pTarget, float minCos)
 }
 
 // @func 0x006c22e0
-U32 ProcessWeaponBase::vf_660()
+bool ProcessWeaponBase::vf_660()
 {
     return vf_6b8() > 0 && !(m_748 & 0x10);
 }
@@ -1308,7 +1319,7 @@ void ProcessWeaponBase::sub_06c23f0(I32 type, signed char level, I32 extraClip)
 }
 
 // @func 0x006c2540
-const void* sub_06c2540(U32 id)
+const Unk_WeaponUpgradeData* sub_06c2540(U32 id)
 {
     return GetUpgradeData(id);
 }
@@ -1452,22 +1463,22 @@ void ProcessWeaponBase::Dropped::OnEvent(Unk_Event* pEvent)
 
 // Removes the weapon from the list of dropped weapons (single player, or the network host [I]) and
 // disables its interact control.
-static inline void LeaveDroppedList(Process* const& pOwner)
+static inline void LeaveDroppedList(const Unk_ProcessStateObj* pState)
 {
     if (!IsNetGame() || sub_0418770(g_15dee08)) {
         Unk_ProcessHandle h;
-        h.m_pRec = pOwner->m_pHandle;
-        h.m_id = pOwner->field_8c;
+        h.m_pRec = pState->m_pOwner->m_pHandle;
+        h.m_id = pState->m_pOwner->field_8c;
         g_160e7d0.sub_0687f80(h);
     }
-    SetInteractEnabled((ProcessWeaponBase*)pOwner, false);
+    SetInteractEnabled((ProcessWeaponBase*)pState->m_pOwner, false);
 }
 
 // @func 0x006c2cd0
 void ProcessWeaponBase::Dropped::Exit()
 {
     NdAttachableObject::Dropped::Exit();
-    LeaveDroppedList(m_pOwner);
+    LeaveDroppedList(this);
 }
 
 // @func 0x006c2d40
@@ -1488,7 +1499,7 @@ void ProcessWeaponBase::NetDropped::Update()
 void ProcessWeaponBase::NetDropped::Exit()
 {
     NdAttachableObject::NetDropped::Exit();
-    LeaveDroppedList(m_pOwner);
+    LeaveDroppedList(this);
 }
 
 static inline void ApplyImpulse(RigidBody* pBody, __m128 inverseMass, __m128 dir, float speed)
@@ -1606,7 +1617,7 @@ void ProcessWeaponBase::BrokenBase::Update()
 // @func 0x006c3530
 void ProcessWeaponBase::BrokenBase::Exit()
 {
-    LeaveDroppedList(m_pOwner);
+    LeaveDroppedList(this);
 }
 
 // @func 0x006c35a0
@@ -1815,9 +1826,8 @@ void ProcessWeaponBase::sub_06c3bf0()
     // Replace the main body by the last one of motion kind 2 (body +0xac bits 16-17) [I].
     if (field_510 && (UNK_AT(U32, field_510, 0xac) & 0x30000) != 0x20000) {
         Unk_CompositeBodyBodies* pBodies = BodiesOf(this);   // not tested
-        const U32 count = pBodies->m_numBodies;
         U8* pBody = pBodies->m_pBodies;
-        for (U32 i = 0; i < count; i++, pBody += 0x120) {
+        for (U32 i = 0; i < pBodies->m_numBodies; i++, pBody += 0x120) {
             if ((UNK_AT(U32, pBody, 0xac) & 0x30000) == 0x20000)
                 field_510 = pBody;
         }
@@ -1835,12 +1845,11 @@ void ProcessWeaponBase::sub_06c3bf0()
 void ProcessWeaponBase::sub_06c3d50(const Locator& loc, bool b, const Unk_Vec4& dir, float speed)
 {
     // The results of this block are not used.
-    m_boundFrame.GetLocatorWs();
-    Unk_Vec4 velocity;
-    if (field_510)
-        velocity = sub_07d5330();
-    else
-        velocity.m = _mm_setzero_ps();
+    const Locator locWs = m_boundFrame.GetLocatorWs();
+    (void)locWs;
+    Unk_Vec4 zero;
+    zero.m = _mm_setzero_ps();
+    Unk_Vec4 velocity = field_510 ? sub_07d5330() : zero;
     Unk_CompositeBodyBodies* pBodies = BodiesOf(this);
     if (pBodies && pBodies->m_numBodies != 0) {
         RigidBody* pBody = (RigidBody*)pBodies->m_pBodies;
@@ -1934,7 +1943,7 @@ const char* sub_06c40d0(U32 type)
 }
 
 // @func 0x006c40f0
-I32 sub_06c40f0(const Unk_WeaponUpgradeData* pData, I32 level, U32 id, I32 type)
+signed char sub_06c40f0(const Unk_WeaponUpgradeData* pData, signed char level, U32 id, I32 type)
 {
     (void)id;
     return ClampLevel(pData, level, type);
@@ -1943,8 +1952,14 @@ I32 sub_06c40f0(const Unk_WeaponUpgradeData* pData, I32 level, U32 id, I32 type)
 // @func 0x006c4160
 U32 sub_06c4160(U32 id, I32 type, signed char level)
 {
-    const Unk_WeaponUpgradeLevel* pLevel = FindUpgradeLevel(id, type, level);
-    return pLevel ? pLevel->m_00 : 0;
+    U32 result = 0;
+    const Unk_WeaponUpgradeData* pData = GetUpgradeData(id);
+    if (level > 0 && pData != NULL) {
+        level = ClampLevel(pData, level, type);
+        if (level > 0)
+            result = pData->m_types[type].m_pLevels[level - 1].m_00;
+    }
+    return result;
 }
 
 // @func 0x006c4230
@@ -1956,15 +1971,29 @@ const void* sub_06c4230(U32 id, const Unk_WeaponUpgrades* pUp, I32 type)
 // @func 0x006c4310
 float sub_06c4310(U32 id, const Unk_WeaponUpgrades* pUp, I32 type, float def)
 {
-    const Unk_WeaponUpgradeLevel* pLevel = FindUpgradeLevel(id, type, pUp->m_levels[type]);
-    return pLevel ? pLevel->m_08 : def;
+    float result = def;
+    signed char level = pUp->m_levels[type];
+    const Unk_WeaponUpgradeData* pData = GetUpgradeData(id);
+    if (level > 0 && pData != NULL) {
+        level = ClampLevel(pData, level, type);
+        if (level > 0)
+            result = pData->m_types[type].m_pLevels[level - 1].m_08;
+    }
+    return result;
 }
 
 // @func 0x006c43f0
 I32 sub_06c43f0(U32 id, const Unk_WeaponUpgrades* pUp, I32 type, I32 def)
 {
-    const Unk_WeaponUpgradeLevel* pLevel = FindUpgradeLevel(id, type, pUp->m_levels[type]);
-    return pLevel ? pLevel->m_04 : def;
+    I32 result = def;
+    signed char level = pUp->m_levels[type];
+    const Unk_WeaponUpgradeData* pData = GetUpgradeData(id);
+    if (level > 0 && pData != NULL) {
+        level = ClampLevel(pData, level, type);
+        if (level > 0)
+            result = pData->m_types[type].m_pLevels[level - 1].m_04;
+    }
+    return result;
 }
 
 // @func 0x006c44d0
@@ -2014,12 +2043,20 @@ float ProcessWeaponBase::sub_06c4780()
 // @func 0x006c47a0
 I32 sub_06c47a0(U32 id, const Unk_WeaponUpgrades* pUp)
 {
-    const Unk_WeaponUpgradeLevel* pLevel =
-        FindUpgradeLevel(id, kUpgradeClipCapacity, pUp->m_levels[kUpgradeClipCapacity]);
-    if (pLevel && pLevel->m_04 != -1)
-        return pLevel->m_04 + pUp->m_extraClip;
+    signed char level = pUp->m_levels[kUpgradeClipCapacity];
+    const Unk_WeaponUpgradeData* pData = GetUpgradeData(id);
+    if (level > 0 && pData != NULL) {
+        level = ClampLevel(pData, level, kUpgradeClipCapacity);
+        if (level > 0) {
+            I32 clip = pData->m_types[kUpgradeClipCapacity].m_pLevels[level - 1].m_04;
+            if (clip != -1)
+                return clip + pUp->m_extraClip;
+        }
+    }
     const Unk_WeaponFirearmInfo* pFirearm = GetFirearm(id);
-    return pUp->m_extraClip + (pFirearm ? pFirearm->m_clipSize : 1);
+    if (pFirearm)
+        return pFirearm->m_clipSize + pUp->m_extraClip;
+    return pUp->m_extraClip + 1;
 }
 
 // @func 0x006c4880
@@ -2058,21 +2095,29 @@ uint32_t sub_06c49b0(void* pWeapon, bool b)
 // @func 0x006c49d0
 bool sub_06c49d0(U32 id, const Unk_WeaponUpgrades* pUp)
 {
+    bool result;
     const Unk_WeaponScopeUpgrade* pScope = FindScope(id, pUp);
-    if (pScope)
-        return pScope->m_00;
-    const Unk_WeaponFirearmInfo* pFirearm = GetFirearm(id);
-    return pFirearm && pFirearm->m_1b0 != 0;
+    if (pScope) {
+        result = pScope->m_00;
+    } else {
+        const Unk_WeaponFirearmInfo* pFirearm = GetFirearm(id);
+        result = pFirearm && pFirearm->m_1b0 != 0;
+    }
+    return result;
 }
 
 // @func 0x006c4ab0
 bool sub_06c4ab0(U32 id, const Unk_WeaponUpgrades* pUp)
 {
+    bool result;
     const Unk_WeaponScopeUpgrade* pScope = FindScope(id, pUp);
-    if (pScope)
-        return pScope->m_01;
-    const Unk_WeaponFirearmInfo* pFirearm = GetFirearm(id);
-    return pFirearm && pFirearm->m_1b1 != 0;
+    if (pScope) {
+        result = pScope->m_01;
+    } else {
+        const Unk_WeaponFirearmInfo* pFirearm = GetFirearm(id);
+        result = pFirearm && pFirearm->m_1b1 != 0;
+    }
+    return result;
 }
 
 // @func 0x006c4b90
@@ -2176,9 +2221,16 @@ float sub_06c5170(void* pWeapon)
 // @func 0x006c5190
 float sub_06c5190(U32 id, const Unk_WeaponUpgrades* pUp)
 {
-    const Unk_WeaponUpgradeLevel* pLevel = FindUpgradeLevel(id, kUpgradeRange, pUp->m_levels[kUpgradeRange]);
-    if (pLevel && pLevel->m_08 > 0.0f)
-        return pLevel->m_08;
+    signed char level = pUp->m_levels[kUpgradeRange];
+    const Unk_WeaponUpgradeData* pData = GetUpgradeData(id);
+    if (level > 0 && pData != NULL) {
+        level = ClampLevel(pData, level, kUpgradeRange);
+        if (level > 0) {
+            float range = pData->m_types[kUpgradeRange].m_pLevels[level - 1].m_08;
+            if (range > 0.0f)
+                return range;
+        }
+    }
     const Unk_WeaponFirearmInfo* pFirearm = GetFirearm(id);
     return pFirearm ? pFirearm->m_60 : 1.0f;
 }
@@ -2257,22 +2309,14 @@ float sub_06c57f0(U32 id, const Unk_WeaponUpgrades* pUp)
 // Offset of the aiming point: (0, a, b) from the scope upgrade or the definition's +0x78 record.
 Unk_Vec4 sub_06c58e0(U32 id, const Unk_WeaponUpgrades* pUp)
 {
+    // w = y: left over from the original's shuffle [V 0x6c59e5].
     Unk_Vec4 r;
-    float a, b;
-    const Unk_WeaponScopeUpgrade* pScope = FindScope(id, pUp);
-    if (pScope) {
-        a = pScope->m_24;
-        b = pScope->m_28;
-    } else {
-        const Unk_WeaponDef78* p78 = GetDef78(id);
-        if (p78 == NULL) {
-            r.m = _mm_setzero_ps();
-            return r;
-        }
-        a = p78->m_f4;
-        b = p78->m_f8;
-    }
-    r.m = _mm_setr_ps(0.0f, a, b, a);   // w: left over from the original's shuffle [V 0x6c59e5]
+    if (const Unk_WeaponScopeUpgrade* pScope = FindScope(id, pUp))
+        r.m = _mm_setr_ps(0.0f, pScope->m_24, pScope->m_28, pScope->m_24);
+    else if (const Unk_WeaponDef78* p78 = GetDef78(id))
+        r.m = _mm_setr_ps(0.0f, p78->m_f4, p78->m_f8, p78->m_f4);
+    else
+        r.m = _mm_setzero_ps();
     return r;
 }
 
@@ -2557,9 +2601,8 @@ U32 Unk_14d4db0::vf_98(const void* pObj, Process* pWho)
 // @func 0x006c6ce0
 void Unk_14d4db0::vf_60(const void* a, const void* b, bool c, bool d)
 {
-    const Unk_ProcessHandle h = HandleOf((const Process*)b);
-    const I32 availability = GetAvailability(a, h.m_pRec, h.m_id);
-    vf_b8(a, b, d, availability, c);
+    const Process* pWho = (const Process*)b;
+    vf_b8(a, b, d, GetAvailability(a, pWho ? pWho->m_pHandle : NULL, pWho ? pWho->field_8c : 0), c);
 }
 
 // @func 0x006c6d60
@@ -2586,9 +2629,9 @@ void Unk_14d4db0::vf_28(Process* pObj, Process* pWho, bool a, bool b)
 }
 
 // @func 0x006c6f40
-void Unk_14d4db0::vf_10(Process* pObj, Process* pWho, bool a)
+void Unk_14d4db0::vf_10(Process* pObj, Process* pWho, const Unk_InteractAnimArgs* pArgs)
 {
-    (void)a;
+    (void)pArgs;
     ProcessWeaponBase* pSelf = AsWeapon(pObj);
     RECON_ASSERT(pSelf, "pSelf", WEAPON_BASE_FILE, "OnInteract", 0xac5);
     if (IsNetGame()) {

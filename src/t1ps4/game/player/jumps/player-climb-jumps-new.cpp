@@ -46,7 +46,7 @@ static_assert(offsetof(ProbeList, stamp) == 0xe4, "probe job extent");
 
 inline void copyEntry(Entry* dst, const Entry& src)
 {
-    new (&dst->m_edge) Unk_FeatureEdgeRef(src.m_edge.m_handle.ToBody(), src.m_edge.m_pSrcEdge);
+    dst->m_edge.sub_06eba20(src.m_edge.m_handle.ToBody(), src.m_edge.m_pSrcEdge);
     dst->m_20 = src.m_20;
     dst->m_frame = src.m_frame;
     dst->m_94 = src.m_94;
@@ -84,9 +84,7 @@ inline void initClimb(Byte* p, const uintptr_t* table, int kind, int mode, const
     initList(p);
     AT(void*, p, 0x190) = NULL;
     AT(int, p, 0x198) = 0;
-    AT(void*, p, 0x1a8) = NULL;
-    AT(int, p, 0x1b0) = 0;
-    new (p + 0x1a0) Unk_FeatureEdgeRef(NULL, NULL);
+    new (p + 0x1a0) Unk_FeatureEdgeRef;
     setTables(p, table);
 }
 
@@ -397,7 +395,7 @@ namespace {
 inline void prepareCandidate(Entry& dst, Unk_ClimbEdges* edges, uint32_t i, const Locator& loc, float score)
 {
     auto& src = edges->items[i];
-    new (&dst.m_edge) Unk_FeatureEdgeRef(src.edge.m_handle.ToBody(), src.edge.m_pSrcEdge);
+    dst.m_edge.sub_06eba20(src.edge.m_handle.ToBody(), src.edge.m_pSrcEdge);
     dst.m_20 = src.point;
     dst.m_score = score;
     // The byte at +0x94 is left untouched until the probe result callback.
@@ -1068,7 +1066,8 @@ bool sub_058b4a0(Byte* p, Unk_Vec4 pos, Character* c, float scale)
     Entry best;
     if (!sub_058b910(p + 0x30, p + 0x28, &best, NULL, NULL, scale))
         return false;
-    auto* edge = new (p + 0x1a0) Unk_FeatureEdgeRef(best.m_edge.m_handle.ToBody(), best.m_edge.m_pSrcEdge);
+    auto* edge = &AT(Unk_FeatureEdgeRef, p, 0x1a0);
+    edge->sub_06eba20(best.m_edge.m_handle.ToBody(), best.m_edge.m_pSrcEdge);
     AT(Unk_Vec4, p, 0x1c0) = best.m_20;
     auto& frame = AT(BoundFrame, p, 0x120);
     frame = best.m_frame;
@@ -1644,7 +1643,7 @@ void sub_058e6b0(Byte* p, Unk_JumpController* ctrl)
         Locator loc;
         sample(ctrl->m_pOwner, id, &loc);
     }
-    sub_0497bf0(update, id, &target, false, false, 0.2f, far ? 0.4f : 0.3f, 0.0f);
+    sub_0497bf0(update, id, &target, 0.2f, far ? 0.4f : 0.3f, 0.0f, false, false);
     auto* move = (Byte*)::operator new(0x10);
     move[8] = 1;
     AT(const uintptr_t*, move, 0) = (far ? vt_14b9008 : vt_14b9048) + 2;

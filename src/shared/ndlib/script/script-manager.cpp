@@ -62,7 +62,18 @@ struct Unk_ScriptObserverArg
 // TUs).  Constructor arguments (file, line, func, key) from the static
 // initialiser: the global observer is built with this file and line 0x57.
 // Class name UNRESOLVED ("RegisterObserver" names the registration function).
-class Unk_ScriptObserver
+// INFERRED: the ring link is a base class of its own: the constructor clears it before the
+// vtable pointer is stored [V 0xbba6eb, 0xbba6f4].
+class Unk_ScriptObserver;
+struct Unk_ScriptObserverLink
+{
+    Unk_ScriptObserver *m_next;    // +0x08 ring link
+    Unk_ScriptObserver *m_prev;    // +0x10
+
+    Unk_ScriptObserverLink() : m_next(NULL), m_prev(NULL) {}
+};
+
+class Unk_ScriptObserver : public Unk_ScriptObserverLink
 {
 public:
     Unk_ScriptObserver(const char *file, uint32_t line, const char *func, uint32_t key);
@@ -76,8 +87,6 @@ public:
     virtual void vf_30(uint32_t a, Unk_ScriptObserverArg arg, uint64_t c, uint64_t d, uint64_t e);
     virtual void vf_38(uint32_t a, Unk_ScriptObserverArg arg);
 
-    Unk_ScriptObserver *m_next;    // +0x08 ring link
-    Unk_ScriptObserver *m_prev;    // +0x10
     uint32_t            m_key;     // +0x18 0 = global ring
     const char         *m_file;    // +0x20
     uint32_t            m_line;    // +0x28
@@ -92,7 +101,7 @@ extern Unk_SpinLock       g_1a7ee60;   // lock initialised next to the table; no
 // @func 0x00bba6e0
 // Constructor.  The func argument is not stored.
 Unk_ScriptObserver::Unk_ScriptObserver(const char *file, uint32_t line, const char *, uint32_t key)
-    : m_next(NULL), m_prev(NULL), m_key(key), m_file(file), m_line(line)
+    : m_key(key), m_file(file), m_line(line)
 {
 }
 
@@ -1102,8 +1111,9 @@ bool sub_0bbf120(uint32_t nameId, const Unk_AllocContext *pCtx)
     Unk_ScriptModuleInfo *info = sub_0bbed90(nameId, false);
     if (!info)
         return false;
+    const uint32_t id = info->m_id;
     Unk_AllocContext ctx = *pCtx;
-    return sub_0bbdec0(info->m_id, &ctx);
+    return sub_0bbdec0(id, &ctx);
 }
 
 // @func 0x00bbf160
@@ -1982,13 +1992,17 @@ void sub_0bc2310(void)
 // 0x1aa8a79b (SID UNRESOLVED) -> 0xb, otherwise 0x12.
 Unk_AllocContext *sub_0bc2320(Unk_AllocContext *out, uint32_t heapId)
 {
-    if (heapId == 0x1aa8a79b)
-        out->field_00 = 0xb;
-    else if (heapId == 0xa4ddded4)
+    switch (heapId) {
+    case 0xa4ddded4:
         out->field_00 = 8;
-    else
+        return out;
+    case 0x1aa8a79b:
+        out->field_00 = 0xb;
+        return out;
+    default:
         out->field_00 = 0x12;
-    return out;
+        return out;
+    }
 }
 
 // @func 0x00bc2350

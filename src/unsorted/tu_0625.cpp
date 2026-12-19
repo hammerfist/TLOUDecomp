@@ -207,34 +207,45 @@ bool sub_06473d0() {
     return p->field_8c==h.m_id;
 }
 
+// Two 0x48-byte clocks from +0x48 of g_156a480.
+struct ClockPair625 { U8 pad[0x48]; struct Bytes { U8 bytes[0x48]; } clocks[2]; };
+
 // @func 0x00647410 sym=_ZN8ResetterD2Ev
 
 
 // @func 0x00647470 sym=_ZN8ResetterD0Ev
 Resetter::~Resetter() {
-    at<Clock>(g_156a480,0x48).sub_0a74da0();
-    at<Clock>(g_156a480,0x90).sub_0a74da0();
+    ((Clock*)&((ClockPair625*)g_156a480)->clocks[0])->sub_0a74da0();
+    ((Clock*)&((ClockPair625*)g_156a480)->clocks[1])->sub_0a74da0();
     g_181a770[0x6df]=1;
 }
+
+// Handle to p, null for a null process.
+static inline void setHandle625(Unk_ProcessHandle& h,Process* p) {
+    auto rec=p?p->m_pHandle:nullptr;
+    U32 id=p?p->field_8c:0;
+    h.m_pRec=rec;
+    h.m_id=id;
+}
+static inline void setting625(U8* setting,U8 value,Process* owner) { sub_0bc9f30(setting,&value,1,owner,1.f); }
 
 // @func 0x006474d0
 I32 Resetter::vf_60(Unk_ProcessSpawnInfo* spawn) {
     auto result=Process::vf_60(spawn);
     if (result>0) return result;
     failed[0]=0;
-    loading=popup=false;
+    loading=false;
+    popup=false;
     task=at<Unk_TaskNode*>(spawn,0x28);
     field_b0=&at<Clock>(g_156a480,0x120);
     m_flags&=~0x20000u;
-    at<Clock>(g_156a480,0x48).sub_0a74d90();
-    at<Clock>(g_156a480,0x90).sub_0a74d90();
-    g_1600480.m_pRec=m_pHandle;
-    g_1600480.m_id=field_8c;
+    ((Clock*)&((ClockPair625*)g_156a480)->clocks[0])->sub_0a74d90();
+    ((Clock*)&((ClockPair625*)g_156a480)->clocks[1])->sub_0a74d90();
+    setHandle625(g_1600480,this);
     g_180ca80=0;
-    U8 setting=0;
-    sub_0bc9f30(g_1a89184,&setting,1,this,1.f);
-    sub_0bc9f30(g_1637a78,&setting,1,this,1.f);
-    sub_0bc9f30((U8*)g_1524a70.field_48+0x85261,&setting,1,this,1.f);
+    setting625(g_1a89184,0,this);
+    setting625(g_1637a78,0,this);
+    setting625((U8*)g_1524a70.field_48+0x85261,0,this);
     sub_0bccc20(true);
     if (sub_08360e0(task)) {
         g_1519a60.SetEnabled(true);
@@ -258,9 +269,10 @@ static void hideLoading() {
     g_181a770[0x30]=0;
 }
 void Resetter::status(const char* text) {
-    char message[1024];
-    sub_037d320(message,"Resetter %s (%s-%s): %s",sub_0a7f210(this),at<const char*>(task->m_pDef,0),
-                at<const char*>(task,0),text);
+    auto t=task;
+    struct { char text[1024]; } message;   // Q14: a member array, not 16-byte aligned
+    sub_037d320(message.text,"Resetter %s (%s-%s): %s",sub_0a7f210(this),at<const char*>(t->m_pDef,0),
+                at<const char*>(t,0),text);
 }
 
 // @func 0x006476b0
@@ -294,16 +306,17 @@ static void keepAlive(Resetter* r) {
 // @func 0x006477c0
 void Resetter::WaitForPlayGo::Update() {
     auto r=(Resetter*)m_pOwner;
-    keepAlive(r);
-    union {U32 bits;float f;} progress,eta;
-    sub_0791780(&progress.bits,&eta.bits);
     char text[1024];
+    text[0]=0;
+    keepAlive(r);
+    U32 progress,eta;   // float bits
+    sub_0791780(&progress,&eta);
     snprintf(text,sizeof text,"PlayGo waiting for %s (%0.2f%%) ... about %0.f:%02.f remaining\n",
-             world,progress.f*100,__builtin_floorf(eta.f/60),__builtin_floorf(fmodf(eta.f,60)));
+             world,at<float>(&progress,0)*100,__builtin_floorf(at<float>(&eta,0)/60),__builtin_floorf(fmodf(at<float>(&eta,0),60)));
     if (!I32(sub_0791770())) r->vf_190();
     r->status(text);
     if (!r->popup && at<I32>(sub_0a74fc0(),16)-frame>=901 && I32(sub_0791770())>=5) {
-        r->popup=true;
+        ((Resetter*)m_pOwner)->popup=true;
         sub_030e8b0(g_158d680,0x982fa784,0,1);
     }
 }
@@ -423,16 +436,17 @@ void Resetter::Reset::Enter() {
 // @func 0x00648110
 void Resetter::Reset::Update() {
     auto r=(Resetter*)m_pOwner;
+    char text[1024];
+    text[0]=0;
     auto t=r->task;
-    char text[1024]={};
     if ((t->m_scriptId && !sub_0bbf1b0(t->m_scriptId)) || sub_0bc0080()) {
         if (t->m_scriptId) snprintf(text,sizeof text,"waiting for '%s.bin'","");
         else snprintf(text,sizeof text,"waiting for ScriptManager");
     } else {
         Level* level=t->field_20?sub_079f680(g_1524a70.field_48,t->field_20):nullptr;
         if (level && !sub_079a090(level)) snprintf(text,sizeof text,"waiting for '%s' to spawn",(char*)level+0x34);
-        else if (at<float>(r->task,0x94)>0) r->vf_198();
-        else r->sub_0648290();
+        else if (at<float>(((Resetter*)m_pOwner)->task,0x94)>0) ((Resetter*)m_pOwner)->vf_198();
+        else ((Resetter*)m_pOwner)->sub_0648290();
     }
     r->status(text);
 }
@@ -462,7 +476,8 @@ void Resetter::HoldOnBlack::Enter() {
 // @func 0x00648420
 void Resetter::HoldOnBlack::Update() {
     auto r=(Resetter*)m_pOwner;
-    if (end>tick625()) r->status("Hold on black");
+    auto clock=g_1524a70.field_18;
+    if (end>at<I32>(clock,0x130)) r->status("Hold on black");
     else {
         r->sub_0648290();
         r->status("Activating task");
@@ -473,14 +488,17 @@ void Resetter::HoldOnBlack::Update() {
 void Resetter::ErrorStart::Update() {
     auto r=(Resetter*)m_pOwner;
     sub_08360e0(r->task);
-    r->status("error: can't get load/camera/player spawner '' from task!!");
+    char text[1024];
+    text[0]=0;
+    snprintf(text,sizeof text,"error: can't get load/camera/player spawner '%s' from task!!","");
+    r->status(text);
 }
 
 // @func 0x006485c0
 void Resetter::ErrorLevel::Update() {
-    auto r=(Resetter*)m_pOwner;
-    sub_08360e0(r->task);
+    sub_08360e0(((Resetter*)m_pOwner)->task);
     char text[1024];
-    snprintf(text,sizeof text,"error loading level '%s'!!",r->failed);
-    r->status(text);
+    text[0]=0;
+    snprintf(text,sizeof text,"error loading level '%s'!!",((Resetter*)m_pOwner)->failed);
+    ((Resetter*)m_pOwner)->status(text);
 }

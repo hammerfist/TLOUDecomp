@@ -73,11 +73,12 @@ void sub_0910530(const Unk_HkBreakableShape* shape, int32_t* count)
 // @func 0x00910590
 void sub_0910590(const Unk_HkBreakableShape* shape, int32_t* count)
 {
-    if (!shape->m_numChildren && shape->field_23 != 1 &&
-        !(Read936<const uint8_t*>(shape, 0x88)[12] & 1))
+    if (shape->m_numChildren) {
+        for (int32_t i = 0; i < shape->m_numChildren; ++i)
+            sub_0910590(shape->m_children[i].m_pShape, count);
+    } else if (shape->field_23 != 1 && !(Read936<const uint8_t*>(shape, 0x88)[12] & 1)) {
         ++*count;
-    for (int32_t i = 0; i < shape->m_numChildren; ++i)
-        sub_0910590(shape->m_children[i].m_pShape, count);
+    }
 }
 
 // @func 0x00910610
@@ -105,7 +106,9 @@ static inline void RemoveIndex(uint32_t* indices, uint32_t* count, uint32_t inde
 {
     for (uint32_t i = 0; i < *count; ++i) {
         if (indices[i] == index) {
-            indices[i] = indices[--*count];
+            // Q14: read and decrement as two statements, for the store order.
+            indices[i] = indices[*count - 1];
+            --*count;
             break;
         }
     }
@@ -189,18 +192,21 @@ struct Unk_BreakEvent936 {
 // @func 0x00910a70
 void sub_0910a70(void* state, const Unk_BreakEvent936* event)
 {
+    // Q14: both arrays and counts are read before the NULL test.
     auto b = Read936<uint32_t*>(state, 0xd0);
+    uint32_t nb = Read936<uint32_t>(state, 0xc8);
     auto a = Read936<uint32_t*>(state, 0xe0);
+    uint32_t na = Read936<uint32_t>(state, 0xd8);
     if (!b)
         return;
-    uint32_t nb = Read936<uint32_t>(state, 0xc8);
-    uint32_t na = Read936<uint32_t>(state, 0xd8);
     sub_0910750(event->original->m_pShape, a, &na, b, &nb);
     for (int32_t i = 0; i < event->replacements->count; ++i)
         sub_09108f0(event->replacements->data[i].body->m_pShape, a, &na, b, &nb);
-    Write936(state, 0xc8, nb);
-    Write936(state, 0xd8, na);
-    Write936(state, 0xe8, nb);
+    // Q14: both counts are read before the first store [V 0x910b12].
+    uint32_t newB = nb, newA = na;
+    Write936(state, 0xc8, newB);
+    Write936(state, 0xd8, newA);
+    Write936(state, 0xe8, newB);
 }
 
 // @func 0x00914200
@@ -884,10 +890,13 @@ void sub_0913cb0(const Unk_HkBreakableShape* shape, uint32_t* count,
 {
     if (shape->field_23 == 1 || (mapping && sub_0e17d60(mapping, index) != group))
         return;
-    if (!shape->m_numChildren)
+    // Q14: loop inside the if, leaf case in the else, for the block order.
+    if (shape->m_numChildren) {
+        for (int32_t i = 0; i < shape->m_numChildren; ++i)
+            sub_0913cb0(shape->m_children[i].m_pShape, count, nullptr, 0, 0);
+    } else {
         ++*count;
-    for (int32_t i = 0; i < shape->m_numChildren; ++i)
-        sub_0913cb0(shape->m_children[i].m_pShape, count, nullptr, 0, 0);
+    }
 }
 
 struct Unk_PieceEvent936 {

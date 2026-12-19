@@ -1,6 +1,7 @@
 // TU 132, 0x010e640..0x010f21c, 17 functions. No source path, between Behavior and TU 133.
 // BehaviorShoot [N] type record 0x1576c10. Vtables 0x1481ac0 and 0x1481b60.
 // Reconstructed by pending3. Private combat flag roles and external calls inferred.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 using namespace Unk_BehaviorCtrl;
 static_assert(sizeof(BehaviorShoot)==0xa8,"registered size");
@@ -15,7 +16,7 @@ void* BehaviorShoot::TypeFactory(void* raw,void* mem)
 }
 
 // @func 0x0010e7e0 sym=_ZN13BehaviorShoot6ParamsC2Ev
-BehaviorShoot::Params::Params() : m_typeId(0x63be7a8a),a(0),c(12),field_06(0) {}
+BehaviorShoot::Params::Params() : m_typeId(0x63be7a8a),field_06(0) {}
 
 // @func 0x0010e800 sym=_ZN13BehaviorShootC2EPKv
 BehaviorShoot::BehaviorShoot(const void* raw) : BehaviorFsm(0x63be7a8a)
@@ -155,14 +156,14 @@ bool BehaviorShoot::Active::sub_010ef80()
     return false;
 }
 Unk_TypeRecord g_1576c10;
-U32 g_1576c00[4];
+static Unk_StaticWord g_1576c00(0);
+static Unk_StaticWord g_1576c04(150);
+static Unk_StaticWord g_1576c08(300);
+static Unk_StaticWord g_1576c0c(300);
 
 // @func 0x0010f160 sym=_GLOBAL__sub_I_tu_0132.cpp
 static struct Unk_Init132 {
     Unk_Init132() {
-        g_1576c00[0]=0;
-        g_1576c00[1]=150;
-        g_1576c00[2]=g_1576c00[3]=300;
         const char* name="BehaviorShoot";
         U32 type=StringToStringId(name,true);
         sub_0beb8e0(&g_1576c10,(void*)name,type,(Unk_TypeCreateFn)BehaviorShoot::TypeFactory,

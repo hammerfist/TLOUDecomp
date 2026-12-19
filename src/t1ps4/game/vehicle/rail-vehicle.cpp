@@ -13,6 +13,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/process.h"        // Process, Unk_TypeRecordIsA, Unk_SpawnInfo_14ed1f0
 #include "unk/ndlib-util.h"     // Unk_TypeRecord, sub_0bedd70
@@ -272,9 +273,14 @@ bool RailVehicle::vf_680()
         return false;
     const bool b = vf_688();
     const float d = field_470.sub_0666400(2);
-    if (b)
-        return d > field_470.sub_06663c0() + -1.0f;
-    return 1.0f > d;
+    if (b) {
+        if (d > field_470.sub_06663c0() + -1.0f)
+            return true;
+    } else {
+        if (1.0f > d)
+            return true;
+    }
+    return false;
 }
 
 // @func 0x0065def0
@@ -458,9 +464,11 @@ void RailVehicle::vf_158()
     }
     if (field_7a0) slot<void>(field_7a0,8);
     if (g_1645f10.sub_07ce550(at<U8>(this,0x178),sub_0062b50(0))) {
-        Unk_BoxedValue out,blank={};
+        Unk_BoxedValue a,b,c,d,out;
+        a.m_type=0; b.m_type=0; c.m_type=0; d.m_type=0;
+        a.m_value=0; b.m_value=0; c.m_value=0; d.m_value=0;
         sub_0a71ca0(&out,nullptr,0,0xbfd1d80,g_164a9c8.m_pRec,g_164a9c8.m_id,
-                    &blank,&blank,&blank,&blank);
+                    &a,&b,&c,&d);
     }
     NdGameObject::vf_158();
 }
@@ -469,14 +477,14 @@ void RailVehicle::vf_158()
 int sub_065be30(RailVehicle*) { return 5; }
 
 // @func 0x0065be40
-bool RailVehicle::vf_458(U64 a1,U64 a2,float f1)
+bool RailVehicle::vf_458(U64 a1,U32 a2,float f1)
 {
     float current=field_470.sub_06664b0(2,true);
     auto spline=field_470.sub_0666370();
     bool valid=f1>current && spline;
     if (valid) {
         auto p=(Process*)a1;
-        sub_076ea40(&at<Unk_SsAction>(this,0x288),p->m_pHandle,p->field_8c,(U32)a2);
+        sub_076ea40(&at<Unk_SsAction>(this,0x288),p->m_pHandle,p->field_8c,a2);
     }
     at<float>(this,0x284)=valid ? f1 : __FLT_MAX__;
     sub_078b000(&at<Unk_CatmullRomHandle>(this,0x2b0),valid ? spline : nullptr);
@@ -573,9 +581,24 @@ U32 sub_065db50(RailVehicle* r,U32 group,U32 row,U32 col)
 {
     auto dc=r->GetVehicleClass();
     if (group) return 0;
-    auto table=at<U32*>(r,0x820);
-    if (!table) table=at<U32*>((void*)dc,0x90);
-    return table && row<5 && col<4 ? table[4*row+col] : 0;
+    auto own=at<U32*>(r,0x820), shared=at<U32*>((void*)dc,0x90);
+    auto table=own ? own : shared;
+    if (!table) return 0;
+    switch (row) {
+    case 0: break;
+    case 1: table+=4; break;
+    case 2: table+=8; break;
+    case 3: table+=12; break;
+    case 4: table+=16; break;
+    default: return 0;
+    }
+    switch (col) {
+    case 0: return table[0];
+    case 1: return table[1];
+    case 2: return table[2];
+    case 3: return table[3];
+    }
+    return 0;
 }
 
 // @func 0x0065dbf0
@@ -637,7 +660,7 @@ Unk_ScriptValue sub_065e340(int argc,Unk_ScriptValue* argv,const void* self)
 void RailVehicle::Active::Enter()
 {
     sub_0a7ddc0(m_pOwner);
-    sub_07e9990();
+    sub_07e9990(this);
 }
 
 // @func 0x0065e4a0
@@ -647,7 +670,7 @@ void RailVehicle::Active::Update()
     sub_065c350((RailVehicle*)m_pOwner);
 }
 
-U64 g_1600ec8;
+static Unk_StaticWord g_1600ec8(0);
 Unk_ScriptNativeRecord g_1600f98,g_1600fb0,g_1600fc8,g_1600fe0,g_1600ff8;
 
 // Q14: internal linkage, so the constructor is inlined into the static initialiser.
@@ -656,7 +679,6 @@ namespace {
 struct Unk_Init638 {
     Unk_Init638() {
         static const char name[]="RailVehicle";
-        g_1600ec8=0;
         auto id=StringToStringId(name,true);
         sub_0beb8e0(&g_1600ee8,(void*)name,id,RailVehicle_Factory,0xc000,StringToStringId("NdSimpleObject",true));
         __cxa_atexit((void(*)(void*))sub_0bebaa0,&g_1600ee8,g_1520448);

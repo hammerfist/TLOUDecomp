@@ -223,7 +223,7 @@ public:
     virtual void vf_340();                                       // +0x340 0x65ce30
     virtual void vf_348();                                       // +0x348 0x65d510
     virtual void vf_350();                                       // +0x350 0x65daf0
-    virtual bool vf_458(U64 a1, U64 a2, float f1);               // +0x458 0x65be40
+    virtual bool vf_458(U64 a1, U32 a2, float f1);               // +0x458 0x65be40
     virtual U32  vf_5d8(U64 a1);                                 // +0x5d8 0x65aff0
     // --- slots introduced by RailVehicle ---
     virtual bool vf_680();                                       // +0x680 0x65bf20 past the end of the spline [I]

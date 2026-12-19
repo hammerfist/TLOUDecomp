@@ -11,6 +11,7 @@ struct Unk_AttachIndex
 
     Unk_AttachIndex(uint8_t v) : m_value(v) {}
     uint8_t GetValue() const { return m_value; }
+    operator uint8_t() const { return m_value; }
 };
 
 // .rodata 0xff "no attach slot".  A const object of this class, not a const byte: the original

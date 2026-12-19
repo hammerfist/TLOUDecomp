@@ -46,6 +46,7 @@
 #include "unk/game-player.h"    // g_15f5110
 #include "unk/gamelib-script.h"  // sub_0bebb00
 #include "unk/sfx-process.h"    // g_1622210
+#include "unk/nd-frame-state.h" // Unk_NdFrameState (g_156a480), its clock array
 #include "unk/game-tasks.h"     // this TU's shared prototypes
 
 #define TENSION_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/tasks/tension.cpp"
@@ -63,7 +64,8 @@ void* operator new(size_t size);
 // Clock of the tension code: the net clock (7) in network games, else clock 0 [V 0x649941].
 static inline Clock* Unk_TensionClock()
 {
-    return (Clock*)((U8*)g_156a480 + 0x48 + (Unk_NetIsNetGame() ? 7 : 0) * 0x48);
+    Unk_NdFrameState* pState = (Unk_NdFrameState*)g_156a480;
+    return &pState->m_clocks[Unk_NetIsNetGame() ? 7 : 0].m_clock;
 }
 
 // INFERRED helpers: the engine's reader/writer spin lock (same idiom as smoke-bomb-list.cpp).
@@ -71,7 +73,11 @@ static inline void Unk_ReadLock(volatile I64* p)
 {
     for (;;) {
         const I64 v = *p & 0x7fffffffffffffffLL;
-        if (__sync_val_compare_and_swap(p, v, v + 1) == v)
+        // A compare-exchange that writes the observed value back (cmpxchg; cmove; cmp at
+        // 0x649a2d) [V].
+        I64 observed = v;
+        __atomic_compare_exchange_n(p, &observed, v + 1, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+        if (observed == v)
             break;
     }
     __builtin_ia32_lfence();
@@ -109,19 +115,25 @@ static inline Process* Unk_TensionHandleProcess(Unk_ProcessHandleRec* pRec, U32 
 static inline U8* Unk_TensionNpcSnapshot(Process* p)
 {
     ProcessSnapshot* pSnap = (ProcessSnapshot*)p->field_80;
-    if (pSnap && sub_0a73a90(pSnap) &&
-        Unk_TypeRecordIsA(((ProcessSnapshot*)p->field_80)->m_pTypeRecord, sub_00c6a30()))
-        return (U8*)p->field_80;
+    if (pSnap && sub_0a73a90(pSnap)) {
+        // The class record is fetched before the snapshot is reloaded [V 0x64ac09].
+        const void* pClass = sub_00c6a30();
+        if (Unk_TypeRecordIsA(((ProcessSnapshot*)p->field_80)->m_pTypeRecord, pClass))
+            return (U8*)p->field_80;
+    }
     return NULL;
 }
 
-static inline Unk_BoxedValue Unk_TensionBoxU32(U32 v)
+// A boxed U32 (type 3) built in place; only the low dword of the value is written
+// [V 0x649e4c].  INFERRED: file-local constructor view of Unk_BoxedValue.
+struct Unk_TensionBoxU32 : Unk_BoxedValue
 {
-    Unk_BoxedValue b;
-    *(U32*)&b.m_value = v;   // only the low dword is written [V 0x64a974]
-    b.m_type = 3;
-    return b;
-}
+    explicit Unk_TensionBoxU32(U32 v)
+    {
+        m_type = 3;
+        *(U32*)&m_value = v;
+    }
+};
 
 // NPC snapshot bytes read by the walks (layout of NpcSnapshot is file-local to
 // npc-snapshot.cpp): +0x020 process id, +0x060 BoundFrame, +0x0d0 bounding sphere (w = radius),
@@ -343,7 +355,9 @@ Unk_TensionMgr::~Unk_TensionMgr()
 void Unk_TensionState::vf_38(Unk_TensionLevel suggested)
 {
     (void)suggested;
-    m_pSelf->m_levelTime[vf_30()] = Unk_TensionClock()->m_frame;
+    // Q14: the slot address is formed before the clock is read, as in the original.
+    I32& levelTime = m_pSelf->m_levelTime[vf_30()];
+    levelTime = Unk_TensionClock()->m_frame;
 }
 
 // @func 0x00649970
@@ -440,8 +454,7 @@ void sub_0649d60()
     FactDictionary* pDict = GetDictionary(g_1643645, 0x27e5a0d9);
     if (pDict) {
         const StringId32 id = StringToStringId(sub_06498e0(g_16006c0.sub_0649a00()), true);
-        const Unk_BoxedValue v = Unk_TensionBoxU32(id);
-        const FactEntry e(0x18569b4d, v);
+        const FactEntry e(0x18569b4d, Unk_TensionBoxU32(id));
         sub_0007480(pDict, &e);
     }
 }
@@ -689,7 +702,14 @@ void Unk_TensionMgr::sub_064a920(Unk_TensionLevel level, Unk_TensionLevel prev)
         Unk_ScriptValue argv[2];
         argv[0].m_u64 = (U32)level;
         argv[1].m_u64 = (U32)prev;
-        Unk_ScriptEvalChecked((const Unk_ScriptLambda*)pLambda, 0x99e66dcb, 2, argv);
+        // Inlined ScriptManager::Eval (script-manager.h line 0x22c; this TU's relative path).
+        const U32 id = pLambda[6];
+        if (id != 0 && id != 0x99e66dcb) {
+            RECON_ASSERTF(false, "false", "../../shared/src\\ndlib/script/script-manager.h", "Eval", 0x22c,
+                          "Script ID mismatch ( desired: '%s' / actual: '%s' )", "", "");
+        } else {
+            EvalEx((const Unk_ScriptLambda*)pLambda, 2, argv);
+        }
     }
 }
 
@@ -718,7 +738,7 @@ Unk_TensionLevel Unk_TensionMgr::sub_064aa80(Unk_TensionLevel cur)
     }
     if (Unk_NetIsNetGame()) {
         const Unk_TensionLevel atLeast = level >= kTensionUnaware ? level : kTensionUnaware;
-        level = sub_03eb200(g_15d5d40) ? atLeast : kTensionCombat;
+        return sub_03eb200(g_15d5d40) ? atLeast : kTensionCombat;
     }
     return level;
 }
@@ -1239,22 +1259,25 @@ void Unk_TensionStateCombat::vf_38(Unk_TensionLevel suggested)
     Unk_TensionMgr* pMgr = m_pSelf;
     switch (suggested) {
     case kTensionSlow: {
-        const I32 frame = vf_40()->m_frame;
-        if (frame - m_timer < (I32)(sub_064a910()[0] * 300.0f))
+        Clock* pClock = vf_40();
+        const I32 limit = (I32)(sub_064a910()[0] * 300.0f);
+        if (pClock->m_frame - m_timer < limit)
             return;
         pMgr->sub_064b220(kTensionSlow);
         return;
     }
     case kTensionNormal: {
-        const I32 frame = vf_40()->m_frame;
-        if (frame - m_timer < (I32)(sub_064a910()[0] * 300.0f))
+        Clock* pClock = vf_40();
+        const I32 limit = (I32)(sub_064a910()[0] * 300.0f);
+        if (pClock->m_frame - m_timer < limit)
             return;
         pMgr->sub_064b220(kTensionNormal);
         return;
     }
     case kTensionUnaware: {
-        const I32 frame = vf_40()->m_frame;
-        if (frame - m_timer < (I32)(sub_064a910()[2] * 300.0f))
+        Clock* pClock = vf_40();
+        const I32 limit = (I32)(sub_064a910()[2] * 300.0f);
+        if (pClock->m_frame - m_timer < limit)
             return;
         pMgr->sub_064b220(kTensionUnaware);
         return;
@@ -1263,8 +1286,9 @@ void Unk_TensionStateCombat::vf_38(Unk_TensionLevel suggested)
         m_timer = vf_40()->m_frame;
         return;
     case kTensionSearch: {
-        const I32 frame = vf_40()->m_frame;
-        if (frame - m_timer < (I32)(sub_064a910()[1] * 300.0f))
+        Clock* pClock = vf_40();
+        const I32 limit = (I32)(sub_064a910()[1] * 300.0f);
+        if (pClock->m_frame - m_timer < limit)
             return;
         pMgr->sub_064b220(kTensionSearch);
         return;
@@ -1299,22 +1323,25 @@ void Unk_TensionStateSearch::vf_38(Unk_TensionLevel suggested)
     Unk_TensionMgr* pMgr = m_pSelf;
     switch (suggested) {
     case kTensionSlow: {
-        const I32 frame = vf_40()->m_frame;
-        if (frame - m_timer < (I32)(sub_064a910()[3] * 300.0f))
+        Clock* pClock = vf_40();
+        const I32 limit = (I32)(sub_064a910()[3] * 300.0f);
+        if (pClock->m_frame - m_timer < limit)
             return;
         pMgr->sub_064b220(kTensionSlow);
         return;
     }
     case kTensionNormal: {
-        const I32 frame = vf_40()->m_frame;
-        if (frame - m_timer < (I32)(sub_064a910()[3] * 300.0f))
+        Clock* pClock = vf_40();
+        const I32 limit = (I32)(sub_064a910()[3] * 300.0f);
+        if (pClock->m_frame - m_timer < limit)
             return;
         pMgr->sub_064b220(kTensionNormal);
         return;
     }
     case kTensionUnaware: {
-        const I32 frame = vf_40()->m_frame;
-        if (frame - m_timer < (I32)(sub_064a910()[4] * 300.0f))
+        Clock* pClock = vf_40();
+        const I32 limit = (I32)(sub_064a910()[4] * 300.0f);
+        if (pClock->m_frame - m_timer < limit)
             return;
         pMgr->sub_064b220(kTensionUnaware);
         return;
@@ -1356,15 +1383,17 @@ void Unk_TensionStateUnaware::vf_38(Unk_TensionLevel suggested)
     Unk_TensionMgr* pMgr = m_pSelf;
     switch (suggested) {
     case kTensionSlow: {
-        const I32 frame = vf_40()->m_frame;
-        if (frame - m_timer < (I32)(sub_064a910()[5] * 300.0f))
+        Clock* pClock = vf_40();
+        const I32 limit = (I32)(sub_064a910()[5] * 300.0f);
+        if (pClock->m_frame - m_timer < limit)
             return;
         pMgr->sub_064b220(kTensionSlow);
         return;
     }
     case kTensionNormal: {
-        const I32 frame = vf_40()->m_frame;
-        if (frame - m_timer < (I32)(sub_064a910()[5] * 300.0f))
+        Clock* pClock = vf_40();
+        const I32 limit = (I32)(sub_064a910()[5] * 300.0f);
+        if (pClock->m_frame - m_timer < limit)
             return;
         pMgr->sub_064b220(kTensionNormal);
         return;

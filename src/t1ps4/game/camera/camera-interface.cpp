@@ -207,17 +207,28 @@ U32 sub_028c6d0(U32 screen)
     return g_158a370[screen].field_44;
 }
 
+// File-local overlay: the value, default and duration words of 0x28c6f0 each sit in an 8-aligned
+// slot (rbp-0x20/-0x28/-0x30 [V 0x28c704]), the stack placement of a class object, not of a
+// scalar (as 0x29ad10 in camera-strafe.cpp).  INFERRED: a 4-byte wrapper; UNRESOLVED: the original type.
+struct Unk_CameraSettingWord { U32 m_value; };
+
 // @func 0x0028c6f0
 // $script::camera-set-default-follow: timed setting of field_44 (key sub_0be8750(0x5d6910e6,
 // screen), default 0, priority max(priority, 0) + 100, 30 frames, blend 1).
 void sub_028c6f0(U32 screen, U32 value, I32 priority)
 {
+    // Q14: the value is copied into a wrapper so it gets the original's 8-aligned slot.
+    Unk_CameraSettingWord val;
+    val.m_value = value;
     I32 prio = priority < 0 ? 0 : priority;
     U32 key = sub_0be8750(0x5d6910e6, screen, true);
-    U32 def = 0;
-    sub_0bcbce0(&g_158a370[screen].field_44, &def);
-    I32 duration = 0x1e;
-    sub_0bca830(key, &g_158a370[screen].field_44, &value, prio + 100, &duration, 1.0f);
+    Unk_CameraSettingWord def;
+    def.m_value = 0;
+    sub_0bcbce0(&g_158a370[screen].field_44, &def.m_value);
+    Unk_CameraSettingWord duration;
+    duration.m_value = 0x1e;
+    sub_0bca830(key, &g_158a370[screen].field_44, &val.m_value, prio + 100, (const I32*)&duration.m_value,
+                1.0f);
 }
 
 // @func 0x0028c780

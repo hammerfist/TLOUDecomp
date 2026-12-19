@@ -114,9 +114,9 @@ Door::~Door()
 
 // @func 0x002e9790
 // No callers (the same selection is inlined into 0x2eab90 and 0x2eb310).
-const char* sub_02e9790(Process* pPlayer, I32 state, U8 kind, bool b)
+const char* sub_02e9790(Process* pPlayer, I32 state, U32 kind, bool b)
 {
-    if (kind == 1 && !b)
+    if ((U8)kind == 1 && !b)
         return "locked";
     switch (state) {
     case 1:
@@ -188,7 +188,11 @@ void Door::ChangeLockState(I32 newState)
     if (oldState == newState)
         return;
     m_lockState = newState;
-    OpenableObject::vf_6a0(Unk_IsLockedState(oldState));
+    // Q14: one call per branch; the original's result is a branch, not a setcc [V 0x2ea1b1].
+    if (Unk_IsLockedState(oldState))
+        OpenableObject::vf_6a0(true);
+    else
+        OpenableObject::vf_6a0(false);
 }
 
 // @func 0x002ea1e0
@@ -486,9 +490,9 @@ void Door::Opening::Update()
             if (pLayer) {
                 Unk_AnimSimpleInstance* pInst = sub_09b5ef0(pLayer);
                 if (pInst) {
-                    const I32 frame = (I32)sub_09d0690(pInst);
-                    if ((pSelf->field_42c && frame >= pSelf->field_428) ||
-                        (!pSelf->field_42c && frame >= pSelf->field_424)) {
+                    const float frame = sub_09d0690(pInst);
+                    if ((pSelf->field_42c && (I32)frame >= pSelf->field_428) ||
+                        (!pSelf->field_42c && (I32)frame >= pSelf->field_424)) {
                         pSelf->field_433 = 0;
                         Unk_DoorBroadcast(pSelf);
                     }

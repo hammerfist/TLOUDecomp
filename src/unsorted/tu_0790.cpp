@@ -203,11 +203,13 @@ public:
 // Mode name: -1 "invalid", 0 "mortal", 1 "cannot-die", 2 "invincible", else "???" [V strings].
 const char* sub_07b2190(I32 mode)
 {
-    static const char* const kNames[] = { "invalid", "mortal", "cannot-die", "invincible" };
-    const I32 index = mode + 1;
-    if ((U32)index <= 3)
-        return kNames[index];
-    return "???";
+    switch (mode) {
+    case -1: return "invalid";
+    case 0:  return "mortal";
+    case 1:  return "cannot-die";
+    case 2:  return "invincible";
+    default: return "???";
+    }
 }
 
 // @func 0x007b21b0

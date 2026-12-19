@@ -28,6 +28,7 @@ class AnimLayer;
 
 #include "unk/assert.h"
 #include "unk/game-object.h"
+#include "unk/ndphys.h"       // Unk_CompositeBodyData
 #include "unk/msg.h"          // ScopedTempAllocator
 #include "unk/startup.h"      // g_1524a70, sub_0c84610, sub_0c84a70
 
@@ -129,8 +130,7 @@ void*  sub_09fa100(void* pAnimControl, StringId32 layer);
 I32    sub_09fbc70(void* pLayer);
 void*  sub_09fbd30(void* pLayer);
 float  sub_09e2e50(void* pInst) __asm__("_ZNK21Unk_AnimStateInstance11sub_09e2e50Ev");
-void   sub_09c6e90(AnimLayer* pLayer, U8 a, float t);
-void   sub_0933eb0(StringId32 id);
+void   sub_09c6e90(AnimLayer* pLayer, float t, U8 a);
 float  GetProcessDeltaTime();
 
 // ---------------------------------------------------------------------------
@@ -344,7 +344,7 @@ I32 Character::vf_60(Unk_ProcessSpawnInfo* pInfo)
         UNK_AT(I16, anim, 0x142) = b;
     }
     if (UNK_VCALL(bool, this, 0x918)(this)) {
-        UNK_VCALL(void, this, 0x288)(this);
+        vf_288();
         sub_07de110(this, pInfo);
     }
     field_488 = NULL;
@@ -501,14 +501,12 @@ void Character::vf_128()
 }
 
 // @func 0x007bf280
-// vf_3a8: NdGameObject's value, or the default for id 0x0278ef99.  The header declares
-// the slot void(); the original returns a pointer (proposal), so this is a free function.
-void* sub_07bf280(Character* self)
+// NdGameObject's phys-fx set, or the default for id 0x0278ef99.
+const void* Character::vf_3a8()
 {
-    if (void* p = UNK_VCALL(void*, self, 0x3a8)(self))   // INFERRED: NdGameObject::vf_3a8 (0x7e51c0), non-virtual call
+    if (const void* p = NdGameObject::vf_3a8())
         return p;
-    sub_0933eb0(0x0278ef99);
-    return NULL;   // UNRESOLVED: the original tail-calls sub_0933eb0 and returns its rax
+    return sub_0933eb0(0x0278ef99);
 }
 
 // @func 0x007bf2a0
@@ -720,10 +718,10 @@ void Character::vf_6b8()
 }
 
 // @func 0x007bf8a0
-U64 Character::vf_470(U64 a1)
+void Character::vf_470(U64 a1)
 {
     void* p = (void*)field_2d8;
-    return UNK_VCALL(U64, p, 0x30, Character*, U64)(p, this, a1);
+    UNK_VCALL(void, p, 0x30, Character*, U64)(p, this, a1);
 }
 
 // @func 0x007bf8c0
@@ -808,7 +806,7 @@ I32 sub_07bf9d0(Character* self, const Unk_CompositeBodyDesc* pDesc)
         d.m_pOwner = self;
     }
     if (d.m_pPhysFxSet == NULL) {
-        d.m_pPhysFxSet = UNK_VCALL(void*, self, 0x3a8)(self);
+        d.m_pPhysFxSet = self->vf_3a8();
         body = self->field_498;
     }
     I32 rc = sub_091b1d0(body, &d);
@@ -913,8 +911,7 @@ void sub_07bff10(Character* self)
             return;
         sub_091c500(body, 0);
         SetAnimBlend(1.0f, self->field_498, -1);
-        U8* p = (U8*)self->field_498;
-        p[2] |= 8;
+        ((Unk_CompositeBodyData*)self->field_498)->field_00_b19 = 1;
         sub_091ce70(self->field_498, 1);
         return;
     }
@@ -927,9 +924,9 @@ void sub_07bff10(Character* self)
     if (ac == NULL)
         return;
     if (void* l = sub_09fa9e0(ac, 0x4f0cff90))
-        sub_09c6e90((AnimLayer*)l, 1, 0.0f);
+        sub_09c6e90((AnimLayer*)l, 0.0f, 1);
     if (void* l = sub_09fa440(ac, 0xdd631c58))
-        sub_09c6e90((AnimLayer*)l, 1, 0.0f);
+        sub_09c6e90((AnimLayer*)l, 0.0f, 1);
 }
 
 // @func 0x007c0020
@@ -1087,7 +1084,7 @@ void Character::vf_7a0()
             sub_09f5120((AnimLayer*)nl, 1.0f, field_478, 1);
         }
     } else if (void* l = sub_09fa230(ac, 0x4f0cff90)) {
-        sub_09c6e90((AnimLayer*)l, 1, 0.0f);
+        sub_09c6e90((AnimLayer*)l, 0.0f, 1);
     }
     if (!UNK_VCALL(bool, this, 0x6c0)(this) || g_1525c90[1] || !sub_08e4250())
         return;
@@ -1139,8 +1136,8 @@ bool sub_07c07a0(Character* self)
 bool sub_07c0820(Character* self)
 {
     if (g_1525c90[1]) {
-        U8* body = (U8*)self->field_498;
-        return body ? (body[2] & 1) : true;
+        const Unk_CompositeBodyData* body = (const Unk_CompositeBodyData*)self->field_498;
+        return body ? body->field_00_b16 : true;
     }
     void* r = Unk_GetRagdoll(self);
     return r ? sub_08d5aa0(r) : false;
@@ -1440,7 +1437,7 @@ U32 Character::vf_7d0(U64 a1)
         dir = _mm_add_ps(_mm_add_ps(f, f), _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
     } else {
         BoundFrame bf;
-        if (UNK_VCALL(bool, this, 0x2e0)(this) && UNK_VCALL(bool, this, 0x2f0, BoundFrame*)(this, &bf)) {
+        if (vf_2e0() && vf_2f0((U64)&bf)) {
             Locator l = bf.GetLocatorWs();
             float k = (field_57c + -45.0f) / 45.0f;
             k = k > 0.0f ? k : 0.0f;
@@ -1567,11 +1564,11 @@ bool Character::vf_898(U64 a1)
 
 // @func 0x007c2770
 // INFERRED: vf_758(a) when vf_750 allows it.
-U64 sub_07c2770(Character* self, U64 a)
+bool sub_07c2770(Character* self, U64 a)
 {
     if (!UNK_VCALL(bool, self, 0x750)(self))
-        return 0;
-    return UNK_VCALL(U64, self, 0x758, U64)(self, a);
+        return false;
+    return UNK_VCALL(bool, self, 0x758, U64)(self, a);
 }
 
 // @func 0x007c27b0

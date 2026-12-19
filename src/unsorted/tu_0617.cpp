@@ -125,7 +125,7 @@ float sub_0621d50(const Unk_HudGrenadeIndicator* p)
 bool sub_0621d70(Unk_HudGrenadeIndicator* p)
 {
     const float a = (p->m_50 * -180.0f + 90.0f) * 0.017453292f;
-    return 0.34906584f > (a < 0.0f ? -a : a);
+    return 0.34906584f > fabsf(a);
 }
 
 // @func 0x00621db0

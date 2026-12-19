@@ -196,8 +196,7 @@ void NdCutsceneActor::sub_0759e40()
     desc.m_pOwner = this;
     desc.m_count = *(const U32*)pSet;
     desc.field_10 = 2;
-    typedef void* (*Fn)(NdGameObject*);
-    desc.m_pPhysFxSet = ((Fn)(*(void***)this)[0x3a8 / 8])(this);   // slot +0x3a8 declared void [UNRESOLVED]
+    desc.m_pPhysFxSet = vf_3a8();
     desc.m_pSrcA = (void*)pSet;
     FindClothPrototypes(this, &desc);
     if (desc.m_numCloths) {

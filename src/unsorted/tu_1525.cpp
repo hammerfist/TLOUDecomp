@@ -88,21 +88,34 @@ const char *sub_0c86840(const int32_t *pCode)
     }
     if (facility == 0)
         return strerror(code);
-    uint16_t low = (uint16_t)code;
+    const uint16_t low = (uint16_t)code;
+    const char *const *table = g_14f5150;
+    uint64_t count = 1;
     switch (facility) {
     case 0x4f1:
-        return code > 0 ? Lookup(g_14f55b0, 7, low) : Lookup(g_14f55f0, 4, low);
+        table = code > 0 ? g_14f55b0 : g_14f55f0;
+        count = code > 0 ? 7 : 4;
+        break;
     case 0x4f2:
-        return code > 0 ? Lookup(g_14f5610, 1, low) : Lookup(g_14f5618, 1, low);
+        table = code > 0 ? g_14f5610 : g_14f5618;
+        count = 1;
+        break;
     case 0x4f3:
-        return code > 0 ? Lookup(g_14f5620, 4, low) : Lookup(g_14f5640, 1, low);
+        table = code > 0 ? g_14f5620 : g_14f5640;
+        count = code > 0 ? 4 : 1;
+        break;
     case 0x4f4:
-        return code > 0 ? Lookup(g_14f5650, 12, low) : Lookup(g_14f56b0, 1, low);
+        table = code > 0 ? g_14f5650 : g_14f56b0;
+        count = code > 0 ? 12 : 1;
+        break;
     case 0x4f6:
-        return code > 0 ? Lookup(g_14f5160, 9, low) : Lookup(g_14f55a8, 1, low);
+        table = code > 0 ? g_14f5160 : g_14f55a8;
+        count = code > 0 ? 9 : 1;
+        break;
     case 0x701:
-        return code > 0 ? Lookup(g_14f51b0, 0x7f, low) : Lookup(g_14f55a8, 1, low);
-    default:
-        return Lookup(g_14f5150, 1, low);
+        table = code > 0 ? g_14f51b0 : g_14f55a8;
+        count = code > 0 ? 0x7f : 1;
+        break;
     }
+    return table[low < count ? low : count - 1];
 }

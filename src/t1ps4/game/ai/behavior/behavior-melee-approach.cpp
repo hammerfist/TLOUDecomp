@@ -24,6 +24,7 @@
 #include <stdint.h>
 #include <math.h>                 // acosf
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/process.h"
 #include "unk/simd-vec.h"
@@ -694,6 +695,14 @@ void BehaviorMeleeAdvanceFrenzy::vf_58(Unk_Npc* pNpc)
     BehaviorMeleeAdvanceSimple::vf_58(pNpc);
 }
 
+// Failed or completed.  The status is read once into a local: the original tests the whole dword
+// ((s & 2) | 1) == 3 instead of a byte bit test [V 0x11c7b8, 0x11cdfd].
+static inline bool Unk_BehaviorEnded(const Behavior* pBehavior)
+{
+    U32 status = pBehavior->m_status;
+    return status == Behavior::kStatusFailed || status == Behavior::kStatusCompleted;
+}
+
 // @func 0x0011c7a0
 // Update: Simple's; while running, fails (0x65ea35fc) unless the NPC's animation state is
 // 0x85510166 or 0x1c0c0612.  Once failed or completed: updates the target's melee magnet and
@@ -701,13 +710,13 @@ void BehaviorMeleeAdvanceFrenzy::vf_58(Unk_Npc* pNpc)
 void BehaviorMeleeAdvanceFrenzy::vf_60(Unk_Npc* pNpc)
 {
     BehaviorMeleeAdvanceSimple::vf_60(pNpc);
-    if (!(m_status == kStatusFailed || m_status == kStatusCompleted)) {
+    if (!Unk_BehaviorEnded(this)) {
         U32 state = sub_09cd890(sub_09fad80(sub_07dcc00((NdGameObject*)(void*)pNpc)));
         if (state != 0x85510166 && state != 0x1c0c0612)
             sub_010dd90(0x65ea35fc);
     }
-    if (m_status == kStatusFailed || m_status == kStatusCompleted) {
-        void* pMagnet = sub_05b1b60(Unk_ProcessFromHandle(m_config.m_hTarget.m_pRec, m_config.m_hTarget.m_id));
+    if (Unk_BehaviorEnded(this)) {
+        void* pMagnet = sub_05b1b60(Unk_ProcessFromHandle(m_config.m_hTarget));
         if (pMagnet && m_config.m_pSettings)
             sub_05b2d60(pMagnet, m_config.m_pSettings->m_id, Unk_NpcAsProcess(pNpc));
         sub_010dae0();
@@ -834,9 +843,9 @@ void BehaviorMeleeAdvanceFrenzySequence::vf_60(Unk_Npc* pNpc)
 // else start the next child.
 void BehaviorMeleeAdvanceFrenzySequence::sub_011cdb0(Unk_Npc* pNpc)
 {
-    while (!(m_status == kStatusFailed || m_status == kStatusCompleted)) {
+    while (!Unk_BehaviorEnded(this)) {
         Behavior* pChild = m_pChildBehavior;
-        if (!pChild || !(pChild->m_status == kStatusFailed || pChild->m_status == kStatusCompleted))
+        if (!pChild || !Unk_BehaviorEnded(pChild))
             return;
         if (pChild->m_status != kStatusCompleted) {
             sub_010dd90(pChild->field_0c);
@@ -1178,7 +1187,7 @@ bool BehaviorMeleeAdvanceFrenzySequence::sub_011ce80(Unk_Npc* n)
 void BehaviorMeleeAdvanceBloater::vf_60(Unk_Npc* n)
 {
     BehaviorMeleeAdvanceSimple::vf_60(n);
-    if (!(m_status & 2)) {
+    if (!Unk_BehaviorEnded(this)) {
         auto target = field_40.m;
         auto& f = Unk_NpcAsLocatable(n)->m_boundFrame;
         auto axis = UnkQ_Rotate(f.GetLocatorWs().m_rot.m,_mm_setr_ps(0,0,1,0));
@@ -1193,14 +1202,17 @@ void BehaviorMeleeAdvanceBloater::vf_60(Unk_Npc* n)
         if (meleeCall<bool>(ctrl,0x218,&local))
             sub_010dae0();
     }
-    if (m_status & 2) {
+    if (Unk_BehaviorEnded(this)) {
         auto h = m_config.m_hTarget;
         if (auto m = sub_05b1b60(Unk_ProcessFromHandle(h.m_pRec,h.m_id)))
             sub_05b2d60(m,m_config.m_pSettings->m_id,(Process*)n);
     }
 }
 
-U32 g_15777d0[4];
+static Unk_StaticWord g_15777d0(0);
+static Unk_StaticWord g_15777d4(150);
+static Unk_StaticWord g_15777d8(300);
+static Unk_StaticWord g_15777dc(300);
 Unk_TypeRecord g_15777e0,g_1577870,g_1577900,g_1577990,g_1577a20,g_1577ab0;
 
 // Q14: internal linkage, so the constructor is inlined into the static initialiser.
@@ -1209,10 +1221,6 @@ namespace {
 struct Unk_Init148 {
     Unk_Init148()
     {
-        g_15777d0[0] = 0;
-        g_15777d0[1] = 150;
-        g_15777d0[2] = 300;
-        g_15777d0[3] = 300;
         auto reg = [](Unk_TypeRecord& r,const char* name,const char* base,U32 bytes,Unk_TypeCreateFn create) {
             U32 id = StringToStringId(name,true);
             sub_0beb8e0(&r,(void*)name,id,create,bytes,StringToStringId(base,true));

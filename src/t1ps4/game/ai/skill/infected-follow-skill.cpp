@@ -19,6 +19,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/process.h"          // Process, Unk_Event, g_17697c0
 #include "unk/bound-frame.h"      // BoundFrame, Locator, UnkQ_Rotate, UnkQ_InvRotate
@@ -434,12 +435,10 @@ bool Unk_ListenState::Eval()
 
 // Static data (0x1587bb0): four integers set by the initialiser [V]; no readers in this TU (the
 // same values as avoid-skill.cpp's g_1588330).  Type UNRESOLVED.
-struct Unk_InfectedFollowTimes
-{
-    I32 a, b, c, d;
-    Unk_InfectedFollowTimes(I32 a_, I32 b_, I32 c_, I32 d_) : a(a_), b(b_), c(c_), d(d_) {}
-};
-static Unk_InfectedFollowTimes g_1587bb0(0, 150, 300, 300);
+static Unk_StaticWord g_1587bb0(0);
+static Unk_StaticWord g_1587bb4(150);
+static Unk_StaticWord g_1587bb8(300);
+static Unk_StaticWord g_1587bbc(300);
 Unk_SkillStateDesc g_1587bc0(CreateFollowLeaderState, "FollowLeader", 3);
 Unk_SkillStateDesc g_1587bd8(CreateListenState, "Listen", 3);
 

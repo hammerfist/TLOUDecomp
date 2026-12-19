@@ -69,7 +69,7 @@ struct Unk_05afd30;
 void sub_00964c0(Character*);
 void* sub_09f9630(void*);
 
-bool sub_0015020(void*,U8);
+bool sub_0015020(void*,Unk_FactionArg);
 extern U8 g_1565d90[];
 bool sub_0748160(I32,const Unk_Vec4*,float);
 I32 sub_0649970();
@@ -1920,7 +1920,6 @@ void initCast105(void*) asm("_ZN13Unk_958RayJobC1Ev");
 void initFrame105(void*) asm("_ZN10BoundFrameC2Ev");
 U32 animId105(const void*) asm("_ZNK21Unk_AnimStateInstance11sub_09e2b40Ev");
 bool checkItem105(void*) asm("_ZN17ProcessWeaponBase11sub_06c1390Ev");
-U64 base470105(Character*,U64) asm("_ZN9Character6vf_470Em");
 void* modifier105(void*,int) asm("_ZN18Unk_JointModifiers11GetModifierEi");
 void zoneSpawner105(void*,const EntitySpawner*,float) asm("_ZN12Unk_ZoneInfo14SetFromSpawnerEPK13EntitySpawnerf");
 void clearZone105(void*) asm("_ZN12Unk_ZoneInfo5ClearEv");
@@ -1942,8 +1941,6 @@ const void* propDef105(const void*,I32) asm("_ZNK15Unk_PropControl11sub_07a9a80E
 Process* propAt105(const void*,I32) asm("_ZNK15Unk_PropControl11sub_07a9990Ei");
 void propRemove105(void*,Process*) asm("_ZN15Unk_PropControl11sub_07aa040EP7Process");
 I32 propIndex105(const void*,U32) asm("_ZNK15Unk_PropControl11sub_07a96d0Ej");
-void base298105(Character*,U64,U64) asm("_ZN12NdGameObject6vf_298Emm");
-void base580105(Character*,U64,float,float) asm("_ZN12NdGameObject6vf_580Emff");
 void base150105(Character*) asm("_ZN9Character6vf_150Ev");
 extern U8 g_15eed78[];
 
@@ -2002,7 +1999,7 @@ U32 sub_009e2b0(Character* n,U64 arg,const void* source)
 // @func 0x0009f080
 void sub_009f080(Character* n,void* out)
 {
-    base470105(n,(U64)out);
+    n->Character::vf_470((U64)out);
     if (!npcCall<bool>(n,0x6c0))
         npcAt<U32>(out,8) = 0x977a1f3d;
 }
@@ -2543,7 +2540,7 @@ void* sub_00c27a0()
 // @func 0x000c29f0
 void sub_00c29f0(Character* n,U32 id,float a,float b)
 {
-    base580105(n,id,a,b);
+    n->NdGameObject::vf_580(id,a,b);
     auto& props = npcAt<void*>(n,0xf28);
     for (U32 i=0; i<npcAt<U32>(props,0x38); ++i) {
         auto p = propAt105(props,i);
@@ -2566,7 +2563,7 @@ bool sub_00c2cb0(Character* n)
 // @func 0x000c2e60
 void sub_00c2e60(Character* n,void* arg,U32 value)
 {
-    base298105(n,(U64)arg,value);
+    n->NdGameObject::vf_298((U64)arg,value);
     auto& props = npcAt<void*>(n,0xf28);
     for (U32 i=0; i<npcAt<U32>(props,0x38); ++i)
         if (auto p = propAt105(props,i))
@@ -9528,8 +9525,7 @@ I32 sub_00969d0(Character* n,Unk_ProcessSpawnInfo* info)
     auto obj=(NdGameObject*)n;
     auto spawn=(Unk_SpawnInfo_14ed1f0*)info;
     auto boolean=[&](U32 key,bool fallback) {
-        char value=fallback;
-        return info->vf_08(key,&value)!=0;
+        return info->vf_08(key,&fallback);
     };
     auto scalar=[&](U32 key,float fallback){return npcCall<float>(info,0x18,key,&fallback);};
     auto& flags=npcAt<U64>(n,0xcd0);

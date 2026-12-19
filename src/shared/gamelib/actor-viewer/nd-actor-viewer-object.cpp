@@ -349,8 +349,12 @@ static void draw716(Item716* item,void* context,U32 x,U32 y,U32 style,U32 offset
     auto* p=actor716(item);
     if(!p)return;
     U32 id=StringToStringId(field716<const char*>(item,0x28),true);
-    U32 color=field716<U32>(item,field716<U32>(p,offset)==id?0x5c:0x58);
-    sub_0a287b0(context,color,style!=0,sub_0a28cd0(item),float(x+12),float(y));
+    // Q14: the flags and the coordinates are computed before the colour is picked [V 0x6f4ff6-0x6f5021].
+    const U32 selected=style!=0;
+    const bool current=field716<U32>(p,offset)==id;
+    const float left=x+12,top=y;
+    const U32& color=current?field716<U32>(item,0x5c):field716<U32>(item,0x58);
+    sub_0a287b0(context,color,selected,sub_0a28cd0(item),left,top);
 }
 
 // @func 0x006f4f80
@@ -405,7 +409,7 @@ U32 sub_0be8750(U32,I32,bool);
 Locator sub_0795d20(const EntitySpawner*);
 struct Unk_SpawnerRef;
 EntitySpawner* sub_07a6ad0(Unk_SpawnerRef*);
-void sub_09f7190();
+void sub_09f7190(void*,U32,float);
 void* sub_0a0ccd0(void*,U32);
 
 // @func 0x006eef60
@@ -544,8 +548,8 @@ void NdActorViewerObject::vf_348()
 {
     NdGameObject::vf_348();
     if(field716<bool>(this,0x50b)){
-        sub_07dcc00(this);
-        sub_09f7190();
+        auto* cache=(U8*)field716<void*>(sub_07dcc00(this),0x18)+0x28;
+        sub_09f7190(cache,0,1.f);   // an empty function [V 0x9f7190]
     }
     U32 n=field716<U32>(this,0x5bc);
     for(U32 i=0;i<n;i++){
@@ -567,11 +571,10 @@ void sub_06f4d20(Actor716* p)
     if(!control)return;
     auto layer=sub_09f9d20(control,id);
     if(!layer||!field716<U32>(layer,0x84)||!sub_09b5ef0(layer))return;
-    bool single=g_16205a8.flags[0];
-    for(int i=single?4:0;i<(single?5:4);i++){
-        using Update=void(*)(void*);
-        field716<Update>(field716<void*>(slots[i],0),16)(slots[i]);
-    }
+    using Update=void(*)(void*);
+    auto update=[](void* slot){field716<Update>(field716<void*>(slot,0),16)(slot);};
+    if(g_16205a8.flags[0])update(slots[4]);
+    else for(int i=0;i<4;i++)update(slots[i]);
 }
 
 #include "unk/msg.h"
@@ -629,7 +632,8 @@ bool sub_06ef1b0(Actor716* p,Locator* loc)
     *loc=Locator(_mm_setzero_ps(),_mm_setr_ps(0,0,0,1));
     if(field716<bool>(p,0x508)){
         auto* spawner=sub_07a6ad0((Unk_SpawnerRef*)((U8*)Unk_GetLevelMgr()+0xd0));
-        *loc=spawner?sub_0795d20(spawner):field716<Locator>(p,0x3f0);
+        if(spawner) *loc=sub_0795d20(spawner);
+        else *loc=field716<Locator>(p,0x3f0);
     }
     return field716<bool>(p,0x508);
 }
@@ -669,18 +673,23 @@ struct Unk_IkSolveResult {U32 stopped,steps;float error;};
 Unk_IkSolveResult sub_0a0e740(void*,void*);
 I32 sub_07e00e0(Process*,U32);
 
+// End joint record handed to 0xa10830; +8..+0xf and the tail are left unwritten [V 0x6ed716-0x6ed72b].
+struct JointGoal716 {
+    U32 joint,count;
+    Locator goal;       // 0x10
+    U8 enabled;         // 0x30
+    explicit JointGoal716(U32 j):joint(j),count(1),goal(_mm_setzero_ps(),_mm_setr_ps(0,0,0,1)),enabled(1) {}
+};
+static_assert(offsetof(JointGoal716,goal)==0x10 && offsetof(JointGoal716,enabled)==0x30,"joint goal record");
+
 // @func 0x006ed6b0
 void sub_06ed6b0(void* obj,Process* owner,U32 limits,U32 first,U32 end)
 {
     auto* chain=(Unk_JointChain*)((U8*)obj+0x98);
     chain->Unk_JointChain::Init(owner,first,end);
     sub_0a169a0(chain,limits);
-    alignas(16) U8 record[64]={};
-    field716<U32>(record,0)=end;
-    field716<U32>(record,4)=1;
-    field716<float>(record,44)=1;
-    record[48]=1;
-    sub_0a10830((Unk_JacobianIk*)((U8*)obj+64),chain,(void*)1,first,1,record);
+    JointGoal716 record(end);
+    sub_0a10830((Unk_JacobianIk*)((U8*)obj+64),chain,(void*)1,first,1,&record);
     limitsInit716((U8*)obj+8,owner,limits);
     field716<U32>(obj,0xd8)=first;
     field716<U32>(obj,0xdc)=end;
@@ -720,8 +729,16 @@ void sub_06edc00(void* obj,const void* args)
     req.m_438=sub_0a170e0(chain);
     req.m_420=field716<U32>(args,0);
     req.m_424[2]=field716<float>(args,4);
+    // The original has no bound here: more than 16 goals write past m_goals [V 0x6edcea].
     auto count=field716<U32>(args,16);
-    for(U32 i=0;i<count&&i<16;i++)req.m_goals[i]=field716<Unk_JacobianIkGoal*>(args,24)[i];
+    for(U32 i=0;i<count;i++){
+        const auto& from=field716<const Unk_JacobianIkGoal*>(args,24)[i];
+        auto& to=req.m_goals[i];
+        to.m_type=from.m_type;
+        to.m_10=from.m_10;
+        to.m_20=from.m_20;
+        field716<U64>(&to,0x30)=field716<U64>(&from,0x30);   // m_30 and m_34; +0x38 is not copied
+    }
     sub_0a0e740(&req,nullptr);
     sub_0a182a0(chain,true,field716<float>(args,8));
 }
@@ -748,7 +765,7 @@ void sub_06edd90(void* obj,Process* p,Unk_AnimDataSub28* cache)
 using Menu716=Unk_DMenu;
 using Callback716=Unk_DMenuCallback;
 Item716* sub_06effe0(const char*,U32,void*,Callback716,U64);
-void sub_06f0a80(Menu716*,Unk_RetargetEntry*,U32,Callback716,U64);
+void sub_06f0a80(Callback716,Unk_RetargetEntry*,Menu716*,Callback716,U64);
 static Menu716* menu716(const char* label)
 {
     auto* menu=new Menu716;
@@ -789,17 +806,19 @@ void sub_06f0a60(U32 skel,U32 arg,Unk_RetargetEntry* entry,void* context)
 {
     if(field716<U32>(entry,12)!=skel)return;
     auto& c=*(Retarget716*)context;
-    sub_06f0a80(c.menu,entry,skel,c.cb,c.id);
+    sub_06f0a80(c.cb,entry,c.menu,c.cb,c.id);   // the first argument is not read by the callee [V 0x6f0a68, 0x6f0a80]
 }
 
 // @func 0x006f0f20
 Item716* sub_06f0f20(const char* label,void* control,Callback716 cb,U64 id)
 {
-    auto* skel=field716<void*>(field716<void*>(control,24),24);
-    RECON_ASSERT(skel,"animData.m_pCurSkel",AVO_FILE,"CreateRetargetedAnimationMenu",1191);
+    auto* anim=field716<void*>(control,24);
+    RECON_ASSERT(field716<void*>(anim,24),"animData.m_pCurSkel",AVO_FILE,"CreateRetargetedAnimationMenu",1191);
+    auto* skel=field716<void*>(anim,24);   // read again after the assert [V 0x6f0f83]
     U32 key=field716<U32>(skel,0x50),arg=field716<U32>(field716<void*>(skel,40),4);
-    Retarget716 ctx={menu716("Select Retargeted Animation"),cb,id};
-    auto* item=entry716(label,ctx.menu);
+    auto* menu=menu716("Select Retargeted Animation");
+    auto* item=entry716(label,menu);
+    Retarget716 ctx={menu,cb,id};
     sub_09d4340(key,arg,sub_06f0a60,&ctx);
     return item;
 }
@@ -807,7 +826,8 @@ Item716* sub_06f0f20(const char* label,void* control,Callback716 cb,U64 id)
 // @func 0x006ef920
 Item716* sub_06ef920(Actor716* p)
 {
-    return sub_06effe0("Select Animation...",1,sub_07dcc00(p),sub_06f0420,p->field_8c);
+    const U32 id=p->field_8c;   // read before the sub_07dcc00 call [V 0x6ef926]
+    return sub_06effe0("Select Animation...",1,sub_07dcc00(p),sub_06f0420,id);
 }
 
 // @func 0x006ef960
@@ -823,9 +843,10 @@ Item716* sub_06ef9a0(Actor716* p)
     auto* menu=menu716("Select Collision");
     if(auto* res=sub_09cb4d0(p->vf_260())){
         char text[256];
+        const U32 id=p->field_8c;   // read before the text is built [V 0x6ef9f6]
         __builtin_strcpy(text,field716<const char*>(res,0));
         sprintf(text+__builtin_strlen(text),"(jointed %u)",field716<U32>(res,0x24));
-        button716(menu,text,sub_06f1100,p->field_8c,U32(uintptr_t(res)));
+        button716(menu,text,sub_06f1100,id,U32(uintptr_t(res)));
     }
     return entry716("Select Collision...",menu);
 }
@@ -854,9 +875,10 @@ bool sub_06efdc0(Item716* it,I32 msg)
 // @func 0x006efd00
 Item716* sub_06efd00(Actor716* p)
 {
+    const U32 id=p->field_8c;   // read once, first [V 0x6efd0e]
     auto* menu=menu716("Select Terrain");
     auto* item=entry716("Select Terrain...",menu);
-    for(U32 i=0;i<73;i++)button716(menu,g_1519620[i],sub_06efdc0,p->field_8c,i);
+    for(U32 i=0;i<73;i++)button716(menu,g_1519620[i],sub_06efdc0,id,i);
     return item;
 }
 
@@ -864,7 +886,8 @@ Item716* sub_06efd00(Actor716* p)
 Item716* sub_06f1110(Actor716* p)
 {
     auto* menu=menu716("Analyze Foot Contact");
-    add716(menu,sub_06effe0("Select Anim...",1,sub_07dcc00(p),sub_06f11b0,p->field_8c));
+    const U32 id=p->field_8c;   // read before the sub_07dcc00 call [V 0x6f113d]
+    add716(menu,sub_06effe0("Select Anim...",1,sub_07dcc00(p),sub_06f11b0,id));
     return entry716("Analyze Foot Contact...",menu);
 }
 const void* sub_0bc4d50(U32,U32,const void*);
@@ -1001,8 +1024,7 @@ char* sub_06f1010(char* out,U32 width,const Clip716* clip,bool pad)
     strncpy(out,animName,width);
     out[width]=0;
     if(pad){
-        auto n=strlen(out);
-        if(n<width)memset(out+n,' ',width-n);
+        for(U32 i=strlen(out);i<width;i++)out[i]=' ';
     }
     return out;
 }
@@ -1111,8 +1133,10 @@ Item716* sub_06f0550(Clip716** clips,U32 kind,U32 start,U32 end,U32 width,bool p
 // it tests the clip for null and reads the skeleton id only once the table count is non-zero (this helper
 // reads it up front, which faults differently on a bad skeleton); CreateRetargetAnimationMenuForSkel does not
 // test the clip at all. This helper follows neither copy exactly.
+// Both callers carry their own copy of the body (their assert lines differ) [V 0x6effe0, 0x6f0a80].
+template <U32 allocLine,U32 countLine>
 static Item716* clips716(const char* label,U32 kind,U32 skel,Callback716 cb,U64 id,Menu716* parent,
-                         const char* func,U32 allocLine,U32 countLine)
+                         const char* func)
 {
     U32 count=0,width=0;
     Clip716** clips=nullptr;
@@ -1168,15 +1192,15 @@ static Item716* clips716(const char* label,U32 kind,U32 skel,Callback716 cb,U64 
 Item716* sub_06effe0(const char* label,U32 kind,void* control,Callback716 cb,U64 id)
 {
     RECON_ASSERT(field716<void*>(field716<void*>(control,24),24),"animData.m_pCurSkel",AVO_FILE,"CreateAnimationMenu",854);
-    return clips716(label,kind,skeleton716(control),cb,id,nullptr,"CreateAnimationMenu",904,955);
+    return clips716<904,955>(label,kind,skeleton716(control),cb,id,nullptr,"CreateAnimationMenu");
 }
 
 // @func 0x006f0a80
-void sub_06f0a80(Menu716* menu,Unk_RetargetEntry* entry,U32,Callback716 cb,U64 id)
+void sub_06f0a80(Callback716,Unk_RetargetEntry* entry,Menu716* menu,Callback716 cb,U64 id)
 {
     U32 skel=field716<U32>(entry,8);
     const char* name=sub_09d1400(skel);
-    if(!field716<U16>(entry,0x22))clips716(name,1,skel,cb,id,menu,"CreateRetargetAnimationMenuForSkel",1077,1124);
+    if(!field716<U16>(entry,0x22))clips716<1077,1124>(name,1,skel,cb,id,menu,"CreateRetargetAnimationMenuForSkel");
 }
 
 

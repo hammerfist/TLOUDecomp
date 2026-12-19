@@ -195,8 +195,8 @@ void NdSimpleObject::vf_658(U64 a1)
     Unk_ProcessSpawnInfo* pInfo = (Unk_ProcessSpawnInfo*)a1;
     if (!sub_07e64f0(this))
         return;
-    I32 def = 0;
-    const StringId32 id = Unk_InfoGetId(pInfo, 0x188f087a, &def);
+    struct { I32 m_value; } def = {0};   // 8-aligned slot: a one-member object
+    const StringId32 id = Unk_InfoGetId(pInfo, 0x188f087a, &def.m_value);
     I32 index = -1;
     if (id)
         index = (I16)sub_09c78a0(*(void**)((U8*)sub_07dcc00(this) + 0x18), id);
@@ -365,8 +365,8 @@ I32 NdSimpleObject::vf_68(Unk_ProcessSpawnInfo* pInfo)
 void NdSimpleObject::vf_378(U64 a1)
 {
     void* ac = sub_07dcc00(this);
-    I32 def = 0;
-    const StringId32 id = Unk_InfoGetId((Unk_ProcessSpawnInfo*)a1, 0xe9af7b4d, &def);
+    struct { I32 m_value; } def = {0};   // 8-aligned slot: a one-member object
+    const StringId32 id = Unk_InfoGetId((Unk_ProcessSpawnInfo*)a1, 0xe9af7b4d, &def.m_value);
     if (!ac || !id)
         return;
     const U32 n = sub_09fb8b0(ac);
@@ -551,11 +551,10 @@ void NdSimpleObject::vf_58()
     sub_0a802a0(this, &g_1645388);
 }
 
-// @func 0x007bae70
+// @func 0x007bae70 sym=_ZN24Unk_SimpleObjectListenerD1Ev
 // @func 0x007bae80 sym=_ZN24Unk_SimpleObjectListenerD0Ev
-Unk_SimpleObjectListener::~Unk_SimpleObjectListener()
-{
-}
+// Unk_SimpleObjectListener::~Unk_SimpleObjectListener is inline in unk/game-object.h (empty);
+// emitted here with the vtable.
 
 // @func 0x007bae90 sym=_ZN14NdSimpleObjectD1Ev
 // @func 0x007baea0 sym=_ZN14NdSimpleObjectD0Ev
@@ -627,7 +626,7 @@ I32 NdSimpleObject::vf_60(Unk_ProcessSpawnInfo* info)
     auto id = [&](StringId32 key, U32 def) {
         return reinterpret_cast<LookupId>((*reinterpret_cast<void***>(info))[4])(info, key, &def);
     };
-    auto flag = [&](StringId32 key, char init) { return info->vf_08(key, &init); };
+    auto flag = [&](StringId32 key, bool init) { return info->vf_08(key, &init); };
 
     I32 count = integer(0x65c281d4);
     field_3fc = count < 0 ? 0 : count > 5 ? 5 : count;

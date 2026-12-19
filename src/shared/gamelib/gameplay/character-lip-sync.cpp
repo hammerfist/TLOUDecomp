@@ -78,6 +78,13 @@ struct Unk_LipSyncWeight
 
 // ===========================================================================
 
+// INFERRED: store a string in a boxed value (type 7).
+static inline void BoxString(Unk_BoxedValue* pBox, char* str)
+{
+    pBox->m_type = 7;
+    sub_0becb40((void**)&pBox->m_value, str);
+}
+
 // @func 0x007eda40 sym=_ZL7cmd_voxiPPc
 // Name: DB '$cmd::vox' [string-evidence: command "vox"].  vox <name>: send event
 // 0x13011b9c (name, 1.0, 0.0, none) from the context process to the game interface's
@@ -94,17 +101,16 @@ static void cmd_vox(int argc, char** argv)
     Unk_ProcessHandleRec* toRec = to ? to->m_pHandle : NULL;
     U32 toPid = to ? to->field_8c : 0;
     Unk_BoxedValue name;
-    name.m_type = 7;
-    sub_0becb40((void**)&name.m_value, argv[1]);
+    BoxString(&name, argv[1]);
     Unk_BoxedValue one;
-    *(float*)&one.m_value = 1.0f;
     one.m_type = 6;
+    *(float*)&one.m_value = 1.0f;
     Unk_BoxedValue zero;
-    *(float*)&zero.m_value = 0.0f;
     zero.m_type = 6;
+    *(float*)&zero.m_value = 0.0f;
     Unk_BoxedValue none;
-    none.m_value = 0;
     none.m_type = 0;
+    none.m_value = 0;
     Unk_BoxedValue r;
     sub_0a71ca0(&r, fromRec, fromPid, 0x13011b9c, toRec, toPid, &name, &one, &zero, &none);
 }

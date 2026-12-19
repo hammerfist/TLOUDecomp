@@ -341,9 +341,11 @@ void NdParticleTracker::Active::OnEvent(Unk_Event* pEvent)
             return;
         const U32 key = *(const U32*)((const U8*)&self->m_info + 0x64);
         const bool other = key ? key != *(const U32*)((const U8*)e + 0x64) : false;
-        if (self->m_type != e->field_04)
+        // Q14: read through a 4-aligned pointer: the two ids are loaded one at a time.
+        const StringId32* pIds = &self->m_type;
+        if (pIds[0] != e->field_04)
             return;
-        if (other | (self->m_groupId != e->field_08))
+        if (other | (pIds[1] != e->field_08))
             return;
         if (((const U8*)e)[0x5a])
             sub_08ce0a0(g_16970f0, &self->m_particle, true);

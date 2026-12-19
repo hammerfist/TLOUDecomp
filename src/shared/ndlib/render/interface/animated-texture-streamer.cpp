@@ -201,21 +201,19 @@ void PrefetchAnimTextures()
 // message when both are active).  Inlined in StartPlaybackInternal.
 int32_t Unk_AnimTexStreamer::sub_0b0d9e0()
 {
-    if (m_numActive > 1) {
+    if (m_numActive >= 2) {
         sub_0c84610(6);
         sub_0c84a70("Couldn't allocate new animTextureStreamingInfo - we support only %d!\n", 2);
         return -1;
     }
-    int32_t index;
-    if (!m_infos[0].m_inUse)
-        index = 0;
-    else if (!m_infos[1].m_inUse)
-        index = 1;
-    else
-        return -1;
-    m_infos[index].m_inUse = true;
-    m_active[m_numActive++] = index;
-    return index;
+    for (int32_t index = 0; index < 2; ++index) {
+        if (!m_infos[index].m_inUse) {
+            m_infos[index].m_inUse = true;
+            m_active[m_numActive++] = index;
+            return index;
+        }
+    }
+    return -1;
 }
 
 // @func 0x00b0da60 sym=_ZN19Unk_AnimTexStreamer11sub_0b0da60Ej

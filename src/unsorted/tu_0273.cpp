@@ -706,9 +706,12 @@ bool Unk_1497488::tryStart()
     if (ticks(n)<=start) return false;
     BehaviorSurprise::Params params;
     params.point=point;
-    if (alerted(n)) params.mode=0;
-    else {
-        params.mode=slot<bool>(n,0xc48)?1:0;
+    if (alerted(n)) {
+        params.mode=0;
+        params.field_24=0;
+    } else {
+        if (slot<bool>(n,0xc48)) params.mode=1;
+        else params.mode=0;
         params.field_24=s->oldIndex;
     }
     started=true;

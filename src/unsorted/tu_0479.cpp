@@ -35,10 +35,10 @@ typedef Unk_FeatureList<Unk_FeatureEdgeHit> Unk_EdgeHitList;
 
 inline void* operator new(size_t, void* p) noexcept { return p; }
 
-// The original calls 0x6eba20 (declared as the constructor) on existing references to assign them.
+// Assigns an existing reference.
 static inline void Unk_SetEdge(Unk_FeatureEdgeRef* pRef, const RigidBodyHandle& handle, const Unk_FeatureEdge* pEdge)
 {
-    new (pRef) Unk_FeatureEdgeRef(handle.ToBody(), pEdge);
+    pRef->sub_06eba20(handle.ToBody(), pEdge);
 }
 
 static inline Unk_Vec4 Unk_Up()    { return Unk_Vec4(_mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f)); }

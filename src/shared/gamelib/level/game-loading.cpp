@@ -161,20 +161,21 @@ Unk_ArchiveMount g_1643cf8;           // 0x1643cf8 mp-common.psarc
 Unk_ArchiveMount g_1643d10;           // 0x1643d10 mp-levels.psarc
 Unk_ArchiveMount g_1643d28;           // 0x1643d28 speech archive, MP
 Unk_ArchiveMount g_1643d40;           // 0x1643d40 unmounted with the MP archives; mounted elsewhere [I]
-const char*      g_1643d58;           // 0x1643d58 current world
-const char*      g_1643d60;           // 0x1643d60 current second world archive ("next")
-int32_t          g_1643d70;           // 0x1643d70 current mode: 0 none, 1 SP, 2 MP
-uint32_t         g_1643d74;           // 0x1643d74 current language (kNoLanguage = none)
-uint8_t          g_1643d78[3];        // 0x1643d78 done flags: [0] copy-to-HDD, [1] PlayGo wait, [2] UNRESOLVED
-const char*      g_1643d80;           // 0x1643d80 requested world
-const char*      g_1643d88;           // 0x1643d88 requested "next"
-const char*      g_1643d90;           // 0x1643d90 requested movie
-int32_t          g_1643d98;           // 0x1643d98 requested mode
-uint32_t         g_1643d9c;           // 0x1643d9c requested language
-uint8_t          g_1643da0[3];        // 0x1643da0 wanted flags (compared with g_1643d78)
+// What is loaded / requested.
+struct Unk_GameLoadingState
+{
+    const char* m_world;      // +0x00
+    const char* m_next;       // +0x08 second world archive ("next")
+    const char* m_movie;      // +0x10
+    int32_t     m_mode;       // +0x18 0 none, 1 SP, 2 MP
+    uint32_t    m_language;   // +0x1c kNoLanguage = none
+    uint8_t     m_flags[3];   // +0x20 [0] copy-to-HDD, [1] PlayGo wait, [2] UNRESOLVED
+};
+Unk_GameLoadingState g_1643d58;       // 0x1643d58 current state (m_flags: done)
+Unk_GameLoadingState g_1643d80;       // 0x1643d80 requested state (m_flags: wanted)
 uint8_t          g_1643da8;           // 0x1643da8 mode switched: forces the language job
 ScePlayGoHandle  g_1643dac;           // 0x1643dac PlayGo handle (0 without PlayGo)
-static Unk_GameLoadingLock g_1643db0; // 0x1643db0 install-speed lock
+Unk_GameLoadingLock g_1643db0; // 0x1643db0 install-speed lock
 int32_t          g_1643dd0;           // 0x1643dd0 suspend count
 uint64_t         g_1643dd8;           // 0x1643dd8 PlayGo language mask
 Unk_JobHandle*   g_1643de0;           // 0x1643de0 [N g_pCheckPlayGoStatus]
@@ -196,12 +197,12 @@ extern int32_t   g_152061c;           // number of PlayGo chunks
 extern uint32_t  g_1520620;           // UNRESOLVED (read by sub_0791780)
 
 // Loading jobs defined in this TU.
-void GameLoadingMountInitialArchives(uint64_t arg);
-void GameLoadingPlayGoWait(uint64_t arg);
-void GameLoadingCopyToHDD(uint64_t arg);
-void GameLoadingMountWorld(uint64_t arg);
-void GameLoadingMountLanguage(uint64_t arg);
-void GameLoadingMountSPMP(uint64_t arg);
+static void GameLoadingMountInitialArchives(uint64_t arg);
+static void GameLoadingPlayGoWait(uint64_t arg);
+static void GameLoadingCopyToHDD(uint64_t arg);
+static void GameLoadingMountWorld(uint64_t arg);
+static void GameLoadingMountLanguage(uint64_t arg);
+static void GameLoadingMountSPMP(uint64_t arg);
 
 bool sub_0791a40(const char* name, Unk_ArchiveMount* pMount);
 bool sub_0791c20(const char* name, Unk_ArchiveMount* pMount);
@@ -287,40 +288,40 @@ static inline bool ChunkSetInstalled(const char* name, const Unk_ChunkSet& have)
 
 // ===========================================================================
 
-// @func 0x0078cc10
+// @func 0x0078cc10 sym=_ZL21GameLoadingMountWorldm
 // GameLoadingMountWorld [N] (job): mounts the texture archives of the requested
 // "next" and world and the world archive, makes the request current and
 // decrements the loading state.
-void GameLoadingMountWorld(uint64_t)
+static void GameLoadingMountWorld(uint64_t)
 {
-    printf("----- Switching world: from %s to %s (next %s, movie %s)\n", g_1643d58 ? g_1643d58 : "none",
-           g_1643d80 ? g_1643d80 : "none", g_1643d88 ? g_1643d88 : "none", g_1643d90 ? g_1643d90 : "none");
+    printf("----- Switching world: from %s to %s (next %s, movie %s)\n", g_1643d58.m_world ? g_1643d58.m_world : "none",
+           g_1643d80.m_world ? g_1643d80.m_world : "none", g_1643d80.m_next ? g_1643d80.m_next : "none", g_1643d80.m_movie ? g_1643d80.m_movie : "none");
     if (UseArchives()) {
-        if (sub_0791c20(g_1643d88, &g_16439d0[g_16439c8]))
+        if (sub_0791c20(g_1643d80.m_next, &g_16439d0[g_16439c8]))
             g_16439c8++;
-        if (sub_0791c20(g_1643d80, &g_16439d0[g_16439c8]))
+        if (sub_0791c20(g_1643d80.m_world, &g_16439d0[g_16439c8]))
             g_16439c8++;
-        if (sub_0791a40(g_1643d80, &g_16439d0[g_16439c8]))
+        if (sub_0791a40(g_1643d80.m_world, &g_16439d0[g_16439c8]))
             g_16439c8++;
     }
-    g_1643d58 = g_1643d80;
-    g_1643d60 = g_1643d88;
+    g_1643d58.m_world = g_1643d80.m_world;
+    g_1643d58.m_next = g_1643d80.m_next;
     Unk_JobHandle* c = g_1643cd0;
     int64_t v = (int64_t)__sync_fetch_and_sub(&c->field_20, (uint64_t)1) - 1;
     NotifyCounter(c, v);
 }
 
-// @func 0x0078cd20
+// @func 0x0078cd20 sym=_ZL24GameLoadingMountLanguagem
 // GameLoadingMountLanguage [N] (job): swaps the speech archive
 // "<root>/sound1/streams/speech/<lang>-sp|mp.psarc".
-void GameLoadingMountLanguage(uint64_t)
+static void GameLoadingMountLanguage(uint64_t)
 {
-    uint32_t curLang = g_1643d74;
-    uint32_t reqLang = g_1643d9c;
-    int32_t reqMode = g_1643d98;
-    const char* root = DataRoot();
-    char mountPoint[0x100] = { 0 };
+    uint32_t curLang = g_1643d58.m_language;
+    uint32_t reqLang = g_1643d80.m_language;
+    int32_t reqMode = g_1643d80.m_mode;
     char archive[0x100] = { 0 };
+    char mountPoint[0x100] = { 0 };
+    const char* root = DataRoot();
 
     int32_t curMode = g_1643ce0.field_00 != 0 ? 1 : (g_1643d28.field_00 != 0 ? 2 : 0);
     printf("----- Switching language: from %s-%s to %s-%s\n",
@@ -332,7 +333,7 @@ void GameLoadingMountLanguage(uint64_t)
         if (curLang != kNoLanguage) {
             UnmountArchive(&g_1643ce0);
             UnmountArchive(&g_1643d28);
-            g_1643d74 = kNoLanguage;
+            g_1643d58.m_language = kNoLanguage;
         }
         if (reqLang != kNoLanguage) {
             const char* name = g_1a89630.m_languages[reqLang].m_speechName;
@@ -352,20 +353,20 @@ void GameLoadingMountLanguage(uint64_t)
         }
     }
 done:
-    g_1643d74 = reqLang;
+    g_1643d58.m_language = reqLang;
     DecrementLoadingState();
 }
 
-// @func 0x0078d0a0
+// @func 0x0078d0a0 sym=_ZL20GameLoadingMountSPMPm
 // GameLoadingMountSPMP [N] (job): unmounts the MP archives when leaving MP and
 // mounts mp-common / mp-levels when entering it.
-void GameLoadingMountSPMP(uint64_t)
+static void GameLoadingMountSPMP(uint64_t)
 {
-    int32_t cur = g_1643d70;
-    int32_t req = g_1643d98;
-    const char* root = DataRoot();
-    char mountPoint[0x100] = { 0 };
+    int32_t cur = g_1643d58.m_mode;
+    int32_t req = g_1643d80.m_mode;
     char archive[0x100] = { 0 };
+    char mountPoint[0x100] = { 0 };
+    const char* root = DataRoot();
     printf("----- Switching SPMP: from %s to %s\n", cur == 0 ? "none" : (cur == 1 ? "SP" : "MP"),
            req == 0 ? "none" : (req == 1 ? "SP" : "MP"));
     if (UseArchives()) {
@@ -383,7 +384,7 @@ void GameLoadingMountSPMP(uint64_t)
             g_1743038.sub_0a486f0(archive, mountPoint, &g_1643d10, false);
         }
     }
-    g_1643d70 = req;
+    g_1643d58.m_mode = req;
     DecrementLoadingState();
     g_1643da8 = 1;
 }
@@ -551,10 +552,10 @@ bool sub_078e150(uint32_t language, int32_t mode)
 // As 0x78e150 with the requested mode.
 bool sub_078e1c0(uint32_t language)
 {
-    if (g_1643d98 == 0)
+    if (g_1643d80.m_mode == 0)
         return true;
     char name[0x20] = { 0 };
-    snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[language].m_speechName, g_1643d98 == 1 ? "sp" : "mp");
+    snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[language].m_speechName, g_1643d80.m_mode == 1 ? "sp" : "mp");
     return sub_078e000(name);
 }
 
@@ -562,11 +563,11 @@ bool sub_078e1c0(uint32_t language)
 // As 0x78e1c0 for the speech language of the current language.
 bool sub_078e240()
 {
-    if (g_1643d98 == 0)
+    if (g_1643d80.m_mode == 0)
         return true;
     char name[0x20] = { 0 };
     snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[g_1a89630.m_languages[g_1a89630.m_current[2]].m_id].m_speechName,
-             g_1643d98 == 1 ? "sp" : "mp");
+             g_1643d80.m_mode == 1 ? "sp" : "mp");
     return sub_078e000(name);
 }
 
@@ -734,11 +735,11 @@ void sub_078ed70(float* pProgress, float* pEta)
 {
     *pProgress = 1.0f;
     *pEta = 0.0f;
-    if (g_1643d98 == 0)
+    if (g_1643d80.m_mode == 0)
         return;
     char name[0x20] = { 0 };
     Unk_StrNode<Unk_ChunkSet>* end = g_1644020.EndNode();
-    snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[g_1a89630.m_current[2]].m_speechName, g_1643d98 == 2 ? "mp" : "sp");
+    snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[g_1a89630.m_current[2]].m_speechName, g_1643d80.m_mode == 2 ? "mp" : "sp");
     Unk_StrNode<Unk_ChunkSet>* n = g_1644020.FindNode(name);
     Unk_ChunkSet set;
     if (n != end)
@@ -777,23 +778,23 @@ bool AddToPlayGoLanguageMask(uint32_t language)
     return true;
 }
 
-// @func 0x0078fc60
+// @func 0x0078fc60 sym=_ZL20GameLoadingCopyToHDDm
 // GameLoadingCopyToHDD [N] (job): makes sure the speech set of the requested
 // language and mode is on fast storage.  Bug kept: when it is not, the set is
 // prefetched once and the job returns without decrementing the loading state.
-void GameLoadingCopyToHDD(uint64_t)
+static void GameLoadingCopyToHDD(uint64_t)
 {
     if (!UseArchives() || g_1643dac == 0 || g_152061c == 1) {
-        g_1643d78[1] = 1;
+        g_1643d58.m_flags[1] = 1;
     } else {
         char name[0x20] = { 0 };
         Unk_StrNode<Unk_ChunkSet>* end = g_1644020.EndNode();
         Unk_StrNode<Unk_ChunkSet>* n = end;
-        if (g_1643d9c != kNoLanguage) {
-            snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[g_1643d9c].m_speechName, ModeSuffix(g_1643d98));
+        if (g_1643d80.m_language != kNoLanguage) {
+            snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[g_1643d80.m_language].m_speechName, ModeSuffix(g_1643d80.m_mode));
             n = g_1644020.FindNode(name);
         }
-        RECON_ASSERT(!(n == end && g_1643d9c != kNoLanguage && g_1643d98 != 0), "languageChunkSet != none",
+        RECON_ASSERT(!(n == end && g_1643d80.m_language != kNoLanguage && g_1643d80.m_mode != 0), "languageChunkSet != none",
                      s_file, "GameLoadingCopyToHDD", 0x677);
         uint64_t lo = 0, hi = 0;
         if (n != end) {
@@ -801,13 +802,13 @@ void GameLoadingCopyToHDD(uint64_t)
             hi = n->value.m_bits[1] & kChunkHighMask;
         }
         if (((g_1644000.m_bits[1] ^ kChunkHighMask) & hi) != 0 || (~g_1644000.m_bits[0] & lo) != 0) {
-            if (g_1643d78[0] == 0) {
+            if (g_1643d58.m_flags[0] == 0) {
                 sub_078d920(name, &n->value);
-                g_1643d78[0] = 1;
+                g_1643d58.m_flags[0] = 1;
             }
             return;
         }
-        g_1643d78[0] = 1;
+        g_1643d58.m_flags[0] = 1;
     }
     DecrementLoadingState();
 }
@@ -867,15 +868,19 @@ void sub_0790ee0()
     sub_0c6b160(g_1643cd0, 7, 1);
 }
 
+// Sets the three flags of a state.
+
+static inline void SetLoadingFlags(Unk_GameLoadingState& state, uint8_t v)
+{
+    memset(state.m_flags, v, sizeof(state.m_flags));
+}
+
 // Common tail of the switch requests: clear the done flags and set state 6.
 static inline void RequestSwitch()
 {
-    g_1643d90 = NULL;
-    g_1643d78[0] = 0;
-    g_1643d78[2] = 0;
-    Unk_JobHandle* c = g_1643cd0;
-    __atomic_store_n(&c->field_20, (uint64_t)6, __ATOMIC_SEQ_CST);
-    NotifyCounter(c, 6);
+    g_1643d80.m_movie = NULL;
+    SetLoadingFlags(g_1643d58, 0);
+    SetLoadingState(6);
 }
 
 // @func 0x00790f00
@@ -884,11 +889,13 @@ static inline void RequestSwitch()
 void sub_0790f00()
 {
     g_16440f8 = 0;
-    g_1643da0[0] = g_1643da0[1] = g_1643da0[2] = 1;
-    g_1643d98 = 2;
-    g_1643d9c = g_1a89630.m_languages[g_1a89630.m_current[2]].m_id;
-    g_1643d80 = "mp-levels";
-    g_1643d88 = "mp-common";
+    g_1643d80.m_flags[0] = 1;
+    g_1643d80.m_flags[1] = 1;
+    g_1643d80.m_flags[2] = 1;
+    g_1643d80.m_mode = 2;
+    g_1643d80.m_language = g_1a89630.m_languages[g_1a89630.m_current[2]].m_id;
+    g_1643d80.m_world = "mp-levels";
+    g_1643d80.m_next = "mp-common";
     RequestSwitch();
 }
 
@@ -899,11 +906,13 @@ void SwitchToSPLevel(const char* pWorldLevel, const char* pNext)
 {
     RECON_ASSERT(pWorldLevel != NULL, "pWorldLevel != NULL", s_file, "SwitchToSPLevel", 0x70f);
     g_16440f8 = 0;
-    g_1643da0[0] = g_1643da0[1] = g_1643da0[2] = 1;
-    g_1643d98 = 1;
-    g_1643d9c = g_1a89630.m_languages[g_1a89630.m_current[2]].m_id;
-    g_1643d88 = pNext ? pNext : "common";
-    g_1643d80 = pWorldLevel;
+    g_1643d80.m_flags[0] = 1;
+    g_1643d80.m_flags[1] = 1;
+    g_1643d80.m_flags[2] = 1;
+    g_1643d80.m_mode = 1;
+    g_1643d80.m_language = g_1a89630.m_languages[g_1a89630.m_current[2]].m_id;
+    g_1643d80.m_world = pWorldLevel;
+    g_1643d80.m_next = pNext ? pNext : "common";
     RequestSwitch();
 }
 
@@ -911,12 +920,14 @@ void SwitchToSPLevel(const char* pWorldLevel, const char* pNext)
 // Requests the menu state: world "core", next "common", no mode, no language.
 void sub_0791080()
 {
-    g_1643d80 = "core";
-    g_1643d88 = "common";
     g_16440f8 = 0;
-    g_1643da0[0] = g_1643da0[1] = g_1643da0[2] = 1;
-    g_1643d98 = 0;
-    g_1643d9c = kNoLanguage;
+    g_1643d80.m_flags[0] = 1;
+    g_1643d80.m_flags[1] = 1;
+    g_1643d80.m_flags[2] = 1;
+    g_1643d80.m_mode = 0;
+    g_1643d80.m_language = kNoLanguage;
+    g_1643d80.m_world = "core";
+    g_1643d80.m_next = "common";
     RequestSwitch();
 }
 
@@ -925,33 +936,28 @@ void sub_0791080()
 void sub_0791110(const char* pMovie)
 {
     g_16440f8 = 0;
-    g_1643da0[0] = g_1643da0[1] = g_1643da0[2] = 1;
-    g_1643d98 = 1;
-    g_1643d9c = g_1a89630.m_languages[g_1a89630.m_current[2]].m_id;
-    g_1643d80 = "core";
-    g_1643d88 = "common";
-    g_1643d78[0] = 0;
-    g_1643d78[2] = 0;
-    g_1643d90 = pMovie;
-    Unk_JobHandle* c = g_1643cd0;
-    __atomic_store_n(&c->field_20, (uint64_t)6, __ATOMIC_SEQ_CST);
-    NotifyCounter(c, 6);
+    g_1643d80.m_flags[0] = 1;
+    g_1643d80.m_flags[1] = 1;
+    g_1643d80.m_flags[2] = 1;
+    g_1643d80.m_mode = 1;
+    g_1643d80.m_language = g_1a89630.m_languages[g_1a89630.m_current[2]].m_id;
+    g_1643d80.m_world = "core";
+    g_1643d80.m_next = "common";
+    SetLoadingFlags(g_1643d58, 0);
+    g_1643d80.m_movie = pMovie;
+    SetLoadingState(6);
 }
 
 // @func 0x007911b0
 // Requests a language change.
 void sub_07911b0(uint32_t language)
 {
-    g_1643d9c = g_1a89630.m_languages[language].m_id;
-    g_1643da0[0] = 1;
-    g_1643da0[1] = 1;
-    g_1643da0[2] = 1;
+    const uint32_t id = g_1a89630.m_languages[language].m_id;
+    SetLoadingFlags(g_1643d80, 1);
     g_16440f8 = 0;
-    g_1643d78[0] = 0;
-    g_1643d78[2] = 0;
-    Unk_JobHandle* c = g_1643cd0;
-    __atomic_store_n(&c->field_20, (uint64_t)6, __ATOMIC_SEQ_CST);
-    NotifyCounter(c, 6);
+    g_1643d80.m_language = id;
+    SetLoadingFlags(g_1643d58, 0);
+    SetLoadingState(6);
 }
 
 // @func 0x00791220
@@ -983,28 +989,28 @@ uint32_t sub_0791220()
     }
     switch ((uint32_t)state) {
     default:   // 5, 6, 7
-        if (g_1643d78[1] != g_1643da0[1]) {
+        if (g_1643d58.m_flags[1] != g_1643d80.m_flags[1]) {
             SetLoadingState(5);
             StartLoadingJob(GameLoadingPlayGoWait);
             return 5;
         }
         // fall through
     case 4:
-        if (g_1643d78[0] != g_1643da0[0]) {
+        if (g_1643d58.m_flags[0] != g_1643d80.m_flags[0]) {
             SetLoadingState(4);
             StartLoadingJob(GameLoadingCopyToHDD);
             return 4;
         }
         // fall through
     case 3:
-        if (g_1643d70 != g_1643d98) {
+        if (g_1643d58.m_mode != g_1643d80.m_mode) {
             SetLoadingState(3);
             StartLoadingJob(GameLoadingMountSPMP);
             return 3;
         }
         // fall through
     case 2:
-        if (g_1643d74 != g_1643d9c || g_1643da8 != 0) {
+        if (g_1643d58.m_language != g_1643d80.m_language || g_1643da8 != 0) {
             g_1643da8 = 0;
             SetLoadingState(2);
             StartLoadingJob(GameLoadingMountLanguage);
@@ -1012,7 +1018,7 @@ uint32_t sub_0791220()
         }
         // fall through
     case 1:
-        if (strcmp(g_1643d58, g_1643d80) != 0 || strcmp(g_1643d60, g_1643d88) != 0) {
+        if (strcmp(g_1643d58.m_world, g_1643d80.m_world) != 0 || strcmp(g_1643d58.m_next, g_1643d80.m_next) != 0) {
             SetLoadingState(1);
             StartLoadingJob(GameLoadingMountWorld);
             return 1;
@@ -1023,28 +1029,28 @@ uint32_t sub_0791220()
             int32_t mode = 2;
             if (G1524Obj10()[0x32] == 0 && G1524Obj10()[0x31] == 0) {
                 mode = 0;
-                if (g_1643d70 != 2)
-                    mode = g_1643d98;
+                if (g_1643d58.m_mode != 2)
+                    mode = g_1643d80.m_mode;
             }
-            if (mode != g_1643d98) {
-                g_1643da0[0] = 1;
-                g_1643da0[1] = 1;
-                g_1643da0[2] = 1;
+            if (mode != g_1643d80.m_mode) {
+                g_1643d80.m_flags[0] = 1;
+                g_1643d80.m_flags[1] = 1;
+                g_1643d80.m_flags[2] = 1;
                 g_16440f8 = 0;
                 if (mode == 2) {
-                    g_1643d98 = 2;
-                    g_1643d9c = g_1a89630.m_languages[g_1a89630.m_current[2]].m_id;
-                    g_1643d80 = "mp-levels";
-                    g_1643d88 = "mp-common";
+                    g_1643d80.m_mode = 2;
+                    g_1643d80.m_language = g_1a89630.m_languages[g_1a89630.m_current[2]].m_id;
+                    g_1643d80.m_world = "mp-levels";
+                    g_1643d80.m_next = "mp-common";
                 } else {
-                    g_1643d98 = 0;
-                    g_1643d9c = kNoLanguage;
-                    g_1643d80 = "core";
-                    g_1643d88 = "common";
+                    g_1643d80.m_mode = 0;
+                    g_1643d80.m_language = kNoLanguage;
+                    g_1643d80.m_world = "core";
+                    g_1643d80.m_next = "common";
                 }
-                g_1643d90 = NULL;
-                g_1643d78[0] = 0;
-                g_1643d78[2] = 0;
+                g_1643d80.m_movie = NULL;
+                g_1643d58.m_flags[0] = 0;
+                g_1643d58.m_flags[2] = 0;
                 SetLoadingState(6);
                 return (uint32_t)g_1643cd0->field_20;
             }
@@ -1137,9 +1143,9 @@ bool sub_0791a30()
 // Mounts "<root>/<name>.psarc" unless it is already mounted.  True when mounted now.
 bool sub_0791a40(const char* name, Unk_ArchiveMount* pMount)
 {
-    const char* root = DataRoot();
-    char mountPoint[0x100] = { 0 };
     char archive[0x100] = { 0 };
+    char mountPoint[0x100] = { 0 };
+    const char* root = DataRoot();
     snprintf(archive, 0xff, "%s/%s.psarc", root, name);
     if (ArchiveIsMounted(archive))
         return false;
@@ -1151,9 +1157,9 @@ bool sub_0791a40(const char* name, Unk_ArchiveMount* pMount)
 // Mounts "<root>/<name>-textures.psarc" unless it is already mounted.
 bool sub_0791c20(const char* name, Unk_ArchiveMount* pMount)
 {
-    const char* root = DataRoot();
-    char mountPoint[0x100] = { 0 };
     char archive[0x100] = { 0 };
+    char mountPoint[0x100] = { 0 };
+    const char* root = DataRoot();
     snprintf(archive, 0xff, "%s/%s-textures.psarc", root, name);
     if (ArchiveIsMounted(archive))
         return false;
@@ -1323,8 +1329,8 @@ static void state770(uint64_t expected,int line) {
                  s_file,"GameLoadingMountInitialArchives",line);
 }
 
-// @func 0x0078ba40
-void GameLoadingMountInitialArchives(uint64_t) {
+// @func 0x0078ba40 sym=_ZL31GameLoadingMountInitialArchivesm
+static void GameLoadingMountInitialArchives(uint64_t) {
     if (UseArchives()) {
         auto root=DataRoot();
         auto base=(const char*)GameObj()+0xd18;
@@ -1374,7 +1380,6 @@ void GameLoadingMountInitialArchives(uint64_t) {
     } else state770(11,0x219);
     SetLoadingState(7);
 }
-static const char* g_1643d68;
 static void speed770(int speed) {
     if (g_1520618==speed) return;
     Unk_SpinLockAcquire(&g_1643db0.m.m_word);
@@ -1384,41 +1389,41 @@ static void speed770(int speed) {
     Unk_SpinLockRelease(&g_1643db0.m.m_word);
 }
 
-// @func 0x0078f150
-void GameLoadingPlayGoWait(uint64_t) {
+// @func 0x0078f150 sym=_ZL21GameLoadingPlayGoWaitm
+static void GameLoadingPlayGoWait(uint64_t) {
     if (!UseArchives() || !g_1643dac || g_152061c==1) {
-        g_1643d78[1]=1;
+        g_1643d58.m_flags[1]=1;
         DecrementLoadingState();
         return;
     }
     auto none=g_1644020.EndNode();
     auto lang=none;
     char key[32]={};
-    if (g_1643d9c!=kNoLanguage) {
-        snprintf(key,31,"%s-%s",g_1a89630.m_languages[g_1643d9c].m_speechName,g_1643d98?ModeSuffix(g_1643d98):"none");
+    if (g_1643d80.m_language!=kNoLanguage) {
+        snprintf(key,31,"%s-%s",g_1a89630.m_languages[g_1643d80.m_language].m_speechName,g_1643d80.m_mode?ModeSuffix(g_1643d80.m_mode):"none");
         lang=g_1644020.FindNode(key);
     }
-    auto world=g_1643d80?g_1644020.FindNode(g_1643d80):none;
-    auto next=g_1643d88?g_1644020.FindNode(g_1643d88):none;
-    auto movie=g_1643d90?g_1644020.FindNode(g_1643d90):none;
-    if (g_1643d9c!=kNoLanguage && g_1643d98)
+    auto world=g_1643d80.m_world?g_1644020.FindNode(g_1643d80.m_world):none;
+    auto next=g_1643d80.m_next?g_1644020.FindNode(g_1643d80.m_next):none;
+    auto movie=g_1643d80.m_movie?g_1644020.FindNode(g_1643d80.m_movie):none;
+    if (g_1643d80.m_language!=kNoLanguage && g_1643d80.m_mode)
         RECON_ASSERT(lang!=none,"languageChunkSet != none",s_file,"GameLoadingPlayGoWait",0x5dc);
     RECON_ASSERT(world!=none || movie!=none,"worldChunkSet != none || movieChunkSet != none",
                  s_file,"GameLoadingPlayGoWait",0x5dd);
-    if (!g_1643d78[2]) {
-        if (lang!=none && AddToPlayGoLanguageMask(g_1a89630.m_languages[g_1643d9c].m_sceLanguage)) {
+    if (!g_1643d58.m_flags[2]) {
+        if (lang!=none && AddToPlayGoLanguageMask(g_1a89630.m_languages[g_1643d80.m_language].m_sceLanguage)) {
             char alt[32]={};
-            snprintf(alt,31,"%s-%s",g_1a89630.m_languages[g_1643d9c].m_speechName,
-                     g_1643d98==2?"sp":g_1643d98==1?"mp":"none");
+            snprintf(alt,31,"%s-%s",g_1a89630.m_languages[g_1643d80.m_language].m_speechName,
+                     g_1643d80.m_mode==2?"sp":g_1643d80.m_mode==1?"mp":"none");
             auto other=g_1644020.FindNode(alt);
             RECON_ASSERT(other!=none,"otherLanguageChunkSet != none",s_file,"GameLoadingPlayGoWait",0x5f5);
             sub_078d920(alt,&other->value);
         }
-        if (movie!=none) sub_078d920(g_1643d90,&movie->value);
-        if (next!=none) sub_078d920(g_1643d88,&next->value);
-        if (world!=none) sub_078d920(g_1643d80,&world->value);
+        if (movie!=none) sub_078d920(g_1643d80.m_movie,&movie->value);
+        if (next!=none) sub_078d920(g_1643d80.m_next,&next->value);
+        if (world!=none) sub_078d920(g_1643d80.m_world,&world->value);
         if (lang!=none) sub_078d920(key,&lang->value);
-        g_1643d78[2]=1;
+        g_1643d58.m_flags[2]=1;
     }
     Unk_ChunkSet wanted;
     // The following world is prefetched but is not part of this wait.
@@ -1429,10 +1434,10 @@ void GameLoadingPlayGoWait(uint64_t) {
     add(lang);
     add(movie);
     if (!g_1643dac || g_152061c==1 || SetIsLocal(wanted,g_1644010)) {
-        g_1643d78[1]=1;
+        g_1643d58.m_flags[1]=1;
         g_1644100=0;
         g_1520620=0x3f800000;
-        g_1643d68=g_1643d90;
+        g_1643d58.m_movie=g_1643d80.m_movie;
         DecrementLoadingState();
         speed770(1);
         return;
@@ -1543,14 +1548,14 @@ void sub_0790030() {
     initChunks770(g_1644020);
     g_1644068.Init(100,"",0,"");
     initChunks770(g_16440b0);
-    g_1643d58=g_1643d60="";
-    g_1643d80="core";
-    g_1643d88="common";
-    g_1643d70=g_1643d98=0;
-    g_1643d74=g_1643d9c=kNoLanguage;
-    memset(g_1643d78,0,3);
-    g_1643da0[0]=g_1643da0[1]=1;
-    g_1643da0[2]=0;
+    g_1643d58.m_world=g_1643d58.m_next="";
+    g_1643d80.m_world="core";
+    g_1643d80.m_next="common";
+    g_1643d58.m_mode=g_1643d80.m_mode=0;
+    g_1643d58.m_language=g_1643d80.m_language=kNoLanguage;
+    memset(g_1643d58.m_flags,0,3);
+    g_1643d80.m_flags[0]=g_1643d80.m_flags[1]=1;
+    g_1643d80.m_flags[2]=0;
     Unk_AllocContext ctx={5};
     Unk_PlayGoInit770 init={sub_0c812c0(0x200000,&ctx,128),0x200000};
     g_1643de0=sub_0c6a5e0("",0,"",0);

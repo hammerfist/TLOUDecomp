@@ -9,9 +9,10 @@ static const char file115[]="c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/gam
 void sub_00ecc70(Character* n)
 {
     if(auto info=slot<void*>(n,0x138)){
-        StringId32 def=0;
+        // Q14: the default sits in its own 8-aligned slot: a one-member object, not a scalar.
+        struct { StringId32 m_value; } def = {0};
         auto found=sub_079ea80(at<Unk_EntityDbTable*>(info,0x68),0xcb46d523);
-        U32 value=found?sub_079eba0(found,&def):0;
+        U32 value=found?sub_079eba0(found,&def.m_value):0;
         if(auto obj=at<void*>(n,0x410))slot<void>(obj,0x98,value);
     }
 }
@@ -102,7 +103,8 @@ void sub_00ed8e0(Character* n){sub_00ed850(n);::operator delete(n);}
 // @func 0x000ed970
 void sub_00ed970(Character* n)
 {
-    V fwd(forward(at<BoundFrame>(n,0xd0).GetLocatorWs().m_rot.m));
+    auto loc=at<BoundFrame>(n,0xd0).GetLocatorWs();
+    V fwd(forward(loc.m_rot.m));
     sub_00e6bf0(moveOf(n),&fwd,at<float>(moveOf(n),0xfc));
     at<I32>(n,0x9a0)=2;
     setFlags(n,flags(n)&0xfdefff);
@@ -375,9 +377,12 @@ bool sub_00f88f0(Character* n){return !(flags(n)&0x8000) && (at<U8>(n,0x147)&1);
 // @func 0x000f8ca0
 I32 sub_00f8ca0()
 {
-    I32 count=3,value=1,duration=0;
+    I32 count=3;
     sub_0bcb9e0(&g_1519ac8,&count);
-    sub_0bca4f0(0xda0291b0,&g_1519ac8,&value,0xa0,&duration,1);
+    I32 value=1;
+    // Q14: the duration sits in its own 8-aligned slot: a one-member object, not a scalar.
+    struct { I32 m_value; } duration = {0};
+    sub_0bca4f0(0xda0291b0,&g_1519ac8,&value,0xa0,&duration.m_value,1);
     return 0;
 }
 
@@ -1029,8 +1034,8 @@ U32 sub_00efa30(Character* n)
 {
     auto entries=(U8*)::operator new[](0xc0);
     for(int i=0;i<8;i++){
-        at<U64>(entries,i*24+8)=0;
         at<U32>(entries,i*24+20)=0;
+        at<U64>(entries,i*24+8)=0;
     }
     at<void*>(n,0x8a0)=entries;
     at<U64>(n,0x8a8)=8;

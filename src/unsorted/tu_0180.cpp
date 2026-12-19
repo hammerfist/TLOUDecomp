@@ -164,7 +164,7 @@ void Unk_1492458::vf_110()
     auto ac=anim(GetCharacter());
     float t=!(phase<=1)?1:phase<0?0:phase;
     if (!(sub_09fbd50(sub_09fad80(ac))->sub_09e2e50()>=t))
-        b.sub_09c80f0(ac,0x83215287,nullptr,true,false,t,.2f,.2f,2,2,0);
+        b.sub_09c80f0(ac,0x83215287,t,nullptr,true,false,.2f,.2f,2,2,0);
 }
 
 // @func 0x00159fc0
@@ -196,6 +196,6 @@ bool Unk_1492458::sub_0159fd0(void* entry)
             at<float>(data,off+4)=at<float>(data,off)+sub_09dc570(at<const Unk_9f99e0_Clip*>(info,0x28),dt);
         }
     }
-    b.sub_09c80f0(ac,0x83215287,nullptr,false,false,0,.2f,.2f,2,2,0);
+    b.sub_09c80f0(ac,0x83215287,0,nullptr,false,false,.2f,.2f,2,2,0);
     return true;
 }

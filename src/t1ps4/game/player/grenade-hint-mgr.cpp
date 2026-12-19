@@ -100,11 +100,12 @@ uint32_t Unk_GrenadeHintMgr::FindGrenadeHintsInRadius(Unk_Vec4* pOutHintPoints,
                                                       const Unk_Vec4& sphere)
 {
     RECON_ASSERT(pOutHintPoints, "pOutHintPoints", s_file, "FindGrenadeHintsInRadius", 0x5a);
+    uint32_t i = 0;
     uint32_t numFound = 0;
     if (m_count == 0)
         return 0;
     const __m128 radiusSq = _mm_permute_ps(_mm_mul_ps(sphere.m, sphere.m), 0xe7);
-    for (uint32_t i = 0; i < (uint32_t)m_count; i++) {
+    for (; i < (uint32_t)m_count; i++) {
         const Locator loc = m_hints[i]->m_frame.GetLocatorWs();
         const __m128 d = _mm_sub_ps(loc.m_pos.m, sphere.m);
         // Q14: swapped-pair add order of the dot product.

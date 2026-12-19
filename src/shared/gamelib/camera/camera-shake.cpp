@@ -35,6 +35,29 @@ void* operator new(size_t size);
 
 #define CAMERA_SHAKE_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/camera/camera-shake.cpp"
 
+// ---------------------------------------------------------------------------
+// Data (bss 0x1637be0..0x163a1b0).
+// ---------------------------------------------------------------------------
+
+// @func 0x00751ca0 sym=_GLOBAL__sub_I_camera_shake.cpp
+// Static initialiser: constructs the additive arrays and the two TU 735 objects; the two
+// rumble ids are stored dynamically in the image [V 0x751cb9, 0x751f13] (the original
+// initialiser expressions, probably string ids, are UNRESOLVED).
+static Unk_14d9d60 g_1637be0[2][5];
+struct Unk_RumbleId
+{
+    StringId32 m_id;
+    Unk_RumbleId(StringId32 id) : m_id(id) {}
+};
+static Unk_RumbleId g_1637d70(0x1673844e);
+static Unk_14d9d60 g_1637d80[2][5];
+static Unk_14d9da0 g_1637f10[2][50];
+static Unk_RumbleId g_1639e50(0xb6f7f708);
+static Unk_1639e60 g_1639e60[2];
+static I32         g_163a198[2];
+static I32         g_163a1a0[2];
+static I32         g_163a1a8[2];
+
 // Current tick of the game clock (g_1524a70.field_18 +0xa0).  [V]
 static inline I32 Unk_Now()
 {
@@ -79,6 +102,17 @@ static inline bool Unk_ApplyCameraAdditives()
 static inline Unk_PackageMgr* Unk_PackageMgrPtr()
 {
     return *(Unk_PackageMgr* const*)((const U8*)&g_1524a70 + 0x38);
+}
+
+
+static inline bool Unk_ContainsId(const StringId32* pIds, I32 count, const Unk_CameraShakeU32& id)
+{
+    bool found = false;
+    for (I32 j = 0; j < count; j++) {
+        if (pIds[j] == id)
+            found = true;
+    }
+    return found;
 }
 
 // Item 0x827a8e14 of art group 0xb6fe5bb2's table (+0x30 -> +0x10). [V 0x7514af]
@@ -138,7 +172,7 @@ void sub_074f850(I32 screen)
 // @func 0x0074f8a0
 void sub_074f8a0(I32 pad)
 {
-    sub_084b110(pad, g_1637d70, false, 1.0f, -1.0f);
+    sub_084b110(pad, g_1637d70.m_id, false, 1.0f, -1.0f);
 }
 
 // @func 0x0074f8c0
@@ -158,9 +192,10 @@ void sub_074f8c0(I32 screen, StringId32 id, StringId32 nameId, StringId32 animId
         if (i < count) {
             if (restart) {
                 Unk_14d9da0& e = g_1637f10[screen][i];
+                const I32 holdTicks = hold.m_value;
                 Unk_9f99e0_Entry* pAnim = sub_09d7100(e.field_14, e.field_18, e.m_animId, 1);
                 if (pAnim != NULL && Unk_AnimEntryLoops(pAnim)) {
-                    e.m_endTime = hold.m_value + Unk_Now() + e.m_fadeOut;
+                    e.m_endTime = holdTicks + Unk_Now() + e.m_fadeOut;
                 } else {
                     e.m_endTime = Unk_Now() + e.m_fadeOut + 3000000;
                     e.m_phase = 0.0f;
@@ -208,12 +243,7 @@ void sub_074fbc0(I32 screen, const StringId32* pIds, I32 count)
 {
     for (I32 i = 0; i < g_163a1a8[screen]; i++) {
         Unk_14d9da0& e = g_1637f10[screen][i];
-        bool found = false;
-        for (I32 j = 0; j < count; j++) {
-            if (pIds[j] == e.m_id)
-                found = true;
-        }
-        if (!found && e.field_28)
+        if (!Unk_ContainsId(pIds, count, e.m_id) && e.field_28)
             e.m_id = 0;
     }
 }
@@ -266,7 +296,7 @@ void sub_074fdc0(I32 screen, const Unk_074fdc0Params* p, float x)
     v = v < hi ? v : hi;
     sub_074f8c0(screen, 0, p->m_id, p->m_id, Unk_Ticks(0), Unk_Ticks(3000), v, 0.0f, 1.0f, true, true,
                 false);
-    sub_084b110(screen, g_1639e50, false, v, -1.0f);
+    sub_084b110(screen, g_1639e50.m_id, false, v, -1.0f);
 }
 
 // @func 0x0074fea0
@@ -276,18 +306,19 @@ void sub_074fea0(I32 screen, float target, float seconds)
                 Unk_Ticks((I32)(seconds * 10.0f * 300.0f)), target, 0.0f, 1.0f, true, true, false);
 }
 
-// @func 0x0074ff10 sym=_ZL11sub_074ff10P13Unk_DMenuItemi
-// Debug-menu callback of the per-animation items: on activate (4) fades out the screen-0 entry
+// @func 0x0074ff10
+// Debug-menu callback of the per-animation items: on activate (4) fades out the screen-0 entries
 // started from this item, or starts one.  Returns whether it is running.
-static bool sub_074ff10(Unk_DMenuItem* pItem, I32 msg)
+bool sub_074ff10(Unk_DMenuItem* pItem, I32 msg)
 {
     // +0x28: item name (as in gesture-menu.cpp's view of the item). [V]
     StringId32 id = StringToStringId(*(const char* const*)((const U8*)pItem + 0x28), true);
-    bool found = false;
+    bool active = false;
     for (I32 i = 0; i < g_163a1a8[0]; i++) {
         if (g_1637f10[0][i].m_id == id)
-            found = true;
+            active = true;
     }
+    bool found = active;   // Q14: own variable, so the loop's flag is widened once after the loop
     if (msg == 4) {
         if (found) {
             for (I32 i = 0; i < g_163a1a8[0]; i++) {
@@ -729,30 +760,7 @@ void Unk_14d9da0::sub_0751c00()
     float rate = pAnim->field_28->field_1c * pAnim->field_28->field_24 * m_speed;
     m_phase = GetProcessDeltaTime() * rate + m_phase;
     pAnim = sub_09d7100(field_14, field_18, m_animId, 1);
-    if (pAnim != NULL && Unk_AnimEntryLoops(pAnim))
-        m_phase = fmodf(m_phase, 1.0f);
-    else
-        m_phase = 1.0f < m_phase ? 1.0f : m_phase;
+    const bool loops = pAnim != NULL && Unk_AnimEntryLoops(pAnim);
+    const float phase = m_phase;
+    m_phase = loops ? fmodf(phase, 1.0f) : (1.0f < phase ? 1.0f : phase);
 }
-
-// ---------------------------------------------------------------------------
-// Data (bss 0x1637be0..0x163a1b0).
-// ---------------------------------------------------------------------------
-
-// @func 0x00751ca0 sym=_GLOBAL__sub_I_camera_shake.cpp
-// Static initialiser: constructs the additive arrays and the two TU 735 objects; the two
-// rumble ids are stored dynamically in the image [V 0x751cb9, 0x751f13] (the original
-// initialiser expressions, probably string ids, are UNRESOLVED).
-Unk_14d9d60 g_1637be0[2][5];
-StringId32  g_1637d70;
-static struct Unk_InitRumble735 {
-    Unk_InitRumble735(volatile StringId32& dst, StringId32 id) { dst = id; }
-} s_rumbleStart(g_1637d70, 0x1673844e);
-Unk_14d9d60 g_1637d80[2][5];
-Unk_14d9da0 g_1637f10[2][50];
-StringId32  g_1639e50;
-static Unk_InitRumble735 s_rumbleUpdate(g_1639e50, 0xb6f7f708);
-Unk_1639e60 g_1639e60[2];
-I32         g_163a198[2];
-I32         g_163a1a0[2];
-I32         g_163a1a8[2];

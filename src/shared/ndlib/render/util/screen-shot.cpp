@@ -76,9 +76,10 @@ static const int32_t kPixelByteSize[5] = { 4, 4, 8, 16, 12 };
 
 static inline int32_t PixelByteSizeOf(int32_t format)
 {
-    if ((uint32_t)(format - 1) > 4)
+    const int32_t index = (int32_t)((uint32_t)format - 1);
+    if ((uint32_t)index > 4)
         return -1;
-    return kPixelByteSize[format - 1];
+    return kPixelByteSize[index];
 }
 
 // Inlined 'buffer.Valid()' (out-of-line copy 0xba26e0).
@@ -886,16 +887,21 @@ void ScreenShotAct::sub_0ba3bf0()
 {
     if (!m_1d)
         return;
-    int32_t type = 0;
-    if (SettingI32(0x39c) <= 1)
-        type = m_14;
+    int32_t type = m_14;
+    if (SettingI32(0x39c) > 1)
+        type = 0;
     (void)ReadTsc();
-    if (type == 3)
-        sub_0bb8cd0(m_18, m_1c);
-    else if (type == 2)
-        sub_0ba7cd0(m_18, m_1c);
-    else if (type == 0)
+    switch (type) {
+    case 0:
         sub_0bb80b0(m_18, m_1c);
+        break;
+    case 3:
+        sub_0bb8cd0(m_18, m_1c);
+        break;
+    case 2:
+        sub_0ba7cd0(m_18, m_1c);
+        break;
+    }
     m_1d = false;
 }
 

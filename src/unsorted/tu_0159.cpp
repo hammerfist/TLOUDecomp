@@ -1,6 +1,7 @@
 // TU 159, 0x012c090..0x012cb6d, 11 functions. No source path string. Module from neighboring behaviors.
 // BehaviorFollow [N] type registration, vtable 0x1483b30 [V]. Member roles inferred.
 // Reconstructed by pending3.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 using namespace Unk_BehaviorCtrl;
 
@@ -170,17 +171,16 @@ BehaviorFollow::~BehaviorFollow() {}
 // Compiler-generated deleting destructor.
 
 
-U32 g_15783b8[4];
+static Unk_StaticWord g_15783b8(0);
+static Unk_StaticWord g_15783bc(150);
+static Unk_StaticWord g_15783c0(300);
+static Unk_StaticWord g_15783c4(300);
 Unk_TypeRecord g_15783c8;
 
 
 // @func 0x0012cad0 sym=_GLOBAL__sub_I_tu_0159.cpp
 static struct Unk_Init159 {
     Unk_Init159() {
-        g_15783b8[0]=0;
-        g_15783b8[1]=150;
-        g_15783b8[2]=300;
-        g_15783b8[3]=300;
         const char* name="BehaviorFollow";
         U32 type=StringToStringId(name,true);
         sub_0beb8e0(&g_15783c8,(void*)name,type,(Unk_TypeCreateFn)BehaviorFollow::TypeFactory,

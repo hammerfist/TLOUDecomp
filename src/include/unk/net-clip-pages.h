@@ -25,9 +25,10 @@ template<class T> inline const T& at(const void* p,size_t offset)
 struct List { I32 count; U8* data; };
 inline I32 clampIndex(I32 index,I32 count)
 {
+    I32 last = count-1;
     if (index<0)
         index = 0;
-    return index<count ? index : count-1;
+    return index>last ? last : index;
 }
 inline void* lookup(U32 key)
 {
@@ -39,7 +40,7 @@ inline void* booster(U32 key)
 }
 inline void* player(I32 index)
 {
-    return (U8*)g_15c1f80+index*0xf170;
+    return (U8*)g_15c1f80+index*0xf170LL;
 }
 inline void fade(Unk_MenuDrawItem* item,float alpha)
 {

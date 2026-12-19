@@ -51,8 +51,8 @@ extern const uintptr_t vt_14c10f8[], vt_14c13c8[], vt_14c1588[], vt_14c1700[], v
 void sub_06fa6c0(void*, uint32_t, uint32_t, const BoundFrame&, float, float, float, float,
                  uint32_t, uint32_t) __asm__("_ZN17Unk_DoubleApBlendC2EjjRK10BoundFrameffffbb");
 void sub_0497a30(void*, uint32_t) __asm__("_ZN11Unk_14b8ce8C2Ej");
-void sub_0497bf0(void*, uint32_t, const BoundFrame*, bool, bool, float, float, float)
-    __asm__("_ZN11Unk_14b8da8C2EjPK10BoundFramebbfff");
+void sub_0497bf0(void*, uint32_t, const BoundFrame*, float, float, float, bool, bool)
+    __asm__("_ZN11Unk_14b8da8C2EjPK10BoundFramefffbb");
 void sub_049a280(void*) __asm__("_ZN16Unk_CommonAction16ValidatePointersEv");
 class Unk_PlayerMoveMode;
 void sub_04724c0(Unk_PlayerMoveMode*, uint32_t);

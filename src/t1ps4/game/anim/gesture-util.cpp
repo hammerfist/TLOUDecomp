@@ -187,7 +187,10 @@ void sub_027ec10()
 // @func 0x0027ec20 sym=_ZN20Unk_GestureDefHolderaSERK14Unk_GestureDef
 Unk_GestureDefHolder& Unk_GestureDefHolder::operator=(const Unk_GestureDef& def)
 {
-    m_def = def;
+    // Q14: three groups (kind, entries, last three floats) as in the original's member-wise copy.
+    m_def.m_kind = def.m_kind;
+    memcpy(m_def.m_entries, def.m_entries, sizeof(def.m_entries));
+    memcpy(&m_def.m_70, &def.m_70, 12);
     return *this;
 }
 
@@ -217,8 +220,14 @@ Unk_GestureAnimTrack sub_027ecc0(const Unk_AnimTrack& cur, void* pAnimControl)
     if (cur.a == 0)   // Q14: early return gives the original's in-place empty result
         return Unk_GestureAnimTrack();
     Unk_GestureAnimTrack t;
-    t.m_track = sub_09f9790(pAnimControl, cur);
-    t.m_20 = t.m_track.d != 0x63d128db ? t.m_track.d : 0;
+    const Unk_AnimTrack r = sub_09f9790(pAnimControl, cur);   // Q14: copied field by field as in the original
+    t.m_track.a = r.a;
+    t.m_track.b = r.b;
+    t.m_track.c = r.c;
+    t.m_track.d = r.d;
+    t.m_track.m_10 = r.m_10;
+    t.m_track.m_18 = r.m_18;
+    t.m_20 = r.d != 0x63d128db ? r.d : 0;
     return t;
 }
 

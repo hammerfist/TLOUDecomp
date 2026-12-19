@@ -511,7 +511,7 @@ void sub_0a35a10(U8 *pFx, U32 charId, bool sub, bool type1, float u0, float v0, 
 // @func 0x00a35b40
 // Full-screen rectangle (value) on mask 'charId', or on all eight masks when 'all' (the index
 // is still checked first) [V 0xa35bb8..0xa35bc5].
-void sub_0a35b40(U8 *pFx, U32 charId, bool all, float value)
+void sub_0a35b40(U8 *pFx, U32 charId, float value, bool all)
 {
     FxLock(pFx)->Lock();
     if (charId <= 7) {

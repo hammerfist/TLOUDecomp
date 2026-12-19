@@ -42,7 +42,7 @@ inline Process* touch(Unk_ProcessHandleRec* rec) {
     return p;
 }
 inline Process* object(void* p,int offset) {
-    return Unk_ProcessFromHandle(at<Unk_ProcessHandleRec*>(p,offset),at<U32>(p,offset+8));
+    return Unk_ProcessFromHandle(at<Unk_ProcessHandle>(p,offset));
 }
 inline void set(void* p,int offset,Process* obj) {
     at<Unk_ProcessHandleRec*>(p,offset)=obj ? obj->m_pHandle : nullptr;
@@ -119,7 +119,7 @@ public:
     void vf_2f8(U64) override;
     void vf_348() override;
     void vf_378(U64) override;
-    U32 vf_418(U64) override;
+    RigidBody* vf_418(U32) override;
     bool vf_498() override;
     I32 vf_6c0() override;
     NdInteractControl* vf_760() override;

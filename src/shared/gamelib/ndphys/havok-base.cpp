@@ -757,6 +757,13 @@ void sub_08e42f0(int32_t iterations)
     Set919(world, 0x3e8, reciprocal);
 }
 
+// Q14: returns the old value, which the caller compares again [V 0x8e438d..0x8e4391].
+static inline uint64_t ExchangeIfEqual(uint64_t* p, uint64_t expected, uint64_t value)
+{
+    __atomic_compare_exchange_n(p, &expected, value, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+    return expected;
+}
+
 // @func 0x008e4320
 void sub_08e4320()
 {
@@ -767,8 +774,7 @@ void sub_08e4320()
     do {
         sub_0c6b160(h.m_worldCounter, 0, 1);
         readers = __atomic_load_n(&h.field_4c0, __ATOMIC_SEQ_CST) & ~kWriter;
-    } while (!__atomic_compare_exchange_n(&h.field_4c0, &readers, readers + 1, false,
-                                          __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST));
+    } while (ExchangeIfEqual(&h.field_4c0, readers, readers + 1) != readers);
     ChangeCount(h.m_worldCounter, -1);
     sub_0948aa0();
 }

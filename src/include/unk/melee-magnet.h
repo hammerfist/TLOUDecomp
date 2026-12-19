@@ -76,7 +76,7 @@ Unk_ProcessHandle sub_00d1380(Unk_NpcManager*, U32);
 void sub_0becb40(void**, void*);
 
 // [V] TU576 entry points used by TU598 (0x5fe730, 0x5ffd40, 0x5fef00).
-bool sub_05ae270();
+bool sub_05ae270(void* a, Process* owner);
 bool sub_05ae280(I32*, Process*);
 void sub_05afe30(Unk_05afd30*, Process*);
 void sub_05b0310(Unk_05afd30*, Process*);

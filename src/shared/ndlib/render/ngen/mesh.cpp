@@ -2812,8 +2812,7 @@ static inline void Unk_BuildSlotBuffers(Unk_NgenSubMesh* pSub)
     for (int i = 0; i < 16; ++i) {
         const Unk_NgenAttrSlot* pSlot = &pSub->m_290[i];
         if (pSlot->m_stream < 0) {
-            pSub->m_140[i].m_00 = 0;
-            pSub->m_140[i].m_08 = 0;
+            pSub->m_140[i] = Unk_VSharp();
             continue;
         }
         const Unk_VertexStream* pStream = &pSub->m_20[pSlot->m_stream];
@@ -2926,13 +2925,15 @@ void sub_0b74410(Unk_NgenSubMesh* pSub)
         return;
     sub_0b43870(&pSub->m_2e0);
     float* p = (float*)sub_0b43830(&pSub->m_2e0);
-    p[0] = pSub->m_300.m[0];
-    p[1] = pSub->m_300.m[1];
-    p[2] = pSub->m_300.m[2];
+    const __m128 lo = UnkR_Load(pSub->m_300);
+    p[0] = lo[0];
+    p[1] = lo[1];
+    p[2] = lo[2];
     p[3] = -777.666f;
-    p[4] = pSub->m_310.m[0];
-    p[5] = pSub->m_310.m[1];
-    p[6] = pSub->m_310.m[2];
+    const __m128 hi = UnkR_Load(pSub->m_310);
+    p[4] = hi[0];
+    p[5] = hi[1];
+    p[6] = hi[2];
     p[7] = 777.666f;
 }
 
@@ -4670,13 +4671,11 @@ void sub_0b779f0(Unk_NgenMesh* mesh, const Unk_Vec4f* pBox)
     const __m128 mn = UnkR_Load(pBox[0]);
     __m128 d = _mm_sub_ps(UnkR_Load(mesh->m_90), mn);
     d = _mm_mul_ps(d, d);
-    float distMin = _mm_cvtss_f32(d) + _mm_cvtss_f32(_mm_shuffle_ps(d, d, 1)) +
-                    _mm_cvtss_f32(_mm_shuffle_ps(d, d, 2));
+    float distMin = _mm_cvtss_f32(UnkV_HSum3P(d));
     if (!(distMin > 1e-8f)) {
         __m128 e = _mm_sub_ps(UnkR_Load(mesh->m_a0), UnkR_Load(pBox[1]));
         e = _mm_mul_ps(e, e);
-        float distMax = _mm_cvtss_f32(e) + _mm_cvtss_f32(_mm_shuffle_ps(e, e, 1)) +
-                        _mm_cvtss_f32(_mm_shuffle_ps(e, e, 2));
+        float distMax = _mm_cvtss_f32(UnkV_HSum3P(e));
         if (!(distMax > 1e-8f))
             return;
     }
@@ -5394,7 +5393,7 @@ bool sub_0b79850(const Unk_Vec4f* pMin, const Unk_Vec4f* pMax, const Unk_NgenPla
 bool sub_0b799c0(const Unk_NgenMesh* mesh, int32_t idx)
 {
     const uint64_t* pBits = (const uint64_t*)&mesh->m_c8;
-    if (!((pBits[(int64_t)idx >> 6] >> (idx & 63)) & 1))
+    if (!((pBits[(uint64_t)(int64_t)idx >> 6] >> (idx & 63)) & 1))
         return false;
     if (mesh->m_150 == 0)
         return false;

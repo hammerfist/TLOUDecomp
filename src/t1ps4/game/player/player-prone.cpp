@@ -346,7 +346,7 @@ static struct Unk_Init546 { Unk_Init546() { RegisterStates(); } } s_init546;
 
 static Unk_AimSettings* ProneAim(Process* p)
 {
-    return (Unk_AimSettings*)(g_15ea780 + 0x50 * UNK_AT(U32, p, 0x27d4));
+    return (Unk_AimSettings*)(g_15ea780 + 0x50 * (U64)UNK_AT(U32, p, 0x27d4));
 }
 
 // [V] 0x1085fb0 is called twice per angle with selectors 0,1. [I] sine and cosine.

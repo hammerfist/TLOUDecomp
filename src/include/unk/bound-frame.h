@@ -147,6 +147,9 @@ public:
     Locator m_loc;                    // +0x40 [V] locator in parent space
 
     BoundFrame();                                                          // 0xa7b8a0
+    // Second constructor 0xa7b8e0: the argument is never read and every caller passes 0.  The asm
+    // label binds it to sub_0a7b8e0 below, which defines it.
+    explicit BoundFrame(int unused) asm("_Z11sub_0a7b8e0P10BoundFramei");
     BoundFrame(const Locator& locWs, const Unk_Binding& binding);          // 0xa7b920
     BoundFrame(const Unk_Vec4& posWs, const Unk_Binding& binding);         // 0xa7ba90 identity rotation
     BoundFrame(const Unk_Vec4& posWs, const Unk_Vec4& rotWs, const Unk_Binding& binding); // 0xa7bbe0

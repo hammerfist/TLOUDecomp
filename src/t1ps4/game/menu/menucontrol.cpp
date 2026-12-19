@@ -822,9 +822,10 @@ Unk_MenuSize Unk_14ad830::vf_48(const Unk_MenuDrawCtx* ctx)
 // @func 0x0033e530
 bool Unk_14ad830::vf_58()
 {
-    if (m_a8 >= 0)
-        return m_ad;
-    return m_ad && Control::vf_58();
+    bool enabled = m_ad;
+    if (m_a8 < 0)
+        enabled = enabled && Control::vf_58();
+    return enabled;
 }
 
 // @func 0x0033e5a0
@@ -968,7 +969,7 @@ void Unk_14adc40::vf_80()
 static inline uint32_t MenuCount()
 {
     uint32_t count;
-    auto* p = g_15c3b60 + (sub_0314600(g_158d680) ? 0x3f78 : 0x68);
+    auto* p = sub_0314600(g_158d680) ? &g_15c3b60[0x3f78] : &g_15c3b60[0x68];
     __builtin_memcpy(&count, p, sizeof(count));
     return count;
 }
@@ -979,10 +980,11 @@ void Unk_14adc40::vf_50(bool active)
     int state = sub_0314900(g_158d680, true, 0, nullptr);
     if (active && !m_f0)
     {
-        if (state == 2)
-            m_ac = 0;
-        else if (state == 1)
+        // Q14: tests written in reverse; 3.8.1 emits equality chains in reverse source order
+        if (state == 1)
             m_ac = int8_t(MenuCount() - 1u);
+        else if (state == 2)
+            m_ac = 0;
     }
     Control::vf_50(active);
 }
@@ -996,8 +998,10 @@ bool Unk_14adc40::vf_58()
 // @func 0x00344320
 int Unk_14adc40::vf_60()
 {
-    bool last = uint32_t(m_ac) == MenuCount() - 1u;
-    return (m_ac != 0 ? 8 : 0) | (last ? 0 : 16);
+    bool last = MenuCount() - 1u == uint32_t(m_ac);
+    if (m_ac == 0)
+        return last ? 0 : 16;
+    return last ? 8 : 24;
 }
 
 // @func 0x00345340
@@ -1184,7 +1188,10 @@ int Unk_14adce8::vf_60()
         --hi;
     while (hi > lo && !source->vf_0b8(lo))
         ++lo;
-    return 1 | (value > lo ? 8 : 0) | (value < hi ? 16 : 0);
+    int flags = 1 | (value > lo ? 8 : 0);
+    if (value < hi)
+        flags |= 16;
+    return flags;
 }
 
 // @func 0x0034ba30
@@ -1465,7 +1472,10 @@ int Unk_14ade60::vf_60()
         --hi;
     while (hi > lo && !source->vf_0b8(lo))
         ++lo;
-    return 1 | (value > lo ? 8 : 0) | (value < hi ? 16 : 0);
+    int flags = 1 | (value > lo ? 8 : 0);
+    if (value < hi)
+        flags |= 16;
+    return flags;
 }
 
 // @func 0x003531b0
@@ -3466,7 +3476,8 @@ void Unk_14aeb20::vf_80()
     if (sub_0317300(g_158d680) == 0xe29a2554 || sub_0317300(g_158d680) == 0x7a20df41)
         return;
     auto& state = g_16786d0;
-    sub_084bae0(&state, &state.m_3a8[0xc0 + int64_t(state.m_4cc) * 0x104], 0x6299e3f0, 0);
+    uint8_t* entry = &state.m_3a8[int64_t(state.m_4cc) * 0x104];   // 0x104-byte records
+    sub_084bae0(&state, &entry[0xc0], 0x6299e3f0, 0);
 }
 
 // @func 0x0035edc0

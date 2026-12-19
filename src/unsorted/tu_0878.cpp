@@ -122,9 +122,9 @@ void sub_0874a40(Unk_NavActions* p, U32 i, Unk_AnimActionController* entry)
 }
 
 // @func 0x00874a50
-U32 sub_0874a50(Unk_NavActionLookup* p, const Unk_NavIndex* key)
+void* sub_0874a50(Unk_NavActionLookup* p, const Unk_NavIndex* key)
 {
-    return key ? p->vf_18(key->index) : 0;
+    return key ? p->vf_18(key->index) : nullptr;
 }
 
 // @func 0x00874a70

@@ -65,7 +65,7 @@ inline void* current()
 }
 inline bool bit(U32 base, U32 index)
 {
-    return (at<U32>(g_15c1f80,0xd0+4*(base+(index>>5))) & (1u<<(index&31)))!=0;
+    return ((&at<U32>(g_15c1f80,0xd0))[base+(index>>5)] & (1u<<(index&31)))!=0;
 }
 inline I32 population() { return stat(0xa38); }
 struct Counts {
@@ -124,11 +124,13 @@ struct Reward { U32 id; float weight; };
 struct Tier { I32 draws, count; Reward* items; };
 inline I32& reward(I32 tier, I32 slot)
 {
-    return stat(0x1dfc+4*(tier*3+slot));
+    auto* owner = g_15c1f80;
+    const U32 index = U32(tier*3+slot)+0x77d;
+    return (&at<I32>(sub_03a6f50(owner),8))[index];
 }
 inline List* events(void* data)
 {
-    return (List*)lookup(at<U32>(data,stat(0x1adc) ? 0x9c : 0xa0));
+    return (List*)lookup(stat(0x1adc) ? at<U32>(data,0x9c) : at<U32>(data,0xa0));
 }
 inline U32& word(U32 base,U32 index)
 {

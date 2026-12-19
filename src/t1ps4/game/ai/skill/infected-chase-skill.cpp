@@ -772,8 +772,9 @@ Unk_1498bf0::~Unk_1498bf0() {}
 void Unk_1498bf0::OnEnter()
 {
     auto s=(InfectedChaseSkill*)m_pOwner;
-    mode(GetNpc(),2);
-    at<I32>(GetNpc(),0x450c)=s->pauseDuration().m_value;
+    auto n=GetNpc();
+    mode(n,2);
+    at<I32>(n,0x450c)=s->pauseDuration().m_value;
 }
 
 // @func 0x0025b330

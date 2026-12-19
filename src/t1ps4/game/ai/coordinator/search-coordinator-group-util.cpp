@@ -3109,7 +3109,8 @@ void sub_01f5270(Group* g){
 // @func 0x001f5320
 Unk_SearchRegion* sub_01f5320(Group* g,U32 id){
     for(U32 i=0;i<at<U32>(g,0x68c0);++i){
-        auto r=region238(g,i);
+        // The original scales the zero-extended index (64-bit), not a 32-bit offset.
+        auto r=(Unk_SearchRegion*)((U8*)g+0x5240+0x120*(U64)i);
         if(at<U32>(r,0x110)==id)return r;
     }
     return nullptr;
@@ -3174,9 +3175,9 @@ U32 sub_01f67f0(Group* g,Target* out,I32 cap){
 
 // @func 0x001f6860
 void* sub_01f6860(void* g,U32 id){
+    Target* targets=&at<Target>(g,0x6a30);
     for(U32 i=0;i<at<U32>(g,0x6bb0);++i){
-        auto& target=at<Target>(g,0x6a30+0x30*i);
-        if(target.id==id)return &target;
+        if(targets[i].id==id)return &targets[i];
     }
     return nullptr;
 }
@@ -3191,7 +3192,7 @@ bool sub_01f72f0(Group* g,U32 id){
 // @func 0x001f7340
 void sub_01f7340(Group* g,U32 id,const V* pos){
     for(U32 i=0;i<at<U32>(g,0x6bb0);++i){
-        auto& target=at<Target>(g,0x6a30+i*0x30);
+        auto& target=*(Target*)((U8*)g+(U64)i*sizeof(Target)+0x6a30);
         if(target.id==id)target.pos=*pos;
     }
 }

@@ -221,8 +221,12 @@ void sub_0a74ea0(char* buf, size_t size, const I32* pTicks)
     if (cs <= 35999999) {
         const I64 v = cs;
         hours = v / 360000;
-        minutes = (v / 6000) % 60;
-        seconds = (v / 100) % 60;
+        // Q14: the two quotients are named before the remainders (the original computes v/100
+        // before v/6000, then minutes before seconds).
+        const I64 totalSeconds = v / 100;
+        const I64 totalMinutes = v / 6000;
+        minutes = totalMinutes % 60;
+        seconds = totalSeconds % 60;
         hundredths = v % 100;
     }
     snprintf(buf, size, "%02lld:%02lld:%02lld.%02lld", hours, minutes, seconds, hundredths);

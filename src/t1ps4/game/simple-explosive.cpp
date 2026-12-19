@@ -69,7 +69,8 @@ public:
 Unk_TypeRecord g_156a020;   // type record "SimpleExplosive" [N]
 // UNRESOLVED: a dword just before the type record, zeroed by the static initialiser (0x4cbd6);
 // no reader found in this TU.
-U32 g_156a018;
+struct Unk_156a018 { U32 m_value; Unk_156a018(U32 value) : m_value(value) {} };
+static Unk_156a018 g_156a018(0);
 
 // Typed calls of spawn-info getter slots +0x08 / +0x20 (as particle-spawner-water.cpp) [V].
 static inline bool Unk_InfoGetBool(Unk_ProcessSpawnInfo* p, StringId32 key, const bool* pDef)
@@ -129,7 +130,10 @@ I32 SimpleExplosive::vf_60(Unk_ProcessSpawnInfo* pInfo)
     if (field_210) {
         const bool def = false;
         const bool b = Unk_InfoGetBool(pInfo, 0xc6cc3582, &def);
-        sub_091dd60(field_210, b ? 0xb : 4);
+        if (b)
+            sub_091dd60(field_210, 0xb);
+        else
+            sub_091dd60(field_210, 4);
     }
     const U8* pSpawner = *(const U8* const*)((const U8*)pInfo + 0x58);   // Unk_SpawnInfo_14ed1f0 spawner [V]
     field_40c = pSpawner ? *(const U32*)(pSpawner + 0x28) : 0;
@@ -322,7 +326,6 @@ U32 SimpleExplosive::vf_680()
 // Static initialiser: g_156a018 = 0, type "SimpleExplosive" (parent NdSimpleObject, 0x10000).
 static void RegisterTypes()
 {
-    g_156a018 = 0;
     static const char kName[] = "SimpleExplosive";
     const StringId32 id = StringToStringId(kName, true);
     sub_0beb8e0(&g_156a020, (void*)kName, id, SimpleExplosive_Factory, 0x10000,

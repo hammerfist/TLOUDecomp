@@ -90,8 +90,8 @@ I32 ProcessNavBlocker::vf_60(Unk_ProcessSpawnInfo* info)
     }
     m_flags = (m_flags & 0xff4fffff) | ((mode&1)<<20);
     if (blocker) {
-        char def = blocker->flags[1]>>7;
-        char value = info->vf_08(0x3b25f2a4,&def);
+        bool def = blocker->flags[1]>>7;
+        bool value = info->vf_08(0x3b25f2a4,&def);
         blocker->flags[1] = (blocker->flags[1]&0x7f) | (value<<7);
         def = blocker->flags[2]&1;
         value = info->vf_08(0xc3eeeee6,&def);

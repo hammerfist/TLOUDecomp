@@ -480,7 +480,7 @@ bool  sub_0afcdb0(void* pInst, U32 index, const Unk_Vec4* pValue);       // inst
 bool  sub_0afcba0(void* pInst, U32 a, U32 b, float value);              // instance: set float param [I]
 bool  sub_08a0420(U64 spawner);                                         // TU of 0x8a0420: spawner test [I]
 void  sub_07e7310(NdGameObject* pObj, U32 a, bool b, I32 c);            // this TU
-bool  sub_08e1c40();                                                    // havok-base.cpp [I]
+RigidBody* sub_08e1c40();                                               // havok-world-space.cpp [I]
 void  sub_0909880(void* p);                                             // per rigid body (0x120 bytes) [I]
 extern I32 g_15206bc;                                                   // debug override (< 0: use the object flag)
 extern const float g_1121244[2];                                        // { FLT_MAX, 1.0 }
@@ -528,16 +528,15 @@ void sub_07deaa0(NdGameObject* pObj, const Unk_Vec4* pValue)
 
 // @func 0x007deb60
 // Slot +0x1e0: asks the given object for key 0x39769c80 through its slot +0x10 with a
-// zero default.  UNRESOLVED: the original returns that value (eax); the frozen slot
-// signature is void, so it is dropped here.
-void NdGameObject::vf_1e0(U64 a1)
+// zero default.
+U32 NdGameObject::vf_1e0(U64 a1)
 {
     struct Unk_KeyQuery { virtual void vf_00(); virtual void vf_08(); virtual U32 vf_10(StringId32 key, const U32* pDef); };
     Unk_KeyQuery* p = (Unk_KeyQuery*)a1;
-    if (p) {
-        U32 def = 0;
-        p->vf_10(0x39769c80, &def);
-    }
+    if (!p)
+        return 0;
+    U32 def = 0;
+    return p->vf_10(0x39769c80, &def);
 }
 
 // @func 0x007deba0
@@ -554,8 +553,8 @@ U32 NdGameObject::vf_4c8()
 void sub_07dee60(NdGameObject* pObj, Unk_ProcessSpawnInfo* pInfo)
 {
     if (sub_08a0420(pObj->vf_138())) {
-        char d = 0;
-        char b = pInfo->vf_08(0xf8256afd, &d);
+        bool d = false;
+        bool b = pInfo->vf_08(0xf8256afd, &d);
         I32 di = 0;
         I32 v = InfoGetI32(pInfo, 0xf21a191d, &di);
         bool x = true;
@@ -564,8 +563,8 @@ void sub_07dee60(NdGameObject* pObj, Unk_ProcessSpawnInfo* pInfo)
         sub_07e7310(pObj, 0, x, v);
         pObj->field_144b[1] |= 0x20;
     }
-    char d2 = 0;
-    char b2 = pInfo->vf_08(0x819d335d, &d2);
+    bool d2 = false;
+    bool b2 = pInfo->vf_08(0x819d335d, &d2);
     U32 flags = pObj->field_144;
     if (b2) {
         flags |= 0x2000;
@@ -824,8 +823,9 @@ void sub_07e0260(NdGameObject* pObj, float f0, void* p, float f1, bool a, bool b
         return;
     __m128 v = _mm_set1_ps(f0);
     for (U64 i = 0; i < *(U32*)(pBody + 0x10); i++) {
+        U8* pRb = *(U8**)(pBody + 0x48) + i * 0x120;
         Unk_Vec4 t = v;
-        sub_0947be0(*(U8**)(pBody + 0x48) + i * 0x120, p, &t, a, b, f1);
+        sub_0947be0(pRb, p, &t, a, b, f1);
     }
 }
 
@@ -838,8 +838,9 @@ void sub_07e0300(NdGameObject* pObj, float f, void* p)
         return;
     __m128 v = _mm_set1_ps(f);
     for (U64 i = 0; i < *(U32*)(pBody + 0x10); i++) {
+        U8* pRb = *(U8**)(pBody + 0x48) + i * 0x120;
         Unk_Vec4 t = v;
-        sub_0947cb0(*(U8**)(pBody + 0x48) + i * 0x120, p, &t);
+        sub_0947cb0(pRb, p, &t);
     }
 }
 
@@ -991,10 +992,12 @@ void NdGameObject::vf_240()
         for (;;) {
             n = e->m_numInst;
             bool lt2 = n < 2;
-            if (i >= pDc->m_numEntries || !lt2)
+            if (i >= pDc->m_numEntries)
                 break;
             i++;
             e++;
+            if (!lt2)
+                break;
         }
         clear = n <= 1;
     }
@@ -1078,8 +1081,7 @@ U32 sub_07e1360(NdGameObject* pObj)
 U64 NdGameObject::vf_258(U64 a1, U64 a2)
 {
     (void)a2;
-    *(Locator*)this = ((NdGameObject*)a1)->m_boundFrame.GetLocatorWs();
-    return (U64)this;
+    return (U64) new ((void*)this) Locator(((NdGameObject*)a1)->m_boundFrame.GetLocatorWs());
 }
 
 // @func 0x007e13c0
@@ -1207,8 +1209,12 @@ U32 sub_07e1ad0(NdGameObject* pObj, bool b)
     U8* pLayer = (U8*)sub_09fab20(pObj->field_150, 0x7339d08c);
     if (!pLayer)
         return 0;
-    U32 kind = *(U32*)(pLayer + 8);
-    if (kind == 2) {
+    switch (*(U32*)(pLayer + 8)) {
+    case 1:
+        if (U8* p = (U8*)sub_09b5ee0(pLayer))
+            r = *(U32*)(p + 0x68);
+        break;
+    case 2: {
         U8* p = (U8*)sub_09fbd30(pLayer);
         if (b) {
             if (p)
@@ -1222,9 +1228,8 @@ U32 sub_07e1ad0(NdGameObject* pObj, bool b)
                     r = *(U32*)(d + 0x2c);
             }
         }
-    } else if (kind == 1) {
-        if (U8* p = (U8*)sub_09b5ee0(pLayer))
-            r = *(U32*)(p + 0x68);
+        break;
+    }
     }
     return r;
 }
@@ -1345,7 +1350,7 @@ U32 NdGameObject::vf_5d0(U64 a1)
     sub_09f85d0(pCtrl);
     field_150 = pCtrl;
     *(void**)((U8*)field_158 + 0x10) = pCtrl;
-    U32 n = vf_630() ? ((field_144b[0] & 0x80) ? 0x1e : 0xa) : 0;   // UNRESOLVED: rsi (a1) is still live at the call
+    U32 n = vf_630(a1) ? ((field_144b[0] & 0x80) ? 0x1e : 0xa) : 0;
     sub_09f8630(field_150, field_158, *(void**)((U8*)field_158 + 0x18), n, field_13c);
     Unk_GoErrWord err = { (I32)vf_5d8((U64)field_150) };
     if (err.m_value > 0) {
@@ -1372,52 +1377,53 @@ U32 NdGameObject::vf_5d8(U64 a1)
 }
 
 // @func 0x007e2130
-// INFERRED: query of layer 0x7339d08c by kind.  UNRESOLVED: the slot returns the value
-// (declared void).
-void NdGameObject::vf_2e0()
+// INFERRED: query of layer 0x7339d08c by kind.
+bool NdGameObject::vf_2e0()
 {
     if (!field_150)
-        return;
+        return false;
     U8* pLayer = (U8*)sub_09fa9e0(field_150, 0x7339d08c);
     if (!pLayer)
-        return;
-    U32 kind = *(U32*)(pLayer + 8);
-    if (kind == 2) {
-        if (sub_09fbd30(pLayer))
-            ((const Unk_AnimStateInstance*)sub_09fbd30(pLayer))->sub_09b7080();
-    } else if (kind == 1) {
+        return false;
+    switch (*(U32*)(pLayer + 8)) {
+    case 1:
         if (*(U32*)(pLayer + 0x84))
-            sub_09d0780(sub_09e1360(pLayer, 0));
+            return sub_09d0780(sub_09e1360(pLayer, 0));
+        return false;
+    case 2:
+        if (sub_09fbd30(pLayer))
+            return ((const Unk_AnimStateInstance*)sub_09fbd30(pLayer))->sub_09b7080();
+        return false;
     }
+    return false;
 }
 
 bool sub_09e0ee0(const Unk_AnimSimpleLayer*, BoundFrame*);
 
 // @func 0x007e21c0
-// INFERRED: per-kind query of layer 0x7339d08c with an argument.  UNRESOLVED: returns the
-// value in the original (declared void).
-void NdGameObject::vf_2f0(U64 a1)
+// INFERRED: per-kind query of layer 0x7339d08c with an argument.
+bool NdGameObject::vf_2f0(U64 a1)
 {
     if (!field_150)
-        return;
+        return false;
     U8* pLayer = (U8*)sub_09fa9e0(field_150, 0x7339d08c);
     if (!pLayer)
-        return;
-    U32 kind = *(U32*)(pLayer + 8);
-    if (kind == 2)
-        sub_09ce530((const Unk_AnimStateLayer*)pLayer, (BoundFrame*)a1);
-    else if (kind == 1)
-        sub_09e0ee0((const Unk_AnimSimpleLayer*)pLayer, (BoundFrame*)a1);
+        return false;
+    switch (*(U32*)(pLayer + 8)) {
+    case 1:
+        return sub_09e0ee0((const Unk_AnimSimpleLayer*)pLayer, (BoundFrame*)a1);
+    case 2:
+        return sub_09ce530((const Unk_AnimStateLayer*)pLayer, (BoundFrame*)a1);
+    }
+    return false;
 }
 
 // @func 0x007e2220
-// INFERRED: world locator of a bound frame filled by slot +0x2f0 (UNRESOLVED: slot
-// +0x2f0 is called with the frame as argument and its bool result returned).
+// INFERRED: world locator of a bound frame filled by slot +0x2f0, whose result is returned.
 bool NdGameObject::vf_2e8(U64 a1)
 {
     BoundFrame frame;
-    typedef bool (*Fn)(NdGameObject*, BoundFrame*);
-    bool r = ((Fn)(*(void***)this)[0x2f0 / 8])(this, &frame);
+    bool r = vf_2f0((U64)&frame);
     *(Locator*)a1 = frame.GetLocatorWs();
     return r;
 }
@@ -1505,11 +1511,14 @@ bool sub_07e29d0(NdGameObject* pObj, U32 a)
 // INFERRED: id of the object: +0x2c8 object's +8, else +0x2d0, else the user id.
 U32 NdGameObject::vf_460()
 {
+    const U32* pId;
     if (field_2c8)
-        return *(U32*)((U8*)field_2c8 + 8);
-    if (field_2d0)
-        return field_2d0;
-    return field_a8;
+        pId = (const U32*)((U8*)field_2c8 + 8);
+    else if (field_2d0)
+        pId = (const U32*)&field_2d0;
+    else
+        pId = (const U32*)&field_a8;
+    return *pId;
 }
 
 // @func 0x007e2a90
@@ -1686,9 +1695,9 @@ void* sub_07e3df0(NdGameObject* pObj)
 // @func 0x007e3e00
 // FindAttachPoint [N: __FUNCTION__ string; assert 'found', message "Couldn't find attach
 // point %s"].  Index of an attach point id (0xff when missing).
-U8 FindAttachPoint(NdGameObject* pObj, StringId32 id)
+Unk_AttachIndex FindAttachPoint(NdGameObject* pObj, StringId32 id)
 {
-    U8 index = 0xff;
+    Unk_AttachIndex index = 0xff;
     if (!sub_0a053b0(pObj->field_168, &index, id)) {
         sub_0c84610(6);
         sub_0c84a70("Couldn't find attach point %s", "");
@@ -1847,11 +1856,11 @@ bool sub_07e42b0(NdGameObject* pObj, U32 entry, U32 param, const Unk_Vec4* pColo
 // @func 0x007e4390
 // INFERRED: allocate shader-instance parameters for every instance.  The draw control is
 // re-read for every entry [V].
-U64 NdGameObject::vf_288()
+void NdGameObject::vf_288()
 {
     Unk_GoDrawControl* pDc = (Unk_GoDrawControl*)field_148;
     if (!pDc || !pDc->m_numEntries)
-        return 0;
+        return;
     for (U32 i = 0; i < pDc->m_numEntries; i++) {
         Unk_GoDrawControl* d = (Unk_GoDrawControl*)field_148;
         if (!d)
@@ -1860,7 +1869,6 @@ U64 NdGameObject::vf_288()
         for (U32 j = 0; j < e->m_numInst; j++)
             AllocateShaderInstanceParams(e->m_inst[j].m_pInst);
     }
-    return 0;   // UNRESOLVED: no defined return value in the original
 }
 
 // @func 0x007e4450
@@ -1878,16 +1886,16 @@ void sub_07e4450(NdGameObject* pObj, U32 entry)
 // @func 0x007e44c0
 // One-vector form of slot +0x2a0 with two function-local constant vectors
 // (-0.5, 0.5, 1.1, 2.0) and (0.3, 5.0, 1.1, 1.0) [V].
-void NdGameObject::vf_298(U64 a1, U64 a2)
+void NdGameObject::vf_298(U64 a1, U32 a2)
 {
     static const Unk_Vec4 s_b = _mm_setr_ps(-0.5f, 0.5f, 1.1f, 2.0f);
     static const Unk_Vec4 s_c = _mm_setr_ps(0.3f, 5.0f, 1.1f, 1.0f);
-    vf_2a0(a1, (U64)&s_b, (U64)&s_c, (U32)a2);
+    vf_2a0(a1, (U64)&s_b, (U64)&s_c, a2);
 }
 
 // @func 0x007e4570
 // INFERRED: set the three-vector parameter on every instance (sub_0afc3d0).
-void NdGameObject::vf_2a0(U64 a1, U64 a2, U64 a3, U64 a4)
+void NdGameObject::vf_2a0(U64 a1, U64 a2, U64 a3, U32 a4)
 {
     Unk_GoDrawControl* pDc = (Unk_GoDrawControl*)field_148;
     if (!pDc)
@@ -1898,7 +1906,7 @@ void NdGameObject::vf_2a0(U64 a1, U64 a2, U64 a3, U64 a4)
         for (I64 j = 0; j < e->m_numInst; j++) {
             if (e->m_inst[j].m_pInst) {
                 Unk_Vec4 a = *(const Unk_Vec4*)a1;
-                sub_0afc3d0(e->m_inst[j].m_pInst, &a, (const void*)a2, (const void*)a3, (U32)a4);
+                sub_0afc3d0(e->m_inst[j].m_pInst, &a, (const void*)a2, (const void*)a3, a4);
             }
         }
     }
@@ -1967,26 +1975,26 @@ void sub_07e4700(Unk_GoParamRequest* r, NdGameObject* pObj)
 // @func 0x007e4900
 // INFERRED: first loaded mesh of the object's look (list at look +0x10), else the mesh
 // of the look id itself.
-void* sub_07e4900(NdGameObject* pObj)
+Unk_CollisionRes* sub_07e4900(NdGameObject* pObj)
 {
     U32 look = pObj->vf_260();
     U8* pLook = (U8*)sub_0bee120(look);
-    if (!pLook || !*(void**)(pLook + 0x10))
-        return sub_09cb4d0(look);
-    U8* list = *(U8**)(pLook + 0x10);
-    U32 n = *(U32*)(list + 8);
-    void* found = NULL;
-    for (U64 i = 0; i != n; i++) {
-        U8* e = (*(U8***)(pLook + 0x10))[i];
-        if (!e)
-            continue;
-        void* m = sub_09cb4d0(*(U32*)(e + 4));
-        if (!m)
-            m = found;
-        if (!found)
-            found = m;
+    if (pLook && *(void**)(pLook + 0x10)) {
+        const U32 n = *(U32*)(*(U8**)(pLook + 0x10) + 8);
+        Unk_CollisionRes* found = NULL;
+        for (U32 i = 0; i < n; i++) {
+            U8* e = (**(U8****)(pLook + 0x10))[i];   // list -> entry array [V 0x7e4954]
+            if (!e)
+                continue;
+            Unk_CollisionRes* m = sub_09cb4d0(*(U32*)(e + 4));
+            if (!m)
+                m = found;
+            if (!found)
+                found = m;
+        }
+        return found;
     }
-    return found;
+    return sub_09cb4d0(look);
 }
 
 // @func 0x007e49a0
@@ -1994,8 +2002,7 @@ void* sub_07e4900(NdGameObject* pObj)
 // (platform); starts with slot +0x418(0) of this object.
 RigidBody* sub_07e49a0(NdGameObject* pObj)
 {
-    typedef RigidBody* (*Fn)(NdGameObject*, U64);
-    RigidBody* body = ((Fn)(*(void***)pObj)[0x418 / 8])(pObj, 0);   // UNRESOLVED: slot declared U32
+    RigidBody* body = pObj->vf_418(0);
     NdGameObject* p = pObj;
     while (p) {
         if (p->field_144b[1] & 0x20)
@@ -2010,8 +2017,6 @@ RigidBody* sub_07e49a0(NdGameObject* pObj)
 // Physics: havok handle, rigid bodies, binding, platform motion
 // ===========================================================================
 U32   sub_08e4270();                                     // havok-base.cpp: allocate handle [I]
-void* sub_0933eb0(U32 id);                               // [I]
-void* sub_0933f00(U32 id);                               // [I]
 void  sub_091c500(void* pBody, U64 a);                   // composite-body.cpp [I]
 bool  sub_0908d70(RigidBody* pRigidBody, U32 a);              // rigid body [I]
 void  sub_091dd60(void* pBody, U32 a);                   // composite-body.cpp [I]
@@ -2043,30 +2048,34 @@ U64 sub_07e51a0(NdGameObject* pObj)
 }
 
 // @func 0x007e51c0
-// INFERRED: does the object have collision data (by look id, then by skeleton id)?
-// Called at the end of the constructor.  UNRESOLVED: returns that value (declared void).
-void NdGameObject::vf_3a8()
+// INFERRED: the phys-fx set of the object (by look id, then by skeleton id), NULL without one
+// or when its entry list is empty.  Called at the end of the constructor.
+const void* NdGameObject::vf_3a8()
 {
     U32 look = vf_260();
     if (look) {
-        void** p = (void**)sub_0933eb0(look);
+        const void* const* p = (const void* const*)sub_0933eb0(look);
         if (p && *p)
-            return;
+            return p;
     }
     U32 skel = vf_270();
-    if (skel)
-        sub_0933f00(skel);
+    if (skel) {
+        const void* const* p = (const void* const*)sub_0933f00(skel);
+        if (p && *p)
+            return p;
+    }
+    return NULL;
 }
 
 // @func 0x007e5330
-void NdGameObject::vf_390(U64 a1)
+void NdGameObject::vf_390(U32 a1)
 {
     if (field_210) {
-        sub_091c500(field_210, (U32)a1);
+        sub_091c500(field_210, a1);
         return;
     }
     if (void* rb = (void*)vf_388())
-        sub_0908d70((RigidBody*)rb, (U32)a1);
+        sub_0908d70((RigidBody*)rb, a1);
 }
 
 // @func 0x007e5380
@@ -2107,16 +2116,16 @@ void sub_07e5410(NdGameObject* pDst, NdGameObject* pSrc)
 
 // @func 0x007e5470
 // INFERRED: rigid body by attach / body id (a1 != 0) or the default body; slot +0x388
-// without a composite body.  UNRESOLVED: returns a pointer (declared U32).
-U32 NdGameObject::vf_418(U64 a1)
+// without a composite body.
+RigidBody* NdGameObject::vf_418(U32 a1)
 {
     U8* pBody = (U8*)field_210;
     if (!pBody || !*(U32*)(pBody + 0x10))
-        return (U32)vf_388();
-    U32 i = a1 ? sub_091e340(pBody, (U32)a1) : sub_091e1e0(pBody);
+        return (RigidBody*)vf_388();
+    U32 i = a1 ? sub_091e340(pBody, a1) : sub_091e1e0(pBody);
     if (i == 0xffffffff)
-        return 0;
-    return (U32)(U64)(*(U8**)((U8*)field_210 + 0x48) + (U64)i * 0x120);
+        return NULL;
+    return (RigidBody*)(*(U8**)((U8*)field_210 + 0x48) + (U64)i * 0x120);
 }
 
 // @func 0x007e54d0
@@ -2132,12 +2141,10 @@ RigidBody* sub_07e54d0(NdGameObject* pObj)
 // INFERRED: nearest object of the binding chain flagged 0x2000 (platform).
 U64 NdGameObject::vf_438()
 {
-    NdGameObject* p = this;
-    do {
+    for (NdGameObject* p = this; p; p = (NdGameObject*)p->sub_07cdfc0()) {
         if (p->field_144b[1] & 0x20)
             return (U64)p;
-        p = (NdGameObject*)p->sub_07cdfc0();
-    } while (p);
+    }
     return 0;
 }
 
@@ -2145,8 +2152,7 @@ U64 NdGameObject::vf_438()
 // Binding to the rigid body of an attach id (role from entity-spawner.cpp).
 Unk_Binding sub_07e5540(NdGameObject* pObj, StringId32 attachId)
 {
-    typedef RigidBody* (*Fn)(NdGameObject*, U64);
-    return Unk_Binding(((Fn)(*(void***)pObj)[0x418 / 8])(pObj, attachId));   // UNRESOLVED: slot declared U32
+    return Unk_Binding(pObj->vf_418(attachId));
 }
 
 // @func 0x007e5570
@@ -2179,8 +2185,7 @@ void NdGameObject::vf_1b8(U64 a1, U64 a2)
 // v + w x (pos - centre) (zero when not on a moving platform).
 Unk_Vec4 sub_07e5a40(NdGameObject* pObj)
 {
-    typedef RigidBody* (*Fn)(NdGameObject*, U64);
-    RigidBody* rb = ((Fn)(*(void***)pObj)[0x418 / 8])(pObj, 0);
+    RigidBody* rb = pObj->vf_418(0);
     NdGameObject* p = pObj;
     while (p) {
         if (p->field_144b[1] & 0x20) {
@@ -2216,7 +2221,7 @@ struct Unk_GoListener
     virtual void v_20();
     virtual void v_28();
     virtual U64  vf_30(NdGameObject* pObj, U64 a);
-    virtual U64  vf_38(NdGameObject* pObj, U64 a);
+    virtual U32  vf_38(NdGameObject* pObj, U64 a);
 };
 // Spawn-info style key queries (slot +8: bool getter, slot +0x10: int getter) [V].
 struct Unk_GoInfo
@@ -2245,24 +2250,23 @@ void sub_07e62b0(NdGameObject* pObj, bool b)
 }
 
 // @func 0x007e62d0
-void NdGameObject::vf_3b8(U64 a1)
+void NdGameObject::vf_3b8(U8 a1)
 {
     field_178 = (U8)a1;
 }
 
 // @func 0x007e62e0
-U64 NdGameObject::vf_470(U64 a1)
+void NdGameObject::vf_470(U64 a1)
 {
     if (field_2d8)
-        return ((Unk_GoListener*)field_2d8)->vf_30(this, a1);
-    return 0;   // UNRESOLVED: no defined return value in the original
+        ((Unk_GoListener*)field_2d8)->vf_30(this, a1);
 }
 
 // @func 0x007e6310
 U32 NdGameObject::vf_478(U64 a1)
 {
     if (field_2d8)
-        return (U32)((Unk_GoListener*)field_2d8)->vf_38(this, a1);
+        return ((Unk_GoListener*)field_2d8)->vf_38(this, a1);
     return 0;
 }
 
@@ -2542,16 +2546,13 @@ void NdGameObject::vf_a0()
 bool sub_07e7b60(NdGameObject* pObj, StringId32 key, I32* pOut)
 {
     if (pObj->vf_138()) {
-        I32 def = 0;
-        void* tag = sub_079ea80(*(void**)((U8*)pObj->m_pSpawner + 0x68), key);
-        if (!tag) {
-            *pOut = 0;
-        } else {
-            I32 v = sub_079eba0(tag, &def);
-            *pOut = v;
-            if (v)
-                return true;
-        }
+        U8* spawner = (U8*)pObj->m_pSpawner;
+        struct { I32 m_value; } def = {0};   // 8-aligned slot: a one-member object
+        void* tag = sub_079ea80(*(void**)(spawner + 0x68), key);
+        const I32 v = tag ? sub_079eba0(tag, &def.m_value) : 0;
+        *pOut = v;
+        if (v)
+            return true;
     }
     if (!pObj->field_198)
         return false;
@@ -2565,14 +2566,10 @@ bool sub_07e7bf0(NdGameObject* pObj, StringId32 key, U64* pOut)
     if (U8* pSpawner = (U8*)pObj->vf_138()) {
         U64 def = 0;
         void* tag = sub_079ea80(*(void**)(pSpawner + 0x68), key);
-        if (!tag) {
-            *pOut = 0;
-        } else {
-            U64 v = sub_079ebd0(tag, &def);
-            *pOut = v;
-            if (v)
-                return true;
-        }
+        const U64 v = tag ? sub_079ebd0(tag, &def) : 0;
+        *pOut = v;
+        if (v)
+            return true;
     }
     if (!pObj->field_198)
         return false;
@@ -2677,8 +2674,7 @@ void NdGameObject::vf_130(char* buf, int size)
     if (!buf || size <= 0)
         return;
     Locator loc = m_boundFrame.GetLocatorWs();
-    float p[4];
-    _mm_storeu_ps(p, loc.m_pos.m);
+    const __m128 p = loc.m_pos.m;
     snprintf(buf, (I64)size, " @{%6.2f,%6.2f,%6.2f}", (double)p[0], (double)p[1], (double)p[2]);
     buf[(I64)size - 1] = 0;
 }
@@ -2988,11 +2984,10 @@ void* sub_07ea140(Unk_GoBodyIter* it)
     while (it->m_sub < *(U32*)(pBody + 0x2c)) {
         void** arr = *(void***)(pBody + 0x78);
         U8* s = arr ? (U8*)arr[it->m_sub] : NULL;
-        U32 e = it->m_elem;
-        if (e < sub_08d2850(s)) {
-            it->m_elem = it->m_elem + 1;
+        if (it->m_elem < sub_08d2850(s)) {
+            const U32 e = it->m_elem++;
             U8* base = *(U8**)(s + 0x58);
-            return base ? base + (U64)it->m_elem * 0 + (U64)e * 0x60 : NULL;
+            return base ? base + (U64)e * 0x60 : NULL;
         }
         it->m_elem = 0;
         it->m_sub++;
@@ -3033,9 +3028,8 @@ struct Unk_GoWeightControl
 // @func 0x007ea3c0
 // INFERRED: set probe-tree weight control `id` (created on demand); speed 0 applies it
 // at once to every instance.
-void NdGameObject::vf_580(U64 a1, float f1, float f2)
+void NdGameObject::vf_580(U32 id, float f1, float f2)
 {
-    StringId32 id = (StringId32)a1;
     if (!id || !g_1961b78)
         return;
     Unk_GoWeightControl* c = (Unk_GoWeightControl*)field_2f8;
@@ -3373,11 +3367,10 @@ void NdGameObject::vf_3c8(U64 a1)
 }
 
 // @func 0x007eb280
-U64 NdGameObject::vf_500()
+void NdGameObject::vf_500()
 {
     if (field_2e0)
-        return ((Unk_GoListener*)field_2e0)->vf_38(this, 0);
-    return 0;
+        ((Unk_GoListener*)field_2e0)->vf_38(this, 0);
 }
 
 // @func 0x007eb2a0
@@ -3520,13 +3513,20 @@ void NdGameObject::ChangeParentProcess(Process* pNewParent)
 
 void* sub_07c6560(void* pSpline);                         // spline-tracker.cpp: spline data [I]
 float sub_07c6370(void* pSpline, U32 a);                  // spline-tracker.cpp: distance/length [I]
-void  sub_078b000(void* pOut, void* pSplineData) __asm__("_Z11sub_078b000P20Unk_CatmullRomHandlePK14Unk_CatmullRom");         // catmull-rom.cpp: build 16-byte reference
+
+// Curve reference built in place by sub_078b000 (Unk_CatmullRomHandle, unk/spline.h).
+struct Unk_GoSplineRef
+{
+    Unk_CatmullRomHandle m_handle;
+
+    explicit Unk_GoSplineRef(const void* pSplineData) { sub_078b000(&m_handle, (const Unk_CatmullRom*)pSplineData); }
+};
 
 // @func 0x007e79a0
 // INFERRED: start following the spline of slot +0x440 (state-script action +0x288 waits on
 // process a1, a2 passed through) when `f1` exceeds its current distance.  Stores the curve
 // reference at +0x2b0 and the target at +0x284 (FLT_MAX when not started).
-bool NdGameObject::vf_458(U64 a1, U64 a2, float f1)
+bool NdGameObject::vf_458(U64 a1, U32 a2, float f1)
 {
     Process* pWait = (Process*)a1;
     void* pTracker = (void*)vf_440();
@@ -3534,19 +3534,15 @@ bool NdGameObject::vf_458(U64 a1, U64 a2, float f1)
         return false;
     void* pData = sub_07c6560(pTracker);
     float cur = sub_07c6370(pTracker, 1);
-    if (pData && f1 > cur) {
-        sub_076ea40((Unk_SsAction*)field_288, pWait->m_pHandle, pWait->field_8c, (U32)a2);
-        U8 ref[16];
-        sub_078b000(ref, pData);
-        memcpy(field_2b0, ref, 16);
-        memcpy(&field_284, &f1, 4);
-        return true;
+    if (!pData || !(f1 > cur)) {
+        field_284 = 0x7f7fffff;   // FLT_MAX
+        *(Unk_GoSplineRef*)field_2b0 = Unk_GoSplineRef(NULL);
+        return false;
     }
-    field_284 = 0x7f7fffff;   // FLT_MAX
-    U8 ref[16];
-    sub_078b000(ref, NULL);
-    memcpy(field_2b0, ref, 16);
-    return false;
+    sub_076ea40((Unk_SsAction*)field_288, pWait->m_pHandle, pWait->field_8c, a2);
+    *(Unk_GoSplineRef*)field_2b0 = Unk_GoSplineRef(pData);
+    *(float*)&field_284 = f1;
+    return true;
 }
 
 U8*   sub_09b6a30(void* pItem);                           // resource / package lookup [I]; +0x30 -> {count, ids*}
@@ -3725,9 +3721,7 @@ void sub_0930aa0(Unk_PhysFx* pFx, void* pTarget, void* pDesc);   // phys-fx init
 // block of pTarget (+0x48) from the single entry of the object's phys-fx set (slot +0x3a8).
 void InitPhysFx(NdGameObject* pObj, U8* pTarget)
 {
-    // UNRESOLVED: slot +0x3a8 is declared void; it returns the phys-fx set here [V].
-    typedef U8* (*Fn)(NdGameObject*);
-    U8* pSet = ((Fn)(*(void***)pObj)[0x3a8 / 8])(pObj);
+    const U8* pSet = (const U8*)pObj->vf_3a8();
     if (!pSet)
         return;
     if (*(U32*)(pSet + 8) != 1)
@@ -3825,9 +3819,8 @@ void sub_0ad11e0(void* pDrawCtrl, U32 id);                              // draw-
 // Name: DB 'AddAmbientOccludersToDrawControl' [string-evidence: assert function name].
 // Slot +0x610.  The occluder set is looked up by `id`, else through the DC map
 // (0x894e0ea7 in module 0x8b12d629), else by the id of slot +0x278.
-void NdGameObject::vf_610(U64 a1)
+void NdGameObject::vf_610(U32 id)
 {
-    U32 id = (U32)a1;
     void* pOccluders = LookupPointerOrDefault(id, NULL);
     if (!pOccluders) {
         const Unk_DcMap* pMap = (const Unk_DcMap*)sub_0bc4d50(0x894e0ea7, 0x8b12d629, NULL);
@@ -3843,21 +3836,23 @@ void NdGameObject::vf_610(U64 a1)
                 pOccluders = LookupPointerOrDefault(alt, NULL);
         }
     }
-    U32 localId = id;
+    Unk_AttachSystem* pAttach = (Unk_AttachSystem*)field_168;
     bool added = false;
-    if (pOccluders && field_168) {
+    // Q14: the id is copied into a record of its own, which gives it the original's 8-aligned slot.
+    struct { U32 m_id; } local = { id };
+    if (pOccluders && pAttach) {
         sub_0ad1a40((IDrawControl*)field_148, this, (const Unk_CapsuleOccluderSet*)pOccluders,
-                     (Unk_AttachSystem*)field_168);
+                     pAttach);
         added = true;
     }
-    if (MeshesUseAmbientOccluders(field_148, &localId)) {
+    if (MeshesUseAmbientOccluders(field_148, &local.m_id)) {
         if (added) {
-            sub_09cb5f0(localId);
+            sub_09cb5f0(local.m_id);
             RECON_ASSERT_FAIL("false", s_file, "AddAmbientOccludersToDrawControl", "", 0x1a80);
         }
         InitMeshAmbientOccluders(field_148);
     }
-    sub_0ad11e0(field_148, localId);
+    sub_0ad11e0(field_148, local.m_id);
 }
 
 extern void* g_1961cd8;                       // ambient-occluder manager [I]
@@ -3967,8 +3962,7 @@ extern U8 g_1120f70[];                       // (-0,-0,-0,+0) sign mask (quatern
 // it is the platform itself).
 static inline RigidBody* FindPlatformBody(NdGameObject* pObj)
 {
-    typedef RigidBody* (*Fn)(NdGameObject*, U64);
-    RigidBody* pBody = ((Fn)(*(void***)pObj)[0x418 / 8])(pObj, 0);
+    RigidBody* pBody = pObj->vf_418(0);
     while (pObj) {
         if (pObj->field_144b[1] & 0x20)
             return pBody;
@@ -4084,8 +4078,7 @@ static inline void InitDesc(Unk_CompositeBodyDesc* d, NdGameObject* pObj, const 
     d->m_pOwner = pObj;
     d->m_count = *pSrc;
     d->field_10 = 8;
-    typedef void* (*Fn)(NdGameObject*);
-    d->m_pPhysFxSet = ((Fn)(*(void***)pObj)[0x3a8 / 8])(pObj);   // slot +0x3a8 declared void [UNRESOLVED]
+    d->m_pPhysFxSet = pObj->vf_3a8();
 }
 
 // Shared tail of 0x7e4ea0 / 0x7e5020.  Original bug kept: the new body is not freed when
@@ -4474,8 +4467,7 @@ Locator sub_090b000(void* pHkBody);                      // havok body locator [
 // Declared in unk/level.h as sub_07e5850(Unk_AttachObj*, StringId32).
 Locator sub_07e5850(NdGameObject* pObj, StringId32 attachId)
 {
-    typedef RigidBody* (*Fn)(NdGameObject*, U64);
-    RigidBody* rb = ((Fn)(*(void***)pObj)[0x418 / 8])(pObj, attachId);
+    RigidBody* rb = pObj->vf_418(attachId);
     if (rb) {
         U8* hk = (U8*)sub_0a6c290(rb);
         if (hk && (*(U32*)(hk + 0xac) & 0xe000) == 0x2000) {
@@ -4615,8 +4607,7 @@ U32 NdGameObject::vf_380(U64 a1)
             d.field_08 = (d.field_08 & ~0xffffffffull) | StringToStringId(name, true);
         }
         if (!d.m_pPhysFxSet) {
-            typedef void* (*Fn)(NdGameObject*);
-            d.m_pPhysFxSet = ((Fn)(*(void***)this)[0x3a8 / 8])(this);
+            d.m_pPhysFxSet = vf_3a8();
         }
         if (!d.m_numCloths)
             FindClothPrototypes(this, &d);
@@ -4718,7 +4709,7 @@ template<class T> static T GoSlot(void* p, size_t offset)
 I32 NdGameObject::vf_60(Unk_ProcessSpawnInfo* info)
 {
     // [V] SpawnInfo +0x58 is the optional entity spawner, +0x88 a pre-resolved look.
-    auto flag = [info](U32 key, char def = 0) { return info->vf_08(key, &def) != 0; };
+    auto flag = [info](U32 key, bool def = false) { return info->vf_08(key, &def); };
     auto integer = [info](U32 key, I32 def = 0) {
         return GoSlot<I32(*)(Unk_ProcessSpawnInfo*, U32, const I32*)>(info, 0x10)(info, key, &def);
     };
@@ -4762,7 +4753,7 @@ I32 NdGameObject::vf_60(Unk_ProcessSpawnInfo* info)
         vf_1f8();
     setFlag(0x20000, flag(0x63388eaa));
     if (field_144 & 0x20000)
-        sub_0a35b40(g_172e520, 0, false, 0);
+        sub_0a35b40(g_172e520, 0, 0, false);
 
     field_358 = 0;
     if (U32 level = id(0xccead8d1)) {
@@ -5134,7 +5125,7 @@ I32 NdGameObject::vf_68(Unk_ProcessSpawnInfo* info)
                 }
             }
         }
-        char def = 0;
+        bool def = false;
         if (info->vf_08(0x9258bfbb, &def)) {
             if (field_210)
                 sub_091dd60(field_210, 9);
@@ -6093,7 +6084,7 @@ void NdGameObject::vf_5b8()
             }
             sub_0920fd0(body);
         } else if (layer)
-            sub_09c6e90(layer, 1, 0);
+            sub_09c6e90(layer, 0, 1);
     }
     if (field_144b[3] & 0x40)
         m_boundFrame.GetLocatorWs();

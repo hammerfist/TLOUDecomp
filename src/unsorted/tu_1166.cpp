@@ -115,7 +115,7 @@ static bool sub_0a3ceb0(Unk_DMenuItem *pItem, I32 msg)
     if (msg != 4)
         return false;
     float value = *(const float *)pItem->m_data;
-    sub_0a35b40(g_172e520, 0, 1, value);
+    sub_0a35b40(g_172e520, 0, value, 1);
     Unk_ScriptValue argv[2] = {};
     argv[0].m_u32 = 0x91592a21;
     argv[1].m_float = value;
@@ -146,7 +146,7 @@ static float sub_0a3d230(Unk_DMenuItem *pItem, I32 msg, float value)
     float *p = (float *)pItem->m_data;
     if (msg == 4) {
         *p = value;
-        sub_0a35b40(g_172e520, 0, 1, value);
+        sub_0a35b40(g_172e520, 0, value, 1);
         Unk_ScriptValue argv[2] = {};
         argv[0].m_u32 = 0x91592a21;
         argv[1].m_float = value;
@@ -183,7 +183,7 @@ static float sub_0a3d430(Unk_DMenuItem *pItem, I32 msg, float value)
             FxWetRects()[*Fx<I32>(0x2c)].sub_0a38b40(false, *Fx<float>(0x30), *Fx<float>(0x34),
                                                      *Fx<float>(0x38), *Fx<float>(0x3c), 1.0f, 1.0f);
         } else if (type == 0) {
-            sub_0a35b40(g_172e520, *Fx<U32>(0x2c), 0, 0.0f);
+            sub_0a35b40(g_172e520, *Fx<U32>(0x2c), 0.0f, 0);
             sub_0a35a10(g_172e520, *Fx<U32>(0x2c), 0, 0, *Fx<float>(0x30), *Fx<float>(0x34),
                         *Fx<float>(0x38), *Fx<float>(0x3c), 1.0f);
             sub_0a36400(g_172e520, *Fx<U32>(0x2c), 0.0f);

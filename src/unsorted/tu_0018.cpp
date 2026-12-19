@@ -72,7 +72,7 @@ bool sub_002f800() {return g_1565d98.flag;}
 void sub_002f810() {g_1565d98.flag=false;}
 
 // @func 0x0002f820
-void sub_002f820() {
+void sub_002f820(void*) {
     auto& reg=g_1565d98;
     int total=0;
     for(int i=0;i<reg.count;i++) total+=reg.tables[i]->count;

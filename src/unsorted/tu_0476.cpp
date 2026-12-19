@@ -260,8 +260,8 @@ void sub_048b730(void* self, Character* p, EdgeDetail::HandData* hands)
     for (int i = 0; i != 2; ++i) {
         auto& hand = hands[i];
         auto edge = sub_044cfd0(p);
-        hands[1].edge = Edge(edge.m_handle.ToBody(), edge.m_pSrcEdge);
-        hand.edge = Edge(hands[1].edge.m_handle.ToBody(), hands[1].edge.m_pSrcEdge);
+        hands[1].edge.sub_06eba20(edge.m_handle.ToBody(), edge.m_pSrcEdge);
+        hand.edge.sub_06eba20(hands[1].edge.m_handle.ToBody(), hands[1].edge.m_pSrcEdge);
         hands[1].goal = sub_044cfb0(p)->GetLocatorWs();
         hand.goal = hands[1].goal;
         auto* chain = arm(part(self, 0x100), i);
@@ -283,7 +283,7 @@ void sub_048b730(void* self, Character* p, EdgeDetail::HandData* hands)
     for (int i = 0; i != 2; ++i) {
         auto* target = slot<BoundFrame*>(control(p), 0x1d8, i);
         auto& edge = field<Edge>(target, 0xc0);
-        hands[i].edge = Edge(edge.m_handle.ToBody(), edge.m_pSrcEdge);
+        hands[i].edge.sub_06eba20(edge.m_handle.ToBody(), edge.m_pSrcEdge);
         hands[i].goal = target->GetLocatorWs();
         hands[i].active = field<U8>(target, 0xd8) != 0;
         goals[i] = hands[i].active ? 1.f : 0.f;

@@ -238,7 +238,7 @@ void sub_05bc7e0(Unk_14c4d70* self)
     auto* player = self->m_pOwner;
     auto* layer = sub_09f9d20(sub_07dcc00(player), 0x7668dbb7);
     if (layer)
-        sub_09c6e90(layer, 1, 0.2f);
+        sub_09c6e90(layer, 0.2f, 1);
     Unk_ProcessFrames fade;
     fade.m_value = 30;
     sub_074fa70(field<I32>(player, 0x27d4), 0xc6535f81, fade);
@@ -359,9 +359,9 @@ void sub_05bd230(Unk_14c4d70* self, const I32* time)
 }
 
 // @func 0x005bd250
-U8 sub_05bd250(Unk_14c4d70* self)
+bool sub_05bd250(Unk_14c4d70* self)
 {
-    return self->flag;
+    return *(const bool*)&self->flag;
 }
 
 // @func 0x005bd260
@@ -416,10 +416,15 @@ bool sub_05bd3b0(Unk_14c4d70* self)
     return changed;
 }
 
+// File-local view of the two flag bytes +0x54 and +0x55 of g_15f5110.
+struct DebugFlagView { U64 field_00; U8 pad[0x4c]; U8 field_54, field_55; };
+
 // @func 0x005bd3c0
 bool sub_05bd3c0(void*, const I32* time)
 {
-    return g_15f5110[0x55] != 0 || (*time > 900 && !g_15f5110[0x54]);
+    auto* flags = (const DebugFlagView*)&g_15f5110;
+    // Q14: no short circuit, as in the original.
+    return ((*time > 900) & !flags->field_54) | (flags->field_55 != 0);
 }
 
 // @func 0x005bd3f0
@@ -1019,14 +1024,16 @@ StringId32 sub_05c1a80(void*)
 bool sub_05c1a90(void*, Character* player)
 {
     auto* pad = &field<Unk_PlayerJoypad>(player, 0x1cb0);
-    return sub_07be4e0(pad, 0x30765b5b, false) && !g_15f5110[0x332];
+    // Q14: no short circuit, as in the original.
+    return sub_07be4e0(pad, 0x30765b5b, false) & !g_15f5110[0x332];
 }
 
 // @func 0x005c1ac0
 bool sub_05c1ac0(void*, Character* player)
 {
     auto* pad = &field<Unk_PlayerJoypad>(player, 0x1cb0);
-    return sub_07be490(pad, 0) <= 0.8f || g_15f5110[0x332];
+    // Q14: no short circuit, as in the original.
+    return (sub_07be490(pad, 0) <= 0.8f) | (g_15f5110[0x332] != 0);
 }
 
 // @func 0x005c1b00
@@ -1069,7 +1076,8 @@ StringId32 sub_05c1b60(void*)
 bool sub_05c1b80(void*, Character* player)
 {
     auto* pad = &field<Unk_PlayerJoypad>(player, 0x1cb0);
-    return sub_07be490(pad, 0) > 0.8f && !g_15f5110[0x332];
+    // Q14: no short circuit, as in the original.
+    return (sub_07be490(pad, 0) > 0.8f) & !g_15f5110[0x332];
 }
 
 // @func 0x005c1bc0

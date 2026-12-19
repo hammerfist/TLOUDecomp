@@ -639,15 +639,26 @@ void sub_02a6b00(void* p,const V& rot) { vec(p,0x590)=rotate(rot.m,vec(p,0x590).
 // @func 0x002a6b70
 void sub_02a6b70(void* p,void* event) { sub_056dd80(ptr(p,0x1d0),event); }
 
+// INFERRED: a one-word class with its own assignment; the copies in 0x2a6b80 are not merged into one
+// store through a selected address, as they are for plain words [V 0x2a6ba3, 0x2a6bac].
+struct Word2a6b80 {
+    U32 value;
+    Word2a6b80& operator=(const Word2a6b80& other) { value=other.value; return *this; }
+};
+
 // @func 0x002a6b80
-void sub_02a6b80(void* p,U32* a,U32* b) {
-    *a=word(p,0x678);
-    *b=fl(p,0x1f88)>0 && flag(p,0x624) ? word(p,0x634) : word(p,0x67c);
+void sub_02a6b80(void* p,Word2a6b80* a,Word2a6b80* b) {
+    *a=at<Word2a6b80>(p,0x678);
+    if (fl(p,0x1f88)>0 && flag(p,0x624)) {
+        *b=at<Word2a6b80>(p,0x634);
+        return;
+    }
+    *b=at<Word2a6b80>(p,0x67c);
 }
 
 // @func 0x002a6bc0
 void sub_02a6bc0(void* p,bool enabled) {
-    fl(p,0x1f88)=enabled ? 1 : 0;
+    fl(p,0x1f88)=enabled ? 1.0f : 0.0f;
     if (!flag(p,0x5f0)) { fl(p,0x1f80)=fl(p,0x1f88); fl(p,0x1f84)=0; }
 }
 
@@ -1040,12 +1051,14 @@ void sub_02a6020(void* p,void* weapon) {
     sub_02a5ec0(p);
 }
 
+// INFERRED: the GetLocator() of the assert text in 0x2a61f0: the locator when the flag is set, else NULL.
+static inline const Locator* CoverLocator(void* p) { return flag(p,0x50) ? &at<Locator>(p,0x20) : nullptr; }
+
 // @func 0x002a61f0
 bool sub_02a61f0(void* p,BoundFrame* frame) {
     if (!word(p,0x54)) return false;
-    RECON_ASSERT(flag(p,0x50),"GetLocator()",kFile,"GetCoverLocation",0x85b);
-    auto loc=flag(p,0x50) ? &at<Locator>(p,0x20) : nullptr;
-    frame->SetLocatorWs(*loc);
+    RECON_ASSERT(CoverLocator(p),"GetLocator()",kFile,"GetCoverLocation",0x85b);
+    frame->SetLocatorWs(*CoverLocator(p));
     if (auto id=word(p,0x58))
         if (auto obj=sub_07eaa10(id)) frame->sub_0a7c150(sub_07e5540((NdGameObject*)obj,0));
     return true;

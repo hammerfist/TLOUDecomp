@@ -55,7 +55,7 @@ float sub_09c6e50(const AnimLayer* p) { return p->m_2c; }
 bool sub_09c6e60(const AnimLayer* p) { return p->m_fade==0 && p->m_fade==p->m_2c; }
 
 // @func 0x009c6e90
-void sub_09c6e90(AnimLayer* p,uint8_t mode,float time)
+void sub_09c6e90(AnimLayer* p,float time,uint8_t mode)
 {
     sub_09f5120(p, 0, time, mode);
     p->m_3d=1;

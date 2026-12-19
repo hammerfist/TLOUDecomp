@@ -7,7 +7,7 @@ template<typename T> T& field(void* p, size_t offset)
     return *(T*)((U8*)p + offset);
 }
 U32 now() { return field<U32>(sub_0a74fc0(), 0x10); }
-U8& active(Character* p) { return g_15f5450[field<U32>(p, 0x27d4)]; }
+bool& active(Character* p) { return g_15f5450[field<U32>(p, 0x27d4)]; }
 void* firstBody(Character* p)
 {
     void* body = p->field_210;
@@ -30,7 +30,7 @@ void* sub_0541b90(I32 screen)
     p->fadeStart = 0;
     p->pending = p->requested = false;
     p->start = 0;
-    g_15f5450[screen] = 0;
+    g_15f5450[screen] = false;
     return p;
 }
 
@@ -50,7 +50,7 @@ void Unk_14bddc0::vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi)
 // @func 0x00541c50
 void Unk_14bddc0::vf_30()
 {
-    active(m_pOwner) = 1;
+    active(m_pOwner) = true;
     pending = true;
     requested = false;
     fadeStart = 0;
@@ -74,7 +74,7 @@ void Unk_14bddc0::vf_30()
 // @func 0x00541eb0
 void Unk_14bddc0::vf_38()
 {
-    active(m_pOwner) = 0;
+    active(m_pOwner) = false;
     sub_07c0020(0.3f, m_pOwner);
     void* layer = sub_09fa230(sub_07dcc00(m_pOwner), 0x4f0cff90);
     if (!layer || !(weight(layer) > 0.001f))

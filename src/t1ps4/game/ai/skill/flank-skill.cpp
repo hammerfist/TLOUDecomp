@@ -20,6 +20,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/process.h"          // Process, Clock, Unk_ProcessFromHandle, sub_0a71ca0, sub_0a80bb0
 #include "unk/bound-frame.h"      // BoundFrame, Locator, UnkQ_InvRotate
@@ -659,12 +660,10 @@ bool Unk_FlankCoverState::Eval()
 
 // Static data (0x1587890): four integers set by the initialiser [V]; no readers in this TU (the
 // same values as close-in-skill.cpp's g_15883e0).  Type UNRESOLVED.
-struct Unk_FlankTimes
-{
-    I32 a, b, c, d;
-    Unk_FlankTimes(I32 a_, I32 b_, I32 c_, I32 d_) : a(a_), b(b_), c(c_), d(d_) {}
-};
-static Unk_FlankTimes g_1587890(0, 150, 300, 300);
+static Unk_StaticWord g_1587890(0);
+static Unk_StaticWord g_1587894(150);
+static Unk_StaticWord g_1587898(300);
+static Unk_StaticWord g_158789c(300);
 U8 g_15878a0;
 Unk_SkillStateDesc g_15878a8(CreateFlankAdvanceState, "Advance", 3);
 Unk_SkillStateDesc g_15878c0(CreateFlankCoverState, "Cover", 3);

@@ -82,7 +82,7 @@ public:
     I32  sub_00313c0();                                  // 0x313c0 number of table entries
     const Unk_TrophyDef* sub_00313e0(I32 index);         // 0x313e0 table entry or NULL
     I32  sub_0031420();                                  // 0x31420 number of awarded entries
-    bool sub_0031640(I32 index);                         // 0x31640 m_awarded[index]
+    U32  sub_0031640(I32 index);                         // 0x31640 m_awarded[index] (32-bit result [V 0x3206b9])
     void sub_0031660(I32 index);                         // 0x31660 m_awarded[index] = 1
     void sub_0031740();                                  // 0x31740 thread loop
     void sub_0031c30();                                  // 0x31c30 refresh m_unlocked

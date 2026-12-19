@@ -1,6 +1,7 @@
 // TU 139, 0x0111a40..0x0111e5f, 9 functions. No source path string. Module from neighboring behaviors.
 // BehaviorRileyTaunt [N] type registration, vtable 0x1481fe0 [V]. Member roles inferred.
 // Reconstructed by pending3.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 using namespace Unk_BehaviorCtrl;
 
@@ -52,7 +53,7 @@ void BehaviorRileyTaunt::vf_50(Unk_Npc* n)
     done=false;
     Behavior::vf_50(n);
     sub_08691d0((Character*)n,"",0,"");
-    action.sub_09c80f0(anim(n),0x1c25c073,nullptr,false,false,0,.4f,.4f,1,2,0);
+    action.sub_09c80f0(anim(n),0x1c25c073,0,nullptr,false,false,.4f,.4f,1,2,0);
 }
 
 
@@ -86,14 +87,13 @@ BehaviorRileyTaunt::~BehaviorRileyTaunt() {}
 // Compiler-generated deleting destructor.
 
 
-U32 g_1577080[1];
+static Unk_StaticWord g_1577080(0);
 Unk_TypeRecord g_1577088;
 
 
 // @func 0x00111de0 sym=_GLOBAL__sub_I_tu_0139.cpp
 static struct Unk_Init139 {
     Unk_Init139() {
-        g_1577080[0]=0;
 
         const char* name="BehaviorRileyTaunt";
         U32 type=StringToStringId(name,true);

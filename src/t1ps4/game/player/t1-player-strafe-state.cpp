@@ -61,17 +61,32 @@ void sub_04fcf80(void* self, Character* player, const Vec* dir, float speed)
 // the duplicate Y lane and the horizontal mask are visible at 0x4fd66d.
 static inline __m128 strafeForward(__m128 q)
 {
-    float xz = q[0] * q[2] + q[3] * q[1];
-    float yz = q[1] * q[2] - q[3] * q[0];
-    float zz = 0.0f - (q[0] * q[0] + q[1] * q[1]);
-    __m128 v = _mm_setr_ps(xz, yz, zz, yz);
+    const __m128 x = UnkV_Splat0(q);
+    const __m128 y = UnkV_Splat1(q);
+    const __m128 z = UnkV_Splat2(q);
+    const __m128 w = UnkV_Splat3(q);
+    const __m128 square = _mm_mul_ps(q, q);
+    const __m128 xzWY = _mm_add_ps(_mm_mul_ps(x, z), _mm_mul_ps(w, y));
+    const __m128 yzWX = _mm_sub_ps(_mm_mul_ps(y, z), _mm_mul_ps(w, x));
+    const __m128 xxYY = _mm_add_ps(UnkV_Splat0(square), UnkV_Splat1(square));
+    const __m128 v = _mm_unpackhi_ps(_mm_unpackhi_ps(xzWY, _mm_sub_ps(_mm_setzero_ps(), xxYY)), yzWX);
     return _mm_add_ps(_mm_add_ps(v, v), _mm_setr_ps(0, 0, 1, 0));
 }
 
 static inline __m128 horizontal(__m128 v, __m128 fallback)
 {
     v = _mm_blend_ps(v, _mm_setzero_ps(), 0xa);
-    return UnkV_NormalizeOr(v, UnkV_Dot3(v, v), fallback);
+    return UnkV_NormalizeOr(v, UnkV_Dot3P(v, v), fallback);
+}
+
+static inline Vec worldPosition(BoundFrame& frame)
+{
+    return frame.GetLocatorWs().m_pos;
+}
+
+static inline Vec cameraRotation(Character* player)
+{
+    return sub_074a020(field<I32>(player, 0x27d4)).m_rot;
 }
 
 // @func 0x004fd010
@@ -200,15 +215,14 @@ bool sub_04fda40(Character* player, Vec* out)
 {
     if (!out || !sub_04fdc60(&field<Unk_PlayerJoypad>(player, 0x1cb0)) || field<bool>(player, 0x1850))
         return false;
-    Locator camera = sub_074a020(field<I32>(player, 0x27d4));
-    __m128 forward = horizontal(strafeForward(camera.m_rot.m), _mm_setr_ps(0, 0, 1, 0));
+    __m128 forward = horizontal(strafeForward(cameraRotation(player).m), _mm_setr_ps(0, 0, 1, 0));
     __m128 direction = _mm_sub_ps(_mm_setzero_ps(), forward);
     U32 id = field<U32>(player, 0x11e8);
     if (id) {
         if (auto* spawner = sub_07a0730(g_1524a70.field_48, id)) {
-            Vec pos = field<BoundFrame>(player, 0xd0).GetLocatorWs().m_pos;
-            Locator loc = sub_0795d20(spawner);
-            direction = horizontal(loc.m_pos.m - pos.m, direction);
+            Vec pos = worldPosition(field<BoundFrame>(player, 0xd0));
+            const Vec target = sub_0795d20(spawner).m_pos;
+            direction = horizontal(target.m - pos.m, direction);
         }
     }
     out->m = direction;
@@ -221,15 +235,17 @@ Vec sub_04fdc50(void* self) { return field<Vec>(self, 0x3d0); }
 // @func 0x004fdc60
 bool sub_04fdc60(Unk_PlayerJoypad* pad)
 {
-    Unk_JoypadVec2 stick = sub_07be450(pad, 0);
+    float y = sub_07be450(pad, 0).y;
     float amount = sub_07be490(pad, 0);
     if (g_15f5110[0x18d]) {
+        Unk_JoypadVec2 stick;
         size_t index = field<uint32_t>(pad, 0x10);
-        auto* raw = (Unk_Joypad*)at(g_1524a70.field_18, 0x830 + index * 0x310);
+        auto* raw = (Unk_Joypad*)((U8*)g_1524a70.field_18 + index * 0x310 + 0x830);
         sub_0a457c0(raw, &stick, 0, field<float>(pad, 0x60), field<float>(pad, 0x64));
         amount = stick.y * stick.y + stick.x * stick.x;
+        y = stick.y;
     }
-    return amount > 0.9f && stick.y > 0.7f && sub_07be4e0(pad, 0x101cfcef, g_15f5110[0x18d]);
+    return amount > 0.9f && y > 0.7f && sub_07be4e0(pad, 0x101cfcef, field<bool>(g_15f5110, 0x18d));
 }
 
 // @func 0x004fdd20
@@ -293,21 +309,25 @@ Unk_ProcessStateObj* sub_04fe100(const Unk_StateRecord* record, void*)
 }
 
 // @func 0x004fe150
-bool sub_04fe150(Process* player)
+void sub_04fe150(Process* player)
 {
     if (slot<bool>(player, 0x6c0) && !sub_0a7f1e0(player, 0x4f875693)
         && !sub_0a7f1e0(player, 0x6bbf0e20)) {
         slot<void>(field<void*>(player, 0x10e8), 0x80, true, 0.0f);
-        return slot<bool>(player, 0x9f0);
+        slot<void>(player, 0x9f0);
+        return;
     }
     if (slot<bool>(player, 0x6c8) && !sub_0a7f1e0(player, 0x8934fe7e)
         && !sub_0a7f1e0(player, 0x9aa003f4)) {
-        if (slot<bool>(field<void*>(player, 0x1148), 0x30))
-            return slot<bool>(player, 0xa08);
+        if (slot<bool>(field<void*>(player, 0x1148), 0x30)) {
+            slot<void>(player, 0xa08);
+            return;
+        }
         slot<void>(field<void*>(player, 0x1148), 0x90);
-        return slot<bool>(player, 0xa00);
+        slot<void>(player, 0xa00);
+        return;
     }
-    return sub_0a802a0(player, &g_15f3c70);
+    sub_0a802a0(player, &g_15f3c70);
 }
 
 // @func 0x004fe240
@@ -317,7 +337,11 @@ void sub_04fe240(Unk_PlayerStateBase* self)
     auto* pad = &field<Unk_PlayerJoypad>(player, 0x1cb0);
     float amount = sub_07be490(pad, 0);
     Vec stick = sub_07be3d0(pad, 0);
-    slot<void>(self, 0xa8, player, &stick, amount);
+    // The slot is loaded before the vector argument is copied (call through a register).
+    const auto update = reinterpret_cast<void (*)(void*, Character*, Vec*, float)>(
+        (*reinterpret_cast<void***>(self))[0xa8 / 8]);
+    Vec direction = stick;
+    update(self, player, &direction, amount);
     slot<void>(field<void*>(player, 0x1190), 0xd8);
     slot<void>(field<void*>(player, 0x10c0), 0x30, 1.0f, 0.2f);
     field<uint32_t>(self, 0x20) = 0xc0000000;
@@ -594,10 +618,10 @@ bool sub_04ff280(void* self)
     Process* player = field<Process*>(self, 8);
     if (sub_0a7f280(player) != 0xbc9990a7 || field<bool>(field<void*>(self, 0x18), 0x39a))
         return false;
-    int32_t elapsed;
+    struct { int32_t value; uint32_t unk; } elapsed;   // 8-byte slot; second word never read
     auto read = (int32_t* (*)(int32_t*, Process*))(*(void***)player)[0xb0 / 8];
-    read(&elapsed, player);
-    return elapsed <= 1499 && !sub_0472b10(at(player, 0x2528))[0xce];
+    read(&elapsed.value, player);
+    return elapsed.value <= 1499 && !sub_0472b10(at(player, 0x2528))[0xce];
 }
 
 // @func 0x004ff300
@@ -606,8 +630,9 @@ bool sub_04ff300(void* self)
     bool fast = field<bool>(field<void*>(self, 0x18), 0x39a);
     if (sub_0a7f280(field<Process*>(self, 8)) != 0xbc9990a7)
         return false;
+    const uint32_t window = fast ? 60 : 1500;
     uint32_t now = field<uint32_t>(sub_0a74fc0(), 0x10);
-    return int32_t(now - (fast ? 60 : 1500)) < field<int32_t>(self, 0x20);
+    return int32_t(now - window) < field<int32_t>(self, 0x20);
 }
 
 // @func 0x004ff360
@@ -900,7 +925,7 @@ void* sub_0500180()
         field<U32>(ref, 0x70) = 0;
         field<I32>(ref, 0x78) = 2;  // kUninitialized
     }
-    field<U32>(p, 0x1600) = 0;
+    field<U64>(p, 0x1600) = 0;
     field<U32>(p, 0x1604) = 16;
     field<void*>(p, 0x1608) = refs;
     field<U32>(p, 0x1610) = 0;
@@ -1417,7 +1442,9 @@ bool sub_0501af0(void* self)
 {
     auto pad = [self]() { return &field<Unk_PlayerJoypad>(field<void*>(self, 0x118), 0x1cb0); };
     float amount = sub_07be490(pad(), 0);
-    return sub_07be4e0(pad(), 0x30765b5b, false) || amount != 0.0f;
+    if (sub_07be4e0(pad(), 0x30765b5b, false))
+        amount = 1.0f;
+    return amount != 0.0f;
 }
 
 // @func 0x00501b60
@@ -1697,12 +1724,15 @@ void sub_0502cd0(MoveActionController* self, U32 exitMode, uint8_t flag, float f
 // @func 0x00503270
 void sub_0503270(void* self, uint32_t mode)
 {
-    float height = sub_04a4c20(field<Character*>(self, 0x118)) * ((mode & ~1u) == 18 ? 0.9f : 1.4f);
-    Locator loc = field<BoundFrame>(field<void*>(self, 0x118), 0xd0).GetLocatorWs();
-    loc.m_pos.m[1] += height;
+    const bool low = (mode & ~1u) == 18;
+    const __m128 height = _mm_set1_ps(sub_04a4c20(field<Character*>(self, 0x118)) * (low ? 0.9f : 1.4f));
+    const __m128 pos = field<BoundFrame>(field<void*>(self, 0x118), 0xd0).GetLocatorWs().m_pos.m;
+    const __m128 top = _mm_blend_ps(pos, _mm_add_ps(UnkV_Splat1(pos), height), 2);
     auto* tracker = slot<Unk_CoverApTracker*>(self, 0x120);
-    loc.m_rot = _mm_setr_ps(0, 0, 0, 1);
-    tracker->sub_043a5f0(&loc, 6.2831855f);
+    Locator anchor;
+    anchor.m_pos = top;
+    anchor.m_rot = _mm_setr_ps(0, 0, 0, 1);
+    tracker->sub_043a5f0(&anchor, 6.2831855f);
 }
 
 // @func 0x00503330
@@ -1716,8 +1746,8 @@ Locator* sub_0503330(Locator* out, void* self)
         Vec pos = out->m_pos;
         auto& frame = field<BoundFrame>(field<void*>(self, 0x118), 0xd0);
         Locator loc = frame.GetLocatorWs();
-        pos.m = _mm_setr_ps(pos.m[0], loc.m_pos.m[1], out->m_pos.m[2], loc.m_pos.m[1]);
-        out->m_pos = pos;
+        const __m128 y = UnkV_Splat1(loc.m_pos.m);
+        out->m_pos = _mm_unpackhi_ps(_mm_unpackhi_ps(UnkV_Splat0(pos.m), UnkV_Splat2(out->m_pos.m)), y);
     }
     return out;
 }
@@ -1734,14 +1764,13 @@ bool sub_05033d0(void* self)
 // @func 0x005033f0
 void sub_05033f0(void* self)
 {
-    Locator loc = field<BoundFrame>(field<void*>(self, 0x118), 0xd0).GetLocatorWs();
-    Unk_FeatureSphere sphere = {loc.m_pos.m, _mm_setzero_ps()};
-    sphere.m_sphere[3] = 2.5f;
+    Vec pos = worldPosition(field<BoundFrame>(field<void*>(self, 0x118), 0xd0));
+    Unk_FeatureSphere sphere = {_mm_blend_ps(pos.m, _mm_set1_ps(2.5f), 8), _mm_setzero_ps()};
     void* data = field<void*>(field<void*>(self, 0x118), 0x1e08);
     auto& count = field<uint32_t>(self, 0x1600);
     count = 0;
     ScopedTempAllocator temp("", 0, "");
-    sub_06e6740(&sphere, &loc.m_pos, &count, data);
+    sub_06e6740(&sphere, &pos, &count, data);
 }
 
 // @func 0x005034a0
@@ -1797,12 +1826,7 @@ void sub_0503570(void* self, Character* player, void* data)
     field<void*>(self, 0x50) = data;
 
     auto& frame = field<BoundFrame>(player, 0xd0);
-    __m128 q = frame.GetLocatorWs().m_rot.m;
-    float xz = q[0] * q[2] + q[3] * q[1];
-    float yz = q[1] * q[2] - q[3] * q[0];
-    float zz = 0.0f - (q[0] * q[0] + q[1] * q[1]);
-    __m128 v = _mm_setr_ps(xz, yz, zz, yz);
-    field<Vec>(self, 0xe0) = _mm_add_ps(_mm_add_ps(v, v), _mm_setr_ps(0, 0, 1, 0));
+    field<Vec>(self, 0xe0) = strafeForward(frame.GetLocatorWs().m_rot.m);
     field<Vec>(self, 0xd0) = _mm_setzero_ps();
     field<Vec>(self, 0x130) = _mm_setzero_ps();
     field<Vec>(self, 0x140) = _mm_setzero_ps();
@@ -2323,12 +2347,7 @@ void sub_0505ac0(Character* player)
     }
     field<bool>(layer, 0x4e8) = true;
     sub_09c6ed0(layer);
-    Unk_AnimFadeParams params;
-    params.m_a0 = 0;
-    params.m_a4 = params.m_a8 = 0.2f;
-    params.m_c8 = 1;
-    params.m_hasApRef = 0;
-    params.m_c9_9 = 0;
+    Unk_AnimFadeParams params(0, 0.2f, 0.2f, 1);
     sub_09cd0d0(layer, 0x64815209, &params);
     sub_09f5120(layer, 1.0f, 0.2f, 1);
 }
@@ -2341,24 +2360,25 @@ void sub_0505ca0(void* self, Character* player, const float* settings)
         return;
 
     auto& motion = field<Vec>(self, 0x140).m;
-    __m128 length = UnkV_SafeSqrt(UnkV_Dot3(motion, motion));
+    __m128 length = UnkV_SafeSqrt(UnkV_Dot3P(motion, motion));
     if (!(_mm_cvtss_f32(length) > 0.0f))
         return;
 
     if (g_15f3cf8)
         field<BoundFrame>(player, 0xd0).GetLocatorWs();
-    __m128 dir = _mm_mul_ps(motion, UnkV_RsqrtNR(UnkV_Dot3(motion, motion)));
+    __m128 dir = _mm_mul_ps(motion, UnkV_RsqrtNR(UnkV_Dot3P(motion, motion)));
     __m128 normal = field<Vec>(field<void*>(self, 0x50), 0x30).m;
-    float dot = _mm_cvtss_f32(UnkV_Dot3(normal, dir));
+    float dot = _mm_cvtss_f32(UnkV_Dot3P(normal, dir));
     if (g_15f3cf8) {
         sub_0c84610(2);
         sub_0c84640("Angle: %f\n", 90.0f - acosf(fabsf(dot)) * 57.29578f);
     }
 
     // Shallow approach: slide along the plane without losing speed.
-    if (dot > 0.0f && cosf((90.0f - settings[2]) * 0.017453292f) > fabsf(dot)) {
-        __m128 tangent = _mm_sub_ps(motion, _mm_mul_ps(normal, UnkV_Dot3(normal, motion)));
-        motion = _mm_mul_ps(length, _mm_mul_ps(tangent, UnkV_RsqrtNR(UnkV_Dot3(tangent, tangent))));
+    const float slope = fabsf(dot);
+    if (dot > 0.0f && cosf((90.0f - settings[2]) * 0.017453292f) > slope) {
+        __m128 tangent = _mm_sub_ps(motion, _mm_mul_ps(normal, UnkV_Dot3P(normal, motion)));
+        motion = _mm_mul_ps(length, _mm_mul_ps(tangent, UnkV_RsqrtNR(UnkV_Dot3P(tangent, tangent))));
     }
     if (g_15f3cf8)
         field<BoundFrame>(player, 0xd0).GetLocatorWs();
@@ -3457,6 +3477,11 @@ bool sub_050c350(void* self, const Vec* plane)
     return false;
 }
 
+static inline bool isRateScaledState(U32 id)
+{
+    return id == 0x505945f9 || id == 0x25a767cf;
+}
+
 // @func 0x0050c730
 void sub_050c730(MoveActionController* self)
 {
@@ -3469,12 +3494,13 @@ void sub_050c730(MoveActionController* self)
     }
 
     U32 id = sub_09cd8b0(sub_09fad80(sub_07dcc00(self->m_pOwner)));
-    if (id == 0x505945f9 || id == 0x25a767cf) {
+    if (isRateScaledState(id)) {
         float base = *slot<float*>(self, 0xb0);
         Unk_ProcessHandle handle;
         player_carry::save(handle, self->m_pOwner);
         float scale = g_151dbf8.sub_038d490(0xe4a438aa, handle, 1.0f, NULL);
-        float rate = slot<float>(field<void*>(self->m_pOwner, 0x3e8), 0x180) / (scale * base);
+        const float speed = scale * base;
+        float rate = slot<float>(field<void*>(self->m_pOwner, 0x3e8), 0x180) / speed;
         float amount = GetProcessDeltaTime() * rate;
         slot<void>(field<void*>(self->m_pOwner, 0x3e8), 0x188, amount);
     }
@@ -3521,7 +3547,7 @@ bool sub_050c890(MoveActionController* self, U32 mode)
 // @func 0x0050ca70
 void sub_050ca70(MoveActionController* self, U32 mode)
 {
-    auto& force = field<bool>(self, 0x1625);
+    auto& force = field<uint8_t>(self, 0x1625);
     if ((sub_0472b50((Unk_PlayerMoveMode*)at(self->m_pOwner, 0x2528)) != mode || force) &&
         (sub_050c890(self, mode) || force)) {
         sub_04724c0(at(self->m_pOwner, 0x2528), mode);
@@ -3535,8 +3561,8 @@ void sub_050ca70(MoveActionController* self, U32 mode)
         field<uint64_t>(self, 0x1618) = field<uint64_t>(g_1524a70.field_18, 0x28);
     }
     auto* settings = sub_0472b10(at(self->m_pOwner, 0x2528));
-    uint64_t out;
-    bool enabled = slot<bool>(self, 0x78, &out);
+    uint64_t out[2];
+    uint8_t enabled = slot<uint8_t>(self, 0x78, out);
     auto* player = self->m_pOwner;
     if (sub_0472b10(at(player, 0x2528))[0xb9]) {
         auto* overlays = field<Unk_AnimOverlays*>(sub_07dcc00(player), 0x48);
@@ -3581,13 +3607,7 @@ void* sub_050cd10(void* out, void*, Character* player)
     field<float>(out, 0x20) = 10.0f;
     field<bool>(out, 0x24) = false;
     Locator loc = field<BoundFrame>(player, 0xd0).GetLocatorWs();
-    __m128 q = loc.m_rot.m;
-    float xz = q[0] * q[2] + q[3] * q[1];
-    float yz = q[1] * q[2] - q[3] * q[0];
-    float zz = 0.0f - (q[0] * q[0] + q[1] * q[1]);
-    // [V] The two unpack operations repeat the Y component in W.
-    __m128 v = _mm_setr_ps(xz, yz, zz, yz);
-    field<Vec>(out, 0x10) = _mm_add_ps(_mm_add_ps(v, v), _mm_setr_ps(0, 0, 1, 0));
+    field<Vec>(out, 0x10) = strafeForward(loc.m_rot.m);
     return out;
 }
 
@@ -3605,11 +3625,21 @@ void sub_050cdf0(void* self)
     operator delete(self);
 }
 
+// [V 0x50ce18] The whole 16-byte response is assigned, including its unset bytes.
+namespace {
+struct BoolReply {
+    bool m_value;
+    U8   m_unset[11];
+    U32  m_type;   // 1 = bool
+    explicit BoolReply(bool value) : m_value(value), m_type(1) {}
+};
+}
+
 // @func 0x0050ce10
 void sub_050ce10(void* self, void* event)
 {
     if (field<uint32_t>(event, 0) == 0x1614c3fb)
-        player_down::reply(event, true);
+        field<BoolReply>(event, 0x18) = BoolReply(true);
     else
         sub_054e610(self, event);
 }

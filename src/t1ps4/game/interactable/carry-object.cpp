@@ -71,14 +71,10 @@ static inline CarryObject* Unk_ToCarryObject(const void* p)
     return NULL;
 }
 
-// The DC record (assert 'get' in sub_00fad40), without / with the test for a missing one.
+// The DC record (assert 'get' in sub_00fad40).
 static inline const Unk_CarryObjectDef* Unk_Def(CarryObject* p)
 {
     return (const Unk_CarryObjectDef*)sub_00fad40(&p->m_pDef);
-}
-static inline const Unk_CarryObjectDef* Unk_DefOrNull(CarryObject* p)
-{
-    return Unk_ScriptPointerGet(&p->m_pDef) ? Unk_Def(p) : NULL;
 }
 
 static inline bool Unk_IsLadder(CarryObject* p) { return (U8)p->vf_3e0() != 0; }
@@ -87,7 +83,8 @@ static inline bool Unk_IsLadderOrPlank(CarryObject* p) { return Unk_IsLadder(p) 
 
 // The interact control as its base class: the original calls its slots through the vtable.
 static inline NdInteractControl* Unk_Ctrl(CarryObject* p) { return &p->m_interactCtrl; }
-static inline Process* Unk_FromPair(const Unk_HandlePair& h) { return Unk_ProcessFromHandle(h.m_rec, h.m_pid); }
+static inline Process* Unk_FromPair(const Unk_HandlePair& h) { return Unk_ProcessFromHandle((const Unk_ProcessHandle&)h); }
+static inline Unk_Vec4 Unk_PositionWs(NdLocatableObject* p) { return p->m_boundFrame.GetLocatorWs().m_pos; }
 static inline I32 Unk_PlayerScreen(const Process* pPlayer) { return *(const I32*)((const U8*)pPlayer + 0x27d4); }   // [V] screen index
 
 // Rotation axes of a quaternion.  The w lanes are what the unpack sequence leaves there.
@@ -363,9 +360,9 @@ bool CarryObject::GetBestGrabLocatorWs(Locator* outLocatorWs, const Unk_Vec4* pP
     bool found = false;
     __m128 best = _mm_set1_ps(3.4028234663852886e+38f);
     *outLocatorWs = locs[0];
-    for (I32 i = 0; i != count; i++) {
+    for (I32 i = 0; i < count; i++) {
         const __m128 pos = locs[i].m_pos.m;
-        if (sub_02ce250(1, Unk_LaneY(pos) - ((const float*)pPos)[1])) {
+        if (sub_02ce250(1, Unk_LaneY(pos) - Unk_LaneY(pPos->m))) {
             const __m128 distSq = Unk_DistSqXZ(_mm_sub_ps(pos, pPos->m));
             if (UnkV_AllTrue(_mm_cmplt_ps(distSq, best))) {
                 *outLocatorWs = locs[i];
@@ -620,8 +617,7 @@ U32 CarryObject::vf_460()
 // @func 0x002c3f20
 U32 CarryObject::sub_02c3f20()
 {
-    const Unk_CarryObjectDef* pDef = Unk_DefOrNull(this);
-    return pDef ? pDef->m_typeId : 0xfa6c3b52;
+    return Unk_ScriptPointerGet(&m_pDef) ? Unk_Def(this)->m_typeId : 0xfa6c3b52;
 }
 
 // @func 0x002c3f80
@@ -664,6 +660,11 @@ static inline bool Unk_InNetGame() { return g_15dee08[0x32] != 0; }
 
 static inline Unk_ProcessHandleRec* Unk_RecOf(const Process* p) { return p ? p->m_pHandle : NULL; }
 static inline U32 Unk_PidOf(const Process* p) { return p ? p->field_8c : 0; }
+static inline Unk_HandlePair Unk_PairOf(const Process* p)
+{
+    const Unk_HandlePair h = {Unk_RecOf(p), Unk_PidOf(p)};
+    return h;
+}
 
 // Message without parameters.
 static inline void Unk_SendEmpty(Unk_ProcessHandleRec* senderRec, U32 senderPid, StringId32 msg,
@@ -835,7 +836,7 @@ U32 Unk_CarryInteractControl::GetGrabPoints(const void* a, Unk_Vec4* pOut, U32 m
 
 // @func 0x002c4bd0
 // Name: OnInteract [string-evidence: assert function name].
-void Unk_CarryInteractControl::vf_10(Process* pObj, Process* pWho, bool)
+void Unk_CarryInteractControl::vf_10(Process* pObj, Process* pWho, const Unk_InteractAnimArgs*)
 {
     CarryObject* pSelf = Unk_ToCarryObject(pObj);
     RECON_ASSERT(pSelf, "pSelf", CARRY_OBJECT_FILE, "OnInteract", 0x384);
@@ -845,11 +846,9 @@ void Unk_CarryInteractControl::vf_10(Process* pObj, Process* pWho, bool)
             pSelf->field_668 = pTracker->vf_00();
         sub_041da90(pWho, pSelf->field_a8, -1.0f);
     } else {
-        pSelf->field_670.m_rec = Unk_RecOf(pWho);
-        pSelf->field_670.m_pid = Unk_PidOf(pWho);
+        pSelf->field_670 = Unk_PairOf(pWho);
     }
-    pSelf->field_610.m_rec = Unk_RecOf(pWho);
-    pSelf->field_610.m_pid = Unk_PidOf(pWho);
+    pSelf->field_610 = Unk_PairOf(pWho);
     if (Unk_IsLadderOrPlank(pSelf)) {
         sub_0909670((RigidBody*)pSelf->m_body, 0xc);
         Unk_ActionPack* pA = NULL;
@@ -1240,8 +1239,8 @@ bool CarryObject::sub_02c62b0(Process* p)
 {
     if (!p)
         return false;
-    for (U32 i = 0; i < m_hitList.m_size; i++) {
-        if (Unk_FromPair(m_hitList.m_data[i]) == p)
+    for (const Unk_HandlePair* pHit = m_hitList.m_data; pHit != m_hitList.m_data + m_hitList.m_size; pHit++) {
+        if (Unk_FromPair(*pHit) == p)
             return true;
     }
     return false;
@@ -1552,7 +1551,7 @@ void CarryObject::vf_340()
 // @func 0x002c7630
 void CarryObject::vf_a0()
 {
-    const Unk_Vec4 pos = m_boundFrame.GetLocatorWs().m_pos;
+    const Unk_Vec4 pos = Unk_PositionWs(this);
     sub_07fe830(sub_07e29c0(this), &field_530, &pos, this, 0, 0.0f, 0.009999999776482582f);
     field_530 = pos;
 }
@@ -1735,8 +1734,9 @@ bool CarryObject::sub_02c8300(const Unk_Vec4* pFrom, const Unk_Vec4* pTo, bool* 
     Unk_ProbeFilter28 filter;
     Unk_FillFilter(&filter, 0x10001a, NULL);
     const float hit = _SimpleProbe(&start, &dir, &out, &filter, 0.10000000149011612f, false, 0, 0.0f);
+    const bool isNear = 1.7999999523162842f > dist;
     *pHit = hit >= 0.0f;
-    return 1.7999999523162842f > dist || !(hit >= 0.0f);
+    return isNear | !(hit >= 0.0f);
 }
 
 // @func 0x002c8480
@@ -2660,7 +2660,7 @@ static inline void Unk_StopCarryLayer(CarryObject* p)
 {
     Unk_AnimSimpleLayer* pLayer = sub_09f9d20(sub_07dcc00(p), 0x7339d08c);
     if (pLayer)
-        sub_09c6e90((AnimLayer*)pLayer, 1, 0.0f);
+        sub_09c6e90((AnimLayer*)pLayer, 0.0f, 1);
 }
 
 // @func 0x002cb050
@@ -2740,7 +2740,11 @@ void CarryObject::PhysicsMove::Enter()
 void CarryObject::PhysicsMove::Exit()
 {
     CarryObject* p = Owner();
-    sub_0909670((RigidBody*)p->m_body, (p->Unk_Flags() & 0x10) ? 9 : 0xc);
+    // Q14: two calls (tail-merged), not one call with a selected argument [V 0x2cb3ac].
+    if (p->Unk_Flags() & 0x10)
+        sub_0909670((RigidBody*)p->m_body, 9);
+    else
+        sub_0909670((RigidBody*)p->m_body, 0xc);
     sub_07e0100(p, true);
     field_114 = Unk_FrameCounter(p);
     if (Unk_InNetGame())

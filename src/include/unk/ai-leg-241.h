@@ -36,7 +36,8 @@ inline Base* make(Process* n,Unk_JointModRecord* record,U8* table,U32 size){
     at<Unk_ProcessHandleRec*>(p,0x30)=n?n->m_pHandle:nullptr;
     at<U32>(p,0x38)=n?n->field_8c:0;
     sub_07bb040((Ray*)((U8*)p+0x40));
-    at<I32>(p,0x480)=at<I32>(p,0x4d0)=0;
+    at<I32>(p,0x480)=0;
+    at<I32>(p,0x4d0)=0;
     at<U8*>(p,0)=table+16;
     return p;
 }

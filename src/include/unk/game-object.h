@@ -139,10 +139,9 @@ class NdLocatableSnapshot : public ProcessSnapshot
 {
 public:
     // Inline in the factory 0x7ce010 [V]: ProcessSnapshot(owner, SID("NdLocatableSnapshot")),
-    // the BoundFrame (UNRESOLVED: the original calls the second constructor 0xa7b8e0, not
-    // BoundFrame()), +0xc0 / +0xc8 = 0.
+    // the BoundFrame through its second constructor 0xa7b8e0, +0xc0 / +0xc8 = 0.
     explicit NdLocatableSnapshot(Process* pOwner)
-        : ProcessSnapshot(pOwner, StringToStringId("NdLocatableSnapshot", true))
+        : ProcessSnapshot(pOwner, StringToStringId("NdLocatableSnapshot", true)), m_boundFrame(0)
     {
         m_pSpawner = NULL;
         m_bindSpawnerId = 0;
@@ -203,6 +202,10 @@ public:
     U8        pad_129[7];
 };
 
+// phys-fx.cpp (TU 954): phys-fx set of a look / a skeleton id, NULL without one.
+const void* sub_0933eb0(StringId32 id);
+const void* sub_0933f00(StringId32 id);
+
 // NdGameObject: vtable vt_14e14c0 (201 slots), parent NdLocatableObject.
 class NdGameObject : public NdLocatableObject
 {
@@ -240,7 +243,7 @@ public:
     // --- slots introduced by NdGameObject (signatures: abi lower bounds over all overrides [I]) ---
     virtual bool vf_1d0();                                       // +0x1d0 0x0038440
     virtual void vf_1d8();                                       // +0x1d8 0x07e0540 GoToInitialScriptState
-    virtual void vf_1e0(U64 a1);                                 // +0x1e0 0x07deb60
+    virtual U32 vf_1e0(U64 a1);                                  // +0x1e0 0x07deb60
     virtual U64 vf_1e8();                                        // +0x1e8 0x0038450
     // +0x1f0 locator for an interactor {pWho, whoId}, returned by value (sret rdi; overrides 0x2d0df0,
     // 0x2de950, 0x66a170 read rdx / ecx; caller 0x2d329c..0x2d32b2) [V]; argument roles [I].
@@ -263,11 +266,11 @@ public:
     virtual U32 vf_270();                                        // +0x270 0x07e13d0
     virtual U32 vf_278();                                        // +0x278 0x00384f0
     virtual U32 vf_280();                                        // +0x280 0x0038500
-    virtual U64 vf_288();                                        // +0x288 0x07e4390
+    virtual void vf_288();                                       // +0x288 0x07e4390
     virtual void vf_290(struct Unk_MeshRes* pGeo);               // +0x290 0x0038510 (empty in the base); called with
                                                                  // a mesh being logged out (TU 318 0x27cc9f, opus-night)
-    virtual void vf_298(U64 a1, U64 a2);                         // +0x298 0x07e44c0
-    virtual void vf_2a0(U64 a1, U64 a2, U64 a3, U64 a4);         // +0x2a0 0x07e4570
+    virtual void vf_298(U64 a1, U32 a2);                         // +0x298 0x07e44c0
+    virtual void vf_2a0(U64 a1, U64 a2, U64 a3, U32 a4);         // +0x2a0 0x07e4570
     virtual void vf_2a8(float f1);                               // +0x2a8 0x0038520
     virtual void vf_2b0(U64 a1);                                 // +0x2b0 0x0038530
     virtual void vf_2b8(U64 a1);                                 // +0x2b8 0x0038540
@@ -275,9 +278,9 @@ public:
     virtual U32 vf_2c8(U64 a1, U64 a2, U64 a3, U64 a4);          // +0x2c8 0x07e2990
     virtual U64 vf_2d0();                                        // +0x2d0 0x0038550
     virtual U32 vf_2d8();                                        // +0x2d8 0x0038560
-    virtual void vf_2e0();                                       // +0x2e0 0x07e2130
+    virtual bool vf_2e0();                                       // +0x2e0 0x07e2130
     virtual bool vf_2e8(U64 a1);                                 // +0x2e8 0x07e2220
-    virtual void vf_2f0(U64 a1);                                 // +0x2f0 0x07e21c0
+    virtual bool vf_2f0(U64 a1);                                 // +0x2f0 0x07e21c0
     virtual void vf_2f8(U64 a1);                                 // +0x2f8 0x07e2810
     virtual U64 vf_300();                                        // +0x300 0x0038570
     virtual U64 vf_308();                                        // +0x308 0x0038580
@@ -297,12 +300,12 @@ public:
     virtual void vf_378(U64 a1);                                 // +0x378 0x07e3de0
     virtual U32 vf_380(U64 a1);                                  // +0x380 0x07e4a00
     virtual U64 vf_388();                                        // +0x388 0x0038630
-    virtual void vf_390(U64 a1);                                 // +0x390 0x07e5330
+    virtual void vf_390(U32 a1);                                 // +0x390 0x07e5330
     virtual U32 vf_398();                                        // +0x398 0x0038640
     virtual void vf_3a0();                                       // +0x3a0 0x0038650
-    virtual void vf_3a8();                                       // +0x3a8 0x07e51c0
+    virtual const void* vf_3a8();                                // +0x3a8 0x07e51c0
     virtual U32 vf_3b0();                                        // +0x3b0 0x0038660
-    virtual void vf_3b8(U64 a1);                                 // +0x3b8 0x07e62d0
+    virtual void vf_3b8(U8 a1);                                 // +0x3b8 0x07e62d0
     virtual void vf_3c0(U64 a1, U64 a2);                         // +0x3c0 0x07eb190
     virtual void vf_3c8(U64 a1);                                 // +0x3c8 0x07eb240
     virtual U32 vf_3d0();                                        // +0x3d0 0x0038670
@@ -314,7 +317,7 @@ public:
     virtual void vf_400();                                       // +0x400 0x00386d0
     virtual void vf_408(U64 a1);                                 // +0x408 0x07e7510
     virtual U64 vf_410();                                        // +0x410 0x07e3b90
-    virtual U32 vf_418(U64 a1);                                  // +0x418 0x07e5470
+    virtual RigidBody* vf_418(U32 a1);                           // +0x418 0x07e5470
     virtual U32 vf_420();                                        // +0x420 0x00386e0
     virtual void vf_428();                                       // +0x428 0x07eb2c0
     virtual void vf_430();                                       // +0x430 0x07eb300
@@ -322,10 +325,10 @@ public:
     virtual U64 vf_440();                                        // +0x440 0x00386f0
     virtual void vf_448();                                       // +0x448 0x07e7740
     virtual void vf_450();                                       // +0x450 0x07e7780
-    virtual bool vf_458(U64 a1, U64 a2, float f1);               // +0x458 0x07e79a0
+    virtual bool vf_458(U64 a1, U32 a2, float f1);               // +0x458 0x07e79a0
     virtual U32 vf_460();                                        // +0x460 0x07e2a50
     virtual U32 vf_468();                                        // +0x468 0x0038700
-    virtual U64 vf_470(U64 a1);                                  // +0x470 0x07e62e0
+    virtual void vf_470(U64 a1);                                 // +0x470 0x07e62e0
     virtual U32 vf_478(U64 a1);                                  // +0x478 0x07e6310
     virtual bool vf_480(U64 a1);                                 // +0x480 0x07e6340 (bool: every override returns in al [BOOLVF])
     virtual bool vf_488(U64 a1);                                 // +0x488 0x07e63a0
@@ -343,7 +346,7 @@ public:
     virtual U32 vf_4e8();                                        // +0x4e8 0x0038790
     virtual U32 vf_4f0();                                        // +0x4f0 0x00387a0
     virtual U32 vf_4f8(U64 a1);                                  // +0x4f8 0x00387b0
-    virtual U64 vf_500();                                        // +0x500 0x07eb280
+    virtual void vf_500();                                       // +0x500 0x07eb280
     virtual U32 vf_508();                                        // +0x508 0x0043f70
     virtual void vf_510(U64 a1);                                 // +0x510 0x00387d0
     virtual void vf_518(U64 a1, float f1, float f2);             // +0x518 0x00387e0
@@ -351,15 +354,15 @@ public:
     virtual void vf_528(U64 a1, U64 a2, U64 a3, U64 a4);         // +0x528 0x0038800
     virtual U32 vf_530(U64 a1, U64 a2, float f1, float f2, float f3); // +0x530 0x0038810
     virtual void vf_538();                                       // +0x538 0x0038820
-    virtual U32 vf_540();                                        // +0x540 0x0038830
-    virtual U32 vf_548();                                        // +0x548 0x0038840
+    virtual bool vf_540();                                       // +0x540 0x0038830
+    virtual bool vf_548();                                       // +0x548 0x0038840
     virtual bool vf_550();                                        // +0x550 0x0038850
     virtual bool vf_558();                                       // +0x558 0x0038860 (bool [V]: PushObject 0x2d6b60 sets al; o55-gint-1)
     virtual bool vf_560(U64 a1);                                 // +0x560 0x0038870 (bool [V]: PushObject 0x2d6bd0; o55-gint-1)
     virtual bool vf_568();                                       // +0x568 0x0038880 (bool [V]: PushObject 0x2d6e40; o55-gint-1)
     virtual U32 vf_570(U64 a1, U64 a2, U64 a3);                  // +0x570 0x0038890
     virtual U64 vf_578();                                        // +0x578 0x00388a0
-    virtual void vf_580(U64 a1, float f1, float f2);             // +0x580 0x07ea3c0
+    virtual void vf_580(U32 a1, float f1, float f2);             // +0x580 0x07ea3c0
     virtual bool vf_588();                                        // +0x588 0x07eb320
     virtual void vf_590();                                       // +0x590 0x07e8060
     virtual void vf_598();                                       // +0x598 0x07e9870
@@ -377,11 +380,11 @@ public:
     virtual void vf_5f8(U64 a1);                                 // +0x5f8 0x00388d0
     virtual void vf_600(U64 a1, U64 a2, U64 a3);                 // +0x600 0x07e6a60
     virtual void vf_608(U64 a1);                                 // +0x608 0x07e7130
-    virtual void vf_610(U64 a1);                                 // +0x610 0x07ea270 AddAmbientOccludersToDrawControl
+    virtual void vf_610(U32 a1);                                 // +0x610 0x07ea270 AddAmbientOccludersToDrawControl
     virtual Locator vf_618();                                    // +0x618 0x07ea3a0 sret Locator (also 0x2ddc00) [V]
     virtual bool vf_620();                                        // +0x620 0x00388e0
     virtual U64 vf_628();                                        // +0x628 0x00388f0
-    virtual bool vf_630();                                       // +0x630 0x0038900
+    virtual bool vf_630(U64 a1);                                // +0x630 0x0038900
     virtual U32 vf_638();                                        // +0x638 0x0038910
     virtual void vf_640();                                       // +0x640 0x07e3ec0
 
@@ -484,7 +487,7 @@ struct __attribute__((aligned(32))) Unk_CompositeBodyDesc
     U64           field_08;     // +0x08
     U32           field_10;     // +0x10 8
     U32           m_count;      // +0x14 *pSrc
-    void*         m_pPhysFxSet; // +0x18 slot +0x3a8
+    const void*   m_pPhysFxSet; // +0x18 slot +0x3a8
     void**        m_pCloths;    // +0x20 cloth prototypes (FindClothPrototypes)
     void**        m_pClothInst; // +0x28 zeroed, same size
     U32           field_30;
@@ -592,7 +595,9 @@ public:
 class Unk_SimpleObjectListener
 {
 public:
-    virtual ~Unk_SimpleObjectListener();                              // +0x00/+0x08 0x7bae70 / 0x7bae80
+    // Inline and empty: derived destructors in other TUs (0x2bc0c0, 0x2bc8d0) jump straight to
+    // NdDrawableObject's, with no listener destructor call [V].
+    virtual ~Unk_SimpleObjectListener() {}                            // +0x00/+0x08 0x7bae70 / 0x7bae80
     virtual bool vf_10(void* pBody, I32 kind);                        // +0x10 0x7ba6b0
     virtual void vf_18(void* pBody, U64 a2, void* pOther);            // +0x18 0x7ba3c0 contact
     virtual void vf_20();                                             // +0x20 0x004bd50
@@ -742,10 +747,10 @@ public:
     virtual U64 vf_438();                                        // +0x438 0x07d52a0
     virtual bool vf_488(U64 a1);                                 // +0x488 0x0043f50
     virtual bool vf_4c0();                                       // +0x4c0 0x0043f60
-    virtual U64 vf_500();                                        // +0x500 0x07d84b0
+    virtual void vf_500();                                       // +0x500 0x07d84b0
     // --- slots introduced by NdAttachableObject (signatures: abi lower bounds over all overrides [I]) ---
     virtual U64 vf_658();                                        // +0x658 0x0043f80
-    virtual U32 vf_660();                                        // +0x660 0x0043f90
+    virtual bool vf_660();                                       // +0x660 0x0043f90 (al: every override sets al [V 0x43f90, 0x6c22e0, 0x6cba60])
     virtual void vf_668();                                       // +0x668 0x07d5d20
     virtual void vf_670();                                       // +0x670 0x07d3a30
     virtual void vf_678();                                       // +0x678 0x07d3a80
@@ -757,7 +762,7 @@ public:
     class Dropped;                                               // state "Dropped"    (record g_1645fe0, priority 5) [N]
     class NetDropped;                                            // state "NetDropped" (record g_1646000, priority 5) [N]
     void  sub_07d3da0();                                         // release the parent's joint/hand slot field_544
-    U8    sub_07d4ae0(U32 id);                                   // query through the parent (sub_0a053b0)
+    Unk_AttachIndex sub_07d4ae0(U32 id);                                // query through the parent (sub_0a053b0)
     void  sub_07d4ba0(I32 a, I32 b, float f0, float f1);         // start a timed blend (fields +0x524..+0x540)
     void  sub_07d4c70();                                         // as sub_07d3da0, passing the own user id
     Unk_Vec4 sub_07d5330() const;                                // linear velocity of field_510 (sub_0909b20) [V sret: rdi result, rsi this]
@@ -882,9 +887,9 @@ public:
     virtual void vf_350();                                          // +0x350 0x07bf500
     virtual bool vf_368();                                       // +0x368 0x0049450
     virtual U32 vf_398();                                        // +0x398 0x0049470
-    virtual void vf_3a8();                                       // +0x3a8 0x07bf280
+    virtual const void* vf_3a8();                                // +0x3a8 0x07bf280
     virtual void vf_408(U64 a1);                                 // +0x408 0x07bf670
-    virtual U64 vf_470(U64 a1);                                  // +0x470 0x07bf8a0
+    virtual void vf_470(U64 a1);                                 // +0x470 0x07bf8a0
     virtual bool vf_480(U64 a1);                                 // +0x480 0x0049480
     virtual U32 vf_4d0();                                        // +0x4d0 0x00494a0
     virtual void vf_4d8(U64 a1);                                 // +0x4d8 0x00494b0
@@ -922,8 +927,8 @@ public:
     virtual U32 vf_708();                                        // +0x708 0x07c2640
     virtual void vf_710(U64 a1);                                 // +0x710 0x07bf8c0
     virtual void* vf_718();                                      // +0x718 0x0049610 (returns 0); pointer result: tested and passed as rdi at 0x609fab / 0x624c92 (render-50; was U32)
-    virtual U32 vf_720();                                        // +0x720 0x0049620
-    virtual U32 vf_728();                                       // +0x728 0x0049630
+    virtual void* vf_720();                                      // +0x720 0x0049620 (returns 0); 64-bit result tested at 0x4968d
+    virtual void* vf_728();                                      // +0x728 0x0049630 returns vf_720()
     virtual U32 vf_730();                                        // +0x730 0x0049640
     virtual U32 vf_738();                                       // +0x738 0x0049650
     virtual bool vf_740();                                       // +0x740 0x0049660
@@ -1454,7 +1459,6 @@ struct Unk_BgAnimJob
     I32*         m_pJointIdx;  // +0x20 &field_2b28
     const void** m_pMappings;  // +0x28 &field_1b88
 };
-extern U32           g_1646600;       // number of records in g_1646610
 extern Unk_BgAnimJob g_1646610[64];
 extern Unk_TypeRecord  g_1646568;   // type record "NdBgAnimObject" (parent NdSimpleObject)
 extern Unk_StateRecord g_1647210;   // NdBgAnimObject "Active"
@@ -1847,7 +1851,7 @@ void sub_07eab30(Unk_GoAmbientOccluders* ao);   // 0x7eab30 (calls Shutdown)
 // character.cpp (TU 801, defined there with this signature): vf_758(a) when vf_750 allows it.
 // Declared here by o55-gaico-1 for threat-group.cpp, which passes the address of a bounding
 // sphere (sub_07dcbe0) as `a` and tests the low byte of the result. [V 0x2004c3..0x2004d7]
-U64 sub_07c2770(Character* self, U64 a);   // 0x7c2770
+bool sub_07c2770(Character* self, U64 a);   // 0x7c2770
 
 // t1ps4 game/faction.cpp (TU 68): constant faction indices used with g_1645f10 and
 // NdGameObject::field_178.  Declared by o55-gaico-1 for coordinator.cpp. [V]
@@ -1955,7 +1959,7 @@ void sub_07e2eb0(NdGameObject* pObj, void* pList);
 
 // nd-game-object.cpp (TU 818) 0x7e3e00: index of the attach point `id` (asserts 'found'); same
 // prototype as the definition.  Appended by o55-gply-13 (player-door.cpp).
-U8 FindAttachPoint(NdGameObject* pObj, StringId32 id);
+Unk_AttachIndex FindAttachPoint(NdGameObject* pObj, StringId32 id);   // one byte by value [V 0x7e3e76]
 
 // human-center-of-mass.cpp (TU 980) 0x95d030: centre of mass from the object's attach system
 // (sret); same prototype as the definition.  Appended by o55-gply-15 (nd-player-collision.cpp).

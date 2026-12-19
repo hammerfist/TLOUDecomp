@@ -106,7 +106,7 @@ struct Unk_JobSystem {
 
     Unk_c695e0_params      field_0000;        // +0x0000  copy of the init parameters
     U8                     field_0058;        // +0x0058  shutting down (1 in shutdown)
-    U8                     field_0059;        // +0x0059  power-save mode
+    bool                   field_0059;        // +0x0059  power-save mode
     U8                     pad_005a[6];
     Unk_Mutex              field_0060;        // +0x0060  "JobSysPowerSave" (kind 0)
     Unk_ConditionVariable  field_0080;        // +0x0080  unnamed
@@ -273,7 +273,6 @@ struct Unk_JobTraceBuffer {
 static_assert(sizeof(Unk_JobTraceEntry) == 0x30, "trace entry");
 static_assert(sizeof(Unk_JobTraceBuffer) == 0x40, "trace buffer");
 
-extern Unk_JobTraceBuffer g_1aa4790[6];
 
 void                sub_0c6bfc0(U64 thread, void* mem, U64 bytes);           // 0xc6bfc0
 void                sub_0c6c000(void);                                       // 0xc6c000

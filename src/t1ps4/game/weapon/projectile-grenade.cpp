@@ -2,6 +2,7 @@
 // projectile-grenade.cpp (TU 676, 0x6a49e0..0x6aa74a, 65 functions).
 // Reconstructed by gp6. Original path via Init. Class names [V 0x6aa560].
 // Derived fields [V] factories and per-frame access. Roles and helper signatures [I].
+#include "unk/static-init.h"
 #include "unk/weapon-projectile-effects.h"
 #include "unk/startup.h"
 #include "unk/game-ai.h"
@@ -14,7 +15,9 @@ using namespace Unk_Projectile;
 
 Unk_TypeRecord g_160fb70, g_160fc20, g_160fcd0;
 Unk_StateRecord g_160fc00, g_160fcb0, g_160fd60;
-U32 g_160fb60, g_160fb64, g_160fb68;
+static Unk_StaticWord g_160fb60(0);
+static Unk_StaticWord g_160fb64(0x67071fa3);
+static Unk_StaticWord g_160fb68(0x9af4dec9);
 bool g_160fb6c, g_160fb6d, g_160fb6e;
 extern void* g_167b450;
 extern U8 g_15ff120[], g_1647396[];
@@ -209,7 +212,7 @@ U64 ProjectileGrenade::vf_4b8()
 // @func 0x006a4d40
 Clock* ProjectileGrenade::vf_6b8()
 {
-    return &at<Clock>(g_156a480, g_15dee08[0x32] ? 0x240 : 0x90);
+    return g_15dee08[0x32] ? &at<Clock>(g_156a480, 0x240) : &at<Clock>(g_156a480, 0x90);
 }
 
 // @func 0x006a4d70
@@ -998,9 +1001,6 @@ Locator AttachedGrenade::sub_06aa220()
 // @func 0x006aa560 sym=_GLOBAL__sub_I_projectile_grenade.cpp
 static void RegisterTypes()
 {
-    g_160fb60 = 0;
-    g_160fb64 = 0x67071fa3;
-    g_160fb68 = 0x9af4dec9;
     static const char name0[] = "ProjectileGrenade";
     sub_0beb8e0(&g_160fb70, (void*)name0, StringToStringId(name0, true),
                 sub_06a4d70, 0x10000, StringToStringId("ProjectileProcess", true));

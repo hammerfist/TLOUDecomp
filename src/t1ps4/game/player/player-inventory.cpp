@@ -540,29 +540,29 @@ static inline Unk_BoxedValue Unk_BoxedHandle(const Process* p)
     sub_0becb20(Unk_AsBoxed(&v), Unk_NetHandleOf(p));
     return v;
 }
-static inline Unk_14b6400* InventoryOf(Character* pPlayer)
+static inline Unk_14b6400* InventoryOf(void* pPlayer)
 {
     return UNK_AT(Unk_14b6400*, pPlayer, 0x11c0);
 }
 // Weapon controller of the player (+0x1088), used through its vtable only.
-static inline void* WeaponsOf(Character* pPlayer)
+static inline void* WeaponsOf(void* pPlayer)
 {
     return UNK_AT(void*, pPlayer, 0x1088);
 }
-static inline U32 PlayerIndexOf(Character* pPlayer)
+static inline U32 PlayerIndexOf(void* pPlayer)
 {
     return UNK_AT(U32, pPlayer, 0x27d4);
 }
-static inline Unk_GameHud* HudOf(Character* pPlayer)
+static inline Unk_GameHud* HudOf(void* pPlayer)
 {
     return (Unk_GameHud*)(g_1512a10 + (U64)PlayerIndexOf(pPlayer) * 0x5f0);
 }
 // Inventory block of a HUD (+0x568 of it).
-static inline U8* HudStateOf(Character* pPlayer)
+static inline U8* HudStateOf(void* pPlayer)
 {
-    return UNK_AT(U8*, g_15ff120, (U64)PlayerIndexOf(pPlayer) * 0x5f0 + 0x568);
+    return UNK_AT(U8*, g_15ff120 + (U64)PlayerIndexOf(pPlayer) * 0x5f0, 0x568);
 }
-static inline Unk_NdMessageManager* MessagesOf(Character* pPlayer)
+static inline Unk_NdMessageManager* MessagesOf(void* pPlayer)
 {
     return (Unk_NdMessageManager*)(g_1512d60 + (U64)PlayerIndexOf(pPlayer) * 0x1d0);
 }
@@ -597,7 +597,7 @@ static inline FactEntry Fact(StringId32 key, StringId32 id)
 }
 
 // Joypad of the player (pad index at +0x1cc0).
-static inline Unk_Joypad* JoypadOf(Character* pPlayer)
+static inline Unk_Joypad* JoypadOf(void* pPlayer)
 {
     U8* pPads = UNK_AT(U8*, &g_1524a70, 0x18);
     return (Unk_Joypad*)(pPads + (I64)UNK_AT(I32, pPlayer, 0x1cc0) * 0x310 + 0x830);
@@ -2495,9 +2495,11 @@ bool Unk_14b6400::vf_210(float f)
     sub_0af1e10(&g_181dc20);
     U8* pHud = g_15ff120 + (U64)PlayerIndexOf(m_pOwner) * 0x5f0;
     UNK_AT(float, UNK_AT(U8*, pHud, 0x568), 0x1180) = f;
-    uint32_t value = 0x85a17ade;
-    int32_t duration = 0;
-    sub_0bca830(0xde27d166, (uint32_t*)(g_15f5110 + 0x32c), &value, 100, &duration, 1.0f);
+    struct { uint32_t value; uint32_t unk; } value;     // 8-byte slots; the second words are
+    struct { int32_t value; uint32_t unk; } duration;   // never written [V 0x462afb]
+    value.value = 0x85a17ade;
+    duration.value = 0;
+    sub_0bca830(0xde27d166, (uint32_t*)(g_15f5110 + 0x32c), &value.value, 100, &duration.value, 1.0f);
     Unk_Joypad* pPad = JoypadOf(m_pOwner);
     sub_0af4740(pHud, 0x40);
     return sub_0464f90(pPad, &m_sel);
@@ -2586,8 +2588,12 @@ void Unk_14b6400::sub_0462d80(Unk_Joypad* pPad)
     U32 numPages = sub_045b020(pages, 4, m_pOwner);
     U32 sound;
     sub_045aa10(pPad, &m_sel, numPages, &sound);
-    if (sound != 0)
-        PlayPlayerSound((Process*)m_pOwner, sound);
+    if (sound != 0) {
+        // Q14: PlayPlayerSound written out; the spawn info then follows pages[] in the frame.
+        U64 mem[0x220 / 8];
+        sub_0702e10((Unk_SfxSpawnInfo*)mem, sound, Unk_NetHandleOf((Process*)m_pOwner), 0, 0x658ac43c, 3);
+        sub_0a80bb0((Unk_ProcessSpawnInfo*)mem, NULL);
+    }
     switch (pages[m_sel.m_page]) {
     case kPageCraft:
         sub_0462f50(pPad, &m_sel);
@@ -2985,7 +2991,10 @@ void Unk_14b6400::sub_0464e40(Unk_Joypad* pPad, Unk_InvSelection* pSel)
     sub_04316c0(pTracker, id, level);
     pWeapons = WeaponsOf(m_pOwner);
     UNK_VCALL(void, pWeapons, 0x458, U32, I32)(pWeapons, id, level);
-    PlayMenuSound(0xd8156d0);
+    // Q14: PlayMenuSound written out; the spawn info then follows the other locals in the frame.
+    U64 mem[0x220 / 8];
+    sub_07033f0(mem, 0xd8156d0, 0);
+    sub_0a80bb0((Unk_ProcessSpawnInfo*)mem, NULL);
 }
 
 // INFERRED inline helpers of the workbench page.
@@ -3209,7 +3218,10 @@ void Unk_14b6400::sub_0465dd0(const void* pSlot)
     I32 slot = sub_0387820(PlayerIndexOf(m_pOwner), UNK_AT(const U32, pSlot, 0));
     IncrementAmmoPurchaseCountForWeaponSlot(g_15dd368, PlayerIndexOf(m_pOwner), slot);
     vf_80(itemId, amount, true, false, false);
-    PlayMenuSound(0xb25ffc0b);
+    // Q14: PlayMenuSound written out; the spawn info then follows the other locals in the frame.
+    U64 mem[0x220 / 8];
+    sub_07033f0(mem, 0xb25ffc0b, 0);
+    sub_0a80bb0((Unk_ProcessSpawnInfo*)mem, NULL);
 }
 
 // @func 0x00465f10

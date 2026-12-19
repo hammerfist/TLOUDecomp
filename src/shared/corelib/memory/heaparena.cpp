@@ -350,11 +350,14 @@ void HeapArena::FreeTempStackMem(void* p, const char* file, int line)
 void HeapArena::sub_0c7ca60(intptr_t delta, const void* lo, const void* hi)
 {
     Unk_SpinLockAcquire(&field_30.m_word);
-    if ((const void*)m_pTop < hi && (const void*)m_pTop >= lo && m_pTop != NULL)
-        m_pTop += delta;
-    if ((const void*)field_08 < hi && (const void*)field_08 >= lo && field_08 != NULL)
-        field_08 += delta;
-    if ((const void*)field_10 < hi && (const void*)field_10 >= lo && field_10 != NULL)
-        field_10 += delta;
+    uint8_t* q = m_pTop;
+    if (q < (const uint8_t*)hi && q >= (const uint8_t*)lo && q)
+        m_pTop = q + delta;
+    q = field_08;
+    if (q < (const uint8_t*)hi && q >= (const uint8_t*)lo && q)
+        field_08 = q + delta;
+    q = field_10;
+    if (q < (const uint8_t*)hi && q >= (const uint8_t*)lo && q)
+        field_10 = q + delta;
     Unk_SpinLockRelease(&field_30.m_word);
 }

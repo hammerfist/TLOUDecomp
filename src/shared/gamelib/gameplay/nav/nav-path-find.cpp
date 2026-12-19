@@ -160,14 +160,14 @@ Unk_PathSearchNode* Unk_PathOpenList::ListPop()
             iBest = k;
         }
     }
+    const uint64_t last = m_count - 1;
     if (iBest < 0)
         return NULL;
-    const uint32_t last = m_count - 1;
     Unk_PathSearchNode* p = m_ppNodes[iBest];
     m_ppNodes[iBest] = m_ppNodes[last];
     m_pCosts[iBest] = m_pCosts[last];
     m_ppNodes[iBest]->m_listIndex = (uint16_t)iBest;
-    m_count = last;
+    m_count--;
     return p;
 }
 
@@ -208,17 +208,17 @@ uint32_t sub_088dd00(NavPolyHandle* pOutPolys, Unk_Vec4* pOutPos, uint32_t maxOu
 {
     ScopedTempAllocator temp("", 0, "");
     Unk_ReachablePolysResults* pResults = (Unk_ReachablePolysResults*)operator new(sizeof(Unk_ReachablePolysResults));
-    for (uint32_t i = 0; i < 0x400; i++) {
-        pResults->m_polys[i].m_index = 0;
-        pResults->m_polys[i].m_iPoly = 0;
-        pResults->m_polys[i].m_unique = 0;
-    }
+    auto* pPoly = &pResults->m_polys[0];
+    auto* const pPolyEnd = pPoly + 0x400;
+    do {
+        pPoly->m_index = 0;
+        pPoly->m_iPoly = 0;
+        pPoly->m_unique = 0;
+    } while (++pPoly != pPolyEnd);
     memset(pResults, 0, sizeof(Unk_ReachablePolysResults));
     sub_088ce50(pParams, pResults);
-    uint32_t count = pResults->m_count;
-    if (count > maxOut)
-        count = maxOut;
-    for (uint64_t i = 0; i < count; i++) {
+    const uint32_t count = pResults->m_count > maxOut ? maxOut : pResults->m_count;
+    for (uint32_t i = 0; i < count; i++) {
         pOutPolys[i].m_id = pResults->m_polys[i];
         pOutPos[i] = pResults->m_pos[i];
     }

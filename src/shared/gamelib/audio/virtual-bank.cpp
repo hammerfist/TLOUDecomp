@@ -18,8 +18,8 @@ static U64 g_162cd90;
 bool sub_072d9a0(const void* bank,I16 index) {
     if (!bank || index<0) {
         sub_0d62f80("%s(%d) : Invalid parameter.\n",kBankFile,0x71);
-        if (!g_154b154 && g_1b88284) __builtin_trap();
-        return false;
+        if (g_154b154) return false;
+        if (g_1b88284) __builtin_trap();   // otherwise the check goes on with the bad arguments [V 0x72d9f0]
     }
     if (at729<U32>(bank,0)!=0x6b6c4253 || index>=at729<I16>(bank,0x38)) return false;
     const U8* entry=sub_0d1bb70(bank)+36*index;
@@ -157,23 +157,57 @@ I32 sub_0735720() { return sub_0732190(&g_162c0a0); }
 // @func 0x00735770
 I32 sub_0735770(bool* done) { return sub_07321e0(&g_162c0a0,done); }
 
+// Set bits of one word, counted in two 32-bit halves [V 0x7335b3, 0x73375b].
+static inline U32 ones729(U32 v) {
+    v-=(v>>1)&0x55555555;
+    v=((v>>2)&0x33333333)+(v&0x33333333);
+    return (((v+(v>>4))&0x0f0f0f0f)*0x01010101)>>24;
+}
+static inline U32 ones729(U64 v) { return ones729((U32)v)+ones729((U32)(v>>32)); }
 static U32 count729(const U64* bits) {
     U32 n=0;
-    for (U32 i=0;i<64;++i) n+=__builtin_popcountll(bits[i]);
+    for (U32 i=0;i<64;++i) n+=ones729(bits[i]);
     return n;
 }
 
 
+// Index of the lowest set bit of a non-zero word.
+static inline U32 lowest729(U64 v) { return ones729((v&(0-v))-1); }
+// First set bit of a 4096-bit map, 4096 when there is none [V 0x733281].
+static inline U32 firstBit729(const U64* bits) {
+    U32 base=0;
+    U64 value;
+    while (!(value=*bits)) {
+        ++bits;
+        base+=64;
+        if (base>=4096) return 4096;
+    }
+    const U32 found=base+lowest729(value);
+    return found<4096 ? found : 4096;
+}
+
 // @func 0x00733570
+// NOTE: the word after the first is read before the bound test, so the search from the last word
+// reads one word past the map; its result is then clipped to 4096 (kept as compiled).
 U32 sub_0733570(const U64* bits,U32 index) {
     if (++index>=4096) return 4096;
-    U32 word=index>>6;
-    U64 value=bits[word]&(~0ull<<(index&63));
-    while (!value) {
-        if (++word>=64) return 4096;
-        value=bits[word];
+    const U64* next=&bits[index>>6];
+    const U32 bit=index&63;
+    U64 value=*next&(~0ull<<bit);
+    U32 found;
+    if (value) {
+        found=(index&~63u)+lowest729(value);
+    } else {
+        U32 base=index+(64-bit);
+        ++next;
+        while (!(value=*next)) {
+            base+=64;
+            ++next;
+            if (base>=4096) return 4096;
+        }
+        found=base+lowest729(value);
     }
-    return word*64+__builtin_ctzll(value);
+    return found<4096 ? found : 4096;
 }
 
 
@@ -187,9 +221,14 @@ bool sub_0735b40() { return sub_07336f0(&g_162c0a0); }
 U32 sub_0735a10() {
     auto& m=g_162c0a0;
     // 0x735a10 tests the whole flag byte against zero.
-    const bool ready=flag729(m.ready);
-    m.error=ready ? 0 : -2;
-    return ready ? count729(m.bits[4]) : 0;
+    U32 count=0;
+    I32 error=-2;
+    if (flag729(m.ready)) {
+        count=count729(m.bits[4]);
+        error=0;
+    }
+    m.error=error;
+    return count;
 }
 
 
@@ -197,11 +236,14 @@ U32 sub_0735a10() {
 I32 sub_0733250(BankManager729* m,U32* total) {
     if (total) *total=0;
     if (!m->ready) return m->error=-2;
-    if (!total) return m->error=-3;
-    auto* bits=m->bits[3];
-    for (U32 i=sub_0733570(bits,~0u);i<m->count;i=sub_0733570(bits,i))
-        *total+=(m->banks[i].length+127)&~127u;
-    return m->error=0;
+    I32 error=-3;   // Q14: one store of the result at the end
+    if (total) {
+        auto* bits=m->bits[3];
+        for (U32 i=firstBit729(bits);i<m->count;i=sub_0733570(bits,i))
+            *total+=(m->banks[i].length+127)&~127u;
+        error=0;
+    }
+    return m->error=error;
 }
 
 // @func 0x00733560
@@ -360,9 +402,14 @@ Hash729::Iter sub_0735c70(Hash729* table,U32 key,const HashValue729* value) {
     node->key=key;
     node->value=*value;
     node->prev=nullptr;
-    node->next=*bucket;
-    if (*bucket) (*bucket)->prev=node;
-    *bucket=node;
+    if (auto* head=*bucket) {
+        node->next=head;
+        head->prev=node;
+        *bucket=node;
+    } else {
+        *bucket=node;
+        node->next=nullptr;
+    }
     return {bucket,node};
 }
 
@@ -423,19 +470,23 @@ I32 sub_0732320(BankManager729* m,Info729* info,Bank729* b) {
     info->name[127]=0;
     return 0;
 }
-static Bank729* containing729(BankManager729* m,U64 address) {
+// Q14: the address by reference and on the left of the comparisons, the end address from the pointer.
+static Bank729* containing729(BankManager729* m,const U64& address) {
     AddrNode729* match=nullptr;
     auto* node=m->addressRoot;
     while (node) {
-        if (node->key>address) node=node->left;
+        if (address==node->key) {
+            match=node;
+            break;
+        }
+        if (address<node->key) node=node->left;
         else {
             match=node;
-            if (node->key==address) break;
             node=node->right;
         }
     }
     auto* bank=match?match->bank:nullptr;
-    return bank && (U64)bank->memory<=address && (U64)bank->memory+bank->size>address ? bank : nullptr;
+    return bank && (U64)bank->memory<=address && address<(U64)((U8*)bank->memory+bank->size) ? bank : nullptr;
 }
 
 
@@ -444,7 +495,10 @@ I32 sub_0732220(BankManager729* m,Info729* out,U64 ticket) {
     if (out) memset(out,0,sizeof *out);
     if (!flag729(m->ready)) return m->error=-2;
     auto* b=resolve729(m,ticket);
-    if (!b) return m->error=-10;
+    if (!b) {
+        if (out) out->status=0;
+        return m->error=-10;
+    }
     return sub_072ea30(m,nullptr,sub_0732320(m,out,b));
 }
 
@@ -453,7 +507,10 @@ I32 sub_07327e0(BankManager729* m,Info729* out,U64 address) {
     if (out) memset(out,0,sizeof *out);
     if (!m->ready) return m->error=-2;
     auto* b=containing729(m,address);
-    if (!b) return m->error=-10;
+    if (!b) {
+        if (out) out->status=0;
+        return m->error=-10;
+    }
     return sub_072ea30(m,nullptr,sub_0732320(m,out,b));
 }
 
@@ -480,6 +537,7 @@ I32 sub_0732970(BankManager729* m,Info729* out,bool restart) {
         bank=n?n->bank:nullptr;
     } else bank=containing729(m,m->cursor);
     if (!bank) {
+        if (out) out->status=0;
         m->cursor=0;
         return -10;
     }
@@ -488,12 +546,21 @@ I32 sub_0732970(BankManager729* m,Info729* out,bool restart) {
     return 0;
 }
 
+// Q14: the current node on the left of the parent comparison, as nextSize729.
+static NameNode729* nextName729(NameNode729* n) {
+    if (n->right) return first729(n->right);
+    while (n->parent && n==n->parent->right) n=n->parent;
+    return n->parent;
+}
 static NameNode729* lowerName729(NameNode729* root,const char* name) {
     NameNode729* result=nullptr;
+    // Q14: the empty tree and the missing left child leave at once; the result is the same.
+    if (!root) return nullptr;
     while (root) {
         I32 cmp=strcmp(name,root->key);
         if (!cmp) return root;
         if (cmp<0) {
+            if (!root->left) return root;
             result=root;
             root=root->left;
         } else root=root->right;
@@ -506,16 +573,23 @@ static NameNode729* lowerName729(NameNode729* root,const char* name) {
 I32 sub_0732ac0(BankManager729* m,Info729* out,bool restart) {
     if (out) memset(out,0,sizeof *out);
     if (!m->ready) return m->error=-2;
-    auto* n=restart ? first729(m->names) :
-        (m->name[0] ? lowerName729(m->names,m->name) : nullptr);
-    m->name[0]=0;
-    if (!n || !n->bank) return -10;
-    sub_0732320(m,out,n->bank);
-    auto* next=next729(&n->bank->byName);
+    NameNode729* n;
+    if (restart) {
+        m->name[0]=0;
+        n=first729(m->names);
+    } else n=m->name[0] ? lowerName729(m->names,m->name) : nullptr;
+    Bank729* bank=n ? n->bank : nullptr;
+    if (!bank) {
+        if (out) out->status=0;
+        m->name[0]=0;
+        return -10;
+    }
+    sub_0732320(m,out,bank);
+    auto* next=nextName729(&bank->byName);
     if (next && next->bank) {
         strncpy(m->name,next->bank->name,128);
         m->name[127]=0;
-    }
+    } else m->name[0]=0;
     return 0;
 }
 
@@ -523,9 +597,12 @@ I32 sub_0732ac0(BankManager729* m,Info729* out,bool restart) {
 I32 sub_0732c50(BankManager729* m,U32* count) {
     if (count) *count=0;
     if (!flag729(m->ready)) return m->error=-2;
-    if (!count) return m->error=-3;
-    *count=count729(m->bits[4]);
-    return m->error=0;
+    I32 error=-3;
+    if (count) {
+        *count=count729(m->bits[4]);
+        error=0;
+    }
+    return m->error=error;
 }
 
 // @func 0x00732da0
@@ -978,7 +1055,7 @@ Bank729* sub_0734da0(BankManager729* m,Bank729* b) {
 // @func 0x0072f130
 void WorkBankUnloadInternal(BankManager729* m) {
     auto* bits=m->bits[2];
-    for (U32 i=sub_0733570(bits,~0u);i<m->count;i=sub_0733570(bits,i)) {
+    for (U32 i=firstBit729(bits);i<m->count;i=sub_0733570(bits,i)) {
         if (test729(m->bits[1],i)) continue;
         auto* bank=m->banks+i;
         if (bank->kind<=1) {
@@ -1172,7 +1249,7 @@ static void resetLoad729(BankManager729* m,U32 i) {
 void sub_072f490(BankManager729* m) {
     auto* bits=m->bits[0];
     if (!m->field_1b4 && (m->request || m->pending || m->releasing) && !m->active) {
-        for (U32 i=sub_0733570(bits,~0u);i<m->count;i=sub_0733570(bits,i))
+        for (U32 i=firstBit729(bits);i<m->count;i=sub_0733570(bits,i))
             if (!test729(m->bits[2],i) && m->banks[i].kind!=1) sub_0731f00(m,m->banks+i,false);
         m->field_1b4=true;
     }
@@ -1192,14 +1269,14 @@ void sub_072f490(BankManager729* m) {
         }
         if (m->request && (!m->held || m->optionA || m->optionB)) {
             m->request=false;
-            for (U32 i=sub_0733570(bits,~0u);i<m->count;i=sub_0733570(bits,i))
+            for (U32 i=firstBit729(bits);i<m->count;i=sub_0733570(bits,i))
                 if (m->banks[i].kind>=5 && m->banks[i].kind<=8) resetLoad729(m,i);
         }
         m->field_1b4=false;
         ValidateMemoryIntegrity(m);
     }
     if (!m->field_1b4 && m->field_1b1) {
-        for (U32 i=sub_0733570(bits,~0u);i<m->count;i=sub_0733570(bits,i)) {
+        for (U32 i=firstBit729(bits);i<m->count;i=sub_0733570(bits,i)) {
             U8 kind=m->banks[i].kind;
             if (!test729(m->bits[2],i) && (kind==7 || (!m->field_1b2 && (kind==6 || kind==8))))
                 resetLoad729(m,i);
@@ -1350,7 +1427,7 @@ void sub_072fee0(BankManager729* m) {
     U64 transferred;
     for (;;) {
         if (!m->active) {
-            U32 i=sub_0733570(m->bits[1],~0u);
+            U32 i=firstBit729(m->bits[1]);
             if (i>=m->count) return;
             m->active=m->banks+i;
         }

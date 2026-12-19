@@ -963,14 +963,14 @@ struct alignas(16) Unk_LocoRequest {
     U32 data[4];
     U8 end[9];
     Unk_LocoRequest& operator=(const Unk_LocoRequest& o) {
-        flags=o.flags; kind=o.kind;
+        memcpy(&flags,&o.flags,8);          // flags, kind: one 8-byte copy [V 0x1717b6]
         count=o.count;
         for (int i=0;i<64;i++) points[i]=o.points[i];
         goal=o.goal;
         memcpy(extra,o.extra,9);
         option=o.option;
-        distance=o.distance;
-        memcpy(data,o.data,sizeof(data));
+        memcpy(&distance,&o.distance,8);    // distance, data[0]: one 8-byte copy [V 0x171821]
+        for (int i=1;i<4;i++) data[i]=o.data[i];
         memcpy(end,o.end,9);
         return *this;
     }
@@ -1219,10 +1219,11 @@ U32 Unk_LocomotionCtrl::vf_90(void* p)
     memcpy(req.points,(U8*)p+16,0x400);
     req.goal=at<Unk_Vec4>(p,0x410);
     memcpy(req.extra,(U8*)p+0x420,9);
-    req.option=at<U8>(p,0x430);
-    memcpy(req.data,(U8*)p+0x438,16);
+    memcpy(&req.distance,(U8*)p+0x434,8);   // distance, data[0]: one 8-byte copy [V 0x171931]
+    for (int i=1;i<4;i++) req.data[i]=at<U32>(p,0x438+i*4);
     memcpy(req.end,(U8*)p+0x448,9);
-    req.distance=locoDistance(ch,at<float>(p,0x434));
+    req.option=at<U8>(p,0x430);
+    req.distance=locoDistance(ch,req.distance);
     return vf_248(&req);
 }
 
@@ -1259,11 +1260,16 @@ bool sub_0171ad0(Locomotion* c) { return c->vf_130() || c->current()==&g_157dc60
 void Unk_LocomotionCtrl::vf_1b8(Unk_NavCharAnimNotify* p)
 {
     auto obj=(NdGameObject*)GetCharacter();
-    for (auto& n:notify)
-        if (sub_0874e60(&n,obj,p)) {
-            n=*p;
-            return;
+    int slot=-1;
+    for (int i=0;i<8;++i)
+        if (sub_0874e60(&notify[i],obj,p)) {
+            slot=i;
+            break;
         }
+    if (slot>=0) {
+        notify[slot]=*p;
+        return;
+    }
     for (int i=7;i>0;--i) notify[i]=notify[i-1];
     notify[0]=*p;
 }
@@ -1275,8 +1281,12 @@ bool Unk_LocomotionCtrl::vf_a0() { return state() && state()->vf_60(); }
 void Unk_LocomotionCtrl::vf_260()
 {
     auto req=&requests[0];
-    if (req->kind==1) sub_0172c00(this,req);
-    else if (req->kind==2 && !sub_0173400(this,req)) sub_0171de0(this,req);
+    switch (req->kind) {
+    case 1: sub_0172c00(this,req); break;
+    case 2:
+        if (!sub_0173400(this,req)) sub_0171de0(this,req);
+        break;
+    }
     status=2;
     requests[2]=requests[1];
     requests[1]=requests[0];
@@ -1295,15 +1305,20 @@ void Unk_LocomotionCtrl::vf_118(U32 index)
 // @func 0x00173d80
 void* sub_0173d80(LocoOwner*,void* list,U32 key,U32* out)
 {
+    struct Entry { U32 id; void* value; };
     void* fallback=nullptr;
-    auto entries=at<U8*>(list,0);
-    for (U32 i=0;i<at<U32>(list,8);++i) {
-        auto entry=entries+i*16;
-        U32 id=at<U32>(entry,0);
-        if (!fallback || id==key) {
-            fallback=at<void*>(entry,8);
+    const U32 count=at<U32>(list,8);
+    const Entry* entries=at<const Entry*>(list,0);
+    for (U32 i=0;i<count;++i) {
+        const U32 id=entries[i].id;
+        if (id==key) {
+            void* value=entries[i].value;
+            *out=key;
+            return value;
+        }
+        if (!fallback) {
+            fallback=entries[i].value;
             *out=id;
-            if (id==key) break;
         }
     }
     return fallback;
@@ -1424,17 +1439,27 @@ float sub_0177120(LocoOwner*,U32 id)
 }
 void Unk_LocomotionCtrl::resetMotion()
 {
-    at<U32>(this,0x80)=at<U32>(this,0x84)=3;
-    at<U16>(this,0x7c)=0;
-    at<U32>(this,0x8c)=at<U32>(this,0x90)=3;
-    at<U16>(this,0x88)=0;
-    at<U16>(this,0x9a)=0;
-    at<U8>(this,0x98)=at<U8>(this,0x9e)=0;
-    at<U32>(this,0x120)=at<U32>(this,0x128)=0;
-    at<U32>(this,0x12c)=at<U32>(this,0x130)=0;
+    at<U32>(this,0x80)=3;
+    at<U32>(this,0x84)=3;
+    at<bool>(this,0x7c)=false;
+    at<bool>(this,0x7d)=false;
+    at<U32>(this,0x8c)=3;
+    at<U32>(this,0x90)=3;
+    at<bool>(this,0x88)=false;
+    at<bool>(this,0x89)=false;
+    at<bool>(this,0x9b)=false;
+    at<bool>(this,0x9a)=false;
+    at<bool>(this,0x98)=false;
+    at<bool>(this,0x9e)=false;
+    at<U32>(this,0x120)=0;
+    at<U32>(this,0x128)=0;
+    at<U64>(this,0x12c)=0;   // one 8-byte store [V 0x17733e]
     action.Reset();
-    at<U32>(this,0x14e0)=at<U32>(this,0x14e4)=0;
-    at<U32>(this,0x2a0)=status=at<U32>(this,0x1508)=0;
+    at<U32>(this,0x14e0)=0;
+    at<U32>(this,0x14e4)=0;
+    at<U32>(this,0x2a0)=0;
+    status=0;
+    at<U32>(this,0x1508)=0;
     memset(requests,0,sizeof(requests));
     at<U32>(this,0x94)=3;
 }
@@ -1479,9 +1504,15 @@ bool Unk_LocomotionCtrl::vf_240(U32 mode)
     auto layers=ac?at<Unk_AnimOverlays*>(ac,0x48):nullptr;
     if (!layers || !at<bool>(this,0x9f)) return false;
     Unk_LocoOverlays sets(ch);
-    if (mode<=2) layers->sub_09ee180(sets.forMode(mode),false);
+    float weight=0;
+    // Q14: the tests are written in the reverse of the compared order (2, 1, 0).
+    if (mode==0) layers->sub_09ee180(sets.none,false);
+    else if (mode==1) {
+        layers->sub_09ee180(sets.up,false);
+        weight=1;
+    } else if (mode==2) layers->sub_09ee180(sets.down,false);
     auto controller=slot<void*>(at<void*>(ch,0x610),0x40);
-    if (controller) slot<void>(controller,0x130,0.f,mode==1?1.f:0.f);
+    if (controller) slot<void>(controller,0x130,0.f,weight);
     return true;
 }
 static float directionAngle(const __m128& dir,__m128 forward);
@@ -1497,14 +1528,23 @@ static __m128 axisZq(__m128 q)
     __m128 fwd=_mm_unpackhi_ps(_mm_unpackhi_ps(a,b),c);
     return _mm_add_ps(_mm_add_ps(fwd,fwd),_mm_setr_ps(0,0,1,0));
 }
-static U32 motionSector(Unk_NavCharacter* ch,__m128 dir)
+static U32 motionSector(Unk_NavCharacter* ch,const Unk_Vec4& dir)
 {
     // Same inline angle computation as sub_0177d00 (0x17a09c..0x17a1a5).
-    float angle=directionAngle(dir,axisZq(at<__m128>(ch,0x120)));
-    if (fabsf(angle)<=45) return 0;
-    if (fabsf(angle)>135) return 3;
-    return angle< -45?2:angle>45?1:0;
+    float angle=directionAngle(dir.m,axisZq(at<__m128>(ch,0x120)));
+    U32 sector=0;
+    if (fabsf(angle)<=45) sector=0;
+    else if (fabsf(angle)>135) sector=3;
+    else if (angle< -45) sector=2;
+    else if (angle>45) sector=1;
+    return sector;
 }
+// Distances of a motion type: one per sector from +4, and a common addend at +0x14.
+struct Unk_LocoSectorDistances {
+    float m_00;
+    float sector[4];
+    float extra;
+};
 static float* motionDistances(void* type)
 {
     return type?at<float*>(type,0x20):nullptr;
@@ -1513,12 +1553,14 @@ static float* motionDistances(void* type)
 // @func 0x0017a060
 bool Unk_LocomotionCtrl::vf_1e8(const Unk_Vec4* dir,I32 index)
 {
-    if (index>2 || !types[U32(index)]) return true;
+    if (index>2) return true;
+    auto type=types[U32(index)];
+    if (!type) return true;
     auto ch=GetCharacter();
     if (!ch) return true;
-    U32 sector=motionSector(ch,dir->m);
-    auto d=motionDistances(types[U32(index)]);
-    float limit=d?d[1+sector]+d[5]:0;
+    U32 sector=motionSector(ch,*dir);
+    auto d=at<const Unk_LocoSectorDistances*>(type,0x20);
+    float limit=d?d->sector[sector]+d->extra:0;
     // The length gets FLT_EPSILON added before the compare (constant 0x34000000 at 0x17a26f).
     return limit>=_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(dir->m,dir->m)))+FLT_EPSILON;
 }
@@ -1527,8 +1569,10 @@ bool Unk_LocomotionCtrl::vf_1e8(const Unk_Vec4* dir,I32 index)
 float sub_017a290(LocoOwner*,void* type,bool alt,U32 index)
 {
     auto d=motionDistances(type);
+    if (!d) return 0;
     // index is zero-extended and scaled in 64 bits (0x17a2a2..0x17a2ab), not added in 32 bits.
-    return d?(alt?d+6:d+1)[index]+d[5]:0;
+    const U64 i=index;
+    return *(!alt?&d[1+i]:&d[6+i])+d[5];
 }
 
 // @func 0x0017a2c0
@@ -1544,11 +1588,18 @@ bool sub_017a2c0(LocoOwner* c)
     if (layer) {
         auto mask=at<U64>(layer,0x4d0);
         auto available=~mask&(mask+1);
-        if (!available || U32(63-__builtin_clzll(available))>=at<U32>(layer,0x4d8)) return true;
+        const U64 count=at<U32>(layer,0x4d8);
+        U64 free=63-_lzcnt_u64(available);
+        if (!available) free=~U64(0);
+        if (free>=count) return true;
     }
     Unk_LocoOverlays sets(ch);
     U32 mode=((Locomotion*)c)->vf_238(true);
-    return mode>2 || layers->IsOverlaySet(sets.forMode(mode));
+    // Q14: the tests are written in the reverse of the compared order (2, 1, 0).
+    if (mode==0) return layers->IsOverlaySet(sets.none);
+    if (mode==1) return layers->IsOverlaySet(sets.up);
+    if (mode==2) return layers->IsOverlaySet(sets.down);
+    return true;
 }
 bool sub_0108c00(Unk_NavMesh*);
 
@@ -1577,10 +1628,11 @@ bool sub_017a530(Locomotion* c)
     auto ch=c->GetCharacter();
     auto ac=ch?anim(ch):nullptr;
     auto layers=ac?at<Unk_AnimOverlays*>(ac,0x48):nullptr;
-    I32 i=at<I32>(c,0x80);
-    if (!layers || i!=at<I32>(c,0x8c) || i!=at<I32>(c,0x84) || i>2) return true;
-    auto type=c->types[U32(i)];
-    return !type || layers->IsOverlaySet(at<U32>(type,0x18));
+    if (layers && at<I32>(c,0x80)==at<I32>(c,0x8c) && at<I32>(c,0x80)==at<I32>(c,0x84) && at<I32>(c,0x84)<=2) {
+        auto type=c->types[at<U32>(c,0x80)];
+        if (type && !layers->IsOverlaySet(at<U32>(type,0x18))) return false;
+    }
+    return true;
 }
 
 // @func 0x0017ae50
@@ -1643,8 +1695,9 @@ void* PickMoveSetToRefreshDistInfo(void* node)
 // @func 0x0017b360
 void* sub_017b360(void* list)
 {
+    struct Entry { U32 id; void* set; };
     for (U32 i=0;i<at<U32>(list,8);i++)
-        if (auto node=PickMoveSetToRefreshDistInfo(at<void**>(list,0)[2*i+1])) return node;
+        if (auto node=PickMoveSetToRefreshDistInfo(at<Entry*>(list,0)[i].set)) return node;
     return nullptr;
 }
 
@@ -1654,16 +1707,19 @@ bool Unk_LocomotionCtrl::CtrlVf60() const
     auto s=state();
     if (!s) return true;
     auto d=s->desc;
-    if (d==&g_157dd20 || d==&g_157dd80 || d==&g_157dd08 || d==&g_157dc60 ||
-        d==&g_157dd68 || d==&g_157dd38 || d==&g_157dd50) return false;
+    // Q14: the tests are written in the reverse of the compared order (dd20 first, dd50 last).
+    if (d==&g_157dd38 || d==&g_157dd50 || d==&g_157dd68 || d==&g_157dc60 ||
+        d==&g_157dd08 || d==&g_157dd80 || d==&g_157dd20) return false;
     return d!=&g_157dca8 || !s->vf_60();
 }
 
 // @func 0x0017e7e0
 bool Unk_LocomotionCtrl::vf_210()
 {
-    auto d=current();
-    if (d==&g_157dd20) return requests[0].kind!=2 || requests[1].kind==2;
+    auto s=state();
+    if (!s) return false;
+    auto d=s->desc;
+    if (d==&g_157dd20) return requests[0].kind==2 || requests[1].kind==2;
     return d==&g_157dc78 || d==&g_157dc90;
 }
 
@@ -1689,10 +1745,9 @@ Unk_Vec4 Unk_LocomotionCtrl::vf_228()
 // @func 0x00180040
 void Unk_LocomotionCtrl::vf_230(U32 value)
 {
-    if (at<U32>(this,0x94)!=value) {
+    if (at<U32>(this,0x94)!=value)
         at<U32>(this,0x94)=value;
-        vf_f8(value);
-    }
+    vf_f8(value);   // called whether or not the value changed [V 0x18004e]
 }
 
 // @func 0x00180060
@@ -1753,43 +1808,53 @@ float Unk_LocomotionCtrl::vf_1c0()
 // @func 0x00182f80
 float Unk_LocomotionCtrl::vf_1a0(void* v,I32 i)
 {
-    if (i>2 || !types[U32(i)]) return -1;
+    if (i>2) return -1;
+    auto type=types[U32(i)];
+    if (!type) return -1;
     auto ch=GetCharacter();
     if (!ch) return -1;
-    auto sector=motionSector(ch,at<__m128>(v,0));
-    auto d=motionDistances(types[U32(i)]);
-    return d?d[1+sector]:0;
+    auto sector=motionSector(ch,at<Unk_Vec4>(v,0));
+    auto d=at<const Unk_LocoSectorDistances*>(type,0x20);
+    return d?d->sector[sector]:0;
 }
 
 // @func 0x00183150
 float sub_0183150(LocoOwner*,void* type,bool alt,U32 index)
 {
     auto d=motionDistances(type);
+    if (!d) return 0;
     // index is zero-extended and scaled in 64 bits (0x183162..0x18316b).
-    return d?(alt?d+6:d+1)[index]:0;
+    const U64 i=index;
+    return *(!alt?&d[1+i]:&d[6+i]);
 }
 
 // @func 0x00183180
 float Unk_LocomotionCtrl::vf_1a8(void* v,I32 i)
 {
-    if (i>2 || !types[U32(i)]) return -1;
+    if (i>2) return -1;
+    auto type=types[U32(i)];
+    if (!type) return -1;
     auto ch=GetCharacter();
     if (!ch) return -1;
-    auto sector=motionSector(ch,at<__m128>(v,0));
-    auto d=motionDistances(types[U32(i)]);
-    return d?d[1+sector]+d[5]:0;
+    auto sector=motionSector(ch,at<Unk_Vec4>(v,0));
+    auto d=at<const Unk_LocoSectorDistances*>(type,0x20);
+    return d?d->sector[sector]+d->extra:0;
 }
 
 // @func 0x00183350
 float Unk_LocomotionCtrl::vf_1c8(U32 mt,bool alt)
 {
-    auto d=motionDistances(types[mt]);
+    auto type=types[mt];
+    if (!type) return 0;
+    auto d=at<const float*>(type,0x20);
     float result=0;
-    if (d)
-        for (int i=0;i<4;i++) {
-            float test=d[5]+d[(alt?6:1)+i];
-            if (test>result) result=test;
-        }
+    for (U32 i=0;i<4;i++) {
+        float test=0;
+        if (alt) {
+            if (d) test=d[5]+d[6+i];
+        } else if (d) test=d[5]+d[1+i];
+        result=test>result?test:result;
+    }
     return result;
 }
 
@@ -1813,10 +1878,11 @@ bool Unk_LocomotionCtrl::vf_168(void* p) { return at<U32>(p,0x10)==at<U32>(this,
 U32 Unk_LocomotionCtrl::vf_160() { return at<U32>(this,0xe0); }
 
 // @func 0x00183460
-void* sub_0183460(LocoOwner*,U32 id)
+U64 sub_0183460(LocoOwner*,U32 id)
 {
     auto map=(Unk_DcMap*)LookupPointerOrDefault(0x5551c9e4,nullptr);
-    return map?(void*)sub_0bc4820(map,id):nullptr;
+    if (map) return sub_0bc4820(map,id);
+    return 0;
 }
 
 // @func 0x00183930
@@ -2016,23 +2082,26 @@ static float locoTurnRate(Unk_NavCharacter* ch)
     return configured>0?configured:at<float>(sub_086a4d0((Character*)ch),0xac);
 }
 
-// @func 0x00180090
-bool Unk_LocomotionCtrl::vf_218(void* point)
+// Body of vf_218; the original inlines it again in sub_0173400 (0x173515..0x1737c0).
+static inline bool locoPointReachable(Unk_LocomotionCtrl* self,const void* point)
 {
-    auto ch=GetCharacter();
+    auto ch=self->GetCharacter();
     if (!ch) return false;
     float rate=locoTurnRate(ch);
     if (rate<=0) return false;
     auto pos=at<__m128>(ch,0x110);
     auto velocity=slot<Unk_Vec4>(ch,0x660);
-    auto front=at<__m128>(this,0x1510);
+    auto front=at<__m128>(self,0x1510);
     auto side=_mm_setr_ps(_mm_cvtss_f32(UnkV_Splat2(front)),0,-_mm_cvtss_f32(front),0);
     side=unit(side,axisX(at<__m128>(ch,0x120)));
     float radius=360/rate*locoLength(velocity.m)/6.283185307f+.25f;
     auto d=side*_mm_set1_ps(radius);
-    auto target=at<__m128>(point,0);
+    auto target=*(const __m128*)point;
     return radius>=locoLength(target-(pos+d)) || radius>=locoLength(target-(pos-d));
 }
+
+// @func 0x00180090
+bool Unk_LocomotionCtrl::vf_218(void* point) { return locoPointReachable(this,point); }
 
 // @func 0x001820b0
 Unk_Vec4 sub_01820b0(float* velocity,Unk_NavCharacter* ch,const Unk_Vec4* from,
@@ -2138,7 +2207,7 @@ void Unk_LocoMoveToMove::OnEnter()
     sub_0107320((Process*)ch,at<U32>(arg,4),0,0,false);
     at<float>(data,0xf8)=at<float>(arg,0x130);
     bool finish=!(at<U8>(at<void*>(arg,0x138),0x20)&1);
-    action.sub_09c80f0(anim(ch),0xcb7bc958,&at<BoundFrame>(arg,0x70),false,false,0,.4f,.1f,finish,2,0);
+    action.sub_09c80f0(anim(ch),0xcb7bc958,0,&at<BoundFrame>(arg,0x70),false,false,.4f,.1f,finish,2,0);
     auto& blend=at<Unk_AnimActionBlend>(arg,0x60);
     if (blend.m_00>=0) action.sub_09c9150(&blend,at<BoundFrame>(arg,0xd0),true);
     Unk_BoxedValue ret,p0={at<U32>(arg,4),0,3},p1={},p2={},p3={};
@@ -2368,12 +2437,15 @@ void* PickMoveSetFromContainer(LocoOwner*,void* data,void* node)
 bool sub_0175590(Locomotion* c,I32 mt)
 {
     c->GetCharacter();
-    bool allowed=c->CanStrafe(mt) && !g_15207a0[0x1f];
+    // Both operands of each test are evaluated (and, 0x1755c3, 0x1755dd).
+    bool allowed=c->CanStrafe(mt) & !g_15207a0[0x1f];
     bool active=c->vf_148();
-    bool desired=allowed && at<U32>(c,0xa4)==2;
-    if (desired==active) return true;
-    at<U32>(c,0xa8)=desired?2:0;
-    return false;
+    bool done=(allowed & (at<U32>(c,0xa4)==2))==active;
+    if (!done) {
+        if (allowed) at<U32>(c,0xa8)=at<U32>(c,0xa4)==2?2:0;
+        else at<U32>(c,0xa8)=0;
+    }
+    return done;
 }
 
 // @func 0x00175730
@@ -2454,7 +2526,7 @@ float sub_0177e40(LocoOwner*,const Unk_Vec4* dir,const Unk_Vec4* from)
 {
     return directionAngle(dir->m,from->m);
 }
-static U32 directionalOverlay(LocoOwner* c,float angle,const char* name,const char* front,
+static inline U32 directionalOverlay(LocoOwner* c,float angle,const char* name,const char* front,
                               const char* back,const char* right,const char* left)
 {
     auto ch=c->GetCharacter();
@@ -2495,7 +2567,8 @@ void sub_01781a0(Locomotion* c,const Unk_LocoMode* mode)
     SetMoveModeOverlay(c,mode->selected);
     sub_0175590(c,mode->selected);
     c->action.Request(ac,0xb7ad9b2,0,&at<BoundFrame>(ch,0xd0),-1);
-    if (!c->state() || c->current()==&g_157dd68) sub_01782d0(c);
+    // The global tested here is the Handoff state (pointer slot 0x1512c98): with no state nothing happens.
+    if (c->state() && c->state()->desc==&g_157dd68) sub_01782d0(c);
 }
 
 // @func 0x0017a4a0
@@ -2566,12 +2639,21 @@ float sub_0181d00(LocoOwner* c,U32 id,U32 mt)
         if (frame) return *frame;
     }
     auto map=(Unk_DcMap*)LookupPointerOrDefault(0xd224cc7e,nullptr);
-    if (!map) return 1;
-    U32 key=0;
-    sub_008e8a0(&key,sub_08682a0(ch));
-    auto values=(float*)sub_0bc4820(map,key);
-    if (!values) values=(float*)sub_0bc4820(map,0xf19e22dc);
-    return values && mt<3?values[mt]:1;
+    if (map) {
+        union { U32 id; U64 raw; } key;   // Q14: the id lives in an 8-byte slot [V 0x181d5f]
+        key.id=0;
+        sub_008e8a0(&key.id,sub_08682a0(ch));
+        auto values=(float*)sub_0bc4820(map,key.id);
+        if (!values) values=(float*)sub_0bc4820(map,0xf19e22dc);
+        if (values) {
+            switch (mt) {
+            case 0: return values[0];
+            case 1: return values[1];
+            case 2: return values[2];
+            }
+        }
+    }
+    return 1;
 }
 
 // @func 0x00181dd0
@@ -2869,7 +2951,7 @@ void sub_0172890(Locomotion* c,void* demeanor)
         auto list=at<U8*>(demeanor,0x30)+16*i;
         auto node=sub_0173d80(c,list,c->overlay[i],&c->ids[i]);
         auto selected=PickMoveSetFromContainer(c,ch,node);
-        if (c->types[i]!=selected) c->types[i]=selected;
+        if (selected!=c->types[i]) c->types[i]=selected;
     }
 }
 
@@ -3003,7 +3085,7 @@ bool sub_0173400(LocoOwner* owner,Unk_LocoRequest* request)
     if (locoPointCount(&request->count)!=2 || locoPointCount((U8*)c+0x2a0)!=2) return false;
     auto point=request->points[1];
     auto delta=waypoint(c,1)-point.m;
-    return dot(delta,delta)<=.1f && c->Unk_LocomotionCtrl::vf_218(&point);
+    return dot(delta,delta)<=.1f && locoPointReachable(c,&point);
 }
 
 
@@ -3078,8 +3160,11 @@ bool sub_0179220(LocoOwner* c,const Unk_Vec4* direction)
 {
     if (at<U32>(c,0xe0)!=0) return true;
     auto ch=c->GetCharacter();
-    auto angle=directionAngle(direction->m,axisZ(at<__m128>(ch,0x120)));
-    return !(fabsf(angle)>=at<float>(sub_086a4d0((Character*)ch),8));
+    // Only the unsigned angle is taken here (no side test at 0x1792ec).
+    float cosine=UnkV_Dot3P(direction->m,axisZq(at<__m128>(ch,0x120)))[0];
+    float angle=acosf(cosine<=1?(cosine>-1?cosine:-1):1)*57.29578f;
+    auto data=sub_086a4d0((Character*)ch);
+    return !(fabsf(angle)>=at<float>(data,8));
 }
 
 // @func 0x001799c0
@@ -3091,9 +3176,13 @@ bool sub_01799c0(Locomotion* c,U32 oldId,U32 newId,bool keepOverlay)
     auto ch=c->GetCharacter();
     auto ac=ch?anim(ch):nullptr;
     auto layer=ac?sub_09fad80(ac):nullptr;
+    if (!layer || sub_09cd840(layer)) return false;
     U32 next=0xddd0db46;
-    if (!layer || sub_09cd840(layer) || !sub_09ccfd0(layer,next)) return false;
-    if (!keepOverlay) c->vf_240(c->vf_238(true));
+    if (!sub_09ccfd0(layer,next)) return false;
+    if (!keepOverlay) {
+        U32 mode=c->vf_238(true);
+        c->vf_240(mode);
+    }
     U32 id=0;
     sub_008e8a0(&id,newId);
     auto key=sub_0be8610(id,"-demeanor-change",true);
@@ -3266,9 +3355,12 @@ U32 Unk_LocomotionCtrl::RestrictMotionType(I32 requested,bool strafe,U32 sector,
 }
 static U32 locoSector(float angle)
 {
-    if (fabsf(angle)<=45) return 0;
-    if (fabsf(angle)>135) return 3;
-    return angle<-45?2:angle>45?1:0;
+    U32 sector=0;
+    if (fabsf(angle)<=45) sector=0;
+    else if (fabsf(angle)>135) sector=3;
+    else if (angle<-45) sector=2;
+    else if (angle>45) sector=1;
+    return sector;
 }
 
 // @func 0x001752a0
@@ -3347,16 +3439,17 @@ float sub_0181210(Locomotion* c,U32 skeleton,const Unk_9f99e0_Entry* entry,float
 // @func 0x00184ae0
 void Unk_LocoCustomStartAnim::OnEnter()
 {
-    auto arg=stateArg<U8[0xe0]>(owner);
+    auto self=owner;
+    auto arg=stateArg<U8[0xe0]>(self);
     if (at<bool>(arg,0)) {
         auto ch=owner->GetCharacter();
         auto ac=anim(ch);
         sub_0107320((Process*)ch,at<U32>(arg,4),0,0,false);
-        custom.sub_09c80f0(ac,0x8f0dfc32,&at<BoundFrame>(arg,0x10),false,false,0,.4f,.4f,1,2,0);
+        custom.sub_09c80f0(ac,0x8f0dfc32,0,&at<BoundFrame>(arg,0x10),false,false,.4f,.4f,1,2,0);
         custom.sub_09c9150(at<Unk_AnimActionBlend*>(arg,0xd0),at<BoundFrame>(arg,0x70),true);
     } else {
-        RECON_ASSERT(at<U32>(owner,0x84)!=3,"pSelf->m_motionState.m_actualMotionType != kMotionTypeMax",LOCO_FILE,"OnEnter",0x1d8a);
-        machine(owner).SetupNextState(&g_157dc78,nullptr,0);
+        RECON_ASSERT(at<U32>(self,0x84)!=3,"pSelf->m_motionState.m_actualMotionType != kMotionTypeMax",LOCO_FILE,"OnEnter",0x1d8a);
+        machine(self).SetupNextState(&g_157dc78,nullptr,0);
     }
 }
 
@@ -3588,7 +3681,7 @@ void Unk_LocomotionCtrl::CtrlVf38()
         if (at<U32>(this,0x80)==requested) requested=3;
         else if (interrupt && current()!=&g_157dd20 && current()!=&g_157dd08 && current()!=&g_157dc48) {
             at<bool>(this,0x7c)=false;
-            action.sub_09c80f0(ac,0x5d2424dc,nullptr,false,false,0,.4f,.4f,0,4,0);
+            action.sub_09c80f0(ac,0x5d2424dc,0,nullptr,false,false,.4f,.4f,0,4,0);
             action.sub_09c9120();
             requested=3;
             fsm.SetupNextState(&g_157dd20,nullptr,0);
@@ -3910,7 +4003,7 @@ void Unk_LocoStopped::vf_30()
     auto layer=ac?sub_09fad80(ac):nullptr;
     auto id=layer?sub_09cd890(layer):0;
     if (id==0x80a8e87e || id==0xafb98eb || id==0xf1cf4349) {
-        c->action.sub_09c80f0(ac,0x5d2424dc,nullptr,false,false,0,.4f,.4f,0,2,0);
+        c->action.sub_09c80f0(ac,0x5d2424dc,0,nullptr,false,false,.4f,.4f,0,2,0);
         return;
     }
     auto& active=at<Unk_LocoMode>(c,0x7c);

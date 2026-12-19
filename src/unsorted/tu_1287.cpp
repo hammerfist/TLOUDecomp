@@ -78,7 +78,7 @@ void sub_0af1510(Unk_181dc20* self)
 // and a "|!" tag sets m_04 (sub_0af1a40 inlined).  An id already queued or on screen, or a full
 // queue, is ignored.  The slot is then moved down so the queue stays sorted by delay.
 // The text copy is allocated with new[] inside the scoped temp allocator and never freed.
-void sub_0af1550(Unk_181dc20* self, uint32_t sid, bool a2, bool a3, float duration)
+void sub_0af1550(Unk_181dc20* self, uint32_t sid, float duration, bool a2, bool a3)
 {
     if (sid == 0 || self->m_140 == 0)
         return;

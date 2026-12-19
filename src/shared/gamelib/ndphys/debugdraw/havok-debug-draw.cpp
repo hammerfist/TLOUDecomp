@@ -170,10 +170,12 @@ void sub_0948e20(Unk_966Cache* cache, const Unk_HkShape* shape)
     sub_0fa54a0(shape, cache->geometry, 0, 0);
     cache->triangles = cache->geometry->triangles.count;
     cache->count = cache->triangles * 3;
-    Unk_AllocContext ctx = {8};
-    cache->indices = (uint32_t*)sub_0c811e0(size_t(cache->count) * 4, &ctx);
-    cache->vertices = (Unk_966Vertex*)sub_0c811e0(size_t(cache->count) * 16, &ctx);
-    cache->normals = (__m128*)sub_0c811e0(size_t(cache->triangles) * 16, &ctx);
+    Unk_AllocContext indexCtx = {8};
+    cache->indices = (uint32_t*)sub_0c811e0(size_t(cache->count) * 4, &indexCtx);
+    Unk_AllocContext vertexCtx = {8};
+    cache->vertices = (Unk_966Vertex*)sub_0c811e0(size_t(cache->count) * 16, &vertexCtx);
+    Unk_AllocContext normalCtx = {8};
+    cache->normals = (__m128*)sub_0c811e0(size_t(cache->triangles) * 16, &normalCtx);
     // Only the three rotation columns are cleared.
     __builtin_memset(cache->transform.m_col, 0, 0x30);
     sub_0916470(&saved);
@@ -301,13 +303,14 @@ void sub_0949760(Unk_966Cache* cache)
 // @func 0x009497b0
 bool sub_09497b0(Unk_HkRigidBody* entity)
 {
-    Process* process = nullptr;
-    if (const auto* body = (const Unk_RigidBodyData*)sub_0904fa0(entity))
-        process = Unk_ProcessFromHandle(body->field_88, body->field_90);
-    else if (const auto* listener = sub_08da690(entity)) {
-        const auto h = Read966<Unk_ProcessHandle>(listener, 0x30);
-        process = Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    Unk_ProcessHandle h = {};
+    if (const auto* body = (const Unk_RigidBodyData*)sub_0904fa0(entity)) {
+        h.m_pRec = body->field_88;
+        h.m_id = body->field_90;
+    } else if (const auto* listener = sub_08da690(entity)) {
+        h = Read966<Unk_ProcessHandle>(listener, 0x30);
     }
+    Process* process = Unk_ProcessFromHandle(h.m_pRec, h.m_id);
     StringIdSelection* selection = sub_0a73e90();
     return sub_001b080(selection, process ? process->m_pHandle : nullptr,
                       process ? process->field_8c : 0);
@@ -516,8 +519,13 @@ bool sub_094a000(RigidBody* body)
     const auto* data = (const Unk_RigidBodyData*)sub_0a6c290(body);
     if (!data)
         return false;
-    return DebugBody(data) || (Read966<uint8_t>(&g_16982c0, 0x5d7) &&
-        (Read966<uint32_t>(data, 0xac) & 0xe000) == 0x4000 && Read966<uint64_t>(data, 0xe8));
+    if (DebugBody(data))
+        return true;
+    if (Read966<uint8_t>(&g_16982c0, 0x5d7) && (Read966<uint32_t>(data, 0xac) & 0xe000) == 0x4000) {
+        if (Read966<uint64_t>(data, 0xe8))
+            return true;
+    }
+    return false;
 }
 
 // @func 0x0094a0a0

@@ -22,6 +22,7 @@
 
 #include <string.h>
 
+#include "unk/static-init.h"
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"
 #include "unk/simd-vec.h"
@@ -105,8 +106,12 @@ struct Unk_CustomCharacterArray { I32 m_num; U32 pad_04; const Unk_CustomCharact
 U8 g_15dfea8[0x90];
 
 // File data (.bss, filled by the static initialiser 0x46efc0).
-static U32        g_15dfd60[4];        // 0, 0x96, 0x12c, 0x12c; not read in this TU (UNRESOLVED)
-static U32        g_15dfd70;           // mesh id 0x4be86cbb, shown instead of PlayerBase::field_6e8
+// Four words not read in this TU (UNRESOLVED).
+static Unk_StaticWord g_15dfd60(0);
+static Unk_StaticWord g_15dfd64(0x96);
+static Unk_StaticWord g_15dfd68(0x12c);
+static Unk_StaticWord g_15dfd6c(0x12c);
+static Unk_StaticWord g_15dfd70(0x4be86cbb);   // mesh id 0x4be86cbb, shown instead of PlayerBase::field_6e8
 Unk_ProcessHandle g_15dfda0[16];       // queued model swaps
 U32               g_15dfea0;           // [N 'sm_numDeferredLookSwaps'] entries of g_15dfda0
 
@@ -647,10 +652,10 @@ U32 PlayerBase::vf_5e0(U64 a1, U64 a2)
 }
 
 // @func 0x00468fd0
-void PlayerBase::vf_610(U64 a1)
+void PlayerBase::vf_610(U32 a1)
 {
     PushAllocator((Unk_Allocator*)&m_heap, "", 0, "");
-    Character::vf_610((U32)a1);
+    Character::vf_610(a1);
     PopAllocator();
 }
 
@@ -1641,14 +1646,12 @@ bool PlayerBase::sub_046c6b0(U32 slot) const
     return m_hasArmor[armor];
 }
 
-// UNRESOLVED: the original returns nothing (tail call of PopAllocator).
 // @func 0x0046c6e0
-U64 PlayerBase::vf_288()
+void PlayerBase::vf_288()
 {
     PushAllocator((Unk_Allocator*)&m_heap, "", 0, "");
-    U64 res = Character::vf_288();
+    Character::vf_288();
     PopAllocator();
-    return res;
 }
 
 // INFERRED inline: rotation rows of a quaternion and the translation row (w = 1).
@@ -1798,13 +1801,11 @@ bool PlayerBase::sub_046cef0() const
     return field_b0->m_frame - field_fd0.m_frame > 0x960;
 }
 
-// INFERRED: a void slot (sub_0380350, the tail call, sets no result); the returned value is meaningless.
 // @func 0x0046cf10
-U64 PlayerBase::vf_500()
+void PlayerBase::vf_500()
 {
     if (Unk_NetIsNetGame())
         sub_0380350(g_1598730, this, 0);
-    return 0;
 }
 
 // Locator of the object by id.  UNRESOLVED calling form (see NdGameObject::vf_258): rdi = result Locator,
@@ -2359,16 +2360,16 @@ void PlayerBase::sub_046eb70()
 
 // Passes slot +0x298 on to the props and, through slot +0x9a0, to the weapons [I].
 // @func 0x0046ee70
-void PlayerBase::vf_298(U64 a1, U64 a2)
+void PlayerBase::vf_298(U64 a1, U32 a2)
 {
     Character::vf_298(a1, a2);
     if (field_fe0) {
         for (U32 i = 0; i < field_fe0->m_size; ++i) {
             if (Process* pProp = field_fe0->sub_07a9990(i))
-                UNK_VCALL(void, pProp, 0x298, U64, U32)(pProp, a1, (U32)a2);
+                UNK_VCALL(void, pProp, 0x298, U64, U32)(pProp, a1, a2);
         }
     }
-    vf_9a0(a1, (U32)a2);
+    vf_9a0(a1, a2);
 }
 
 // 0x80 while a melee process exists (slot +0x7f8), else the U16 right behind this class (+0x1018), which both
@@ -2417,11 +2418,6 @@ const PlayerBase* sub_046ef80(const Process* p)
 // @func 0x0046efc0 sym=_GLOBAL__sub_I_player_base.cpp
 static void sub_046efc0()
 {
-    g_15dfd60[0] = 0;
-    g_15dfd60[1] = 0x96;
-    g_15dfd60[2] = 0x12c;
-    g_15dfd60[3] = 0x12c;
-    g_15dfd70 = 0x4be86cbb;
     for (I32 i = 0; i < 16; ++i) {
         g_15dfda0[i].m_pRec = NULL;
         g_15dfda0[i].m_id = 0;

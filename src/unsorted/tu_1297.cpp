@@ -28,7 +28,9 @@ void sub_0b04330(Unk_LoadedTexture* pTexture)
     pTexture->m_fileName = NULL;
     memset(&pTexture->m_28, 0, 0x20);   // +0x28..+0x48: m_28, m_30, m_34, m_38, m_uid, +0x40 word, pad
     pTexture->m_loaded = false;
-    memset(pTexture->pad_49 + 7, 0, 0x10);   // +0x50..+0x60: +0x50, m_58, m_5c
+    pTexture->m_50 = 0;
+    pTexture->m_58 = 0;
+    pTexture->m_5c = 0;
 }
 
 // @func 0x00b04350

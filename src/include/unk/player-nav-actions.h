@@ -18,7 +18,7 @@ struct Unk_NavActions {
 struct Unk_NavActionLookup {
     virtual ~Unk_NavActionLookup();
     virtual void vf_10();
-    virtual U32 vf_18(U32);
+    virtual void* vf_18(U32);
     virtual U32 vf_20(U32);
 };
 struct Unk_NavIndex { U32 fields[2], index; };
@@ -33,7 +33,7 @@ void sub_0874940(Unk_NavActions*);
 void sub_0874990(Unk_NavActions*);
 bool sub_08749e0(Unk_NavActions*);
 void sub_0874a40(Unk_NavActions*, U32, Unk_AnimActionController*);
-U32 sub_0874a50(Unk_NavActionLookup*, const Unk_NavIndex*);
+void* sub_0874a50(Unk_NavActionLookup*, const Unk_NavIndex*);
 U32 sub_0874a70(Unk_NavActionLookup*, const Unk_NavIndex*);
 void sub_0874a90(Unk_NavActions*, Unk_NavMask*);
 bool sub_0874b10(Unk_NavActions*, const Unk_NavMask*);

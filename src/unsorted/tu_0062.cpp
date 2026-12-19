@@ -12,7 +12,6 @@ void* sub_07e0050(Process*);
 void* sub_07e3df0(NdGameObject*);
 I32 sub_07e00e0(Process*,StringId32);
 void sub_07e27a0(NdGameObject*,void*);
-U8 FindAttachPoint(NdGameObject*,StringId32);
 class TripWire : public NdSimpleObject {
 public:
     U8 tail[16];

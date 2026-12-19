@@ -436,12 +436,16 @@ Unk_BoxedValue* sub_077c6c0(void* pMgr, StringId32 factId, const FactDictionary*
 Unk_BoxedValue* sub_077c8b0(const Unk_FactQuery* pQuery, StringId32 factId)
 {
     Unk_BoxedValue* v = NULL;
-    if (factId == 0xb01c028eu) {
+    switch (factId) {
+    case 0xdedbd9a3u:
+        v = (Unk_BoxedValue*)&pQuery->m_args[0];
+        break;
+    case 0xb01c028eu: {
         Unk_BoxedValue* p = (Unk_BoxedValue*)&pQuery->m_args[1];
         if (sub_0bed100(Unk_AsBoxed(p), 0))
             v = p;
-    } else if (factId == 0xdedbd9a3u) {
-        v = (Unk_BoxedValue*)&pQuery->m_args[0];
+        break;
+    }
     }
     return v;
 }

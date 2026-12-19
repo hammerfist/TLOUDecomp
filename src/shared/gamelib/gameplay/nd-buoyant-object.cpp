@@ -15,6 +15,7 @@
 #include <stdint.h>
 
 #include "unk/physics-calls.h"
+#include "unk/ndphys.h"         // Unk_CompositeBodyData
 #include "unk/assert.h"
 #include "unk/process.h"
 #include "unk/ndlib-util.h"
@@ -59,7 +60,7 @@ static void* NdBuoyantObject_Factory(void* a, void* b)
     (void)a;
     if (b == NULL)
         b = operator new(sizeof(NdBuoyantObject));
-    return new (b) NdBuoyantObject();
+    return new (b) NdBuoyantObject;   // default-initialised: the original does not clear the object
 }
 
 // @func 0x007ede40
@@ -169,8 +170,7 @@ void NdBuoyantObject::vf_78(Unk_Event* pEvent)
         field_418[(U32)i].field_150 = buoyancy;
         return;
     }
-    const U32 count = *(U32*)((U8*)field_210 + 0x10);
-    for (U64 i = 0; i < count; i++)
+    for (U64 i = 0; i < ((const Unk_CompositeBodyData*)field_210)->m_numBodies; i++)
         field_418[i].field_150 = buoyancy;
 }
 
@@ -180,8 +180,8 @@ void NdBuoyantObject::vf_340()
 {
     NdDrawableObject::vf_340();
     if (field_418) {
-        const U32 count = *(U32*)((U8*)field_210 + 0x10);
-        for (U64 i = 0; i < count; i++)
+        const Unk_CompositeBodyData* pBody = (const Unk_CompositeBodyData*)field_210;
+        for (U64 i = 0; i < pBody->m_numBodies; i++)
             field_418[i].field_174 = field_420 * g_1520a00;
     }
 }

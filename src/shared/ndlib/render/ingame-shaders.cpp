@@ -339,7 +339,8 @@ void sub_0a985e0(void* pLib)
 
 // @func 0x00a99090
 // Job: read one shader's bytecode file and create the shader in its slot (releasing the old one).
-void LoadShaderBinary(uint64_t arg)
+// Internal linkage: every reference is a direct `lea` from this TU [V 0xa9a999].
+static void LoadShaderBinary(uint64_t arg)
 {
     Igs_LoadJob* job = (Igs_LoadJob*)arg;
     ScopedTempAllocator tempAlloc("", 0, "");

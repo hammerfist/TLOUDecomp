@@ -523,8 +523,7 @@ void sub_0831ef0(Item* item, I32 msg)
         sub_03b4b70();
     sub_0a501e0(&g_1754c10);
     invoke(service(), 0x110);
-    Node* n = task(item);
-    bool same = sub_0837a60(n) && sub_0836450(n) == at<U32>(item, 0xe8);
+    bool same = sub_0837a60(task(item)) && sub_0836450(task(item)) == at<U32>(item, 0xe8);
     sub_0834390(g_164a780, 2);
     if (!same)
         sub_0836be0(task(item), at<U32>(item, 0xe8));
@@ -622,6 +621,11 @@ void sub_08324d0(Item* item, Unk_WindowContext* win, U32 x, U32 y)
     sub_0badcd0(win, color, 0, "%s", float(x + shift + 12), float(y), label(item));
 }
 
+// Menu callbacks of 0x832670, internal to the TU: 0x832670 takes their addresses with a direct
+// `lea` [V 0x8326a3, 0x8326cc], and the image has no other reference to them.
+static bool sub_0832700(Item* i, I32 msg);
+static const char* sub_0832730(const Item* i);
+
 // @func 0x00832670
 bool sub_0832670(void* owner, U32 id, void* context)
 {
@@ -640,7 +644,7 @@ bool sub_0832670(void* owner, U32 id, void* context)
 }
 
 // @func 0x00832700
-bool sub_0832700(Item* i, I32 msg)
+static bool sub_0832700(Item* i, I32 msg)
 {
     Node* n = at<Node*>(i, 0x50);
     if (msg == 4)
@@ -649,7 +653,7 @@ bool sub_0832700(Item* i, I32 msg)
 }
 
 // @func 0x00832730
-const char* sub_0832730(const Item* i)
+static const char* sub_0832730(const Item* i)
 {
     return name(at<Node*>((void*)i, 0x50));
 }

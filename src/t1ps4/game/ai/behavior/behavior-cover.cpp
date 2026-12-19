@@ -1,5 +1,6 @@
 // TU 143, 0x0112dc0..0x01154f6, 79 functions. Path from ShouldHide / SetCoverMode asserts.
 // Reconstructed by pending3. BehaviorCover [N], vt 0x1482220 [V]. Field roles inferred.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 #include "unk/ai-controller.h"
 using namespace Unk_BehaviorCtrl;
@@ -153,7 +154,11 @@ Unk_FsmStateDesc g_1577420;
 
 // @func 0x00112dc0 sym=_ZN13BehaviorCover6ParamsC2Ev
 BehaviorCover::Params::Params()
-    : m_typeId(0xde451acd),field_04{1,1,0,1},field_08(0) {}
+    : m_typeId(0xde451acd)
+{
+    *(U32*)field_04=0x01000101;   // one dword store [V 0x112dc6]
+    field_08=0;
+}
 
 // @func 0x00112de0
 void* BehaviorCover::TypeFactory(void* raw,void* mem) {
@@ -231,7 +236,9 @@ void BehaviorCover::vf_58(Unk_Npc* n) { sub_00c0d00((Character*)n,"",0,"",1); }
 // @func 0x001135d0
 void BehaviorCover::vf_60(Unk_Npc* n) {
     if (!slot<void*>(n,0x850)) {
-        if (!stateId(this,0x1668ca81)) {
+        // The state's descriptor is not tested for NULL here [V 0x1135f7].
+        auto s=(Unk_BehaviorFsmState*)m_fsm.m_pState;
+        if (!s || at<U32>((void*)s->m_pDesc,0x10)!=0x1668ca81) {
             if (!slot<bool>(n,0x9b0,0)) sub_010dd90(0x281a29c5);
             return;
         }
@@ -454,7 +461,7 @@ bool BehaviorCover::Idle::vf_30() {
 // @func 0x00114580
 void BehaviorCover::Idle::sub_0114580(Unk_Npc* n) {
     I32 current=frame(n);
-    ready=current+I32(sub_0c6f700()*.5f*300);
+    ready=current+I32((sub_0c6f700()*.5f+0.f)*300);
     Unk_NpcManagerAccess2 access;
     I32 index=sub_00cb010(access.m_pMgr,(Character*)n);
     ready=frame(n)+I32((index*13%8)*.1f*300);
@@ -492,7 +499,7 @@ bool BehaviorCover::Hide::vf_30() {
 // @func 0x00114950
 void BehaviorCover::Hide::sub_0114950(Unk_Npc* n) {
     I32 current=frame(n);
-    ready=current+I32(sub_0c6f700()*.5f*300);
+    ready=current+I32((sub_0c6f700()*.5f+0.f)*300);
     I32 index;
     {
         Unk_NpcManagerAccess2 access;
@@ -593,11 +600,14 @@ void BehaviorCover::Reload::OnExit() {
     b->sub_0113a10(n);
 }
 
+// Status of a child behavior: 3 with status bit 1 set, else 1 [V 0x115031].
+static inline I32 childState(const Behavior* p) { return (p->m_status&2) ? 3 : 1; }
+
 // @func 0x00115010
 bool BehaviorCover::Reload::vf_30() {
     auto b=(BehaviorCover*)m_pSelf;
     if (b->stop) b->sub_010dae0();
-    else if (!b->m_pChildBehavior || (b->m_pChildBehavior->m_status&2)) b->sub_0113590();
+    else if (!b->m_pChildBehavior || childState(b->m_pChildBehavior)==3) b->sub_0113590();
     return true;
 }
 
@@ -630,7 +640,7 @@ void BehaviorCover::PickUp::OnExit() {
 // @func 0x001151d0
 bool BehaviorCover::PickUp::vf_30() {
     auto b=(BehaviorCover*)m_pSelf;
-    if (!b->m_pChildBehavior || (b->m_pChildBehavior->m_status&2)) {
+    if (!b->m_pChildBehavior || childState(b->m_pChildBehavior)==3) {
         if (b->stop) b->sub_010dae0();
         else b->sub_0113590();
     }
@@ -753,16 +763,16 @@ BehaviorCover::Share::~Share() {}
 // Compiler-generated deleting destructor
 
 Unk_TypeRecord g_1577300;
-U32 g_15772f0[4];
+static Unk_StaticWord g_15772f0(0);
+static Unk_StaticWord g_15772f4(150);
+static Unk_StaticWord g_15772f8(300);
+static Unk_StaticWord g_15772fc(300);
 
 // Q14: internal linkage, so the constructor is inlined into the static initialiser.
 namespace {
 // @func 0x00115380 sym=_GLOBAL__sub_I_behavior_cover.cpp
 struct Unk_Init143 {
     Unk_Init143() {
-        g_15772f0[0]=0;
-        g_15772f0[1]=150;
-        g_15772f0[2]=g_15772f0[3]=300;
         const char* name="BehaviorCover";
         U32 type=StringToStringId(name,true);
         sub_0beb8e0(&g_1577300,(void*)name,type,(Unk_TypeCreateFn)BehaviorCover::TypeFactory,

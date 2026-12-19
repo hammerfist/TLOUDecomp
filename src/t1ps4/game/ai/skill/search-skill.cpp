@@ -24,6 +24,31 @@ bool sub_02641e0(SearchSkill*,Unk_Npc*);
 static Unk_SearchKnowledge* search(Unk_Npc* n) {
     return at<Unk_SearchKnowledge*>(at<void*>(n,0xf40),0x118);
 }
+// Flag word at +0x04 of the search knowledge: one 24-bit bit-field unit, the original rewrites the
+// word and the byte +0x06 together [V 0x265c36, 0x26527c].  Bits named by position.
+struct Unk_SearchStateFlags {
+    U32 pad_00;
+    U32 bits_00 : 2;
+    U32 bit_02 : 1;
+    U32 bit_03 : 1;
+    U32 bit_04 : 1;
+    U32 bit_05 : 1;
+    U32 bit_06 : 1;     // set while the Search state runs [V 0x265232]
+    U32 bit_07 : 1;     // set when its child behaviour is done [V 0x265320]
+    U32 bit_08 : 1;
+    U32 bit_09 : 1;
+    U32 bit_0a : 1;
+    U32 bits_0b : 2;
+    U32 bit_0d : 1;
+    U32 bit_0e : 1;
+    U32 bit_0f : 1;
+    U32 bit_10 : 1;
+    U32 bits_11 : 7;
+    U8 field_07;        // own byte, as in Unk_SearchKnowledge (unk/game-ai.h)
+};
+static Unk_SearchStateFlags& stateFlags(Unk_SearchKnowledge* k) {
+    return *(Unk_SearchStateFlags*)k;
+}
 static void resetSearch(Unk_SearchKnowledge* k) {
     at<I32>(k,0x1168)=-1;
     at<Unk_Vec4>(k,0x1170)=_mm_setzero_ps();
@@ -447,14 +472,14 @@ void SearchSkill::OnEnter(Unk_Npc* n)
     flags&=0xba;
     field_120=0;
     auto k=search(n);
-    if (at<I32>(k,0x1168)) at<U8>(k,5)&=~0x60;
+    if (at<I32>(k,0x1168)) stateFlags(k).bit_0d=stateFlags(k).bit_0e=0;
     else {
         transition(this,g_1587fd0);
-        at<U8>(k,5)|=0x60;
+        stateFlags(k).bit_0d=stateFlags(k).bit_0e=1;
         sub_086a760((Unk_NavCharacter*)n);
     }
     previousNav=sub_08682a0((Unk_NavCharacter*)n);
-    if (previousNav!=4 && !sub_086a1d0(chr(n),4,-1)) at<U8>(k,5)|=0x20;
+    if (previousNav!=4 && !sub_086a1d0(chr(n),4,-1)) stateFlags(k).bit_0d=1;
     sub_00c2a70(n);
 }
 
@@ -478,7 +503,7 @@ void SearchSkill::OnExit(Unk_Npc* n)
         auto& next=at<Unk_SkCommand>(k,0x290);
         if (command.field_04) sub_022a2d0(k,&command);
         else if (!next.field_00 && next.field_04) sub_022a2d0(k,&next);
-        else if ((at<U8>(k,4)&16) || (flags&64)) {
+        else if (stateFlags(k).bit_04 || (flags&64)) {
             Unk_SkCommand fallback;
             resetCommand(fallback);
             fallback.field_04=1;
@@ -486,7 +511,7 @@ void SearchSkill::OnExit(Unk_Npc* n)
         }
     }
     sub_022a3c0(k);
-    at<U8>(k,5)&=~0x60;
+    stateFlags(k).bit_0d=stateFlags(k).bit_0e=0;
     sub_086a1d0(chr(n),previousNav,-1);
     sub_00c2b70(n);
     resetSearch(k);
@@ -504,11 +529,11 @@ bool SearchSkill::vf_30(Unk_Npc* n)
     sub_02646a0(n);
     sub_01dd910(group,n);
     auto k=search(n);
-    if (!(at<U8>(k,5)&0x20) && sub_08682a0((Unk_NavCharacter*)n)==4) at<U8>(k,5)|=0x20;
-    if (!(at<U8>(k,5)&0x40) && !sub_0869260((Unk_NavCharacter*)n)) {
+    if (!stateFlags(k).bit_0d && sub_08682a0((Unk_NavCharacter*)n)==4) stateFlags(k).bit_0d=1;
+    if (!stateFlags(k).bit_0e && !sub_0869260((Unk_NavCharacter*)n)) {
         sub_0869fc0(chr(n),-1.f);
         sub_086a760((Unk_NavCharacter*)n);
-        at<U8>(k,5)|=0x40;
+        stateFlags(k).bit_0e=1;
     }
     return sub_0253a80();
 }
@@ -518,7 +543,7 @@ bool SearchSkill::sub_02646a0(Unk_Npc* n)
 {
     if (sub_0869260((Unk_NavCharacter*)n)) return false;
     auto k=search(n);
-    if (!(at<U8>(k,5)&0x40) || (at<U8>(k,4)&0xc0)==0x40) return false;
+    if (!stateFlags(k).bit_0e || (stateFlags(k).bit_06 && !stateFlags(k).bit_07)) return false;
     auto cmd=&at<Unk_SkCommand>(k,0x290);
     bool secondary=!cmd->field_04 || cmd->field_00;
     if (secondary) {
@@ -614,7 +639,7 @@ void Unk_1499a10::OnEnter()
 {
     auto n=GetNpc();
     runner(n)->DestroyChildBehavior(n);
-    at<U8>(search(n),4)|=0x20;
+    stateFlags(search(n)).bit_05=1;
     sub_0264fb0(n);
 }
 
@@ -622,7 +647,7 @@ void Unk_1499a10::OnEnter()
 void Unk_1499a10::OnExit()
 {
     auto n=GetNpc();
-    at<U8>(search(n),4)&=~0x20;
+    stateFlags(search(n)).bit_05=0;
     runner(n)->DestroyChildBehavior(n);
 }
 
@@ -640,6 +665,9 @@ void Unk_1499a10::vf_38() {}
 // @func 0x00264fb0
 void Unk_1499a10::sub_0264fb0(Unk_Npc* n)
 {
+    // Q14: dead read of the state; it keeps the argument that OnEnter passes in rdi.
+    const void* pOwner=m_pOwner;
+    (void)pOwner;
     BehaviorSearchAutonomous::Params params;
     if (at<U8>((void*)GetCombatParams(chr(n)),0x17)) {
         at<U32>(&params,8)=0x529c08f9;
@@ -656,13 +684,14 @@ Unk_1499a60::~Unk_1499a60() {}
 // @func 0x00265060
 void Unk_1499a60::OnEnter()
 {
+    auto s=(SearchSkill*)m_pOwner;
     auto n=GetNpc();
-    at<U8>(search(n),4)|=4;
-    GoSearchSubGraph(n,(SearchSkill*)m_pOwner);
+    stateFlags(search(n)).bit_02=1;
+    GoSearchSubGraph(n,s);
 }
 
 // @func 0x002650a0
-void Unk_1499a60::OnExit() { at<U8>(search(GetNpc()),4)&=~4; }
+void Unk_1499a60::OnExit() { stateFlags(search(GetNpc())).bit_02=0; }
 
 // @func 0x002650e0
 bool Unk_1499a60::Eval() { return true; }
@@ -670,10 +699,14 @@ bool Unk_1499a60::Eval() { return true; }
 // @func 0x002650f0
 void Unk_1499a60::GoSearchSubGraph(Unk_Npc* n,SearchSkill* s)
 {
+    // Q14: dead read of the state; it keeps the argument that OnEnter passes in rdi.
+    const void* pOwner=m_pOwner;
+    (void)pOwner;
     BehaviorSearchClearGraph::Params params;
-    RECON_ASSERT(s->command.field_30,"pSkill->m_currentCommand.m_searchRegionNameId != INVALID_STRING_ID",
+    const I32& regionNameId=s->command.field_30;
+    RECON_ASSERT(regionNameId,"pSkill->m_currentCommand.m_searchRegionNameId != INVALID_STRING_ID",
         "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/search-skill.cpp","GoSearchSubGraph",0x1ef);
-    params.m_searchRegionNameId=s->command.field_30;
+    params.m_searchRegionNameId=regionNameId;
     params.field_08=s->command.field_34;
     if (at<U8>((void*)GetCombatParams(chr(n)),0x17)) at<U32>(&params,12)=0x529c08f9;
     runner(n)->DestroyChildBehavior(n);
@@ -690,7 +723,8 @@ void Unk_1499ab0::OnEnter()
     auto n=GetNpc();
     runner(n)->DestroyChildBehavior(n);
     auto k=search(n);
-    at<U8>(k,4)=(at<U8>(k,4)&0x3f)|0x40;
+    stateFlags(k).bit_06=1;
+    stateFlags(k).bit_07=0;
     ((SearchSkill*)m_pOwner)->flags|=64;
     sub_0265370(n);
 }
@@ -700,7 +734,7 @@ void Unk_1499ab0::OnExit()
 {
     auto n=GetNpc();
     auto k=search(n);
-    at<U8>(k,4)&=~64;
+    stateFlags(k).bit_06=0;
     runner(n)->DestroyChildBehavior(n);
     resetSearch(k);
 }
@@ -710,11 +744,13 @@ bool Unk_1499ab0::Eval()
 {
     auto n=GetNpc();
     auto k=search(n);
-    if (!(at<U8>(k,4)&0x80)) {
+    if (!stateFlags(k).bit_07) {
         auto b=child(n);
-        if (!b || finished(b) || (at<U32>(b,0x10)==0xb64f0905 &&
-            ((BehaviorSearch*)b)->sub_0115c50(n,5.f) && (at<U8>(k,4)&8)))
-            at<U8>(k,4)|=0x80;
+        if (!b || finished(b))
+            stateFlags(k).bit_07=1;
+        else if (at<U32>(b,0x10)==0xb64f0905 &&
+            ((BehaviorSearch*)b)->sub_0115c50(n,5.f) && stateFlags(k).bit_03)
+            stateFlags(k).bit_07=1;
     }
     return true;
 }
@@ -722,13 +758,16 @@ bool Unk_1499ab0::Eval()
 // @func 0x00265370
 void Unk_1499ab0::sub_0265370(Unk_Npc* n)
 {
+    // Q14: dead read of the state; it keeps the argument that OnEnter passes in rdi.
+    const void* pOwner=m_pOwner;
+    (void)pOwner;
     auto e=sub_009c740(chr(n));
     auto k=search(n);
     BehaviorSearch::Params params;
     params.m_lookAim=Unk_SearchLookAimMode();
     params.field_80.field_10=e?sub_020b6c0(e,sub_020cc60(e)):at<Unk_Vec4>(k,0x1170);
     params.field_80.field_30=1;
-    params.field_80.field_00_0=at<U8>(k,6)&1;
+    params.field_80.field_00_0=stateFlags(k).bit_10;
     params.field_80.field_04=at<U32>(k,0x1164);
     startChild<BehaviorSearch>(n,params);
 }
@@ -743,7 +782,7 @@ void Unk_1499b00::OnEnter()
     auto s=(SearchSkill*)m_pOwner;
     auto n=GetNpc();
     runner(n)->DestroyChildBehavior(n);
-    at<U8>(search(n),5)|=1;
+    stateFlags(search(n)).bit_08=1;
     BehaviorSearchRegroup::Params params;
     at<float>(&params,4)=sub_0104ae0(0.4f,1.f);
     params.center=s->command.field_40;
@@ -755,7 +794,7 @@ void Unk_1499b00::OnEnter()
 void Unk_1499b00::OnExit()
 {
     auto n=GetNpc();
-    at<U8>(search(n),5)&=~1;
+    stateFlags(search(n)).bit_08=0;
     runner(n)->DestroyChildBehavior(n);
 }
 
@@ -771,8 +810,8 @@ void Unk_1499b50::OnEnter()
 {
     auto n=GetNpc();
     runner(n)->DestroyChildBehavior(n);
-    at<U8>(search(n),5)|=2;
     auto s=(SearchSkill*)m_pOwner;
+    stateFlags(search(n)).bit_09=1;
     sub_0869fc0(chr(n),-1.f);
     s->startTime=now();
     s->flags&=~32;
@@ -782,7 +821,7 @@ void Unk_1499b50::OnEnter()
 void Unk_1499b50::OnExit()
 {
     auto n=GetNpc();
-    at<U8>(search(n),5)&=~2;
+    stateFlags(search(n)).bit_09=0;
     runner(n)->DestroyChildBehavior(n);
     sub_086a760((Unk_NavCharacter*)n);
 }
@@ -861,15 +900,16 @@ Unk_1499ba0::~Unk_1499ba0() {}
 // @func 0x00265c20
 void Unk_1499ba0::OnEnter()
 {
-    at<U8>(search(GetNpc()),5)|=4;
-    ((SearchSkill*)m_pOwner)->flags&=~16;
+    auto s=(SearchSkill*)m_pOwner;
+    stateFlags(search(GetNpc())).bit_0a=1;
+    s->flags&=~16;
 }
 
 // @func 0x00265c60
 void Unk_1499ba0::OnExit()
 {
     auto n=GetNpc();
-    at<U8>(search(n),5)&=~4;
+    stateFlags(search(n)).bit_0a=0;
     runner(n)->DestroyChildBehavior(n);
 }
 

@@ -76,23 +76,29 @@ struct Handler {
 };
 static_assert(sizeof(Handler) == 0x18, "handler stride");
 
-inline void popupHandler(void* host, uint32_t id, Callback fn, void* user, const char* name, int line)
+// Body of 0x30f5f0, which 0x30e590, 0x30ef70 and 0x317b20 hold inline.  The handler search is
+// written out in each popup function: every copy asserts with its own function name and line.
+inline bool showWaitPopup(void* host, uint32_t id, Callback fn, void* user)
 {
+    at<uint32_t>(at<void*>(host, 0x15a0), 8) = id;
     int& count = at<int>(host, 0x2268);
+    Handler* handlers = &at<Handler>(host, 0x2270);
+    // Q14: the index is declared first and the result chosen with a conditional (register order).
+    ptrdiff_t i = 0;
     Handler* found = nullptr;
-    for (ptrdiff_t i = 0; i < count; ++i) {
-        Handler& h = at<Handler>(host, 0x2270 + 0x18*i);
-        if (h.id == id)
-            found = &h; // last matching entry wins
+    for (; i < count; ++i) {
+        Handler* h = handlers + i;
+        found = h->id != 0x471007a1 ? found : h; // last matching entry wins
     }
     if (!found) {
-        RECON_ASSERT(count < 65, "m_numPageEventHandlers < kMaxPageEventHandlers", HOST_FILE, name, line);
+        RECON_ASSERT(count < 65, "m_numPageEventHandlers < kMaxPageEventHandlers", HOST_FILE, "ShowWaitPopup", 0x11cc);
         // Original proceeds even when the trap returns without reducing count.
         found = &at<Handler>(host, 0x2270 + ptrdiff_t(count++)*0x18);
     }
-    found->id = id;
+    found->id = 0x471007a1;
     found->function = fn;
     found->user = user;
+    return sub_030e8b0(host, 0x471007a1, 0, 0);
 }
 
 inline void transition(void* host, Unk_WindowContext& context, int state)
@@ -340,11 +346,10 @@ void sub_0309060(void* host, uint32_t mode, uint32_t reset)
         at<void*>(host, 0x878) = page;
     }
     if (uint8_t(reset)) {
-        for (int i = 0; i < 150; ++i) {
+        for (int i = 0; i != 150; ++i) {
             auto* p = at<Unk_14a7e40*>(host, 0x3a0 + i*8);
-            if (!p)
-                break;
-            sub_02f63e0(p);
+            if (p)
+                sub_02f63e0(p);
         }
     }
 }
@@ -432,8 +437,8 @@ static inline void setPageState(void* page, int a, int b)
     slot<void (*)(void*, int, int)>(page, 0x98)(page, a, b);
 }
 
-// @func 0x003095f0
-void sub_03095f0(void* host)
+// Every caller in the original holds its own copy of this body: an inline function.
+static inline void closePopup(void* host)
 {
     void*& popup = at<void*>(host, 0x858);
     if (!popup)
@@ -447,6 +452,12 @@ void sub_03095f0(void* host)
     at<void*>(host, 0x860) = popup;
     popup = nullptr;
     at<uint8_t>(host, 0x2b85) = 0;
+}
+
+// @func 0x003095f0
+void sub_03095f0(void* host)
+{
+    closePopup(host);
 }
 
 static inline void trophyPopup(uint32_t id)
@@ -478,23 +489,29 @@ void sub_03096a0(const int32_t* event)
     case 1: trophyPopup(0x264ad1ba); break;
     case 2: trophyPopup(0x228bcc0d); break;
     case 3: trophyPopup(0xf0cc0637); break;
-    default: sub_03095f0(g_158d680); break;
+    default: closePopup(g_158d680); break;
     }
+}
+
+static inline void setSaveDialog(void* p, uint32_t id, uint32_t a, uint32_t sub, uint32_t c, uint32_t other,
+                                 uint32_t label, bool hasC, uint32_t b, uint32_t d)
+{
+    at<uint32_t>(p, 8) = id;
+    at<uint32_t>(p, 0x14) = a;
+    at<uint32_t>(p, 0x18) = sub;
+    at<uint32_t>(p, 0x1c) = c;
+    at<uint32_t>(p, 0x20) = other;
+    at<int>(p, 0x10) = hasC;
+    at<uint32_t>(p, 0x28) = b;
+    at<uint32_t>(p, 0x2c) = d;
+    at<uint32_t>(p, 0x24) = label;
 }
 
 // @func 0x00309890
 bool sub_0309890(void* host, uint32_t id, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e)
 {
     void* p = at<void*>(host, 0x1478);
-    at<uint32_t>(p, 8) = id;
-    at<uint32_t>(p, 0x14) = a;
-    at<uint32_t>(p, 0x18) = 0x11d8e78a;
-    at<uint32_t>(p, 0x1c) = c;
-    at<uint32_t>(p, 0x20) = 0x1519fa3d;
-    at<int>(p, 0x10) = c != 0;
-    at<uint32_t>(p, 0x28) = b;
-    at<uint32_t>(p, 0x2c) = d;
-    at<uint32_t>(p, 0x24) = e ? e : (c ? 0xd75be949 : 0x576ed245);
+    setSaveDialog(p, id, a, 0x11d8e78a, c, 0x1519fa3d, e ? e : (c == 0 ? 0x576ed245 : 0xd75be949), c != 0, b, d);
     return sub_030e8b0(host, 0x719e9fec, 0, 0);
 }
 
@@ -511,7 +528,7 @@ static inline bool saveReady(const int32_t* event)
 void sub_0309900(const int32_t* event)
 {
     if (saveReady(event)) {
-        sub_03095f0(g_158d680);
+        closePopup(g_158d680);
         HandleControlClicked(g_158d680, 0xf7a5b490, 0);
     }
 }
@@ -520,7 +537,7 @@ void sub_0309900(const int32_t* event)
 void sub_030e3a0(const int32_t* event)
 {
     if (saveReady(event)) {
-        sub_03095f0(g_158d680);
+        closePopup(g_158d680);
         HandleControlClicked(g_158d680, 0xb66336ad, 0);
     }
 }
@@ -529,44 +546,44 @@ void sub_030e3a0(const int32_t* event)
 void sub_030e4a0(const int32_t* event)
 {
     if (saveReady(event)) {
-        sub_03095f0(g_158d680);
+        closePopup(g_158d680);
         sub_030e590();
     }
 }
 
-// The two story switches share the same wait/retry path. The original passes
-// an extra story selector in esi to 0x80b200, which only reads the save manager.
-static inline bool switchStory(const Unk_SaveStoryId& story, Callback retry, uint32_t empty, uint32_t ready)
-{
-    if (!g_saveMgr.IsBusy() && !g_saveMgr.sub_080ad00()) {
-        Unk_SaveStoryId old = sub_0810aa0(story);
-        if (old.m_value == story.m_value) {
-            bool hasSave = g_saveMgr.sub_080b200();
-            sub_030e8b0(g_158d680, g_156942a || hasSave ? ready : empty, 0, 0);
-            return true;
-        }
-        // INFERRED: stack storage up to the next local (0x13870 - 0x18).
-        alignas(16) uint8_t tasks[0x13858];
-        sub_0650e80(tasks);
-        sub_0650f20(tasks);
-        sub_0651ac0(tasks);
-        g_saveMgr.sub_080a520();
-    }
-    sub_030f5f0(g_158d680, 0xcd71823a, retry, nullptr);
-    return false;
-}
+// The two story switches (0x30e590, 0x30ef70) have the same wait/retry path, each written out in
+// full: their callers call them instead of inlining a thin wrapper [V 0x30e57f, 0x30ef5f].
 
 // @func 0x0030e590
 bool sub_030e590()
 {
-    return switchStory(g_1647ac0, sub_030e4a0, 0x11fefb39, 0x82d5c00b);
+    if (g_saveMgr.IsBusy() || g_saveMgr.sub_080ad00()) {
+        showWaitPopup(g_158d680, 0xcd71823a, sub_030e4a0, nullptr);
+        return false;
+    }
+    Unk_SaveStoryId old = sub_0810aa0(g_1647ac0);
+    if (old.m_value == g_1647ac0.m_value) {
+        if (g_saveMgr.sub_080b200(1) || g_156942a)
+            sub_030e8b0(g_158d680, 0x82d5c00b, 0, 0);
+        else
+            sub_030e8b0(g_158d680, 0x11fefb39, 0, 0);
+        return true;
+    }
+    // INFERRED: stack storage up to the next local (0x13870 - 0x18).
+    alignas(16) uint8_t tasks[0x13858];
+    sub_0650e80(tasks);
+    sub_0650f20(tasks);
+    sub_0651ac0(tasks);
+    g_saveMgr.sub_080a520();
+    showWaitPopup(g_158d680, 0xcd71823a, sub_030e4a0, nullptr);
+    return false;
 }
 
 // @func 0x0030e7b0
 void sub_030e7b0(const int32_t* event)
 {
     if (saveReady(event)) {
-        sub_03095f0(g_158d680);
+        closePopup(g_158d680);
         sub_030e8b0(g_158d680, 0x1bba4de1, 0, 0);
     }
 }
@@ -583,7 +600,7 @@ bool sub_030e8b0(void* host, uint32_t id, uint32_t reset, uint32_t silent)
     if (page->m_a8 & 0x400)
         return sub_03170e0(host, id);
 
-    sub_03095f0(host);
+    closePopup(host);
     int& top = at<int>(host, 0xd28);
     bool back = false;
     // The scan precedes the signed top check and uses an unsigned bound.
@@ -652,7 +669,7 @@ void sub_030ee20(const int32_t* event)
 void sub_030ee80(const int32_t* event)
 {
     if (saveReady(event)) {
-        sub_03095f0(g_158d680);
+        closePopup(g_158d680);
         sub_030ef70();
     }
 }
@@ -660,14 +677,33 @@ void sub_030ee80(const int32_t* event)
 // @func 0x0030ef70
 bool sub_030ef70()
 {
-    return switchStory(g_1647ac4, sub_030ee80, 0xbe83a6ed, 0x830c115f);
+    if (g_saveMgr.IsBusy() || g_saveMgr.sub_080ad00()) {
+        showWaitPopup(g_158d680, 0xcd71823a, sub_030ee80, nullptr);
+        return false;
+    }
+    Unk_SaveStoryId old = sub_0810aa0(g_1647ac4);
+    if (old.m_value == g_1647ac4.m_value) {
+        if (g_saveMgr.sub_080b200(2) || g_156942a)
+            sub_030e8b0(g_158d680, 0x830c115f, 0, 0);
+        else
+            sub_030e8b0(g_158d680, 0xbe83a6ed, 0, 0);
+        return true;
+    }
+    // INFERRED: stack storage up to the next local (0x13870 - 0x18).
+    alignas(16) uint8_t tasks[0x13858];
+    sub_0650e80(tasks);
+    sub_0650f20(tasks);
+    sub_0651ac0(tasks);
+    g_saveMgr.sub_080a520();
+    showWaitPopup(g_158d680, 0xcd71823a, sub_030ee80, nullptr);
+    return false;
 }
 
 // @func 0x0030f190
 void sub_030f190(const int32_t* event)
 {
     if (saveReady(event))
-        sub_03095f0(g_158d680);
+        closePopup(g_158d680);
 }
 
 // @func 0x0030f280
@@ -675,7 +711,7 @@ void sub_030f280(const int32_t* event)
 {
     if (*event != 6 || sub_0c82090(reinterpret_cast<const Unk_Thread*>(g_16e45e0.m_thread)))
         return;
-    sub_03095f0(g_158d680);
+    closePopup(g_158d680);
     if (!g_16e45e0.sub_098bcf0())
         sub_0309890(g_158d680, 0x17edca59, 0xc6467f2d, 0, 0, 0, 0);
     sub_030ef70();
@@ -728,9 +764,7 @@ void sub_030f3a0(int action)
 // @func 0x0030f5f0
 void sub_030f5f0(void* host, uint32_t id, void (*fn)(const int32_t*), void* user)
 {
-    at<uint32_t>(at<void*>(host, 0x15a0), 8) = id;
-    popupHandler(host, 0x471007a1, fn, user, "ShowWaitPopup", 0x11cc);
-    sub_030e8b0(host, 0x471007a1, 0, 0);
+    showWaitPopup(host, id, fn, user);
 }
 
 // @func 0x0030f6d0
@@ -774,6 +808,11 @@ bool sub_030f880(void* host, Unk_TaskNode* task)
     return true;
 }
 
+static inline void requestAutoSave()
+{
+    g_saveMgr.Request(1, sub_0810ac0(), g_saveMgr.m_autoSaveDataId, 0, 0, -1, false);
+}
+
 // @func 0x0030f940
 void sub_030f940(void* host, bool back)
 {
@@ -794,8 +833,7 @@ void sub_030f940(void* host, bool back)
         int& saved = at<int>(g_156a488, 0x3514);
         if (saved != -1 && at<int>(g_156a488, 0x2f30) != saved) {
             saved = -1;
-            Unk_SaveStoryId story = sub_0810ac0();
-            g_saveMgr.Request(1, story, g_saveMgr.m_autoSaveDataId, 0, 0, -1, false);
+            requestAutoSave();
             return;
         }
     }
@@ -882,7 +920,7 @@ void sub_030fe30(void* host, int index)
     if (!page || index < 0 || at<uint32_t>(page, 0x10) != at<uint32_t>(host, 0x160c)
         || index >= at<int>(host, 0x1610))
         return;
-    sub_03095f0(host);
+    closePopup(host);
     HandleControlClicked(host, at<uint32_t>(host, 0x1618 + 8*ptrdiff_t(index)), 0);
 }
 
@@ -1387,14 +1425,13 @@ void sub_0314730(void* host)
     int& top = at<int>(host, 0xd28);
     uint32_t& id = at<uint32_t>(host, 0x2b88);
     // Keep the current page. After removal, recheck the shifted entry.
-    for (int i = 0; i < top; ) {
+    for (int i = 0; i < top; ++i) {
         void* page = stacked(host, i);
         if ((at<uint8_t>(page, 0xa9) & 2) || at<uint32_t>(page, 0x10) == id) {
             for (ptrdiff_t j = i; j < top; ++j)
                 at<void*>(host, 0x878 + 8*j) = stacked(host, j + 1);
             --top;
-        } else {
-            ++i;
+            --i;
         }
     }
     id = 0;
@@ -1416,15 +1453,7 @@ void sub_03147d0(void* host, uint32_t id, uint32_t a, uint32_t b, uint32_t c, ui
     if (inactive)
         sub_0309060(host, 1, 1);
     void* p = at<void*>(host, 0x1478);
-    at<uint32_t>(p, 8) = id;
-    at<uint32_t>(p, 0x14) = a;
-    at<uint32_t>(p, 0x18) = 0x11d8e78a;
-    at<uint32_t>(p, 0x1c) = c;
-    at<uint32_t>(p, 0x20) = 0x1519fa3d;
-    at<int>(p, 0x10) = c != 0;
-    at<uint32_t>(p, 0x28) = b;
-    at<uint32_t>(p, 0x2c) = d;
-    at<uint32_t>(p, 0x24) = e ? e : (c ? 0xd75be949 : 0x576ed245);
+    setSaveDialog(p, id, a, 0x11d8e78a, c, 0x1519fa3d, e ? e : (c == 0 ? 0x576ed245 : 0xd75be949), c != 0, b, d);
     sub_030e8b0(host, 0x719e9fec, inactive, 0);
     Unk_WindowContext context(0, nullptr);
     transition(host, context, 12);
@@ -1804,7 +1833,7 @@ void sub_0316e10(void* host, int state)
     page->vf_98(true, false);
     if (state == 7)
         page->vf_a8();
-    sub_03095f0(host);
+    closePopup(host);
     sub_0314730(host);
     sub_0310650(host, 1, at<uint32_t>(stacked(host, at<int>(host, 0xd28)), 0x10));
 }
@@ -1898,8 +1927,10 @@ bool sub_0317350(void* host, uint32_t id)
         if (top < 2)
             return false;
         at<uint32_t>(host, 0x2b88) = at<uint32_t>(stacked(host, top), 0x10);
-        while (stacked(host, top - 1) != page) {
-            at<void*>(host, 0x870 + ptrdiff_t(top)*8) = stacked(host, top);
+        void** slot = &at<void*>(host, 0x870 + ptrdiff_t(top)*8);
+        while (*slot != page) {
+            *slot = stacked(host, top);
+            slot = &at<void*>(host, 0x868 + ptrdiff_t(top)*8);
             --top;
         }
         return true;
@@ -2000,15 +2031,7 @@ bool sub_0317ab0(void* host, uint32_t id, uint32_t a, uint32_t b, uint32_t c, ui
 {
     at<uint8_t>(host, 0x2b85) = 1;
     void* p = at<void*>(host, 0x1478);
-    at<uint32_t>(p, 8) = id;
-    at<uint32_t>(p, 0x14) = a;
-    at<uint32_t>(p, 0x18) = 0x11d8e78a;
-    at<uint32_t>(p, 0x1c) = c;
-    at<uint32_t>(p, 0x20) = 0x1519fa3d;
-    at<int>(p, 0x10) = c != 0;
-    at<uint32_t>(p, 0x28) = b;
-    at<uint32_t>(p, 0x2c) = d;
-    at<uint32_t>(p, 0x24) = e ? e : (c ? 0xd75be949 : 0x576ed245);
+    setSaveDialog(p, id, a, 0x11d8e78a, c, 0x1519fa3d, e ? e : (c == 0 ? 0x576ed245 : 0xd75be949), c != 0, b, d);
     return sub_030e8b0(host, 0x719e9fec, 0, 0);
 }
 
@@ -2016,9 +2039,7 @@ bool sub_0317ab0(void* host, uint32_t id, uint32_t a, uint32_t b, uint32_t c, ui
 bool sub_0317b20(void* host, uint32_t id, Callback fn, void* user)
 {
     at<uint8_t>(host, 0x2b85) = 1;
-    at<uint32_t>(at<void*>(host, 0x15a0), 8) = id;
-    popupHandler(host, 0x471007a1, fn, user, "ShowWaitPopup", 0x11cc);
-    return sub_030e8b0(host, 0x471007a1, 0, 0);
+    return showWaitPopup(host, id, fn, user);
 }
 
 // @func 0x00317c00
@@ -2031,7 +2052,23 @@ bool ShowCountdownPopup(void* host, uint32_t id, int seconds, uint32_t a, uint32
     void* data = at<void*>(host, 0x15f8);
     at<uint32_t>(data, 8) = id;
     sub_03246e0(data, seconds);
-    popupHandler(host, 0x453470dd, fn, user, "ShowCountdownPopup", 0x11f6);
+    int& count = at<int>(host, 0x2268);
+    Handler* handlers = &at<Handler>(host, 0x2270);
+    // Q14: the index is declared first and the result chosen with a conditional (register order).
+    ptrdiff_t i = 0;
+    Handler* found = nullptr;
+    for (; i < count; ++i) {
+        Handler* h = handlers + i;
+        found = h->id != 0x453470dd ? found : h; // last matching entry wins
+    }
+    if (!found) {
+        RECON_ASSERT(count < 65, "m_numPageEventHandlers < kMaxPageEventHandlers", HOST_FILE, "ShowCountdownPopup", 0x11f6);
+        // Original proceeds even when the trap returns without reducing count.
+        found = &at<Handler>(host, 0x2270 + ptrdiff_t(count++)*0x18);
+    }
+    found->id = 0x453470dd;
+    found->function = fn;
+    found->user = user;
     return sub_030e8b0(host, 0x453470dd, 0, 0);
 }
 
@@ -2041,7 +2078,23 @@ bool ShowProgressPopup(void* host, uint32_t id, int* value, Callback fn, void* u
     void* data = at<void*>(host, 0x1600);
     at<uint32_t>(data, 8) = id;
     sub_0324790(data, value);
-    popupHandler(host, 0x1d84d11e, fn, user, "ShowProgressPopup", 0x1215);
+    int& count = at<int>(host, 0x2268);
+    Handler* handlers = &at<Handler>(host, 0x2270);
+    // Q14: the index is declared first and the result chosen with a conditional (register order).
+    ptrdiff_t i = 0;
+    Handler* found = nullptr;
+    for (; i < count; ++i) {
+        Handler* h = handlers + i;
+        found = h->id != 0x1d84d11e ? found : h; // last matching entry wins
+    }
+    if (!found) {
+        RECON_ASSERT(count < 65, "m_numPageEventHandlers < kMaxPageEventHandlers", HOST_FILE, "ShowProgressPopup", 0x1215);
+        // Original proceeds even when the trap returns without reducing count.
+        found = &at<Handler>(host, 0x2270 + ptrdiff_t(count++)*0x18);
+    }
+    found->id = 0x1d84d11e;
+    found->function = fn;
+    found->user = user;
     return sub_030e8b0(host, 0x1d84d11e, 0, 0);
 }
 
@@ -2154,11 +2207,17 @@ void* sub_03182b0(void*, uint32_t id, float* low, float* high)
 {
     *low = 0.0f;
     *high = 1.0f;
-    if (id == 0xb8580b40) {
+    void* result = nullptr;
+    switch (id) {
+    case 0x1abac2d6:
+        result = g_15ea780 + 0x20;
+        break;
+    case 0xb8580b40:
         *low = 0.2f;
-        return g_181a770 + 0x6b8; // through GOT 0x1512a80
+        result = g_181a770 + 0x6b8; // through GOT 0x1512a80
+        break;
     }
-    return id == 0x1abac2d6 ? g_15ea780 + 0x20 : nullptr;
+    return result;
 }
 
 // @func 0x003182f0
@@ -2360,7 +2419,7 @@ void updateActiveMenu(void* host, MenuPage* page, float dt)
             if (popup->m_dc)
                 HandleControlClicked(host, popup->m_dc, 0);
             else if (sub_02f8220(popup))
-                sub_03095f0(host);
+                closePopup(host);
             sub_0310650(host, 6, page->m_id);
         } else if (sub_02f8220(page)) {
             if (page->m_id != 0x8917d4ad || sub_0314640(host, 1))
@@ -2380,7 +2439,7 @@ void updateActiveMenu(void* host, MenuPage* page, float dt)
         if (popup) {
             sub_0310650(host, 6, popup->m_id);
             if (popup && popup->m_id == 0x453470dd && sub_0324710(at<void*>(host, 0x15f8))) {
-                sub_03095f0(host);
+                closePopup(host);
                 HandleControlClicked(host, at<uint32_t>(host, 0x1654), 0);
             }
         }
@@ -2592,7 +2651,7 @@ void RunState(void* host, Unk_WindowContext* win, int event)
             if (!mode && slotId >= 0)
                 g_1519a60[1] = 1;
             sub_0310650(host, 4, page->m_id);
-            sub_03095f0(host);
+            closePopup(host);
         } else if (event == 1) {
             sub_03147b0(host, 0);
             lockInput();
@@ -2631,7 +2690,7 @@ void RunState(void* host, Unk_WindowContext* win, int event)
             setPageState(at<void*>(host, 0x870), 0, 0);
             if (state == 7)
                 page->vf_a8();
-            sub_03095f0(host);
+            closePopup(host);
             if ((page->m_a8 & 0x200000) && !mode)
                 at<bool>(host, 0x2895) = true;
         } else if (event == 1) {
@@ -2914,7 +2973,7 @@ void HandleControlClicked(void* host, uint32_t id, uint32_t arg)
     case 0x11d8e78a: case 0x1519fa3d:
         if (auto* popup = at<MenuPage*>(host, 0x858)) {
             if (popup->m_id == 0x719e9fec) {
-                sub_03095f0(host);
+                closePopup(host);
                 return HandleControlClicked(host, at<uint32_t>(data(0x1478), id == 0x11d8e78a ? 0x28 : 0x2c), 0);
             }
         }
@@ -2930,10 +2989,10 @@ void HandleControlClicked(void* host, uint32_t id, uint32_t arg)
     case 0x128aa55b: return HandleControlClicked(host, at<uint32_t>(host, 0x1658), 0);
     case 0x3daf73dd: case 0xf24ff299:
         g_1a92110.sub_0c0a900();
-        sub_03095f0(host);
+        closePopup(host);
         break;
     case 0x6ef5d551: case 0xa4919c2c:
-        sub_03095f0(host);
+        closePopup(host);
         break;
     case 0x38a05cbd: sub_030ff20(host); break;
     case 0xfc5ba05d: sub_030fcc0(host, false); return;
@@ -3309,12 +3368,12 @@ void HandleControlClicked(void* host, uint32_t id, uint32_t arg)
             case 0xe789553e: sub_078d9f0("world-home"); sub_078db40("sp"); break;
             }
         }
-        sub_03095f0(host);
+        closePopup(host);
         break;
     case 0xe468d569:
         sub_078d9f0("mp-levels");
         sub_078db40("mp");
-        sub_03095f0(host);
+        closePopup(host);
         g_1a92110.sub_0c0a900();
         g_1590222 = 1;
         break;
@@ -3712,9 +3771,11 @@ int sub_031a240(void* host, const char* text, Unk_031a240 value)
 static inline void* defaultResult(void* out, int kind)
 {
     at<int>(out, 0) = kind;
-    __builtin_memset(static_cast<uint8_t*>(out) + 8, 0, 20);
+    memset(static_cast<uint8_t*>(out) + 8, 0, 20);
     at<int>(out, 0x1c) = -1;
-    at<int>(out, 0x20) = 0;
+    // INFERRED: float. The original keeps this zero a separate dword store; an integer zero would be
+    // merged with the -1 at +0x1c.
+    at<float>(out, 0x20) = 0.0f;
     at<int>(out, 0x24) = -1;
     at<float>(out, 0x28) = 1.0f;
     return out;

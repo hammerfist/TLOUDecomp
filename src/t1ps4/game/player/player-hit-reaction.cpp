@@ -1,6 +1,7 @@
 // TU 544, 0x53d9b0..0x541b90, 67 functions.
 // t1ps4/src/game/player/player-hit-reaction.cpp [V 0x53e048].
 // Player::ShotReaction from 0x541b40. Unnamed slots and record fields provisional.
+#include "unk/static-init.h"
 #include "unk/player-hit-reaction.h"
 #include "unk/camera.h"
 #include "unk/level.h"
@@ -446,13 +447,12 @@ Vec Unk_ShotReaction::vf_50()
 // @func 0x00541b30
 bool Unk_ShotReaction::vf_90() { return true; }
 
-U32 g_15f7100;
+static Unk_StaticWord g_15f7100(0);
 Unk_StateRecord g_15f7618;
 // @func 0x00541b40 sym=_GLOBAL__sub_I_player_hit_reaction.cpp
 static struct Init544 {
     Init544()
     {
-        g_15f7100 = 0;
         sub_001b9a0(&g_15f7618,"Player","ShotReaction",sub_053f690,StringToStringId("ShotReaction",true),3);
     }
 } s_init544;
@@ -725,7 +725,7 @@ void Unk_HitCtrl::vf_90(U32 key,bool flag,float value)
     CreateAction(0);
     void* mem = operator new(0x48);
     void* update = operator new(0xa0);
-    sub_0497c80(update,0x230866f5,0x77df4cf6,NULL,false,false,0.1f,0.1f,0);
+    sub_0497c80(update,0x230866f5,0x77df4cf6,NULL,0.1f,0.1f,0,false,false);
     *(void***)update = vt_014b91d0+2;
     at<float>(update,0x94) = value;
     void* finish = operator new(0x10);
@@ -805,7 +805,7 @@ void sub_0540a90(Ctrl* c,const U32* reaction,const Vec* dir)
     const BoundFrame* ref = ((const U8*)reaction)[0x21] ? &target : NULL;
     auto* component = sub_053f5b0(&target);
     void* mem = operator new(0x48);
-    auto* update = new Unk_14b8d98(0x16a1bfe8,ref,false,false,0.1f,0,0);
+    auto* update = new Unk_14b8d98(0x16a1bfe8,ref,0.1f,0,0,false,false);
     void* finish = operator new(0x20);
     sub_0497ae0(finish,0x16a1bfe8,at<float>((void*)reaction,0x1c));
     *(void***)finish = vt_014bdc10+2;

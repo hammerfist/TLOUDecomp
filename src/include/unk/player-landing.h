@@ -4,6 +4,7 @@
 #include "unk/player-jump-base.h"
 #include "unk/player-jump.h"
 
+extern void* vt_014c1cc8[];
 struct Unk_LandingProbe
 {
     void** table;
@@ -15,7 +16,8 @@ struct Unk_LandingProbe
     bool valid;
     uint8_t pad_a1[15];
 
-    explicit Unk_LandingProbe(void** v) : table(v), edge(NULL, NULL) {}
+    // The base table is in place while the members are built, then the probe's own [V 0x593f39, 0x593f86].
+    explicit Unk_LandingProbe(void** v) : table(vt_014c1cc8 + 2), edge(NULL, NULL) { table = v; }
 };
 static_assert(offsetof(Unk_LandingProbe, frame) == 0x40, "probe frame");
 static_assert(sizeof(Unk_LandingProbe) == 0xb0, "probe size");
@@ -28,7 +30,8 @@ struct Unk_Landing
     bool enabled;
     uint8_t pad_19[7];
 
-    Unk_Landing(void** v, uint32_t k, const char* n) : table(v), kind(k), name(n), enabled(true) {}
+    // Q14: assigned in the original's store order: name, flag, kind, table last [V 0x593d8c].
+    Unk_Landing(void** v, uint32_t k, const char* n) { name = n; enabled = true; kind = k; table = v; }
 };
 struct Unk_LandingEdge : Unk_Landing
 {

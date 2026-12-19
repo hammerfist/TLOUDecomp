@@ -214,7 +214,8 @@ Unk_Vec4 sub_0605740(void*, const Unk_Vec4& origin, const Unk_Vec4& axis, const 
 // @func 0x00605570
 bool sub_0605570(const Unk_Test599* test, const Locator& loc)
 {
-    return UnkV_Dot3(loc.m_pos.m - test->point.m, test->normal.m)[0] > 0;
+    const __m128 side = UnkV_Dot3(_mm_sub_ps(loc.m_pos.m, test->point.m), test->normal.m);
+    return _mm_movemask_ps(_mm_cmplt_ps(_mm_setzero_ps(), side)) == 0xf;   // all four lanes [V 0x60559b]
 }
 
 // @func 0x006055b0

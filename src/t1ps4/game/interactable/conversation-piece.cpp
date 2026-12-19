@@ -281,7 +281,7 @@ void Unk_ConversationInteractControl::vf_28(Process* pObj, Process* pWho, bool a
 }
 
 // @func 0x002e0db0
-void Unk_ConversationInteractControl::vf_10(Process* pObj, Process* pWho, bool a)
+void Unk_ConversationInteractControl::vf_10(Process* pObj, Process* pWho, const Unk_InteractAnimArgs* pArgs)
 {
     if (m_flags & 0x40)
         sub_07af250(false, true);

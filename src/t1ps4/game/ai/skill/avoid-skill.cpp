@@ -20,6 +20,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/process.h"          // Process, Unk_ProcessFromHandle
 #include "unk/bound-frame.h"      // BoundFrame
@@ -334,12 +335,10 @@ void Unk_AvoidState::vf_40()
 
 // Static data (0x1588330): four integers set by the initialiser [V]; no readers in this TU (the
 // same values as close-in-skill.cpp's g_15883e0).  Type UNRESOLVED.
-struct Unk_AvoidTimes
-{
-    I32 a, b, c, d;
-    Unk_AvoidTimes(I32 a_, I32 b_, I32 c_, I32 d_) : a(a_), b(b_), c(c_), d(d_) {}
-};
-static Unk_AvoidTimes g_1588330(0, 150, 300, 300);
+static Unk_StaticWord g_1588330(0);
+static Unk_StaticWord g_1588334(150);
+static Unk_StaticWord g_1588338(300);
+static Unk_StaticWord g_158833c(300);
 Unk_SkillStateDesc g_1588340(CreateAvoidState, "Avoid", 3);
 
 // @func 0x00271500 sym=_GLOBAL__sub_I_avoid_skill.cpp

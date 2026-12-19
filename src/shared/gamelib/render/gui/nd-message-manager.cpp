@@ -114,14 +114,25 @@ static inline Unk_NdMessageManager* MsgMgr()
 // Clock at byte offset 'offset' of the frame-timing block (g_1524a70.field_18).
 static inline Clock* MsgClockAt(uint64_t offset)
 {
-    return (Clock*)((char*)g_1524a70.field_18 + offset);
+    return (Clock*)(offset + (uintptr_t)g_1524a70.field_18);
 }
+// g_1524a70.field_18 with its clocks (from +0x48) and joypads (0x310 bytes each, from +0x830) as
+// arrays [V 0x8429a5, 0x8429d3].
+struct MsgPad { uint8_t m_bytes[0x310]; };
+struct MsgClockAndPadView
+{
+    uint8_t pad_000[0x48];
+    Clock   m_clocks[8];                                  // +0x048
+    uint8_t pad_288[0x830 - 0x48 - 8 * sizeof(Clock)];
+    MsgPad  m_pads[4];                                    // +0x830
+};
+static inline MsgClockAndPadView* MsgView() { return (MsgClockAndPadView*)g_1524a70.field_18; }
 // The message of an id, or NULL (inlined hash-table find [V 0x8415e0]).
 // Clock of a definition (sub_0841c50 inlined).
 static inline Clock* MsgDefClock(const Unk_NdMessageDef* def)
 {
     const uint32_t idx = (def->m_flags & 3) ? 3 : (~(def->m_flags >> 4) & 1);
-    return MsgClockAt(0x48 + idx * 0x48);
+    return &MsgView()->m_clocks[idx];
 }
 
 static inline Unk_NdMessage* MsgFind(StringId32 id)
@@ -692,29 +703,21 @@ void sub_0842940()
 bool sub_0842950(Unk_NdMessageManager* self, const Unk_NdMessage* pMsg)
 {
     (void)self;
-    if (!pMsg)
+    if (!pMsg || !pMsg->m_pDef || !(pMsg->m_pDef->m_flags & 0x10))
         return false;
     const Unk_NdMessageDef* def = pMsg->m_pDef;
-    if (!def || !(def->m_flags & 0x10))
-        return false;
-    uint32_t flags = def->m_flags;
     if (def->m_04 == 0 || def->m_04 == 0xf114b39d) {
-        const uint64_t pad = (flags & 3) == 0;
-        if (*((const uint8_t*)g_1524a70.field_18 + pad * 0x620 + 0x909) & 2) {
-            const uint32_t idx = (flags & 3) ? 3 : (~(flags >> 4) & 1);
-            const float t = (float)MsgClockAt(0x48 + idx * 0x48)->m_frame / 300.0f;
-            const Unk_Joypad* jp = (const Unk_Joypad*)((char*)g_1524a70.field_18 + 0x830 + pad * 2 * 0x310);
-            if (t - sub_0a47040(jp, 0x100000) > 1.5f)
+        const uint32_t pad = (def->m_flags & 3) == 0;
+        if (MsgView()->m_pads[pad * 2].m_bytes[0xd9] & 2) {
+            const float t = (float)MsgDefClock(def)->m_frame / 300.0f;
+            if (t - sub_0a47040((const Unk_Joypad*)&MsgView()->m_pads[pad * 2], 0x100000) > 1.5f)
                 return true;
-            flags = def->m_flags;
         }
     }
     const int64_t limit = (int64_t)pMsg->m_10 + 900;
-    const uint32_t idx = (flags & 3) ? 3 : (~(flags >> 4) & 1);
-    const Clock* clock = MsgClockAt(0x48 + idx * 0x48);
-    if ((int64_t)clock->field_2c >= limit)
-        return false;
-    return (int64_t)clock->m_frame >= limit;
+    if ((int64_t)MsgDefClock(def)->field_2c < limit && (int64_t)MsgDefClock(def)->m_frame >= limit)
+        return true;
+    return false;
 }
 
 // @func 0x00842a90
@@ -1172,15 +1175,26 @@ void sub_08441f0(Unk_NdMessageManager* self, bool all)
     Unk_NdMessageTable::Iter it = g_1677038.Begin();
     Unk_NdMessageTable::Node* end = g_1677038.EndNode();
     Unk_NdMessageTable::Node* n = it.node;
-    while (n != end) {
-        if (all || !(n->value.m_pDef->m_flags & 0x20)) {
+    if (all) {
+        while (n != end) {
             n->value.m_count = n->value.m_pDef->m_14;
             n->value.m_flags = 0;
             n->value.m_10 = 0;
+            n = n->next;
+            while (!n)
+                n = *++it.bucket;
         }
-        n = n->next;
-        while (!n)
-            n = *++it.bucket;
+    } else {
+        while (n != end) {
+            if (!(n->value.m_pDef->m_flags & 0x20)) {
+                n->value.m_count = n->value.m_pDef->m_14;
+                n->value.m_flags = 0;
+                n->value.m_10 = 0;
+            }
+            n = n->next;
+            while (!n)
+                n = *++it.bucket;
+        }
     }
 }
 
@@ -1193,7 +1207,8 @@ void sub_08442d0(Unk_NdMessageManager* self)
     while (n != g_1677038.EndNode()) {
         if (!sub_08436f0(self, &n->value))
             n->value.m_flags &= ~4u;
-        n = n->next;
+        if (n)
+            n = n->next;
         while (!n)
             n = *++it.bucket;
     }
@@ -1272,8 +1287,11 @@ void sub_08445a0(Unk_NdMessageManager* self, StringId32 id, uint32_t bits)
 // Number of slots in use.
 int32_t sub_0844610(const Unk_NdMessageManager* self)
 {
-    return (self->m_slots[0].m_pMsg != NULL) + (self->m_slots[1].m_pMsg != NULL) +
-           (self->m_slots[2].m_pMsg != NULL) + (self->m_slots[3].m_pMsg != NULL);
+    int32_t count = 0;
+    for (uint32_t i = 0; i < 4; ++i)
+        if (self->m_slots[i].m_pMsg != NULL)
+            ++count;
+    return count;
 }
 
 // @func 0x00844640

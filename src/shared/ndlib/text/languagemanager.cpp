@@ -123,14 +123,16 @@ bool Unk_LanguageManager::sub_0be9f40(uint32_t category, uint32_t lang)
     }
     m_current[category] = lang;
     sub_0be44b0(&g_1a89460);
-    if (category == 3) {
-        sub_0be4c40(&g_1a89460);
-        sub_0be4c40(&g_1a892c0);
-        sub_0be4c00(&g_1a893f8, lang);
-    } else if (category == 1) {
+    // Q14: tests written in the reverse of the original's compare order (3 first), the order
+    // 3.8.1 reverses back; the two cases are exclusive.
+    if (category == 1) {
         sub_0be4c00(&g_1a89460, lang);
         sub_0be4c00(&g_1a892c0, lang);
         sub_0be4c40(&g_1a893f8);
+    } else if (category == 3) {
+        sub_0be4c40(&g_1a89460);
+        sub_0be4c40(&g_1a892c0);
+        sub_0be4c00(&g_1a893f8, lang);
     }
     return true;
 }

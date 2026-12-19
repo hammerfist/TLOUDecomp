@@ -187,9 +187,8 @@ static inline Unk_Vec4 Unk_RotationFromDir(const Unk_Vec4& dir)
 
 static inline float Unk_BounceFactor(U64 surface)
 {
-    if (surface & 0x20000)
-        return 0.05f;
-    return (U32)(U8)surface - 0x1b < 2 ? 0.05f : 0.3f;
+    const float factor = (U32)(U8)surface - 0x1b < 2 ? 0.05f : 0.3f;
+    return surface & 0x20000 ? 0.05f : factor;
 }
 
 // A live particle reference: {slot, generation} with the slot's object still of that generation.
@@ -919,10 +918,10 @@ U32 ProjectileProcess::GetExplosionSettingsId()
 }
 
 // @func 0x0067a270
-const void* ProjectileProcess::sub_067a270()
+const Unk_ExplosionSettings* ProjectileProcess::sub_067a270()
 {
     const U32 id = GetExplosionSettingsId();
-    return id ? LookupPointer(id) : NULL;
+    return id ? (const Unk_ExplosionSettings*)LookupPointer(id) : NULL;
 }
 
 // @func 0x0067a290

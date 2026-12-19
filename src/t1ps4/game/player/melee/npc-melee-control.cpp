@@ -555,7 +555,9 @@ I32 Unk_14c5220::sub_05c6660(const void* mode, bool flag, float value)
 }
 
 // @func 0x005c6990
-void Unk_14c5220::sub_05c6990(bool)
+// The callers pass the unused flag (no dead-argument removal), as for a function defined in the
+// class body: inline.
+inline void Unk_14c5220::sub_05c6990(bool)
 {
     if (g_151f734[0x22]) {
         sub_0c84ff0(0x16, 1);

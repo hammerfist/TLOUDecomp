@@ -13,6 +13,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/process.h"
 #include "unk/ndlib-util.h"      // Unk_TypeRecord, StringToStringId
@@ -41,7 +42,7 @@ inline void* operator new(size_t, void* p) noexcept { return p; }
 #define UNK_VCALL(R, obj, off, ...) \
     ((R (*)(void*, ##__VA_ARGS__))((*(void***)(obj))[(off) / 8]))
 
-U32            g_160f8c0;   // [V] 0; no use found
+static Unk_StaticWord g_160f8c0(0);   // [V] 0; no use found
 Unk_TypeRecord g_160f8c8;   // type "MultiProjectileBulletInstant"
 
 enum { kMaxTargets = 25 };   // [V] array sizes 0x64, 0xc8, 0xbea0
@@ -545,7 +546,6 @@ MultiProjectileBulletInstant::~MultiProjectileBulletInstant()
 static void RegisterTypes()
 {
     static const char kName[] = "MultiProjectileBulletInstant";
-    g_160f8c0 = 0;
     const StringId32 id = StringToStringId(kName, true);
     sub_0beb8e0(&g_160f8c8, (void*)kName, id, MultiProjectileBulletInstant_Factory, 0x1000,
                 StringToStringId("ProjectileBase", true));

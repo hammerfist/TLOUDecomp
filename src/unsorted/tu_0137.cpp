@@ -1,6 +1,7 @@
 // TU 137, 0x0111000..0x01114fd, 10 functions. No source path string. Module from neighboring behaviors.
 // BehaviorShootMoving [N] type registration, vtable 0x1481eb8 [V]. Member roles inferred.
 // Reconstructed by pending3.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 #include "unk/behavior-params.h"
 using namespace Unk_BehaviorCtrl;
@@ -14,10 +15,8 @@ public:
         Params();
         U32 m_typeId;
         BehaviorMoveTo::Params move;
-        U8 a : 3;
-        U8 b : 5;
-        U8 c : 4;
-        U8 d : 4;
+        Unk_ShootFlagsA flagsA;          // +0xe0
+        Unk_ShootFlagsB flagsB;          // +0xe1
         U8 field_e2;
     };
     explicit BehaviorShootMoving(const void* raw);
@@ -27,10 +26,8 @@ public:
     void vf_58(Unk_Npc*) override;
     void vf_60(Unk_Npc*) override;
     void vf_30(Unk_BehaviorRunner*,void*) override;
-    U8 a : 3;
-    U8 b : 5;
-    U8 c : 4;
-    U8 d : 4;
+    Unk_ShootFlagsA flagsA;    // +0x13a
+    Unk_ShootFlagsB flagsB;    // +0x13b
     I32 frame;
     U8 field_140;
 };
@@ -39,7 +36,7 @@ static_assert(sizeof(BehaviorShootMoving)==0x150,"registered size");
 
 
 // @func 0x00111000 sym=_ZN19BehaviorShootMoving6ParamsC2Ev
-BehaviorShootMoving::Params::Params() : m_typeId(kTypeId),move(0),a(0),c(12),field_e2(0) {}
+BehaviorShootMoving::Params::Params() : m_typeId(kTypeId),move(0),field_e2(0) {}
 
 
 // @func 0x00111040
@@ -51,11 +48,11 @@ void* BehaviorShootMoving::TypeFactory(void* raw,void* mem)
 
 
 // @func 0x00111080 sym=_ZN19BehaviorShootMovingC2EPKv
-BehaviorShootMoving::BehaviorShootMoving(const void* raw) : BehaviorMoveTo(kTypeId),a(0),c(12),frame(-3000000)
+BehaviorShootMoving::BehaviorShootMoving(const void* raw) : BehaviorMoveTo(kTypeId),frame(-3000000)
 {
     auto p=BehaviorPunRequired<Params>(raw,m_typeId);
-    at<U8>(this,0x13a)=((const U8*)p)[0xe0];
-    at<U8>(this,0x13b)=((const U8*)p)[0xe1];
+    flagsA=p->flagsA;
+    flagsB=p->flagsB;
     m_params=p->move;
     field_140=p->field_e2;
 }
@@ -109,17 +106,16 @@ BehaviorShootMoving::~BehaviorShootMoving() {}
 // Compiler-generated deleting destructor.
 
 
-U32 g_1576f40[4];
+static Unk_StaticWord g_1576f40(0);
+static Unk_StaticWord g_1576f44(150);
+static Unk_StaticWord g_1576f48(300);
+static Unk_StaticWord g_1576f4c(300);
 Unk_TypeRecord g_1576f50;
 
 
 // @func 0x00111460 sym=_GLOBAL__sub_I_tu_0137.cpp
 static struct Unk_Init137 {
     Unk_Init137() {
-        g_1576f40[0]=0;
-        g_1576f40[1]=150;
-        g_1576f40[2]=300;
-        g_1576f40[3]=300;
         const char* name="BehaviorShootMoving";
         U32 type=StringToStringId(name,true);
         sub_0beb8e0(&g_1576f50,(void*)name,type,(Unk_TypeCreateFn)BehaviorShootMoving::TypeFactory,

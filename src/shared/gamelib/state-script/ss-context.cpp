@@ -371,12 +371,12 @@ Unk_Event* GetEvent(SsContext* pCtx, int depth)
 }
 
 // @func 0x007627f0
-// INFERRED: owner object of the frame's script (GetGroupInstance inlined).  The
-// original calls sub_0774bd0 as a member of the group instance, which it ignores.
+// INFERRED: owner object of the frame's script (GetGroupInstance inlined).  The group
+// instance is passed to sub_0774bd0, which ignores it.
 Process* sub_07627f0(SsContext* pCtx, int depth)
 {
     Unk_SsGroupInstance* pGroup = sub_0762560(pCtx, depth);
-    return pGroup ? sub_0774bd0() : NULL;
+    return pGroup ? sub_0774bd0(pGroup) : NULL;
 }
 
 // @func 0x007628b0
@@ -385,7 +385,7 @@ StringId32 sub_07628b0(SsContext* pCtx, int depth)
 {
     Unk_SsGroupInstance* pGroup = sub_0762560(pCtx, depth);
     if (pGroup) {
-        Process* p = sub_0774bd0();
+        Process* p = sub_0774bd0(pGroup);
         if (p)
             return p->field_a8;
     }

@@ -1,6 +1,7 @@
 // TU 126, 0x010ad70..0x010b24f, 9 functions. No source path string. Module from neighboring behaviors.
 // BehaviorSurprise [N] type registration, vtable 0x1481600 [V]. Member roles inferred.
 // Reconstructed by pending3.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 using namespace Unk_BehaviorCtrl;
 
@@ -70,14 +71,13 @@ BehaviorSurprise::~BehaviorSurprise() {}
 // Compiler-generated deleting destructor.
 
 
-U32 g_1576750[1];
+static Unk_StaticWord g_1576750(0);
 Unk_TypeRecord g_1576758;
 
 
 // @func 0x0010b1d0 sym=_GLOBAL__sub_I_tu_0126.cpp
 static struct Unk_Init126 {
     Unk_Init126() {
-        g_1576750[0]=0;
 
         const char* name="BehaviorSurprise";
         U32 type=StringToStringId(name,true);

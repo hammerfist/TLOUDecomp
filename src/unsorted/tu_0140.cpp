@@ -1,6 +1,7 @@
 // TU 140, 0x0111e60..0x01121cd, 10 functions. No source path string. Module from neighboring behaviors.
 // BehaviorPatrol [N] type registration, vtable 0x1482070 [V]. Member roles inferred.
 // Reconstructed by pending3.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 using namespace Unk_BehaviorCtrl;
 
@@ -94,17 +95,16 @@ BehaviorPatrol::~BehaviorPatrol() {}
 // Compiler-generated deleting destructor.
 
 
-U32 g_1577118[4];
+static Unk_StaticWord g_1577118(0);
+static Unk_StaticWord g_157711c(150);
+static Unk_StaticWord g_1577120(300);
+static Unk_StaticWord g_1577124(300);
 Unk_TypeRecord g_1577128;
 
 
 // @func 0x00112130 sym=_GLOBAL__sub_I_tu_0140.cpp
 static struct Unk_Init140 {
     Unk_Init140() {
-        g_1577118[0]=0;
-        g_1577118[1]=150;
-        g_1577118[2]=300;
-        g_1577118[3]=300;
         const char* name="BehaviorPatrol";
         U32 type=StringToStringId(name,true);
         sub_0beb8e0(&g_1577128,(void*)name,type,(Unk_TypeCreateFn)BehaviorPatrol::TypeFactory,

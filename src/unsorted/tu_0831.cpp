@@ -159,13 +159,15 @@ void sub_07fed80(uint32_t msg, Unk_Region* pRegion, uint32_t id)
     if (!pTarget)
         return;
     Process* pContext = GetContextProcess();
+    U32 senderPid = 0;   // Q14: declared before the record (order of the two zeroes, 0x7fedcb)
     Unk_ProcessHandleRec* pSenderRec = NULL;
-    U32 senderPid = 0;
     if (pContext)
     {
         pSenderRec = pContext->m_pHandle;
         senderPid = pContext->field_8c;
     }
+    Unk_ProcessHandleRec* pTargetRec = pTarget->m_pHandle;
+    const U32 targetPid = pTarget->field_8c;
     Unk_BoxedValue p0, p1, p2, p3;
     p0.m_type = 3;
     p1.m_type = 0;
@@ -175,7 +177,7 @@ void sub_07fed80(uint32_t msg, Unk_Region* pRegion, uint32_t id)
     p1.m_value = 0;
     p2.m_value = 0;
     p3.m_value = 0;
-    sub_0a72150(pSenderRec, senderPid, &g_176fe00, msg, pTarget->m_pHandle, pTarget->field_8c,
+    sub_0a72150(pSenderRec, senderPid, &g_176fe00, msg, pTargetRec, targetPid,
                 &p0, &p1, &p2, &p3);
 }
 

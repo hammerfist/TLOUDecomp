@@ -76,7 +76,7 @@ V sub_028dad0(const V& pos,const V& end,const V& base,const V& sample,float offs
 // @func 0x0028dc40
 void sub_028dc40(void* p,NdGameObject* obj)
 {
-    flag(p,0x94)=obj ? FindAttachPoint(obj,0xc41df4de) : 255;
+    flag(p,0x94)=obj ? FindAttachPoint(obj,0xc41df4de).GetValue() : 255;
     word(p,0x1620)=0;
     scalar(p,0x180)=1;
     scalar(p,0x162c)=-1;

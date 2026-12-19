@@ -353,8 +353,11 @@ I32 sub_03ea3a0(void*,I32 type,I32 category,U32 id)
 
 // On the profile path only index bytes are written. Tint clamping reads
 // the destination's prior contents (hidden return buffer) in the image.
-static void getDesc(Desc& d,void* p,I32 type,I32 team)
+// @func 0x003e9fd0
+// The second argument is unused (callers leave its register unset).
+Desc sub_03e9fd0(void* p,I32,I32 type,I32 team)
 {
+    Desc d;
     CHECK_TEAM("GetDesc",0x3f9);
     if (at<U8>(p,0x2339) && teamId()==team) {
         d=at<Desc>(p,0x2310);
@@ -380,20 +383,13 @@ static void getDesc(Desc& d,void* p,I32 type,I32 team)
         if (value>last) value=last;
         d.tint[field]=value<0 ? 0 : (U32)value;
     }
-}
-
-// @func 0x003e9fd0
-Desc sub_03e9fd0(void* p,I32,I32 type,I32 team)
-{
-    Desc d;
-    getDesc(d,p,type,team);
     return d;
 }
 
 // @func 0x003e8200
 void* sub_03e8200(void* out,void* p,U32 type,U32 team)
 {
-    getDesc(*(Desc*)out,p,type,team);
+    *(Desc*)out=sub_03e9fd0(p,0,type,team);
     return out;
 }
 
@@ -402,7 +398,7 @@ Unk_NetPlRecord28 sub_03ea450(void* p,I32 type,I32 team)
 {
     I32 last=types()->m_count-1;
     Unk_NetPlRecord28 result;
-    getDesc(*(Desc*)&result,p,type<last?type:last,team);
+    *(Desc*)&result=sub_03e9fd0(p,0,type<last?type:last,team);
     return result;
 }
 

@@ -10,7 +10,7 @@ template<class R, class... A> R slot(void* p, size_t offset, A... args)
 {
     return at<R(*)(void*, A...)>(at<void*>(p, 0), offset)(p, args...);
 }
-Unk_PlayerMoveMode* moveMode(Character* p) { return (Unk_PlayerMoveMode*)((U8*)p + 0x2528); }
+Unk_PlayerMoveMode* moveMode(void* p) { return (Unk_PlayerMoveMode*)((U8*)p + 0x2528); }
 bool input(Character* p, U32 id) { return sub_07be4e0((Unk_PlayerJoypad*)((U8*)p + 0x1cb0), id, false); }
 }
 U64 g_15e17b8;
@@ -153,15 +153,15 @@ void Unk_GunMove::vf_a8()
     sub_04b1590(p);
 }
 
-static float moveSpeed(Character* p)
+static float moveSpeed(Unk_GunMove* state)
 {
-    auto* mode = sub_0472b10(moveMode(p));
+    auto* mode = sub_0472b10(moveMode(state->player()));
     float scale = *(const float*)(mode + 0x58);
-    return scale * slot<float>(p, 0x1a0);
+    return scale * slot<float>(state->player(), 0x1a0);
 }
 
 // @func 0x00488840
-float Unk_GunMove::vf_b8() { return moveSpeed(player()); }
+float Unk_GunMove::vf_b8() { return moveSpeed(this); }
 
 // @func 0x00488880
 Unk_Vec4 Unk_GunMove::vf_c0()
@@ -218,18 +218,19 @@ void sub_0488a40(Unk_GunMove*, Character* p, U32 request)
     sub_0016fc0(g_1565d90, request, &dict, &g_16207d0, nullptr);
 }
 
+static inline bool weaponIsLong(Character* p)
+{
+    auto* item = slot<ProcessWeaponBase*>(p, 0x720);
+    return item && item->sub_06c14d0();
+}
 // @func 0x00488c70
 void sub_0488c70(Unk_GunMove* state)
 {
     auto* p = state->player();
     U32 id = sub_04b0050("crouch-under-none");
     if (sub_0473060(moveMode(p))) {
-        bool under = at<float>(p, 0x28b4) < 1.35f;
-        if (!under && at<bool>(p, 0x1850)) {
-            auto* item = slot<ProcessWeaponBase*>(p, 0x720);
-            under = item && item->sub_06c14d0();
-        }
-        if (under) id = sub_04b0050("crouch-under-on");
+        if (at<float>(p, 0x28b4) < 1.35f || (at<bool>(p, 0x1850) && weaponIsLong(p)))
+            id = sub_04b0050("crouch-under-on");
     }
     auto* overlays = at<Unk_AnimOverlays*>(sub_07dcc00(p), 0x48);
     if (!overlays->IsOverlaySet(id)) {
@@ -272,7 +273,7 @@ void Unk_GunMoveCarry::Exit()
     auto* p = player();
     if (!sub_0a7f1e0(p, 0xd5e3b1db)) slot<void>(at<void*>(p, 0x11a0), 0x50);
     slot<void>(at<void*>(p, 0x1098), 0x70);
-    if (auto* layer = sub_09f9d20(sub_07dcc00(p), 0xdb7487b4)) sub_09c6e90(layer, 4, .2f);
+    if (auto* layer = sub_09f9d20(sub_07dcc00(p), 0xdb7487b4)) sub_09c6e90(layer, .2f, 4);
     Unk_GunMove::Exit();
 }
 
@@ -335,7 +336,9 @@ void Unk_GunMoveGrappleNpc::OnEvent(Unk_Event* ev)
 // @func 0x00489250
 void Unk_GunMoveGrappleNpc::Enter()
 {
-    auto* mode = moveMode(player());
+    // Q14: address taken from the typed pointer, not through moveMode (one add, as compiled).
+    Character* p = player();
+    auto* mode = (Unk_PlayerMoveMode*)((U8*)p + 0x2528);
     Unk_GunMove::Enter();
     sub_04724c0(mode, 0x015c3e27);
 }
@@ -370,7 +373,7 @@ void Unk_GunMoveGrappleNpc::vf_a0()
 void Unk_GunMoveGrappleNpc::vf_a8() { slot<void>(player(), 0xa98); }
 
 // @func 0x00489550
-float Unk_GunMoveGrappleNpc::vf_b8() { return moveSpeed(player()); }
+float Unk_GunMoveGrappleNpc::vf_b8() { return moveSpeed(this); }
 
 // @func 0x00489590
 float Unk_GunMoveGrappleNpc::vf_c8() { return 100.f; }
@@ -837,7 +840,7 @@ void Unk_GunMove::Update()
     vf_98();
     field_28 |= previous != field_3c;
     g_15f5110[0x6b] = field_3c;
-    if (field_3c && (sub_04a12f0(p) == 1 || sub_04a12f0(p) == 4)) sub_04df440(0.f);
+    if (field_3c && (sub_04a12f0(p) == 1 || sub_04a12f0(p) == 4)) sub_04df440(p, 0.f);
     sub_0488c70(this);
     vf_a0();
     if (vf_d0() && (sub_04a5c90_result(p, true) ||

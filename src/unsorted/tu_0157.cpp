@@ -1,5 +1,6 @@
 // TU 157, 0x012ac10..0x012b47b, 25 functions. No source path, grouped by adjacent AI behaviors.
 // Reconstructed by pending3. BehaviorSearchAutonomous [N], vt 0x14838d0 [V]. Field roles inferred.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 #include "unk/ai-controller.h"
 using namespace Unk_BehaviorCtrl;
@@ -33,9 +34,9 @@ public:
     void vf_60(Unk_Npc*) override;
     struct Params {
         Params();
-        U32 m_typeId;
-        U8 flags : 2;
-        float field_08;
+        Unk_BehaviorId m_typeId;
+        struct Flags { U8 value : 2; Flags() { value=0; } } flags;   // copied as a whole byte [V 0x12ae10]
+        Unk_BehaviorId field_08;
     };
     explicit BehaviorSearchAutonomous(const void*);
     void sub_012aea0();
@@ -51,7 +52,7 @@ Unk_FsmStateDesc g_15782b8;
 Unk_FsmStateDesc g_15782d0;
 
 // @func 0x0012ac10 sym=_ZN24BehaviorSearchAutonomous6ParamsC2Ev
-BehaviorSearchAutonomous::Params::Params() : m_typeId(0xcaeb8f70),flags(0),field_08(0.04565112292766571f) {}
+BehaviorSearchAutonomous::Params::Params() : m_typeId(0xcaeb8f70),field_08(0x3d3afcac) {}
 
 // @func 0x0012ac30
 void* BehaviorSearchAutonomous::TypeFactory(void* raw,void* mem)
@@ -76,7 +77,7 @@ void BehaviorSearchAutonomous::vf_50(Unk_Npc* n)
     first=false;
     attempts=0;
     elapsed=0;
-    if (params.flags&1) {
+    if (params.flags.value&1) {
         first=true;
         sub_012aea0();
     } else sub_012aec0();
@@ -182,7 +183,7 @@ void BehaviorSearchAutonomous::SearchMove::sub_012b2b0(Unk_Npc* n)
     args.field_04_0=1;
     args.m_lookAim=Unk_SearchLookAimMode();
     args.field_04_7=p->first;
-    args.field_04_1=(p->params.flags>>1)&1;
+    args.field_04_1=(p->params.flags.value>>1)&1;
     args.field_50=p->params.field_08;
     p->sub_010df00(n);
     p->ChangeChildBehavior(n,new BehaviorSearch(&args));
@@ -221,14 +222,14 @@ BehaviorSearchAutonomous::SearchMove::~SearchMove() {}
 // Compiler-generated deleting destructor
 
 Unk_TypeRecord g_1578228;
-U32 g_1578218[4];
+static Unk_StaticWord g_1578218(0);
+static Unk_StaticWord g_157821c(150);
+static Unk_StaticWord g_1578220(300);
+static Unk_StaticWord g_1578224(300);
 
 // @func 0x0012b3a0 sym=_GLOBAL__sub_I_tu_0157.cpp
 static struct Unk_Init157 {
     Unk_Init157() {
-        g_1578218[0]=0;
-        g_1578218[1]=150;
-        g_1578218[2]=g_1578218[3]=300;
         const char* name="BehaviorSearchAutonomous";
         U32 type=StringToStringId(name,true);
         sub_0beb8e0(&g_1578228,(void*)name,type,(Unk_TypeCreateFn)BehaviorSearchAutonomous::TypeFactory,

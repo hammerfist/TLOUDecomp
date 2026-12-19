@@ -60,7 +60,7 @@ int32_t g_1754d18;                        // LoadingHeap::s_PageSize [N]
 int32_t g_1754d1c;                        // standard pages
 int32_t g_1754d20;                        // extra pages of the standard heap
 int32_t g_1754d24;                        // debug pages
-static Unk_LoadingHeapMutex g_1754d30;
+Unk_LoadingHeapMutex g_1754d30;           // external linkage: reached through lea + [reg] [V 0xa504ad]
 int32_t g_1525a40 = 10;                   // overflow pages (.data, 10 until sub_0a4fc00)
 
 static const int32_t kOneMiB = 0x100000;

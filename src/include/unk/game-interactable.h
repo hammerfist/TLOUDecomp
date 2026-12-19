@@ -58,6 +58,9 @@ public:
     virtual ~Unk_PushInteractControl() {}                                  // +0xf0 D1 0x2dfed0, +0xf8 D0 0x2dfee0
 };
 
+struct Unk_365Property;        // push-object-physics-driven.cpp: the record of PushObject +0x5b4
+struct Unk_PushObjectRec5b8;   // the record of PushObject +0x5b8, layout UNRESOLVED
+
 // Settings record of a push object: LookupPointer(PushObject +0x5a8) [V 0x2da720].  Name
 // UNRESOLVED; only the members read by the reconstructed functions (o55-gint-4).
 struct Unk_PushObjectDef
@@ -121,7 +124,7 @@ public:
     virtual void vf_518(U64 a1, float f1, float f2);   // +0x518 0x2de1a0 a1: const Locator* [V]
     virtual void vf_520(U64 a1, U64 a2);   // +0x520 0x2de230 a1, a2: const Unk_Vec4* [V]
     virtual bool vf_480(U64 a1) { return true; }                  // +0x480 0x2e9590 (al = 1)
-    virtual U32  vf_548() { return true; }                        // +0x548 0x2e95a0 (al = 1)
+    virtual bool vf_548() { return true; }                        // +0x548 0x2e95a0 (al = 1)
     virtual bool vf_550() { return (m_flags & 0x200) != 0; }      // +0x550 0x2e95b0 (al)
     virtual bool vf_588() { return (m_flags & 0x200) == 0; }      // +0x588 0x2e95c0 (al)
     // vtable slot overrides defined in TU 361 (slot offsets from the address point) [V].
@@ -177,8 +180,8 @@ public:
     U32         sub_02de360();
     const void* sub_02de450();                                      // LookupPointer(+0x5ac)
     const float* sub_02de460();                                     // LookupPointer(+0x5b0)
-    const void* sub_02de470();                                      // LookupPointer(+0x5b4) or NULL
-    const void* sub_02de490();                                      // LookupPointer(+0x5b8) or NULL
+    const Unk_365Property* sub_02de470();                           // LookupPointer(+0x5b4) or NULL
+    const Unk_PushObjectRec5b8* sub_02de490();                      // LookupPointer(+0x5b8) or NULL
     I32         sub_02de4b0();
     bool        sub_02df500();
     void        sub_02dd900();                                      // void [V abi]
@@ -323,7 +326,7 @@ class Unk_PickupInteractControl : public Unk_GameInteractControl
 {
 public:
     virtual I32    vf_08(const void* a, Unk_ProcessHandleRec* pRec, U32 id);   // 0x2d9030 DetermineAvailability [N]
-    virtual void   vf_10(Process* pObj, Process* pWho, bool a);                // 0x2d96c0 OnInteract [N]
+    virtual void   vf_10(Process* pObj, Process* pWho, const Unk_InteractAnimArgs* pArgs);                // 0x2d96c0 OnInteract [N]
     virtual void   vf_20(Process* pObj);                                       // 0x2d9020
     virtual void   vf_28(Process* pObj, Process* pWho, bool a, bool b);        // 0x2d94b0 RequestInteract [N]
     virtual void   vf_30(Process* pObj, Process* pWho, U32 c);                 // 0x2d98a0 RequestNetInteract [N]
@@ -415,7 +418,7 @@ extern Unk_TypeRecord g_158b9c8;                     // type record "ProcessPick
 class Unk_ItemPickupInteractControl : public Unk_PickupInteractControl   // vtable 0x14a17f8, 0x68 bytes
 {
 public:
-    void vf_10(Process* pObj, Process* pWho, bool a) override;  // 0x2c11b0 OnInteract
+    void vf_10(Process* pObj, Process* pWho, const Unk_InteractAnimArgs* pArgs) override;  // 0x2c11b0 OnInteract
     virtual ~Unk_ItemPickupInteractControl();          // +0xf0 D1 0x2c1930, +0xf8 D0 0x2c1940
     virtual U32 vf_a8(const void* a);                  // +0xa8 0x2c1840 GetHudAmmoCount [N] (o55-gint-3)
 };
@@ -493,7 +496,7 @@ class Unk_ConversationInteractControl : public Unk_GameInteractControl   // vtab
 {
 public:
     virtual I32      vf_08(const void* a, Unk_ProcessHandleRec* pRec, U32 id);       // +0x08 0x2e0a30
-    virtual void     vf_10(Process* pObj, Process* pWho, bool a);                   // +0x10 0x2e0db0
+    virtual void     vf_10(Process* pObj, Process* pWho, const Unk_InteractAnimArgs* pArgs);                   // +0x10 0x2e0db0
     virtual void     vf_20(Process* pObj);                                          // +0x20 0x2e0a70 Update [N]
     virtual void     vf_28(Process* pObj, Process* pWho, bool a, bool b);           // +0x28 0x2e0be0 RequestInteract [N]
     virtual __m128   vf_58(const void* a, const void* b);                           // +0x58 0x2e0b20
@@ -650,6 +653,7 @@ class Unk_OpenableInteractControl : public Unk_GameInteractControl
 {
 public:
     virtual I32      vf_08(const void* a, Unk_ProcessHandleRec* pRec, U32 id);       // +0x08 0x2bed80 DetermineAvailability [N]
+    virtual void     vf_10(Process* pObj, Process* pWho, const Unk_InteractAnimArgs* pArgs);   // +0x10 0x2c01f0 OnInteract [N]
     virtual void     vf_20(Process* pObj);                                          // +0x20 0x2becf0 Update [N]
     virtual void     vf_28(Process* pObj, Process* pWho, bool a, bool b);           // +0x28 0x2c0010 RequestInteract [N]
     virtual __m128   vf_58(const void* a, const void* b);                           // +0x58 0x2bf1c0 GetBaseCost [N]
@@ -657,10 +661,9 @@ public:
     virtual U32      vf_68(const void* a, const void* b, const void* c, U32* pOut); // +0x68 0x2bf280 GetEntryLocation [N]; c: BoundFrame written
     virtual Unk_Vec4 vf_80(const void* a, const Unk_Vec4* p);                       // +0x80 0x2bfbd0 GetLookAtTargetWs [N]
     virtual ~Unk_OpenableInteractControl() {}                                       // +0xf0 D1 0x2c0460, +0xf8 D0 0x2c0470 (inline in the original)
-    // Slots +0x10, +0x70, +0x88 and +0x90 [V vtable].  NdInteractControl declares them without
-    // these arguments (vf_10's third one as bool), so they are plain members here until those
-    // declarations are corrected (proposal in the subsystem write-up; play-6).
-    void             OnInteract(Process* pObj, Process* pWho, const struct Unk_InteractAnimArgs* pArgs);   // 0x2c01f0 [N]
+    // Slots +0x70, +0x88 and +0x90 [V vtable].  NdInteractControl declares them without these
+    // arguments, so they are plain members here until those declarations are corrected
+    // (proposal in the subsystem write-up; play-6).
     U32              GetApReference(Process* pObj, Process* pWho, BoundFrame* pOut);                       // 0x2bf8e0 [N]
     U32              GetAnimationId(Process* pObj, Process* pWho);                                         // 0x2bfca0 [N]
     void             EndInteraction(Process* pObj);                                                        // 0x2c0350 [N]
@@ -701,7 +704,7 @@ public:
     virtual void vf_78(Unk_Event* pEvent);                       // +0x078 0x2ea070 event handler
     virtual void vf_1f8();                                       // +0x1f8 0x2ea1f0 load the saved lock state [I]
     virtual void vf_200();                                       // +0x200 0x2ea260 save it [I]
-    virtual U32  vf_540() { return 1; }                          // +0x540 0x2ebcc0 (mov al, 1)
+    virtual bool vf_540() { return true; }                       // +0x540 0x2ebcc0 (mov al, 1)
     virtual bool vf_588() { return 0; }                          // +0x588 0x2ebcd0
     virtual float vf_668() { return field_41c; }                 // +0x668 0x2ebce0
     virtual void vf_680();                                       // +0x680 0x2eb970 go to Door::Closed
@@ -770,7 +773,7 @@ extern Unk_TypeRecord g_158bc70;   // type record "Door"
 const Door* sub_02e9690(const Process* p);   // 0x2e9690 const variant of sub_02e9650
 // Lock-state name [V 0x2e9790]: "locked" when kind == 1 and !b; else by state (5: "unlocked"
 // when the player sub_049c950(pPlayer) holds item 0xf46242eb).  Roles of kind / b UNRESOLVED.
-const char* sub_02e9790(Process* pPlayer, I32 state, U8 kind, bool b);
+const char* sub_02e9790(Process* pPlayer, I32 state, U32 kind, bool b);
 // 0x2eb890: 1 unless pDoor->field_42e; then 0 without a player, else whether the player's
 // +0x11c0 object answers slot +0xa8 >= slot +0xc0 for id 0x2ce414c0.  rdi unread [V abi].
 I32 sub_02eb890(const void* pUnused, Door* pDoor, Process* pPlayer);
@@ -844,7 +847,7 @@ class Unk_CarryInteractControl : public Unk_GameInteractControl
 {
 public:
     virtual I32    vf_08(const void* a, Unk_ProcessHandleRec* pRec, U32 id);          // 0x2c9570 DetermineAvailability
-    virtual void   vf_10(Process* pObj, Process* pWho, bool a);                       // 0x2c4bd0 OnInteract
+    virtual void   vf_10(Process* pObj, Process* pWho, const Unk_InteractAnimArgs* pArgs);                       // 0x2c4bd0 OnInteract
     virtual void   vf_20(Process* pObj);                                              // 0x2c3f00 vf_00(pObj)
     virtual void   vf_28(Process* pObj, Process* pWho, bool a, bool b);               // 0x2c48b0 RequestInteract
     virtual void   vf_30(Process* pObj, Process* pWho, U32 c);                        // 0x2c4d60
@@ -997,6 +1000,7 @@ public:
     U32 m_f20 : 1;
     U32 m_f21 : 1;
     U32 m_f22 : 1;
+    U8  pad_523;     // +0x523 [V] not part of the flag word: the flags are read and written as 3 bytes (0x2ca570)
 
     I32               field_524;     // +0x524 [V] time stamp (sub_0a75080)
     U8                pad_528[8];

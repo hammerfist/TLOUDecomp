@@ -386,7 +386,10 @@ void sub_013c3b0() {}
 // @func 0x0013c3c0
 I32 sub_013c3c0(NdInteractControl* ic,const void*,Unk_ProcessHandleRec* rec,U32 id)
 {
-    return Unk_ProcessFromHandle(rec,id) && ic->sub_07ae640()?1:-1;
+    if (Unk_ProcessFromHandle(rec,id)) {
+        if (ic->sub_07ae640()) return 1;
+    }
+    return -1;
 }
 void sub_013c4f0(Unk_Npc*);
 

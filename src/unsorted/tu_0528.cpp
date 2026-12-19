@@ -39,7 +39,7 @@ public:
     bool vf_718() override;
     void GetLocators(Locator*);
     Unk_AttachSystem* attachments() {return (Unk_AttachSystem*)sub_07e05f0(this);}
-    U8 indices[2]={0xff,0xff};
+    Unk_AttachIndex indices[2]={0xff,0xff};   // attach slots, passed by value to GetLocator [V movzx byte]
 };
 static_assert(sizeof(ProcessMountedWeapon)==0x9c0,"factory allocation");
 static_assert(offsetof(ProcessMountedWeapon,indices)==0x9bc,"locator indices");

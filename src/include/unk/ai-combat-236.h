@@ -60,8 +60,9 @@ inline Character* npc(Unk_NpcGroupIterator it){
     return U32(it.m_index)<8?(Character*)resolve(it.m_pGroup,8+16*it.m_index):nullptr;
 }
 inline bool is(Process* p,const void* type){
-    U32 bit=at<U32>(type,0x14);
-    return (at<U64>(at<void*>(p,0x38),0x20+8*(bit>>6))>>(bit&63))&1;
+    U64 bit=at<U32>(type,0x14);
+    const U8* rec=at<const U8*>(p,0x38);
+    return (*(const U64*)(rec+0x20+8*(bit>>6))>>(bit&63))&1;
 }
 inline V direction(Vec q){
     return V(_mm_setr_ps(2*(q[0]*q[2]+q[3]*q[1]),2*(q[1]*q[2]-q[3]*q[0]),1-2*(q[0]*q[0]+q[1]*q[1]),0));

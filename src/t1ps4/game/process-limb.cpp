@@ -8,7 +8,11 @@ Unk_TypeRecord g_156ab30;
 Unk_StateRecord g_156abc0;
 #include "unk/ndlib-fx.h"
 extern U8 g_172e520[];
-U32 g_156ab20,g_156ab24,g_156ab2c;
+// Two words set by the static initialiser 0x66bf0 [V 0x66c06, 0x66c10].
+struct Unk_156ab20 { U32 m_value; Unk_156ab20(U32 value) : m_value(value) {} };
+static Unk_156ab20 g_156ab20(0);
+static Unk_156ab20 g_156ab24(0xdf446d1d);
+U32 g_156ab2c;
 void sub_0043600(NdGameObject*,StringId32);
 void sub_09f8d00(void*);
 class ProcessLimb : public NdDrawableObject {
@@ -144,11 +148,9 @@ void ProcessLimb::vf_4d8(U64 value) { fx=value; }
 U32 ProcessLimb::vf_4e8() { return field4e0; }
 
 
-// @func 0x00066bf0
-void sub_0066bf0()
+// @func 0x00066bf0 sym=_GLOBAL__sub_I_process_limb.cpp
+static void RegisterTypes()
 {
-    g_156ab20=0;
-    g_156ab24=0xdf446d1d;
     const char* name="ProcessLimb";
     auto id=StringToStringId(name,true);
     auto parent=StringToStringId("NdDrawableObject",true);
@@ -156,6 +158,7 @@ void sub_0066bf0()
     __cxa_atexit((void(*)(void*))sub_0bebaa0,&g_156ab30,g_1520448);
     sub_001b9a0(&g_156abc0,name,"Active",ProcessLimb::Active::StateFactory,StringToStringId("Active",true),6);
 }
+static struct Unk_Init70 { Unk_Init70() { RegisterTypes(); } } s_init70;
 
 #include "unk/assert.h"
 #include "unk/level.h"
@@ -201,7 +204,7 @@ bool sub_0065760(NdGameObject* obj,U32 joint)
 void sub_0065a10(ProcessLimb* limb)
 {
     auto* data=*(U8**)((U8*)limb+0x210);
-    auto* layer=sub_09fa290(sub_07dcc00(limb),g_156ab24,1,502,data+0x98);
+    auto* layer=sub_09fa290(sub_07dcc00(limb),g_156ab24.m_value,1,502,data+0x98);
     if (layer) sub_09f5120(layer, 1, 0, 1);
 }
 
@@ -477,7 +480,7 @@ void ProcessLimb::Active::Update()
             }
         }
     }
-    auto* layer=sub_09fa230(sub_07dcc00(p),g_156ab24);
+    auto* layer=sub_09fa230(sub_07dcc00(p),g_156ab24.m_value);
     auto* body=limbAt<Unk_CompositeBodyData*>(p,0x210);
     if (body&&sub_0920e40(body)) {
         if (layer) sub_09f5120(layer, 1, 0, 1);

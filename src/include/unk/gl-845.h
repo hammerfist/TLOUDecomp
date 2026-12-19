@@ -47,7 +47,5 @@ bool sub_0831680(void*, U32, void*);
 bool sub_0831770(void*, U32, void*);
 bool sub_0831930(void*, U32, void*);
 bool sub_0832670(void*, U32, void*);
-bool sub_0832700(Item*, I32);
-const char* sub_0832730(const Item*);
 bool sub_0832740(void*, U32, void*);
 void sub_08314e0(Menu*, Def*, Node*);

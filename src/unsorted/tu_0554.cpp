@@ -38,8 +38,12 @@ void sub_0567760(void* storage)
 // @func 0x00566aa0
 void sub_0566aa0(void* state)
 {
+    // Q14: written out: this copy clears +0x120/+0x121 as two bytes, 0x567760 as one word [V 0x566ada].
     field<uint64_t>(state,0) = 0;
-    sub_0567760((U8*)state+0x10);
+    sub_0936f00((Unk_CastJob*)((U8*)state+0x10));
+    new ((U8*)state+0xe0) Unk_AnimTrack;
+    field<bool>(state,0x120) = false;
+    field<bool>(state,0x121) = false;
     field<uint16_t>(state,0x130) = 0;
 }
 
@@ -55,7 +59,11 @@ void* sub_0566990()
     sub_05355a0(p+0x170);
     field<uint32_t>(p,0x480)=0;
     field<uint32_t>(p,0x488)=0;
-    sub_0566aa0(p+0x490);
+    // Q14: same clears as 0x566aa0, but two dwords at +0x490 and the word form of 0x567760 [V 0x5669f8].
+    field<uint32_t>(p,0x490)=0;
+    field<uint32_t>(p,0x494)=0;
+    sub_0567760(p+0x4a0);
+    field<uint16_t>(p,0x5c0)=0;
     sub_051c8e0(p+0x5d0);
     field<Vec>(p,0x910)=_mm_setzero_ps();
     field<Vec>(p,0x920)=_mm_setzero_ps();
@@ -213,12 +221,14 @@ void sub_05690f0(Controller554* c) { field<int>(c,0x488) = tick(); }
 // @func 0x00569110
 bool sub_0569110(Controller554* c)
 {
-    auto player = (Process*)c->m_pOwner;
-    if (!sub_0a7f180(player,0x12d842c0) && !sub_0a7f180(player,0xb67442a2)) return true;
-    auto item = slot<void*>(field<void*>(player,0x1088),0x110);
+    // m_pOwner is read again for each use [V 0x569148, 0x569169].
+    if (!sub_0a7f180((Process*)c->m_pOwner,0x12d842c0)
+        && !sub_0a7f180((Process*)c->m_pOwner,0xb67442a2)) return true;
+    auto item = slot<void*>(field<void*>(c->m_pOwner,0x1088),0x110);
     if (!item) return true;
-    void* clock = field<void*>(player,0xb0);
-    return field<int>(clock,0x10)-field<int>(c,0x930) >= int(sub_06c56c0(item)*300);
+    void* clock = field<void*>(c->m_pOwner,0xb0);
+    const int hold = int(sub_06c56c0(item)*300);   // Q14: before the clock is read
+    return field<int>(clock,0x10)-field<int>(c,0x930) >= hold;
 }
 
 // @func 0x005691a0
@@ -246,8 +256,8 @@ class Unk_14bda88;
 class Unk_14bdb10;
 class Unk_0539780;
 Unk_14bda88* sub_0539660(Unk_14bdb10*, Unk_0539780*);
-void sub_0497bf0(void*, uint32_t, const BoundFrame*, bool, bool, float, float, float)
-    __asm__("_ZN11Unk_14b8da8C2EjPK10BoundFramebbfff");
+void sub_0497bf0(void*, uint32_t, const BoundFrame*, float, float, float, bool, bool)
+    __asm__("_ZN11Unk_14b8da8C2EjPK10BoundFramefffbb");
 
 namespace {
 Vec forward(Vec q) {
@@ -344,7 +354,7 @@ void sub_0569720(Controller554* c, int mode)
         float fade = response.m_type ? field<float>(&response,0) : 0.4f;
         void* p = operator new(0x48);
         auto update = (Unk_CommonUpdate*)operator new(0xa0);
-        sub_0497bf0(update,mode==1 ? 0x02c3ce2f : 0x7d168d2e,nullptr,false,false,fade,fade,0);
+        sub_0497bf0(update,mode==1 ? 0x02c3ce2f : 0x7d168d2e,nullptr,fade,fade,0,false,false);
         auto move = (Unk_CommonMove*)operator new(0x10);
         field<void**>(move,0) = vt_014b8fc8+2;
         field<bool>(move,8) = true;

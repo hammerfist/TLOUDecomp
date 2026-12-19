@@ -16,9 +16,9 @@ extern Unk_ViewList g_1588bd0;
 
 // @func 0x00289bf0
 void sub_0289bf0(Unk_ViewList* p) {
+    char path[256];   // Q14: declared at function scope: the original sets up the frame before the test
     p->current=p->count=0;
     if (g_156a488) {
-        char path[256];
         auto root=(char*)g_156a488+0x918;
         auto name=*(const char**)((U8*)g_156a488+16);
         if (name) snprintf(path,sizeof path,"%s/cfg/views-%s.cfg",root,name);

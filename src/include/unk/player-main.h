@@ -83,7 +83,6 @@ bool sub_08e4250();
 void sub_06e3d60(void*, const Unk_Vec4*, const Unk_Vec4*);
 const void* sub_03e8220(void*);
 const void* sub_0933eb0(U32);
-void* sub_07bf280(Character*);
 
 struct Unk_156a488_target;
 extern Unk_156a488_target* g_156a488;

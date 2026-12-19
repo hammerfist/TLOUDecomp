@@ -69,7 +69,7 @@ Unk_1474d20::~Unk_1474d20() {}
 int Unk_1474d20::Init(Process* p,Unk_ProcessSpawnInfo* info)
 {
     registered=false;
-    char fallback=0;
+    bool fallback=false;
     if (info->vf_08(0x6008befa,&fallback)) {
         targets()->sub_06e0a90(p);
         registered=true;

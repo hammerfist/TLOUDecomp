@@ -548,8 +548,8 @@ void Process::vf_c0(Unk_Event* pEvent, bool a2)
 // INFERRED: index of the process's handle record in the heap's record array.
 U32 sub_0a7db70(const Process* p)
 {
-    const U8* records = *(U8* const*)((const U8*)p->field_70 + 0x90);
-    return (U32)(((const U8*)p->m_pHandle - records) / (I64)sizeof(Unk_ProcessHandleRec));
+    const Unk_ProcessHandleRec* records = *(Unk_ProcessHandleRec* const*)((const U8*)p->field_70 + 0x90);
+    return (U32)(p->m_pHandle - records);
 }
 
 // @func 0x00a7db90
@@ -960,9 +960,10 @@ void ProcessUpdateSnapshotJob(uint64_t arg)
 {
     Unk_SnapshotWorkData* wd = (Unk_SnapshotWorkData*)arg;
     ScopedTempAllocator temp("", 0, "");
+    Process* const* ppProcesses = wd->m_ppProcesses;
     I64 i;
     while ((i = __sync_fetch_and_add(&wd->m_next, (I64)-1)) >= 0) {
-        Process* pProcess = wd->m_ppProcesses[i];
+        Process* pProcess = ppProcesses[i];
         ProcessSnapshot* pSnapshot = (ProcessSnapshot*)pProcess->field_80;
         RECON_ASSERT(pSnapshot != NULL, "pSnapshot", s_file, "UpdateSnapshotJob", 0x48e);
         RECON_ASSERT(pProcess->field_48 == -1, "pProcess->m_snapshotRefreshJobId == -1", s_file,
@@ -1264,12 +1265,12 @@ void Process::vf_b8()
     Unk_ProcessState* fsm = field_90;
     if (fsm == NULL)
         return;
-    const U8* pHeap = (const U8*)field_70;
     const U8* ptr = (const U8*)fsm->field_20;
+    const U8* pHeap = (const U8*)field_70;
     const U8* lowerBound = (const U8*)m_pHandle->m_pProcess;
-    const U8* upperBound = lowerBound + m_pHandle->field_20;
+    const U8* upperBound = m_pHandle->field_20 + lowerBound;
     RECON_ASSERT(pHeap != NULL, "pHeap", s_file, "ValidateInternalPointer", 0x290);
-    if (ptr != NULL && *(const U8* const*)(pHeap + 0xa0) <= ptr && ptr < *(const U8* const*)(pHeap + 0xa8))
+    if (ptr != NULL && *(const U8* const*)(pHeap + 0xa0) <= ptr && *(const U8* const*)(pHeap + 0xa8) > ptr)
         RECON_ASSERT(ptr >= lowerBound && ptr < upperBound, "ptr >= lowerBound && ptr < upperBound", s_file,
                      "ValidateInternalPointer", 0x297);
 }

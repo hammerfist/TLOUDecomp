@@ -1,6 +1,7 @@
 // process-mine.cpp (TU 675, 0x6a1f70..0x6a49df, 34 functions). Reconstructed by gp6.
 // Original path from Init. ProcessMine and its parent [V 0x6a4960].
 // Layout and slots [V] factory 0x6a4470, vtables 0x14d0560/0x14d0c38. Roles [I].
+#include "unk/static-init.h"
 #include "unk/weapon-projectile-effects.h"
 #include "unk/nd-interactable.h"
 #include "unk/anim-layer.h"
@@ -11,7 +12,7 @@ using namespace Unk_Projectile;
 #define MINE_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/weapon/process-mine.cpp"
 
 Unk_TypeRecord g_160fad0;
-U32 g_160fac8;
+static Unk_StaticWord g_160fac8(0);
 extern U8 g_15ff120[];
 void sub_0610950(void*, U8);
 void sub_07b0920(void*, Process*);
@@ -30,7 +31,7 @@ class Unk_MineControl : public Unk_GameInteractControl {
 public:
     ~Unk_MineControl();
     I32 vf_08(const void*, Unk_ProcessHandleRec*, U32) override;
-    void vf_10(Process*, Process*, bool) override;
+    void vf_10(Process*, Process*, const Unk_InteractAnimArgs*) override;
     void vf_28(Process*, Process*, bool, bool) override;
     __m128 vf_58(const void*, const void*) override;
     void vf_60(const void*, const void*, bool, bool) override;
@@ -112,7 +113,7 @@ I32 ProcessMine::vf_60(Unk_ProcessSpawnInfo* info)
     control.vf_b0(this, info, 0x206c2dc5, false, false);
     lastPos.m = _mm_setzero_ps();
     field_ee0 = 0;
-    lastFrame = -2;
+    lastFrame = -0x40000000;   // [V 0x6a2079]
     if (field_210)
         sub_0921890((Unk_CompositeBodyData*)field_210, 0);
     if (auto owner = sub_06a2480()) {
@@ -619,7 +620,7 @@ void Unk_MineControl::vf_28(Process* obj, Process* who, bool, bool)
 }
 
 // @func 0x006a4800
-void Unk_MineControl::vf_10(Process* obj, Process* who, bool)
+void Unk_MineControl::vf_10(Process* obj, Process* who, const Unk_InteractAnimArgs*)
 {
     if (auto player = sub_049c950(who)) {
         slot<void>(at<void*>(player, 0x11c0), 0x80, 0x18a76844u, 1, 1, 1, 0);
@@ -648,7 +649,6 @@ Unk_MineControl::~Unk_MineControl() {}
 static void RegisterTypes()
 {
     static const char name[] = "ProcessMine";
-    g_160fac8 = 0;
     sub_0beb8e0(&g_160fad0, (void*)name, StringToStringId(name, true),
                 sub_06a4470, 0x10000, StringToStringId("ProjectileThrowable", true));
     __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_160fad0, g_1520448);

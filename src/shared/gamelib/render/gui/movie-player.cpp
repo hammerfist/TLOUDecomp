@@ -587,7 +587,7 @@ void Unk_MoviePlayer::sub_083e560()
         float value = 1.0f;
         int32_t best = -1;
         for (uint32_t i = 0; i < m_pEntry->m_numDucks; i++) {
-            const int32_t end = m_pEntry->m_duckC[i] + m_pEntry->m_duckD[i];
+            const int32_t end = m_pEntry->m_duckD[i] + m_pEntry->m_duckC[i];
             if (end > best) {
                 value = m_pEntry->m_duckB[i];
                 best = end;
@@ -623,7 +623,7 @@ void Unk_MoviePlayer::sub_083e640()
     sub_0735e00(2, 1.0f);
     if (m_stopA)
         (*(Unk_1524a70_90 **)((char *)&g_1524a70 + 0x90))->vf_18(2);
-    sub_0af1550(&g_181dc20, 0, 0, 0, 0.0f);
+    sub_0af1550(&g_181dc20, 0, 0.0f, 0, 0);
     sub_0842020(MovieMessageMgr(), true);
 
     RECON_ASSERT(m_state == kState_StoppingPlayback, "m_state == kState_StoppingPlayback", MP_FILE,
@@ -1111,14 +1111,16 @@ uint32_t sub_083fa80(Unk_MoviePlayer *self, const uint8_t *pData, uint32_t size,
 void Unk_MoviePlayer::sub_083fbf0()
 {
     const int32_t start = m_numDecoded;
+    int32_t next = start;
     for (int64_t i = 0; i < kNumDecodedFrames; i++) {
-        if (m_frames[i].m_isValid != 0 && m_frames[i].m_attachedData == (uint64_t)(int64_t)m_numDecoded) {
-            m_numDecoded++;
+        if (m_frames[i].m_isValid != 0 && m_frames[i].m_attachedData == (uint64_t)(int64_t)next) {
+            m_numDecoded = next + 1;
             __rdtsc();
+            next = m_numDecoded;
             i = -1;
         }
     }
-    if (m_numDecoded > start)
+    if (next > start)
         sub_083d970();
 }
 
@@ -1356,7 +1358,7 @@ void Unk_MoviePlayer::vf_28()
                 break;
             }
         }
-        sub_0af1550(&g_181dc20, lineSid, 0, 0, duration);
+        sub_0af1550(&g_181dc20, lineSid, duration, 0, 0);
 
         for (uint32_t i = 0; i < pEntry->m_numHeaders; i++) {
             const int32_t frame = (int16_t)pEntry->m_headers[i].m_frame;

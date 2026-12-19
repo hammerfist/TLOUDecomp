@@ -356,11 +356,17 @@ RelocatableHeapRecord* RelocatableHeap::sub_0987f10()
 // First record from m_pFirstGap with a gap of at least size, else the tail.
 RelocatableHeapRecord* RelocatableHeap::sub_0987f90(uint64_t size)
 {
-    for (RelocatableHeapRecord* p = m_pFirstGap; p != &m_tail; p = p->m_pNext) {
-        if (p->sub_0989c40() >= size)
-            return p;
+    RelocatableHeapRecord* p = m_pFirstGap;
+    RelocatableHeapRecord* const pTail = &m_tail;
+    // Q14: the entry test and the loop test are separate [V 0x987fab, 0x987fc1].
+    if (pTail != p) {
+        do {
+            if (p->sub_0989c40() >= size)
+                return p;
+            p = p->m_pNext;
+        } while (p != pTail);
     }
-    return &m_tail;
+    return pTail;
 }
 
 // @func 0x00987fe0

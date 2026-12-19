@@ -302,11 +302,11 @@ I32 Unk_TrophyMgr::sub_0031420()
 }
 
 // @func 0x00031640
-bool Unk_TrophyMgr::sub_0031640(I32 index)
+U32 Unk_TrophyMgr::sub_0031640(I32 index)
 {
     if ((U32)index < 0xa0 && index >= 0)
         return m_awarded[index];
-    return false;
+    return 0;
 }
 
 // @func 0x00031660

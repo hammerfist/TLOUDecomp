@@ -395,7 +395,8 @@ void sub_0937870(Unk_CastJob* job, int32_t i, int32_t j, Unk_Vec4* fraction,
                  uint64_t* surface, Unk_ProbeHitObject* object)
 {
     const auto& s = Sphere(job, i);
-    const auto& hit = s.hits[uint32_t(j)];
+    const auto* hits = s.hits;   // Q14: loaded before the index is widened [V 0x93789d]
+    const auto& hit = hits[uint32_t(j)];
     sub_0928fc0(hit.collidable, object);
     uint64_t owner;
     __builtin_memcpy(&owner, &object->m_hBody.m_id, sizeof(owner));
@@ -407,8 +408,11 @@ void sub_0937870(Unk_CastJob* job, int32_t i, int32_t j, Unk_Vec4* fraction,
 void sub_0937910(Unk_CastJob* job, int32_t i, int32_t j, Unk_Vec4* point, Unk_Vec4* normal)
 {
     const auto& s = Sphere(job, i);
-    const auto& hit = s.hits[uint32_t(j)];
-    point->m = CenterAtHit(s, hit);
+    // Q14: the hit array and both end points are loaded before the index is widened [V 0x937925..0x937937].
+    const auto* hits = s.hits;
+    const __m128 from = s.from, to = s.to;
+    const auto& hit = hits[uint32_t(j)];
+    point->m = _mm_add_ps(from, _mm_mul_ps(_mm_sub_ps(to, from), SphereFraction(hit)));
     // The normal is read through a plain __m128 pointer: the original reloads it after the store to *point.
     const __m128* pNormal = &hit.normal;
     normal->m = *pNormal;
@@ -551,7 +555,8 @@ uint32_t sub_0935c30(uint32_t count)
 // @func 0x00935c40
 uint32_t sub_0935c40(Unk_CastJob*, uint32_t count, uint32_t hits, uint32_t)
 {
-    return count * (0x70 + 0x50 * hits) + sub_0935c30(count) * 16 + 0x30;
+    // Q14: one term per array, not factored; the multiplications follow the original's order.
+    return count * 0x50 * hits + count * 0x50 + count * 0x20 + sub_0935c30(count) * 16 + 0x30;
 }
 
 uint32_t Unk_958RayJob::vf_08(uint32_t n, uint32_t hits)
@@ -697,7 +702,8 @@ uint32_t sub_0936f70(uint32_t count)
 // @func 0x00936f90
 uint32_t sub_0936f90(Unk_CastJob*, uint32_t count, int32_t hits, uint32_t)
 {
-    return count * (0x70 + 0x50u * hits) + sub_0936f70(count) * 16 + 0x30;
+    // Q14: one term per array, as in 0x935c40.
+    return count * 0x50 * hits + count * 0x50 + count * 0x20 + sub_0936f70(count) * 16 + 0x30;
 }
 
 uint32_t Unk_958SphereJob::vf_08(uint32_t n, uint32_t hits)

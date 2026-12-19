@@ -196,7 +196,9 @@ void sub_01a2640(Pattern*) {}
 // @func 0x001a2650
 float sub_01a2650(Pattern* p)
 {
-    return p->state==3 ? p->pause-elapsed(p)/300.f : -1;
+    if (p->state!=3) return -1;
+    const float seconds=elapsed(p)/300.f;
+    return p->pause-seconds;
 }
 
 // @func 0x001a26a0

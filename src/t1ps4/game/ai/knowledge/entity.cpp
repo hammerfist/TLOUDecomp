@@ -85,6 +85,14 @@ static inline Unk_AiFrame Unk_FrameNever()
     return f;
 }
 
+// Time from stamp `b` to stamp `a`.
+static inline Unk_AiFrame Unk_FrameSub(const Unk_AiFrame& a, const Unk_AiFrame& b)
+{
+    Unk_AiFrame r;
+    r.m_value = a.m_value - b.m_value;
+    return r;
+}
+
 // Latest of two stamps; ties keep the first operand. [V cmovg / cmovge order]
 static inline I32 Unk_FrameMax(I32 a, I32 b)
 {
@@ -152,7 +160,7 @@ static inline __m128 Unk_EntitySideDotP(const Unk_AiEntity* pEntity)
 }
 
 // Moves `cur` toward `target` by at most `maxStep` (negative steps count as 0). [V 0x20c1c4]
-static inline float Unk_SeekLinear(float cur, float target, float maxStep)
+static inline float Unk_SeekLinear(const float& cur, float target, float maxStep)
 {
     float step = maxStep > 0.0f ? maxStep : 0.0f;
     float diff = target - cur;
@@ -269,10 +277,11 @@ Unk_AiFrame sub_020b3c0(const Unk_AiEntity* pEntity, I32 index)
         r = stamps[index];
         return r;
     }
-    // Q14: Use strict comparisons so tied stamps retain the accumulated frame.
     r.m_value = kFrameNever;
-    r.m_value = stamps[2].m_value > r.m_value ? stamps[2].m_value : r.m_value;
-    r.m_value = stamps[1].m_value > r.m_value ? stamps[1].m_value : r.m_value;
+    for (I32 i = 2; i > 0; i--) {
+        if (stamps[i].m_value > r.m_value)
+            r = stamps[i];
+    }
     return r;
 }
 
@@ -393,9 +402,10 @@ U32 sub_020bf60(const Unk_AiEntity* pEntity)
 {
     Process* p = Unk_ProcessFromHandle(pEntity->field_38);
     Character* pChar = (Character*)sub_07be670(p);
-    if (pChar == NULL || EnBits(pEntity).bits_00 == 0)
-        return 0;
-    return pChar->vf_750();
+    U32 r = 0;
+    if (pChar != NULL && EnBits(pEntity).bits_00 != 0)
+        r = pChar->vf_750();
+    return r;
 }
 
 // @func 0x0020c010
@@ -412,7 +422,7 @@ bool sub_020c010(const Unk_AiEntity* pEntity, Process* pObj)
     __m128 s = ((const Unk_Vec4*)sub_0acf4e0(pDrawControl))->m;
     __m128 w = UnkV_Splat3(s);
     Unk_Vec4 sphere(_mm_blend_ps(s, _mm_add_ps(w, w), 8));
-    return (U8)sub_07c2770(pChar, (U64)&sphere) != 0;
+    return sub_07c2770(pChar, (U64)&sphere);
 }
 
 // @func 0x0020c110
@@ -478,10 +488,7 @@ void sub_020c310(Unk_AiEntity* pEntity)
 void sub_020c350(Unk_AiEntity* pEntity)
 {
     Process* p = Unk_ProcessFromHandle(pEntity->field_38);
-    // The bound frame address is formed as p + 0xd0 even for NULL (the original keeps the NULL
-    // result); integer arithmetic keeps the compiler from deleting the handle checks as UB.
-    BoundFrame* pFrame = (BoundFrame*)((uintptr_t)p + offsetof(NdLocatableObject, m_boundFrame));
-    EN_AT(Unk_Vec4, pEntity, 0x1d0) = pFrame->GetLocatorWs().m_pos;
+    EN_AT(Unk_Vec4, pEntity, 0x1d0) = static_cast<NdLocatableObject*>(p)->m_boundFrame.GetLocatorWs().m_pos;
     EN_AT(Unk_AiFrame, pEntity, 0x1b4) = sub_020ae90();
     EnByte1e4(pEntity).field_3 = 1;
 }
@@ -525,8 +532,10 @@ Unk_AiFrame sub_020ca10(const Unk_AiEntity* pEntity, I32 index)
         return r;
     }
     r.m_value = kFrameNever;
-    r.m_value = Unk_FrameMax(stamps[2].m_value, r.m_value);
-    r.m_value = Unk_FrameMax(stamps[1].m_value, r.m_value);
+    for (I32 i = 2; i > 0; i--) {
+        if (stamps[i].m_value > r.m_value)
+            r = stamps[i];
+    }
     return r;
 }
 
@@ -709,9 +718,9 @@ void sub_020d8b0(Unk_AiEntity* pEntity, const Unk_Vec4& pos)
 void sub_020dbc0(Unk_AiEntity* pEntity)
 {
     EnBits(pEntity).bits_04 = 0;
+    EnBits(pEntity).m_mask = 0;
     EnBits(pEntity).bit_0c = 0;
     EnBits(pEntity).bit_0d = 0;
-    EnBits(pEntity).m_mask = 0;
     EN_AT(I32, pEntity, 0x150) = EN_AT(I32, pEntity, 0x28);
     EN_AT(Unk_Vec4, pEntity, 0x140) = EN_AT(Unk_Vec4, pEntity, 0x90);
 }
@@ -729,7 +738,7 @@ bool sub_020ec20(const Unk_AiEntity* pEntity)
 void sub_020f240(Unk_AiEntity* pEntity, I32 index, Unk_AiFrame now, Unk_AiFrame stamp)
 {
     if (stamp.m_value != kFrameNever)
-        (&EN_AT(I32, pEntity, 0x5c))[index] = now.m_value - stamp.m_value;
+        (&EN_AT(Unk_AiFrame, pEntity, 0x5c))[index] = Unk_FrameSub(now, stamp);
     else if (EnBits(pEntity).bit_09)
         (&EN_AT(I32, pEntity, 0x5c))[index] = kFrameNever;
 }

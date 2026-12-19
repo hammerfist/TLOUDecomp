@@ -273,7 +273,7 @@ Unk_SplineLocator Unk_CoverEdgeSpline::MoveLocatorOnSpline(const Unk_SplineLocat
         m_coverWrapperList.m_pData[(uint32_t)loc.m_segmentIndex].sub_0491d80(loc, dist, &remaining);
     loc = moved;
 
-    if (_mm_cvtss_f32(UnkV_Abs(_mm_set_ss(remaining))) > 0.001f) {
+    if (fabsf(remaining) > 0.001f) {
         if (remaining > 0.0f) {
             int32_t next = moved.m_segmentIndex + 1;
             if (field_74)

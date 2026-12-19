@@ -725,7 +725,7 @@ void* sub_0916790(Unk_937Heap* heap, uint32_t size)
     return p;
 }
 
-void sub_09168c0(Unk_SmallocAllocator*, void*, uint32_t);
+inline void sub_09168c0(Unk_SmallocAllocator*, void*, uint32_t);
 
 // @func 0x00916890
 void sub_0916890(Unk_937Heap* heap, void* p, uint32_t size)
@@ -734,7 +734,9 @@ void sub_0916890(Unk_937Heap* heap, void* p, uint32_t size)
 }
 
 // @func 0x009168c0
-void sub_09168c0(Unk_SmallocAllocator* bucket, void* p, uint32_t)
+// Defined in smalloc.h (its assert strings): an inline function, so callers pass the unused third
+// argument instead of dropping it.
+inline void sub_09168c0(Unk_SmallocAllocator* bucket, void* p, uint32_t)
 {
     uint32_t stride = bucket->field_08;
     uint32_t capacity = sub_09864e0(bucket);

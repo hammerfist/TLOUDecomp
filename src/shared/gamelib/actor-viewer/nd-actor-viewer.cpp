@@ -371,10 +371,11 @@ Process* NdActorViewer::sub_06f85a0()
 // selected spawner and computes its locator.  The locator is not used [V: result discarded].
 void NdActorViewer::vf_188()
 {
+    Unk_AllocContext ctx;
     if (!field_198) {
-        Unk_AllocContext ctx;
+        const U32 module = *(U32*)(GameData() + 0x2f80);   // Q14: read before the context is filled [V 0x6f8693]
         ctx.field_00 = 8;
-        sub_0bbdec0(*(U32*)(GameData() + 0x2f80), &ctx);
+        sub_0bbdec0(module, &ctx);
         field_198 = true;
     }
     EntitySpawner* pSpawner =

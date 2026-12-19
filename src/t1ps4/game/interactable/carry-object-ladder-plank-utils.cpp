@@ -56,16 +56,17 @@ bool CarryObject::sub_02cd3b0(Unk_ActionPack** a,Unk_ActionPack** b)
 // @func 0x002cd400
 bool sub_02cd400(CarryObject* o,Unk_ActionPack** a,Unk_ActionPack** b)
 {
-    return !(at<U8>(o,0x522)&2) && o->sub_02cd3b0(a,b);
+    return !o->m_f17 && o->sub_02cd3b0(a,b);
 }
 
 // @func 0x002cd470
 Unk_Vec4 sub_02cd470(Process* p)
 {
     auto* o=(CarryObject*)p;
-    if (at<U8>(o,0x522)&2) return _mm_setr_ps(0,0,5.5f,0);
+    if (o->m_f17) return _mm_setr_ps(0,0,5.5f,0);
     Unk_ActionPack *a,*b;
-    return o->sub_02cd3b0(&a,&b) ? at<V>(a,0x150) : zero();
+    if (o->sub_02cd3b0(&a,&b)) return at<V>(a,0x150);
+    return zero();
 }
 
 // @func 0x002cd4e0
@@ -82,7 +83,7 @@ void CarryObject::sub_02cd4e0()
 // @func 0x002cd560
 void CarryObject::sub_02cd560()
 {
-    if (!(at<U8>(this,0x522)&2)) sub_02cd4e0();
+    if (!m_f17) sub_02cd4e0();
 }
 
 // @func 0x002cd5f0

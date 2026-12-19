@@ -92,20 +92,18 @@ float sub_0a25690(float v)
 // @func 0x00a256b0 sym=_ZN18Unk_CameraLocationC2Ev
 // Identity locator at the origin.
 Unk_CameraLocation::Unk_CameraLocation()
-    : m_target(_mm_setzero_ps()), m_30(_mm_setzero_ps()), m_fov(75.0f), m_44(-1.0f), m_48(-1.0f),
-      m_hasTarget(false), m_has30(false)
+    : m_loc(_mm_setzero_ps(), _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f)), m_target(_mm_setzero_ps()),
+      m_30(_mm_setzero_ps()), m_fov(75.0f), m_44(-1.0f), m_48(-1.0f), m_hasTarget(false), m_has30(false)
 {
-    m_loc.m_pos = _mm_setzero_ps();
-    m_loc.m_rot = Unk_NormalizeQuat(_mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f));
+    m_loc.m_rot = Unk_NormalizeQuat(m_loc.m_rot.m);
 }
 
 // @func 0x00a25710 sym=_ZN18Unk_CameraLocationC2ERK7Locator
 Unk_CameraLocation::Unk_CameraLocation(const Locator& loc)
-    : m_target(_mm_setzero_ps()), m_30(_mm_setzero_ps()), m_fov(75.0f), m_44(-1.0f), m_48(-1.0f),
+    : m_loc(loc), m_target(_mm_setzero_ps()), m_30(_mm_setzero_ps()), m_fov(75.0f), m_44(-1.0f), m_48(-1.0f),
       m_hasTarget(false), m_has30(false)
 {
-    m_loc.m_pos = loc.m_pos;
-    m_loc.m_rot = Unk_NormalizeQuat(loc.m_rot.m);
+    m_loc.m_rot = Unk_NormalizeQuat(m_loc.m_rot.m);
 }
 
 // @func 0x00a257a0 sym=_ZN18Unk_CameraLocationC2ERK8Unk_Vec4S2_
@@ -173,20 +171,18 @@ Unk_CameraLocation::Unk_CameraLocation(const Unk_Vec4& pos, const Unk_Vec4& dir,
 
 // @func 0x00a25be0 sym=_ZN18Unk_CameraLocationC2ERK7Locatorf
 Unk_CameraLocation::Unk_CameraLocation(const Locator& loc, float fov)
-    : m_target(_mm_setzero_ps()), m_30(_mm_setzero_ps()), m_fov(fov), m_44(-1.0f), m_48(-1.0f),
+    : m_loc(loc), m_target(_mm_setzero_ps()), m_30(_mm_setzero_ps()), m_fov(fov), m_44(-1.0f), m_48(-1.0f),
       m_hasTarget(false), m_has30(false)
 {
-    m_loc.m_pos = loc.m_pos;
-    m_loc.m_rot = Unk_NormalizeQuat(loc.m_rot.m);
+    m_loc.m_rot = Unk_NormalizeQuat(m_loc.m_rot.m);
 }
 
 // @func 0x00a25c70 sym=_ZN18Unk_CameraLocationC2ERK7Locatorfff
 Unk_CameraLocation::Unk_CameraLocation(const Locator& loc, float fov, float f44, float f48)
-    : m_target(_mm_setzero_ps()), m_30(_mm_setzero_ps()), m_fov(fov), m_44(f44), m_48(f48),
+    : m_loc(loc), m_target(_mm_setzero_ps()), m_30(_mm_setzero_ps()), m_fov(fov), m_44(f44), m_48(f48),
       m_hasTarget(false), m_has30(false)
 {
-    m_loc.m_pos = loc.m_pos;
-    m_loc.m_rot = Unk_NormalizeQuat(loc.m_rot.m);
+    m_loc.m_rot = Unk_NormalizeQuat(m_loc.m_rot.m);
 }
 
 // @func 0x00a25cf0 sym=_ZN18Unk_CameraLocationC2ERK7LocatorRK8Unk_Vec4fff

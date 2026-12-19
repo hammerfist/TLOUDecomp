@@ -120,8 +120,12 @@ void sub_0ae20e0(Unk_DMenuItem* it, void* pCtx, uint32_t x, uint32_t y, void* un
     const float fx = (float)(x + 12);
     const float fy = (float)y;
     uint32_t color = kGrey;
-    if (*DMI_FIELD(it, const int32_t*, 0xa0) != 0)
-        color = DMI_FIELD(it, uint8_t, 0x98) ? DMI_FIELD(it, uint32_t, 0x5c) : DMI_FIELD(it, uint32_t, 0x58);
+    if (*DMI_FIELD(it, const int32_t*, 0xa0) != 0) {
+        if (DMI_FIELD(it, uint8_t, 0x98))
+            color = DMI_FIELD(it, uint32_t, 0x5c);
+        else
+            color = DMI_FIELD(it, uint32_t, 0x58);
+    }
     sub_0a287b0(pCtx, color, selected != 0, sub_0a28cd0(it), fx, fy);
 }
 

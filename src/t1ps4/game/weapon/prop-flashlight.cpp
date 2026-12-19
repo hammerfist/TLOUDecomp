@@ -1,12 +1,13 @@
 // t1ps4/src/game/weapon/prop-flashlight.cpp. TU 663. Reconstruction by gp5.
 // [V] type and parent from 0x687a30, slots from 0x14cd228, offsets from vf_348.
 // [I] fields of the AI light settings and dynamic light.
+#include "unk/static-init.h"
 #include "unk/game-weapon-pickups.h"
 using namespace Unk_Pickup;
 extern U8 g_156feb0[],g_1a85e50[],g_1a75f30[];
 struct Unk_CameraFinalView;
 extern Unk_CameraFinalView g_172db10[];
-extern U32 g_160e738;
+static Unk_StaticWord g_160e738(0);
 extern Unk_TypeRecord g_160e740;
 Character* sub_0095ba0(Process*);
 void sub_0776d40(Unk_SsManager*,const char*,...);
@@ -300,7 +301,6 @@ PropFlashlight::~PropFlashlight() { sub_0927c10(job()); }
 static struct Unk_Init663 {
     Unk_Init663() {
         static const char name[]="PropFlashlight";
-        g_160e738=0;
         U32 id=StringToStringId(name,true);
         sub_0beb8e0(&g_160e740,(void*)name,id,PropFlashlight_Factory,0x10000,StringToStringId("NdAttachableObject",true));
         __cxa_atexit((void(*)(void*))sub_0bebaa0,&g_160e740,g_1520448);

@@ -96,7 +96,7 @@ const char* sub_0784d80(const Curve769* p) {DATA769(p,"GetName",545);return "";}
 bool sub_0785800(const Curve769* p) {return !(p->m_flags&5);}
 
 // @func 0x00785810
-bool sub_0785810(const Curve769* p) {DATA769(p,"IsLooped",641);return (p->m_pData->pad_14>>31)!=0;}
+bool sub_0785810(const Curve769* p) {DATA769(p,"IsLooped",641);return ((const U8*)&p->m_pData->pad_14)[3]>>7;}
 
 // @func 0x00785870
 U32 sub_0785870(const Curve769* p)
@@ -139,7 +139,8 @@ float sub_0785ea0(const Curve769* p)
     auto* lengths=sub_07841f0(p);
     RECON_ASSERT(lengths,"afCumulSegArcLen",CATMULL_ROM_FILE,"GetTotalArcLength",774);
     U32 n=sub_0785870(p);
-    return n>1?lengths[n-2]:0.f;
+    if(n==0||n==1) return 0.f;
+    return lengths[n-2];
 }
 
 // @func 0x00785ff0
@@ -489,8 +490,11 @@ float sub_0786030(const Curve769* p,I32 index,float t)
 // @func 0x00786fc0
 float sub_0786fc0(const Curve769* p,U32 index)
 {
-    U32 n=sub_0785870(p);
-    return n>1?float(index)/float(n-1):0;
+    const U32 points=sub_0785870(p);
+    const U32 segments=points?points-1:0;
+    if(!segments) return 0;
+    const float count=float(segments);   // converted before the index [V 0x78706d]
+    return float(index)/count;
 }
 
 // @func 0x00786e20
@@ -875,7 +879,7 @@ bool sub_0789590(float* out,StringId32 curveId,StringId32 entityId,const char* w
     *out=arc;
     return true;
 }
-U32 g_16438ac;
+static U32 g_16438ac;   // direct accesses, this TU only [V 0x78af6f]
 
 // @func 0x0078add0
 void sub_078add0(const Curve769* p,U32 index,const Vec769* sphere,const Vec769* inner)
@@ -1046,7 +1050,7 @@ bool sub_0aaae10(const void*,const Vec769*);
 float sub_0a74fe0();
 float g_1520604=5;
 bool g_164387e,g_164387f;
-float g_16438a8,g_1520614=1;
+static float g_16438a8,g_1520614=1;   // direct accesses, this TU only [V 0x78ac34, 0x78ac6d]
 static void labels769(const Curve769* p,const Channels769* table)
 {
     auto cam=sub_0aa82a0(0);

@@ -394,10 +394,9 @@ float sub_0105f10(const Curve119* curve,float x)
 I32 sub_0105fe0(const Curve119* curve,float x)
 {
     if (!curve || !curve->count) return -1;
-    I32 i=0;
-    do {
-        if (curve->keys[i].value>x) break;
-    } while (++i<curve->count);
+    if (curve->keys[0].value>x) return 0;
+    I32 i=1;
+    for (;i<curve->count;++i) if (curve->keys[i].value>x) break;
     return i;
 }
 // Single ret.
@@ -449,10 +448,12 @@ I32 sub_01061e0(NdGameObject* obj)
 // @func 0x00106270
 U32 sub_0106270(void* item)
 {
-    if (!item) return 0;
-    if (auto def=sub_06c10f0(item)) return def[0x20]?3:2;
-    if (sub_06c1070(item)) return 3;
-    return ((ProcessWeaponBase*)item)->sub_06c1390()?2:0;
+    if (item) {
+        if (auto def=sub_06c10f0(item)) return def[0x20]?3:2;
+        if (sub_06c1070(item)) return 3;
+        if (((ProcessWeaponBase*)item)->sub_06c1390()) return 2;
+    }
+    return 0;
 }
 
 // @func 0x001062e0

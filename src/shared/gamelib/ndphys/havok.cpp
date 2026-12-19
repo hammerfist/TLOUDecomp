@@ -24,16 +24,12 @@ template<class T> static inline T& Field(void* base, size_t offset)
 // @func 0x00933f50
 Process* sub_0933f50(Unk_HkRigidBody* entity)
 {
-    const Unk_ProcessHandle* owner;
-    if (RigidBody* body = sub_0904fa0(entity)) {
-        owner = &Field<Unk_ProcessHandle>(body, 0x88);
-    } else {
-        Unk_ContactListener* listener = sub_08da690(entity);
-        if (!listener)
-            return NULL;
-        owner = &Field<Unk_ProcessHandle>(listener, 0x30);
-    }
-    return Unk_ProcessFromHandle(owner->m_pRec, owner->m_id);
+    // Q14: one return per branch, so each handle is read and tested in its own branch [V 0x933f66, 0x933f92].
+    if (RigidBody* body = sub_0904fa0(entity))
+        return Unk_ProcessFromHandle(Field<Unk_ProcessHandle>(body, 0x88));
+    if (Unk_ContactListener* listener = sub_08da690(entity))
+        return Unk_ProcessFromHandle(Field<Unk_ProcessHandle>(listener, 0x30));
+    return NULL;
 }
 
 // @func 0x00934010

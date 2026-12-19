@@ -149,14 +149,17 @@ Dismemberment::Dismemberment(Process* pChar, const Dismemberment* pSrc)
     m_638 = 0;
     RECON_ASSERT(pChar, "pChar", DISMEMBERMENT_FILE, "Dismemberment", 0xb0);
     if (pSrc != NULL) {
+        // Q14: both addresses are formed before the copies, as in the image (0x1ac4d7, 0x1ac4de).
+        U32* p410 = m_410;
+        U32* p510 = m_510;
         m_610 = pSrc->m_610;
         m_numLimbs = pSrc->m_numLimbs;
         m_mask620 = pSrc->m_mask620;
         m_mask628 = pSrc->m_mask628;
         memcpy(m_limbs, pSrc->m_limbs, m_numLimbs * sizeof(m_limbs[0]));
         memcpy(m_fx, pSrc->m_fx, m_numLimbs * sizeof(m_fx[0]));
-        memcpy(m_410, pSrc->m_410, m_numLimbs * sizeof(m_410[0]));
-        memcpy(m_510, pSrc->m_510, m_numLimbs * sizeof(m_510[0]));
+        memcpy(p410, pSrc->m_410, m_numLimbs * sizeof(m_410[0]));
+        memcpy(p510, pSrc->m_510, m_numLimbs * sizeof(m_510[0]));
     }
 }
 
@@ -521,17 +524,21 @@ Unk_ProcessHandle Dismemberment::sub_01ad610(U32 id,U32 joint)
 // @func 0x001ad710
 Unk_ProcessHandle Dismemberment::sub_01ad710(U32 id,U32 joint,const Unk_Vec4* offset,const Unk_Vec4* direction)
 {
-    auto* p=owner();
+    auto* p=m_hChar.m_pRec ? owner() : nullptr;
     if (!p) return {};
     Unk_EffInfo info;
     info.field_04=0x68a84033;
     info.field_08=id;
-    at<Unk_ProcessHandleRec*>(&info,0x20)=p->m_pHandle;
-    at<U32>(&info,0x28)=p->field_8c;
-    at<U8>(&info,0x58)=at<U8>(&info,0x59)=1;
-    at<U32>(&info,0x68)=joint;
+    auto* rec=p->m_pHandle;
+    const U32 pid=p->field_8c;
+    info.m_hTarget.m_pRec=rec;
+    info.m_hTarget.m_id=pid;
+    info.field_58=1;
+    info.field_59=1;
+    info.field_68=joint;
     at<U32>(&info,0x70)=0x19d64d2a;
-    at<U32>(&info,0x90)=at<U32>(&info,0x94)=2;
+    info.field_90=2;
+    info.field_94=2;
     at<Unk_Vec4>(&info,0xa0)=*offset;
     at<Unk_Vec4>(&info,0xb0)=*direction;
     at<U32>(&info,0xd4)=1;

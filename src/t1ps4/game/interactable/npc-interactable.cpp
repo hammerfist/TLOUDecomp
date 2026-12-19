@@ -209,7 +209,7 @@ __m128 Unk_NpcInteractControl::vf_58(const void* a, const void* b)
 
 // @func 0x002cd330
 // Interaction done: mark taken and add the item to the player's inventory.
-void Unk_NpcInteractControl::vf_10(Process* pObj, Process* pWho, bool a)
+void Unk_NpcInteractControl::vf_10(Process* pObj, Process* pWho, const Unk_InteractAnimArgs* pArgs)
 {
     m_taken = 1;
     Unk_PlayerView* pPlayer = sub_049c950(pWho);

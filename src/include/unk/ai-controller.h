@@ -326,9 +326,17 @@ struct Unk_NavCharAnimNotify
     U32   m_instanceId;  // +0x10 [V] g_1156a40 (no instance)
     U32   field_14;      // +0x14 [V] -1; reset when m_instanceId changes
 
+    // Q14: assigned in the body, instance id first: the image stores +0x10/+0x14 before +0x00..+0x0c
+    // (0x195874..0x19588e); a member-initialiser list gives the declaration order.
     Unk_NavCharAnimNotify()
-        : m_mode(3), field_04(-1.0f), field_08(0.0f), field_0c(0), m_instanceId(g_1156a40),
-          field_14(0xffffffff) {}
+    {
+        m_instanceId = g_1156a40;
+        field_14 = 0xffffffff;
+        m_mode = 3;
+        field_04 = -1.0f;
+        field_08 = 0.0f;
+        field_0c = 0;
+    }
 };
 void sub_0874e10(Unk_NavCharAnimNotify* p, U32 instanceId);   // 0x874e10 set m_instanceId (field_14 = -1 on change)
 

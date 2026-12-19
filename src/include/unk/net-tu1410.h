@@ -89,7 +89,10 @@ inline void resetHandle(void* p, bool mutex=false)
 inline const char* title()
 {
     auto* config = (uint8_t*)productConfig(g_1524a70.field_00);
-    return sub_0be50f0(&g_1a89460,config[0x1cc]&8 ? 0x9370719d : 0x99defcb5);
+    // Q14: one call per branch instead of a selected argument.
+    if (config[0x1cc]&8)
+        return sub_0be50f0(&g_1a89460,0x9370719d);
+    return sub_0be50f0(&g_1a89460,0x99defcb5);
 }
 inline Entry* lookup(State* s,const char* id)
 {
@@ -103,7 +106,7 @@ inline void join(State* s)
     if (sub_0c82090(&s->worker)) {
         Join(&s->worker);
         Lock(&s->lock,~0u);
-        s->worker={};
+        memset(&s->worker,0,sizeof s->worker);   // Q14: cleared in place, without a temporary
         Unlock(&s->lock);
     }
 }

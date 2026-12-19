@@ -1,6 +1,7 @@
 // TU 138, 0x0111500..0x0111a3d, 9 functions. No source path string. Module from neighboring behaviors.
 // BehaviorTurnToFace [N] type registration, vtable 0x1481f50 [V]. Member roles inferred.
 // Reconstructed by pending3.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 using namespace Unk_BehaviorCtrl;
 
@@ -27,12 +28,7 @@ void* BehaviorTurnToFace::TypeFactory(void* raw,void* mem)
 BehaviorTurnToFace::BehaviorTurnToFace(const void* raw) : Behavior(kTypeId)
 {
     auto params=new((U8*)this+0x40) Params;
-    if (auto p=BehaviorPunOptional<Params>(raw,m_typeId)) {
-        params->m_typeId=p->m_typeId;
-        params->field_04=p->field_04;
-        params->field_10=p->field_10;
-        params->field_20=p->field_20;
-    }
+    if (auto p=BehaviorPunOptional<Params>(raw,m_typeId)) *params=*p;
 }
 
 
@@ -100,17 +96,16 @@ BehaviorTurnToFace::~BehaviorTurnToFace() {}
 // Compiler-generated deleting destructor.
 
 
-U32 g_1576fe0[4];
+static Unk_StaticWord g_1576fe0(0);
+static Unk_StaticWord g_1576fe4(150);
+static Unk_StaticWord g_1576fe8(300);
+static Unk_StaticWord g_1576fec(300);
 Unk_TypeRecord g_1576ff0;
 
 
 // @func 0x001119a0 sym=_GLOBAL__sub_I_tu_0138.cpp
 static struct Unk_Init138 {
     Unk_Init138() {
-        g_1576fe0[0]=0;
-        g_1576fe0[1]=150;
-        g_1576fe0[2]=300;
-        g_1576fe0[3]=300;
         const char* name="BehaviorTurnToFace";
         U32 type=StringToStringId(name,true);
         sub_0beb8e0(&g_1576ff0,(void*)name,type,(Unk_TypeCreateFn)BehaviorTurnToFace::TypeFactory,

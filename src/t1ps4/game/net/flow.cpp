@@ -4,8 +4,26 @@
 // File-local: the original addresses it directly (mov [rip+g]), not through the GOT.
 static U8 g_15c23ec;
 static float g_15c2480;
+// File-local as well: only this TU touches them, always addressed directly (mov [rip+g]).
+static U8 g_15c2449,g_15c2460;
+static U32 g_15c245c,g_15c2458;
+static U32 g_15c23d0,g_15c23d4,g_15c23dc;
+static I32 g_15c23d8,g_15c2408;
+static U8 g_15c23e0,g_15c23e1,g_15c23f4,g_15c23f5,g_15c23f6,g_15c2418,g_15c2448,g_15c2484;
+static float g_15c23e4,g_15c23e8,g_15c23f0;
 
 using namespace Unk_Flow;
+
+namespace Unk_Flow {
+inline void startDialogThread(const char* name,void*(*worker)(void*))
+{
+    ThreadDesc desc = {0x10000,0x2bb,-1,0,{}};
+    __builtin_strcpy(desc.name,name);
+    g_15c2449 = 1;
+    auto thread = CreateThread(&desc,worker,nullptr);
+    sub_0c82720(&thread);
+}
+}
 
 // @func 0x003afca0
 void sub_03afca0()
@@ -3049,7 +3067,7 @@ void* sub_03ba350(void*)
             auto* group = at<void*>(at<void*>(list,8),112*i+0x38);
             if (group)
                 for (U32 j=0; j<at<U32>(group,8); ++j)
-                    sub_0022be0(at<void*>(at<void*>(group,0),24*j+8),1);
+                    sub_0022be0(at<const char*>(at<void*>(group,0),24*j+8),true);
         }
     }
     at<U32>(g_151f734,0x48) = *(const U32*)LookupPointer(0x6c912553);

@@ -3,6 +3,7 @@
 // Animation sampling and application at the weighted hand joint. The
 // five-slot visitor type and its value layout are inferred from 0x6a1850.
 #include <stddef.h>
+#include "unk/static-init.h"
 #include "unk/game-weapon-pose.h"
 #include "unk/assert.h"
 
@@ -12,8 +13,8 @@ using namespace Unk_WeaponPose;
 
 Unk_TypeRecord g_160fa18;
 Unk_StateRecord g_160faa8;
-U64 g_160fa08;
-U32 g_160fa10;
+static Unk_StaticWord64 g_160fa08(0x4000000);
+static Unk_StaticWord g_160fa10(0);
 extern U8 g_160fa14;
 
 // @func 0x006a0250
@@ -218,8 +219,6 @@ Unk_14d0528_Value Unk_14d0528::vf_20(const Unk_14d0528_Value& a,const Unk_14d052
 static struct Unk_Init674 {
     Unk_Init674() {
         static const char name[]="ProcessWeaponBow";
-        g_160fa08=0x4000000;
-        g_160fa10=0;
         U32 id=StringToStringId(name,true);
         sub_0beb8e0(&g_160fa18,(void*)name,id,ProcessWeaponBow_Factory,0x10000,StringToStringId("ProcessWeapon",true));
         __cxa_atexit((void(*)(void*))sub_0bebaa0,&g_160fa18,g_1520448);

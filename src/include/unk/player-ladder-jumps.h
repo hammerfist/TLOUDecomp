@@ -8,7 +8,9 @@
 // resides at +8 and a third interface for the edge probes resides at +0x28.
 // The vtable groups have different widths. The views below describe memory
 // rather than asserting an exact C++ inheritance graph.
-struct Unk_14c21e0
+// First 0x30 bytes, set by a base constructor: the label, flag, kind and tag before the tables
+// [V 0x596462..0x5964a8].
+struct Unk_14c21e0Base
 {
     const uintptr_t* m_vt;
     const uintptr_t* m_jump;
@@ -17,6 +19,20 @@ struct Unk_14c21e0
     const char*      m_name;      // [N] ladder jump label
     bool             m_20;
     const uintptr_t* m_iface;
+
+    Unk_14c21e0Base(const uintptr_t* table, int32_t kind, int32_t tag, const char* label)
+    {
+        m_name = label;
+        m_20 = true;
+        m_kind = kind;
+        m_14 = tag;
+        m_vt = table + 2;
+        m_jump = table + 0xf8 / 8;
+        m_iface = table + 0x260 / 8;
+    }
+};
+struct Unk_14c21e0 : Unk_14c21e0Base
+{
     uint8_t          m_probes[0x10];
     uint8_t          m_job[0xd0];
     int32_t          m_110;

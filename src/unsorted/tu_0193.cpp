@@ -285,7 +285,7 @@ bool Unk_RiderCtrl::vf_a8(bool alt)
     auto h=horse();
     if (!h) return false;
     BoundFrame ref(at<BoundFrame>(h,0xd0));
-    action.sub_09c80f0(anim(owner()),alt?0xb72d1920:0xc7b2625a,&ref,false,false,0,.4f,.4f,2,2,0);
+    action.sub_09c80f0(anim(owner()),alt?0xb72d1920:0xc7b2625a,0,&ref,false,false,.4f,.4f,2,2,0);
     first=false;
     return true;
 }

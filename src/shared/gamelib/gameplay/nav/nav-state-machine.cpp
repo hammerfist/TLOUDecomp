@@ -182,10 +182,15 @@ const char* sub_0879520(NavDetail::Machine* m)
     if (m->m_pState) {
         auto* desc = m->m_pState->field_10;
         if (pack && desc == &g_167b258) {
-            const I32 kind = I32(pack->m_type - 0xac710200u);
-            // UNRESOLVED: the original range test is `cmp 7; jae` (no source form found yet).
-            if (U32(kind) < 7 && ((0x6f >> kind) & 1))
-                return g_14e5b20[kind];
+            // The string table 0x14e5b20 is this switch's lookup table (hole mask 0x6f).
+            switch (pack->m_type) {
+            case 0xac710200: return "Cover";
+            case 0xac710201: return "TAP";
+            case 0xac710202: return "CAP";
+            case 0xac710203: return "Turret";
+            case 0xac710205: return "Investigate";
+            case 0xac710206: return "Exit";
+            }
         }
         name = field<const char*>(desc, 8);
     }
@@ -847,9 +852,9 @@ void sub_087bcb0(NavDetail::Machine* m)
         m->sub_0c02960();
         return;
     }
-    U32 handle;
-    sub_0898520(&handle, tap);
-    field<U32>(m, 0x2dc) = handle;
+    union { U32 id; U64 word; } handle;   // Q14: an 8-byte aligned slot in the original
+    sub_0898520(&handle.id, tap);
+    field<U32>(m, 0x2dc) = handle.id;
     if (tap->m_pMutex) sub_08959f0(tap->m_pMutex, tap);
     tap->sub_0892700(character(m));
     tap->sub_0894a90();
@@ -939,6 +944,12 @@ void sub_087bfd0(NavDetail::Machine* m)
     }
 }
 
+// The position of the block timer's debug text (read, then dropped).
+static inline void readLocator(NavDetail::Machine* m)
+{
+    field<BoundFrame>(character(m), 0xd0).GetLocatorWs();
+}
+
 // @func 0x00087c280
 bool sub_087c280(NavDetail::Machine* m, const Unk_ActionPack* pack)
 {
@@ -947,11 +958,15 @@ bool sub_087c280(NavDetail::Machine* m, const Unk_ActionPack* pack)
     if (limit <= 0) return false;
     U32 now = frame(character(m));
     I32 elapsed = I32(now - field<U32>(m, 0x228));
-    if (I32(now - field<U32>(m, 0x218)) >= elapsed || elapsed >= limit) return false;
-    char text[256];
-    sprintf(text, "firstTapBlock %.2f / %.2f", elapsed / 300.0f, limit / 300.0f);
-    field<BoundFrame>(character(m), 0xd0).GetLocatorWs();
-    return true;
+    I32 sinceTap = I32(now - field<U32>(m, 0x218));
+    bool result = false;
+    if (sinceTap < elapsed && elapsed < limit) {
+        char text[256];
+        sprintf(text, "firstTapBlock %.2f / %.2f", elapsed / 300.0f, limit / 300.0f);
+        readLocator(m);
+        result = true;
+    }
+    return result;
 }
 
 // @func 0x00087c340
@@ -1686,11 +1701,12 @@ bool sub_087f290(NavDetail::Machine* m, Unk_ActionPack* pack)
 {
     if (!pack || pack->vf_a0(character(m)) || !pack->vf_a8() || pack->vf_b0(character(m)))
         return false;
-    auto* owner = sub_0866f70(sub_0878380(pack));
-    if (!owner) return false;
-    auto* other = machine(owner);
+    // The type test of 0x866f70 is inlined here [V 0x87f300].
+    Process* process = sub_0878380(pack);
+    if (!process || !Unk_TypeRecordIsA(process->field_38, g_167af58)) return false;
+    auto* other = machine(static_cast<NdGameObject*>(process));
     return other && field<U32>(other, 0x2e0) == 1 &&
-           field<float>(other, 0x430) > field<float>(m, 0x430) + 0.5f;
+           field<float>(m, 0x430) + 0.5f < field<float>(other, 0x430);
 }
 
 // @func 0x00087f370
@@ -1708,7 +1724,9 @@ void sub_087f370(NavDetail::Machine* m, Unk_ActionPack* pack)
 void sub_087f3e0(NavDetail::Machine* m)
 {
     sub_087ab20(m);
-    field<U32>(m, 0x2d8) = emptyHandle();
+    union { U32 id; U64 word; } handle;   // Q14: an 8-byte aligned slot in the original
+    sub_0898520(&handle.id, nullptr);
+    field<U32>(m, 0x2d8) = handle.id;
     field<U32>(m, 0x3b4) = 2;
 }
 

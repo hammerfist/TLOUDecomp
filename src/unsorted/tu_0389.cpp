@@ -731,7 +731,7 @@ void sub_0370df0(void* preview) {
 }
 
 // @func 0x00371380
-void sub_0371380(void* preview,void*,bool enabled) {
+void sub_0371380(void* preview,void*,U8 enabled) {
     if (auto object=resolve(handle(preview,0x14d0))) {
         sub_06c2310(object,enabled);
         sub_067d220(object);

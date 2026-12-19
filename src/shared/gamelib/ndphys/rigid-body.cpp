@@ -21,6 +21,9 @@ static uint32_t g_16cca68;
 // s_rigidBodyQuadTreeNodesUsed and s_quadTreeLLNodesUsed.
 static uint64_t g_16cca70;
 static uint32_t g_16cca78;
+// kQuadTreeLLCacheSize is 1 in the assert at 0x90fd5e; addressed directly, so private to this TU
+// [V 0x90fd97..0x90fda4].
+static Unk_CastBlock g_16cc980[1];
 
 #define RB_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/ndphys/rigid-body.cpp"
 
@@ -114,7 +117,8 @@ void AllocateHandles(RigidBody* pBody, uint32_t count)
 // @func 0x009036e0
 void sub_09036e0(uint32_t index, uint64_t bucket)
 {
-    g_16ccb00[bucket][index >> 6] |= HandleMask(index);
+    const uint64_t bit = index;   // Q14: widened first, for (bit >> 3) & 0x1ffffff8 [V]
+    g_16ccb00[bucket][bit >> 6] |= HandleMask(index);
 }
 
 // @func 0x00903710
@@ -150,19 +154,22 @@ void RelocateHandle(RigidBody& body, ptrdiff_t delta, const void* lo, const void
         slot = reinterpret_cast<RigidBody*>(reinterpret_cast<char*>(slot) + delta);
 }
 
+void sub_0903a20(uint32_t index, uint64_t bucket);
+
 // @func 0x009039c0
 void sub_09039c0(uint32_t index, uint8_t before, uint8_t after)
 {
     if (before != kBucketInvalid)
-        g_16ccb00[before][index >> 6] &= ~HandleMask(index);
+        sub_0903a20(index, before);
     if (after != kBucketInvalid)
-        g_16ccb00[after][index >> 6] |= HandleMask(index);
+        sub_09036e0(index, after);
 }
 
 // @func 0x00903a20
 void sub_0903a20(uint32_t index, uint64_t bucket)
 {
-    g_16ccb00[bucket][index >> 6] &= ~HandleMask(index);
+    const uint64_t bit = index;   // Q14: widened first, for (bit >> 3) & 0x1ffffff8 [V]
+    g_16ccb00[bucket][bit >> 6] &= ~HandleMask(index);
 }
 
 // @func 0x00903a50
@@ -180,9 +187,17 @@ static inline bool ValidSlot(int32_t index)
 // @func 0x00903a60
 void sub_0903a60(int32_t* it, bool begin)
 {
-    *it = begin ? 0 : kMaxRigidBodyHandles;
-    while (*it < kMaxRigidBodyHandles && !ValidSlot(*it))
-        ++*it;
+    if (begin) {
+        *it = 0;
+        // Q14: ValidSlot written out with a 64-bit index kept beside *it [V 0x903a8d].
+        for (int64_t i = 0; i < kMaxRigidBodyHandles; *it = (int32_t)++i) {
+            const RigidBody* body = g_1759500[i];
+            if (body && body->m_handleIndex == i && body->m_handleId)
+                break;
+        }
+    } else {
+        *it = kMaxRigidBodyHandles;
+    }
 }
 
 // @func 0x00903ab0
@@ -371,14 +386,16 @@ static inline Unk_935JointList* JointList(const RigidBody* body)
 // @func 0x00907c10
 int32_t sub_0907c10(const RigidBody* body)
 {
-    // Q14: Keep the kind-2 return after handling the other body kinds.
-    if (BodyKind(body) != 2) {
-        if (BodyKind(body) == 3)
-            return Entity(body) ? JointList(body)->joints[0].index : -1;
+    switch (BodyKind(body)) {
+    case 3:
+        return Entity(body) ? JointList(body)->joints[0].index : -1;
+    case 2:
+        return Field<uint16_t>(body, 0xf4);
+    default: {
         void* data = Field<void*>(body, 0xe8);
         return data ? Field<int32_t>(data, 0x20) : -1;
     }
-    return Field<uint16_t>(body, 0xf4);
+    }
 }
 
 // @func 0x00907c70
@@ -518,7 +535,10 @@ int32_t sub_0909540(void* body)
     Unk_RigidBodyData* data = static_cast<Unk_RigidBodyData*>(body);
     int32_t current = sub_08e97a0(data);
     int32_t target = data->field_ac_16;
-    return target && target != current ? target | 4 : target;
+    // Q14: result kept in `current`, for the select order.
+    if (target != current)
+        current = target ? target | 4 : target;
+    return current;
 }
 
 // @func 0x00909570
@@ -637,11 +657,20 @@ void sub_0909880(RigidBody* body)
     Data(body)->field_ac_b26 = 1;
 }
 
+// Uninitialised storage for a handle that 0xa6dec0 / 0xa6df60 fills: the callers never clear it
+// first.  INFERRED form (as in phys-fx.cpp).
+struct Unk_RawHandle
+{
+    RigidBody* m_pBody;
+    uint32_t   m_id;
+};
+
 // @func 0x00909890
 void sub_0909890(RigidBody* body, RigidBody* platform)
 {
-    RigidBodyHandle h;
-    sub_0a6dec0(&h, platform);
+    // Q14: raw handle storage, because the original does not clear it before the call.
+    Unk_RawHandle h;
+    sub_0a6dec0((RigidBodyHandle*)&h, platform);
     RigidBodyHandle& dest = Field<RigidBodyHandle>(body, 0x108);
     dest.m_id = h.m_id;
     dest.m_pBody = h.m_pBody;
@@ -787,9 +816,9 @@ static inline RigidBody* TaggedBody(Unk_HkRigidBody* entity)
     uint32_t tag = Field<uint32_t>(entity, 0x18);
     if ((tag & 3) != 1)
         return NULL;
-    RigidBodyHandle h;
-    sub_0a6df60(&h, (tag >> 6) & 0x3fff);
-    return h.ToBody();
+    Unk_RawHandle h;
+    sub_0a6df60((RigidBodyHandle*)&h, (tag >> 6) & 0x3fff);
+    return ((RigidBodyHandle*)&h)->ToBody();
 }
 
 static inline bool CloseContact(void* data)
@@ -965,11 +994,9 @@ void sub_090a1b0(RigidBody* body, Unk_HkRigidBody*, Unk_HkRigidBody*, const Unk_
         *replay = true;
 }
 
-static inline Unk_935Array ContactIds(void* manager)
+static inline void ContactIds(void* manager, Unk_935Array* ids)
 {
-    Unk_935Array ids = {NULL, 0, 0x80000000u};
-    Slot<void (*)(void*, Unk_935Array*)>(manager, 0x68)(manager, &ids);
-    return ids;
+    Slot<void (*)(void*, Unk_935Array*)>(manager, 0x68)(manager, ids);
 }
 
 // @func 0x0090a5a0
@@ -978,7 +1005,11 @@ void sub_090a5a0(RigidBody* body, Unk_HkRigidBody*, Unk_HkRigidBody*, const Unk_
     if (Listener(body) || Effects(body)) {
         *replay = true;
     } else if (RefFlag(body)) {
-        Unk_935Array ids = ContactIds(Field<void*>(info.m_pEvent, 0x28));
+        Unk_935Array ids;   // Q14: set by member, not from a constant image [V 0x90a5d0]
+        ids.data = NULL;
+        ids.size = 0;
+        ids.capacity = 0x80000000u;
+        ContactIds(Field<void*>(info.m_pEvent, 0x28), &ids);
         if (ids.size == 1)
             *replay = true;
         ids.Release(2);
@@ -990,7 +1021,11 @@ void sub_090a640(RigidBody* body, Unk_HkRigidBody* self, Unk_HkRigidBody* other,
 {
     if (RefFlag(body) && Field<void*>(info.m_pEvent, 0x28)) {
         if (void* manager = ContactManager(self, other)) {
-            Unk_935Array ids = ContactIds(manager);
+            Unk_935Array ids;   // Q14: set by member, as in 0x90a5a0
+            ids.data = NULL;
+            ids.size = 0;
+            ids.capacity = 0x80000000u;
+            ContactIds(manager, &ids);
             if (!ids.size) {
                 void* world = Field<void*>(self, 0x128);
                 sub_0f8ee70(Slot<void* (*)(void*)>(manager, 0x88)(manager), world, 30);
@@ -1457,13 +1492,20 @@ void sub_0907470(RigidBody* dest, Process* owner, Unk_CompositeBodyData* composi
 {
     Unk_PhysFx* fx = Effects(dest);
     memcpy(Data(dest), Data(src), sizeof(Unk_RigidBodyData));
-    Data(dest)->field_88 = owner ? owner->m_pHandle : NULL;
-    Data(dest)->field_90 = owner ? owner->field_8c : 0;
+    // Q14: both words of the owner handle are chosen by one test, then stored [V 0x90749e..0x9074bc].
+    Unk_ProcessHandleRec* rec = NULL;
+    uint32_t id = 0;
+    if (owner) {
+        rec = owner->m_pHandle;
+        id = owner->field_8c;
+    }
+    Data(dest)->field_88 = rec;
+    Data(dest)->field_90 = id;
     Field<Unk_CompositeBodyData*>(dest, 0x98) = composite;
     Field<void*>(dest, 0x80) = NULL;
     if (dest->m_handleIndex) {
-        RigidBodyHandle h;
-        sub_0a6df60(&h, dest->m_handleIndex);
+        Unk_RawHandle h;   // not cleared before the call [V 0x9074e7]
+        sub_0a6df60(reinterpret_cast<RigidBodyHandle*>(&h), dest->m_handleIndex);
         *reinterpret_cast<RigidBody**>(h.m_pBody) = dest;
     }
     if (Effects(dest)) {

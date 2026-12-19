@@ -196,8 +196,10 @@ bool sub_0415140(void* data)
 float sub_04151c0(void* data)
 {
     auto* g = (Unk_ReviveGroup*)data;
-    I32 end = g->pause>g->start ? g->pause : Unk_ReviveFrame();
-    float elapsed = (end-g->start)/300.0f;
+    const I32 now = Unk_ReviveFrame();   // read in both cases [V 0x4151dc]
+    const I32 start = g->start;
+    I32 end = g->pause>start ? g->pause : now;
+    float elapsed = (end-start)/300.0f;
     return Unk_ReviveClamp(elapsed/sub_0414ff0(g));
 }
 
@@ -215,12 +217,13 @@ void sub_0415290(void* data)
 // @func 0x004152d0
 void sub_04152d0(Unk_RevivePacket* p,Process* actor,U32 member,bool remove)
 {
-    sub_0415290(p);
+    p->init(vt_14b2b28,47);
+    p->id = 0;
     p->other = member;
+    p->state.player = false;
     p->state.remove = remove;
-    U32 bit = *(U32*)(g_156feb0+0x14);
-    U8* type = *(U8**)((U8*)actor+0x38);
-    if ((((U64*)(type+0x20))[bit >> 6] >> (bit & 63)) & 1) {
+    if (Unk_TypeRecordIsA(*(void**)((U8*)actor+0x38), g_156feb0)) {
+        p->state.player = false;   // stored again [V 0x415336]
         p->id = *(U32*)((U8*)actor+0xa8);
     } else {
         p->state.player = true;
@@ -232,10 +235,14 @@ void sub_04152d0(Unk_RevivePacket* p,Process* actor,U32 member,bool remove)
 // @func 0x00415370
 void sub_0415370(Unk_RevivePacket* p, Unk_BitStream* bs)
 {
-    bs->sub_0bff920(&p->state.player);
-    p->id = bs->sub_0bfe560(p->state.player ? 13 : 32);
+    // Q14: file-local view of the packet with the two flags as direct members, so each address is
+    // formed from the packet itself [V 0x41537d, 0x4153b4].
+    struct FlagPacket { void** table; U8 head[8]; U32 owner, id, other; bool player, remove; };
+    auto* q = (FlagPacket*)p;
+    bs->sub_0bff920(&q->player);
+    p->id = bs->sub_0bfe560(q->player ? 13 : 32);
     p->other = bs->sub_0bfe560(13);
-    bs->sub_0bff920(&p->state.remove);
+    bs->sub_0bff920(&q->remove);
 }
 
 // @func 0x004153d0
@@ -248,12 +255,12 @@ void sub_04153d0(Unk_RevivePacket* p, Unk_BitStream* bs)
 }
 
 // @func 0x00415820
-void sub_0415820(void* actor,U32 member,U32 remove)
+void sub_0415820(void* actor,U32 member,bool remove)
 {
     if (!actor)
         return;
     auto* p = Unk_AllocRevive(0x20);
-    sub_04152d0(p,(Process*)actor,member,(U8)remove!=0);
+    sub_04152d0(p,(Process*)actor,member,remove);
     sub_03f6e70(g_15d5d40,p);
     p->local();
     p->release();

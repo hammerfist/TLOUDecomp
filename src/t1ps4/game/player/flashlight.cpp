@@ -21,6 +21,7 @@
 #include <stdint.h>
 #include <xmmintrin.h>
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/simd-vec.h"
 #include "unk/process.h"        // Process, Unk_ProcessFromHandle, Unk_SpawnInfo_14ed1f0, sub_0a80bb0
@@ -133,8 +134,8 @@ Unk_FlashlightSlot g_15f3600[13];
 // Sound ids used when switching on / off.  Stored by the static initialiser 0x4fc050 and read
 // with rip-relative loads.  INFERRED: external linkage here only so that the compiler keeps
 // them as 32-bit variables (as internal globals clang narrows them to flags).
-StringId32 g_15f3bb0;
-StringId32 g_15f3bb4;
+static Unk_StaticWord g_15f3bb0(0x7e47877d);
+static Unk_StaticWord g_15f3bb4(0xa7d6089a);
 
 // @func 0x004f9fb0 sym=_ZL18Flashlight_FactoryPvS_
 static void* Flashlight_Factory(void* a, void* b)
@@ -248,7 +249,7 @@ static inline Flashlight* Unk_FindFlashlight(Process* pOwner)
 
 // @func 0x004fa340
 // Light fov of pOwner's flashlight (script set-light-fov).
-void sub_04fa340(Process* pOwner, float fov)
+void sub_04fa340(Process* pOwner, float fov, float /*unused*/)
 {
     Flashlight* pLight = Unk_FindFlashlight(pOwner);
     if (pLight)
@@ -476,8 +477,6 @@ void Flashlight::Active::Update()
 static void RegisterTypes()
 {
     static const char kName[] = "Flashlight";
-    g_15f3bb0 = 0x7e47877d;
-    g_15f3bb4 = 0xa7d6089a;
     const StringId32 id = StringToStringId(kName, true);
     sub_0beb8e0(&g_15f3bb8, (void*)kName, id, Flashlight_Factory, 0x10000,
                 StringToStringId("Process", true));

@@ -122,10 +122,10 @@ Unk_Vec4 sub_008ca20(ProcessPhantomShooter* p)
 void sub_008cb40(ProcessPhantomShooter* p,I64 delta,uintptr_t lo,uintptr_t hi)
 {
     ((NdGameObject*)p)->NdGameObject::vf_10(delta,lo,hi);
-    auto& logic=at<void*>(p,0x3d0);
-    if (logic) slot<void>(logic,0x18,delta,lo,hi);
-    char* q=(char*)logic;
-    if (q<(char*)hi && q>=(char*)lo && q) logic=q+delta;
+    // Q14: tested as an integer, so the reloaded pointer keeps its register [V 0x8cb78].
+    if (at<uintptr_t>(p,0x3d0)) slot<void>(at<void*>(p,0x3d0),0x18,delta,lo,hi);
+    char* q=at<char*>(p,0x3d0);
+    if (q<(char*)hi && q>=(char*)lo && q) at<char*>(p,0x3d0)=q+delta;
 }
 
 U8 g_156f7b8;
@@ -306,8 +306,9 @@ U32 sub_008dfb0(ProcessPhantomShooter* p,Process* obj,bool,float)
 {
     auto skill=(void*)sub_008d8e0(p);
     if (!skill) return 0;
-    bool character=obj && Unk_TypeRecordIsA(at<void*>(obj,0x38),&g_1645530);
-    return at<U32>(skill,character?0x10:0x1c);
+    // The type is read before the NULL test [V 0x8dfd5].
+    Process* pCharacter=Unk_TypeRecordIsA(at<void*>(obj,0x38),&g_1645530)?obj:nullptr;
+    return pCharacter?at<U32>(skill,0x10):at<U32>(skill,0x1c);
 }
 
 // @func 0x0008e010

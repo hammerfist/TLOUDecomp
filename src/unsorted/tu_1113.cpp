@@ -257,7 +257,7 @@ V sub_09f7040(const Unk_Mat44* m)
 void sub_09f7160(Cache* c,uint32_t i,const Xform* value) {local(c)[i]=*value;}
 
 // @func 0x009f7190
-void sub_09f7190() {} // single ret
+void sub_09f7190(void*,uint32_t,float) {} // single ret; arguments from its caller 0x6f4280
 
 // @func 0x009f71a0
 void sub_09f71a0() {} // single ret

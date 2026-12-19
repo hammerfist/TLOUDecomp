@@ -10,7 +10,9 @@
 
 bool sub_07a0260(const Unk_LevelMgr*,U32);
 void sub_0a2b040(Unk_DMenuItem*,I32,I32);
-extern U8 g_156cba0,g_156cba2,g_156cba3,g_156cba4,g_156cba5,g_181a770[];
+extern U8 g_156cba0,g_181a770[];
+// Only this TU touches these (rip-relative access, no GOT slot) [V 0x75db0, 0x76050, 0x76a10].
+static U8 g_156cba2,g_156cba3,g_156cba4,g_156cba5;
 extern I32 g_1519aac,g_1519ab0;
 struct Unk_NetWeaponDef;
 const Unk_NetWeaponDef* sub_06be9d0(U32);
@@ -146,7 +148,7 @@ bool sub_0076be0(Unk_DMenuItem* entry,I32 msg)
     Unk_AllocContext ctx={18};
     sub_0bbf120(id,&ctx);
     auto* look=(const Unk_Look*)sub_0bee120(id);
-    if (look) sub_0bee140();
+    if (look) sub_0bee140(look);
     U32 module=at<U32>(sub_01b0e70(&g_151a138),4);
     if (auto* ref=(const U32*)sub_0bc4d50(data->id18,module,nullptr)) {
         if (auto* def=sub_06be9d0(*ref)) {
@@ -236,7 +238,7 @@ void UpdateSchemaSpawnMenu(Unk_DMenu* root)
 }
 
 // @func 0x000769f0
-bool sub_00769f0(Unk_DMenuItem* entry,I32 msg)
+static bool sub_00769f0(Unk_DMenuItem* entry,I32 msg)
 {
     if (msg==4)
         if (auto* child=at<Unk_DMenu*>(entry,0x98)) UpdateSchemaSpawnMenu(child);
@@ -271,7 +273,7 @@ void UpdateDCSpawnCharacterSubMenu(Unk_DMenu* root)
 }
 
 // @func 0x00077040
-bool sub_0077040(Unk_DMenuItem* entry,I32 msg)
+static bool sub_0077040(Unk_DMenuItem* entry,I32 msg)
 {
     if (msg==4)
         if (auto* child=at<Unk_DMenu*>(entry,0x98)) UpdateDCSpawnCharacterSubMenu(child);
@@ -305,7 +307,7 @@ void UpdateDCSpawnMenu(Unk_DMenu* root)
 }
 
 // @func 0x00076bc0
-bool sub_0076bc0(Unk_DMenuItem* entry,I32 msg)
+static bool sub_0076bc0(Unk_DMenuItem* entry,I32 msg)
 {
     if (msg==4)
         if (auto* child=at<Unk_DMenu*>(entry,0x98)) UpdateDCSpawnMenu(child);

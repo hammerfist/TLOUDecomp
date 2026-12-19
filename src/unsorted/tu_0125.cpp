@@ -1,6 +1,7 @@
 // TU 125, 0x010aac0..0x010ad6d, 9 functions. No source path string. Module from neighboring behaviors.
 // BehaviorCoverPeek [N] type registration, vtable 0x1481570 [V]. Member roles inferred.
 // Reconstructed by pending3.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 using namespace Unk_BehaviorCtrl;
 
@@ -11,7 +12,7 @@ class BehaviorCoverPeek : public Behavior
 public:
     struct Params {
         Params();
-        U32 m_typeId,side;
+        Unk_BehaviorId m_typeId,side;
     };
     explicit BehaviorCoverPeek(const void* raw);
     ~BehaviorCoverPeek() override;
@@ -40,11 +41,7 @@ void* BehaviorCoverPeek::TypeFactory(void* raw,void* mem)
 // @func 0x0010ab70 sym=_ZN17BehaviorCoverPeekC2EPKv
 BehaviorCoverPeek::BehaviorCoverPeek(const void* raw) : Behavior(kTypeId)
 {
-    // Q14: copied member by member (two dword moves, not one qword).
-    if (auto p=BehaviorPunOptional<Params>(raw,m_typeId)) {
-        params.m_typeId=p->m_typeId;
-        params.side=p->side;
-    }
+    if (auto p=BehaviorPunOptional<Params>(raw,m_typeId)) params=*p;
 }
 
 
@@ -80,17 +77,16 @@ BehaviorCoverPeek::~BehaviorCoverPeek() {}
 // Compiler-generated deleting destructor.
 
 
-U32 g_15766b0[4];
+static Unk_StaticWord g_15766b0(0);
+static Unk_StaticWord g_15766b4(150);
+static Unk_StaticWord g_15766b8(300);
+static Unk_StaticWord g_15766bc(300);
 Unk_TypeRecord g_15766c0;
 
 
 // @func 0x0010acd0 sym=_GLOBAL__sub_I_tu_0125.cpp
 static struct Unk_Init125 {
     Unk_Init125() {
-        g_15766b0[0]=0;
-        g_15766b0[1]=150;
-        g_15766b0[2]=300;
-        g_15766b0[3]=300;
         const char* name="BehaviorCoverPeek";
         U32 type=StringToStringId(name,true);
         sub_0beb8e0(&g_15766c0,(void*)name,type,(Unk_TypeCreateFn)BehaviorCoverPeek::TypeFactory,

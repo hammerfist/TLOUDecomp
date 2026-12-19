@@ -400,7 +400,7 @@ bool Unk_PickUpController::vf_e0()
     if (m_state) {
         m_state=0;
         m_action20.sub_09c9120();
-        m_action20.sub_09c80f0(anim(GetCharacter()),0x5d2424dc,nullptr,true,false,0,.3f,.3f,0,2,0);
+        m_action20.sub_09c80f0(anim(GetCharacter()),0x5d2424dc,0,nullptr,true,false,.3f,.3f,0,2,0);
         sub_0869210((Character*)GetCharacter(),"",0,"");
     }
     return true;
@@ -436,8 +436,8 @@ void Unk_PickUpController::sub_016f1f0()
         sub_08691d0((Character*)npc,"",0,"");
         Unk_AnimControlOverlays(anim(npc))->sub_09ee180(saved,false);
         m_action20.sub_09c9120();
-        m_action20.sub_09c80f0(anim(npc),pack?0x611ad80b:0x633dc76a,pack?&ref:&actor,
-                               false,false,0,g_151a120,g_151a120,5,2,0);
+        m_action20.sub_09c80f0(anim(npc),pack?0x611ad80b:0x633dc76a,0,pack?&ref:&actor,
+                               false,false,g_151a120,g_151a120,5,2,0);
         if (g_151a124 && pack) sub_09cd8e0(sub_09fad80(anim(npc)),0x11e3b022,&ref,-1);
     }
     m_state=1;
@@ -500,7 +500,7 @@ void Unk_PickUpController::sub_016df70()
         sub_08691d0((Character*)npc,"",0,"");
         Unk_AnimControlOverlays(anim(npc))->sub_09ee180(saved,false);
         m_action20.sub_09c9120();
-        m_action20.sub_09c80f0(anim(npc),action,custom?&current:&ref,false,false,0,fade,fade,5,2,0);
+        m_action20.sub_09c80f0(anim(npc),action,0,custom?&current:&ref,false,false,fade,fade,5,2,0);
         if (custom) {
             Unk_AnimActionBlend blend={0,duration,2};
             m_action20.sub_09c9150(&blend,ref,false);

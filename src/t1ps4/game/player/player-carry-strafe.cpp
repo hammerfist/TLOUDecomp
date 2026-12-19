@@ -2,6 +2,7 @@
 // Path from the PickupObject and GetMoveModeId assertions. Reconstruction by player4.
 // [I] Carry controller fields and state roles. Virtual call arguments that are
 // not read by their callees remain unresolved.
+#include "unk/static-init.h"
 #include "unk/player-carry-strafe.h"
 #include "unk/state-script.h"
 #include "unk/script.h"
@@ -13,8 +14,8 @@ using namespace player_carry;
 using Carry = Unk_CarryController;
 using Vec = Unk_Vec4;
 
-uint32_t g_15df328;
-uint64_t g_15df330;
+static Unk_StaticWord g_15df328(0);
+static Unk_StaticWord64 g_15df330(0x4000000);
 Unk_StateRecord g_15df338, g_15df358;
 
 // @func 0x0043d980
@@ -397,10 +398,22 @@ static inline bool reachedXZ(void* move, Character* player, float limit)
     return _mm_movemask_ps(_mm_cmple_ps(UnkV_SafeSqrt(UnkV_Dot3P(delta, delta)), _mm_set1_ps(limit))) == 15;
 }
 
-static inline void notify(uint32_t message, uint32_t value = 0, uint32_t type = 0)
+// m_extra is left unset in every boxed value [V 0x4415a4-0x4415d8].
+static inline void notify(uint32_t message)
 {
-    Unk_BoxedValue arg = {value, 0, type}, b = {}, c = {}, d = {};
-    sub_0777390(&g_1642b90, message, &arg, &b, &c, &d);
+    Unk_BoxedValue a, b, c, d;
+    a.m_type = 0; b.m_type = 0; c.m_type = 0; d.m_type = 0;
+    a.m_value = 0; b.m_value = 0; c.m_value = 0; d.m_value = 0;
+    sub_0777390(&g_1642b90, message, &a, &b, &c, &d);
+}
+static inline void notify(uint32_t message, uint32_t value, uint32_t type)
+{
+    Unk_BoxedValue a, b, c, d;
+    a.m_type = type;
+    b.m_type = 0; c.m_type = 0; d.m_type = 0;
+    b.m_value = 0; c.m_value = 0; d.m_value = 0;
+    field<uint32_t>(&a, 0) = value;   // Only the low word is written [V 0x442794].
+    sub_0777390(&g_1642b90, message, &a, &b, &c, &d);
 }
 
 // @func 0x00441450
@@ -668,8 +681,6 @@ static struct Init458
 {
     Init458()
     {
-        g_15df328 = 0;
-        g_15df330 = 0x4000000;
         sub_001b9a0(&g_15df338, "Player", "CarryStrafe", sub_043dab0,
                     StringToStringId("CarryStrafe", true), 6);
         sub_001b9a0(&g_15df358, "Player", "PlaceObject", sub_043db20,
@@ -802,7 +813,7 @@ bool sub_043f9c0(Carry* c, const BoundFrame* frame)
     *(void***)move = vt_014b9048 + 2;
     field<bool>(move, 8) = field<bool>(move, 9) = true;
     void* action = operator new(0x48);
-    auto* update = new Unk_14b8d98(id, frame, false, false, 0.4f, 0.4f, 0);
+    auto* update = new Unk_14b8d98(id, frame, 0.4f, 0.4f, 0, false, false);
     appendMove(c, action, move, new Unk_14b8cd8(id), update);
     return true;
 }
@@ -972,7 +983,7 @@ void sub_04416c0(Carry* c, Process* p, Process* target)
     c->CreateAction(0);
     void* action = operator new(0x48);
     uint32_t id = field<uint32_t>(p, 0x650);
-    auto* update = new Unk_14b8d98(0x747b95c7, &frame, false, false, 0.2f, 0.2f, 0);
+    auto* update = new Unk_14b8d98(0x747b95c7, &frame, 0.2f, 0.2f, 0, false, false);
     void* move = makeMove();
     void* finish = operator new(0x18);
     *(void***)finish = vt_014b4e30 + 2;
@@ -1018,7 +1029,7 @@ void StartPickup(Carry* c, Process* p)
     c->CreateAction(1);
     RECON_ASSERT(pickupSid, "pickupSid != INVALID_STRING_ID", CARRY_FILE, "StartPickup", 0x3fb);
     void* mem = operator new(0x48);
-    auto* update = new Unk_14b8d98(pickupSid, &frame, false, false, 0.7f, 0.7f, 0);
+    auto* update = new Unk_14b8d98(pickupSid, &frame, 0.7f, 0.7f, 0, false, false);
     void* move = makeMove();
     c->sub_07f4cd0(0, customMove(mem, move, new Unk_14b8cd8(pickupSid), update, vt_014b4e58));
     RECON_ASSERT(pickupEndSid, "pickupEndSid != INVALID_STRING_ID", CARRY_FILE, "StartPickup", 0x3ff);
@@ -1481,7 +1492,7 @@ bool ThrowObject(Carry* c, bool flag)
     BoundFrame frame(c->m_pOwner->m_boundFrame);
     frame.sub_0a7c0a0(sub_0c6e0b0(dir));
     void* action = operator new(0x48);
-    auto* update = new Unk_14b8d98(0xeb7a491a, &frame, false, false, 0.2f, 0.2f, 0);
+    auto* update = new Unk_14b8d98(0xeb7a491a, &frame, 0.2f, 0.2f, 0, false, false);
     *(void***)update = vt_014b9218 + 2;
     void* move = operator new(0x18);
     sub_0499d40(move);
@@ -1576,7 +1587,7 @@ void sub_0440130(Carry* c, Process* p, NdLocatableObject* target)
     c->CreateAction(3);
     void* action = operator new(0x48);
     uint32_t id = field<uint32_t>(p, 0x654);
-    auto* update = new Unk_14b8d98(0x03704ed0, &frame, false, false, 0.2f, 0.2f, 0);
+    auto* update = new Unk_14b8d98(0x03704ed0, &frame, 0.2f, 0.2f, 0, false, false);
     void* move = makeMove();
     void* finish = operator new(0x18);
     *(void***)finish = vt_014b4e30 + 2;

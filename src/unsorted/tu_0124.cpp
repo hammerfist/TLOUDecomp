@@ -1,5 +1,6 @@
 // TU 124, 0x010a040..0x010aabb, 28 functions. No source path, grouped by adjacent AI behaviors.
 // Reconstructed by pending3. BehaviorShootStationary [N], vt 0x1481440 [V]. Field roles inferred.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 #include "unk/ai-controller.h"
 using namespace Unk_BehaviorCtrl;
@@ -33,13 +34,11 @@ public:
     void vf_60(Unk_Npc*) override;
     struct Params {
         Params(I32,I32,I32,bool);
-        U32 m_typeId;
+        Unk_BehaviorId m_typeId;
         I32 mode,limit;
         bool field_0c,field_0d;
-        U8 a : 3;
-        U8 b : 5;
-        U8 c : 4;
-        U8 d : 4;
+        Unk_ShootFlagsA flagsA;
+        Unk_ShootFlagsB flagsB;
     };
     explicit BehaviorShootStationary(const void*);
     void sub_010a450();
@@ -59,7 +58,7 @@ Unk_FsmStateDesc g_1576698;
 
 // @func 0x0010a040 sym=_ZN23BehaviorShootStationary6ParamsC2Eiiib
 BehaviorShootStationary::Params::Params(I32 m,I32,I32 l,bool flag)
-    : m_typeId(0xf2228b02),mode(m),limit(l),field_0c(flag),field_0d(false),a(0),c(12) {}
+    : m_typeId(0xf2228b02),mode(m),limit(l),field_0c(flag),field_0d(false) {}
 
 // @func 0x0010a070
 void* BehaviorShootStationary::TypeFactory(void* raw,void* mem)
@@ -238,14 +237,14 @@ BehaviorShootStationary::Idle::~Idle() {}
 // Compiler-generated deleting destructor
 
 Unk_TypeRecord g_15765f0;
-U32 g_15765e0[4];
+static Unk_StaticWord g_15765e0(0);
+static Unk_StaticWord g_15765e4(150);
+static Unk_StaticWord g_15765e8(300);
+static Unk_StaticWord g_15765ec(300);
 
 // @func 0x0010a9e0 sym=_GLOBAL__sub_I_tu_0124.cpp
 static struct Unk_Init124 {
     Unk_Init124() {
-        g_15765e0[0]=0;
-        g_15765e0[1]=150;
-        g_15765e0[2]=g_15765e0[3]=300;
         const char* name="BehaviorShootStationary";
         U32 type=StringToStringId(name,true);
         sub_0beb8e0(&g_15765f0,(void*)name,type,(Unk_TypeCreateFn)BehaviorShootStationary::TypeFactory,

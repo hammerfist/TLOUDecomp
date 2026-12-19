@@ -526,8 +526,15 @@ void adjust579(Process* ch, float offset)
 // @func 0x005b6430
 bool sub_05b6430(void* p, void*, U32 id)
 {
-    return *field<U8*>(p, 0x50) ? id == 0x147ec71f || id == 0x46193678 :
-                                   id == 0xb326f4ff || id == 0xe1410598;
+    // Q14: early returns (the conditional expression folds the compares into setcc/or).
+    if (*field<U8*>(p, 0x50)) {
+        if (id == 0x147ec71f || id == 0x46193678)
+            return true;
+    } else {
+        if (id == 0xb326f4ff || id == 0xe1410598)
+            return true;
+    }
+    return false;
 }
 
 void sub_05b8db0(Ctrl579*, const Unk_LegIkHeightsResult*, Process*, Process*)
@@ -1270,7 +1277,7 @@ void Unk_14c4be8::sub_05bac30(bool flag)
     switch (rec[1]) {
     case 1: {
         auto edge = sub_044cfd0(ch);
-        new (&field<Unk_FeatureEdgeRef>(pl, 0x24f0)) Unk_FeatureEdgeRef(edge.m_handle.ToBody(), edge.m_pSrcEdge);
+        field<Unk_FeatureEdgeRef>(pl, 0x24f0).sub_06eba20(edge.m_handle.ToBody(), edge.m_pSrcEdge);
         field<BoundFrame>(pl, 0x2490) = *sub_044cfb0(pl);
         finish579(ctrl, 0x2113723f, false);
         if (flag) call579<void>(pl, 0xa38);

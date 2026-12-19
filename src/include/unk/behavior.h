@@ -144,10 +144,38 @@ extern Unk_TypeRecord g_1576b70;   // type record "Behavior"
 // behavior.h inline (assert file '.\\game/ai/behavior/behavior.h' [N]): a behaviour's raw
 // parameter block starts with the behaviour's type id.  Moved here from behavior-pick-up.cpp.
 #define BEHAVIOR_H_FILE ".\\game/ai/behavior/behavior.h"
+// A scalar held in a class with its own assignment [I]: parameter blocks copied member by member copy
+// each of these as a single dword, apart from the plain members next to it [V 0x117212, 0x118cd3].
+template <typename T>
+struct Unk_ScalarClass
+{
+    T m_value;
+    Unk_ScalarClass() {}
+    Unk_ScalarClass(T value) : m_value(value) {}
+    Unk_ScalarClass& operator=(const Unk_ScalarClass& other) { m_value = other.m_value; return *this; }
+    operator T() const { return m_value; }
+};
+typedef Unk_ScalarClass<U32> Unk_BehaviorId;   // a string id
+// A process handle whose assignment copies the id first [V 0x10f402, 0x116e80].
+struct Unk_BehaviorHandle
+{
+    Unk_ProcessHandleRec* m_pRec;   // +0x00
+    U32                   m_id;     // +0x08
+    Unk_BehaviorHandle& operator=(const Unk_BehaviorHandle& other)
+    {
+        m_id = other.m_id;
+        m_pRec = other.m_pRec;
+        return *this;
+    }
+};
+// Returns NULL after the first assert when there is no block: callers that read the result anyway end
+// in a trap there [V 0x10b01a], the others test it [V 0x117234, 0x12c266].
 template <typename T>
 static inline const T* BehaviorPunRequired(const void* pRawParams, U32 typeId)
 {
     RECON_ASSERT(pRawParams, "pRawParams", BEHAVIOR_H_FILE, "BehaviorPunRequired", 0x32);
+    if (!pRawParams)
+        return NULL;
     const T* pParams = (const T*)pRawParams;
     RECON_ASSERT(pParams->m_typeId == typeId, "pParams->m_typeId == typeId", BEHAVIOR_H_FILE, "BehaviorPunRequired", 0x36);
     return pParams;
@@ -349,9 +377,10 @@ public:
 template <typename T>
 static inline const T* BehaviorPunOptional(const void* pRawParams, U32 typeId)
 {
+    if (!pRawParams)
+        return NULL;
     const T* pParams = (const T*)pRawParams;
-    if (pParams)
-        RECON_ASSERT(pParams->m_typeId == typeId, "pParams->m_typeId == typeId", BEHAVIOR_H_FILE, "BehaviorPunOptional", 0x29);
+    RECON_ASSERT(pParams->m_typeId == typeId, "pParams->m_typeId == typeId", BEHAVIOR_H_FILE, "BehaviorPunOptional", 0x29);
     return pParams;
 }
 
@@ -365,9 +394,8 @@ public:
     struct Params   // 0x30 bytes [I: stack slot in 0x125ce0]
     {
         Params();                // 0x111500
-        U32      m_typeId;       // +0x00 [V] 0xa3d17d9f
+        Unk_BehaviorId m_typeId;   // +0x00 [V] 0xa3d17d9f
         U32      field_04;       // +0x04 [V] 0
-        U8       pad_08[8];
         Unk_Vec4 field_10;       // +0x10 [V] 0
         I32      field_20;       // +0x20 [V] 1
     };

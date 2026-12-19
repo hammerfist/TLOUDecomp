@@ -29,11 +29,14 @@ public:
     float field_7a4;
     bool field_7a8;
     alignas(16) U8 job[0xd0];
-    CameraControlAnimatedAdjusted() : index(255),field_7a0(0),field_7a4(1),field_7a8(true) {
+    CameraControlAnimatedAdjusted() : index(255) {
         field_760.m_pos=_mm_setzero_ps();
         field_760.m_rot=_mm_setr_ps(0,0,0,1);
         field_780=_mm_setzero_ps();
         field_790=_mm_setzero_ps();
+        field_7a0=0;
+        field_7a4=1;
+        field_7a8=true;
         sub_0936f00((Unk_CastJob*)job);
         field_7a0=0;
     }

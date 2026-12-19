@@ -38,8 +38,8 @@ void SetupTwoLeanProbes(Unk_CastProbe90* probe0, Unk_CastProbe90* probe1, const 
                  "SetupTwoLeanProbes", 0x35);
     RECON_ASSERT(IsFinite3(upWs.m), "IsFinite(upWs)", PLAYER_LEAN_HELPER_FILE, "SetupTwoLeanProbes", 0x36);
 
-    float dist = *(const float*)(g_15f5110 + 0x29c);
     probe0->m_start.m = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(h0), upWs.m), groundPosWs.m);
+    float dist = *(const float*)(g_15f5110 + 0x29c);
     probe0->m_dir.m = _mm_mul_ps(_mm_set1_ps(dist), probeDirWs.m);
     probe0->m_radius = 0.1f;
     probe1->m_start.m = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(h1), upWs.m), groundPosWs.m);

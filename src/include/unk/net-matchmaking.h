@@ -20,7 +20,7 @@ void sub_03d0850(void*);
 void sub_0373090(void*);
 void sub_03e71a0();
 I32 sub_03fb380(void*);
-U32 sub_03fbef0();
+U32 sub_03fbef0(void* pMgr);
 U32 sub_0c6f800();
 void sub_0c84ff0(U32,int);
 void sub_03e7110(U32,const void*,U32);
@@ -107,9 +107,9 @@ void sub_037c5b0();
 bool sub_0309890(void*,U32,U32,U32,U32,U32,U32);
 const void* LookupPointer(U32);
 float sub_0c6f700();
-U32 sub_03fbf10();
-U32 sub_03f3420();
-bool sub_03fbed0();
+U32 sub_03fbf10(void* pMgr);
+U32 sub_03f3420(void* pMgr);
+bool sub_03fbed0(void* pMgr);
 void sub_03d0ad0(void*);
 void sub_03d0b00(void*,I32,I32);
 void sub_03d0b30(void*);
@@ -167,7 +167,7 @@ extern U8 g_15c34b1;
 struct Unk_NetReservations;
 extern Unk_NetReservations g_15c2b44;
 I32 sub_03fb3c0(void*,U32);
-U32 sub_03fbf30();
+U32 sub_03fbf30(void* mgr);
 U32 sub_03bbdf0(void*);
 void sub_03d0a70(void*);
 void sub_03afca0();
@@ -211,12 +211,15 @@ struct Room {
 static_assert(sizeof(Room)==0x38,"TU 412 room stride");
 inline void beginVote(Vote* v, const VoteMessage& msg)
 {
-    v->selected = v->winner = -1;
+    v->selected = -1;
+    v->winner = -1;
     v->choices[0] = msg.choices[0];
     v->choices[1] = msg.choices[1];
-    v->counts[0] = v->counts[1] = 0;
+    v->counts[0] = 0;
+    v->counts[1] = 0;
     v->flags[0] = 1;
-    v->flags[1] = v->flags[2] = 0;
+    v->flags[1] = 0;
+    v->flags[2] = 0;
 }
 inline void resetPlayers(Vote* v)
 {
@@ -224,8 +227,8 @@ inline void resetPlayers(Vote* v)
     sub_03f1eb0(g_15d5d40,1,1,0,0,0);
     sub_0435960(0);
     sub_0435960(1);
-    at<U8>(v,0x28) = 0;
     at<I32>(v,0x2c) = 0;
+    at<U8>(v,0x28) = 0;
 }
 inline void closeMenu()
 {
@@ -261,7 +264,7 @@ inline I32 profileScore()
 }
 inline bool profileFlag()
 {
-    return (at<U8>(profile(),0x65c)&1) && sub_03fbf30() &&
+    return (at<U8>(profile(),0x65c)&1) && sub_03fbf30(g_15d5d40) &&
             sub_03bbdf0(g_15c3398)==at<U32>(g_15dee08,0x148);
 }
 }
@@ -413,7 +416,7 @@ void sub_03c8540(Unk_Matchmaking::Entry* entries, I32 count, Unk_MatchCompare cm
 void sub_03c8ab0();
 
 extern U8 g_151c024,g_15d1a00[],g_1820740[];
-U32 sub_03fb690();
+U32 sub_03fb690(void* pMgr);
 bool sub_03e3420(void*,void*,int);
 void sub_03fe9f0(void*);
 bool sub_03bd080();
@@ -469,8 +472,9 @@ inline bool expired() { return sub_0418490(g_15dee08)<=0; }
 inline void menuTimer()
 {
     I32 now = frame();
-    I32 deadline = now + I32(sub_03c14f0()*300.0f);
-    sub_04184c0(g_15dee08,&deadline);
+    // Q14: the deadline sits in its own 8-aligned slot: a one-member object, not a scalar.
+    struct { I32 m_value; } deadline = {now + I32(sub_03c14f0()*300.0f)};
+    sub_04184c0(g_15dee08,&deadline.m_value);
 }
 inline bool readyMenu()
 {

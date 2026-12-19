@@ -141,13 +141,14 @@ uint32_t Unk_FeatureEdgeRef::GetFlags() const
 }
 
 // @func 0x006eba20
-Unk_FeatureEdgeRef::Unk_FeatureEdgeRef(const RigidBody* pBody, const Unk_FeatureEdge* pEdge)
+Unk_FeatureEdgeRef& Unk_FeatureEdgeRef::sub_06eba20(const RigidBody* pBody, const Unk_FeatureEdge* pEdge)
 {
     m_pSrcEdge = pEdge;
-    RigidBodyHandle h;
-    sub_0a6dec0(&h, pBody);
+    struct { RigidBody* m_pBody; uint32_t m_id; } h;   // not cleared first: 0xa6dec0 is its constructor
+    sub_0a6dec0((RigidBodyHandle*)&h, pBody);
     m_handle.m_id = h.m_id;
     m_handle.m_pBody = h.m_pBody;
+    return *this;
 }
 
 // @func 0x006eba50

@@ -1,4 +1,5 @@
 // TU 38. AttackInfo and event script native registrations at 0x3f320.
+#include "unk/static-init.h"
 #include "unk/game-object.h"
 #include "unk/gamelib-script.h"
 #include "unk/state-script.h"
@@ -164,14 +165,13 @@ Unk_ScriptValue sub_003f210(int argc,Unk_ScriptValue* argv,const void* self)
     }
     return Unk_SV(0);
 }
-U32 g_1568ee0;
+static Unk_StaticWord g_1568ee0(0);
 Unk_TypeRecord g_1568ee8;
 static Unk_ScriptNativeRecord natives38[8];
 
 // @func 0x0003f320 sym=_GLOBAL__sub_I_tu_0038.cpp
 static void RegisterTypes()
 {
-    g_1568ee0=0;
     static const char name[]="AttackInfo";
     sub_0beb8e0(&g_1568ee8,(void*)name,StringToStringId(name,true),sub_003ea50,0x30,0);
     __cxa_atexit((void (*)(void*))sub_0bebaa0,&g_1568ee8,g_1520448);

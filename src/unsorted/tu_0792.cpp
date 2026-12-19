@@ -63,14 +63,16 @@ static inline I32 Unk_Find(const Unk_RecentKeys* p, void* key)
 // @func 0x007b7150
 Unk_RecentKeys::Unk_RecentKeys()
 {
-    m_enabled = false;
-    m_window = 0.0f;
+    // Q14: the slot loop is written first; with it in front the stores are scheduled as in the
+    // original (slot 0's time, m_enabled, m_window, the slots, m_next).
     for (I32 i = 0; i < 16; i++) {
         m_slots[i].m_time = 0;
         m_slots[i].m_key = NULL;
         m_slots[i].m_listId = 0;
         m_slots[i].m_value = 0;
     }
+    m_enabled = false;
+    m_window = 0.0f;
     m_next = 0;
 }
 

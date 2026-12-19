@@ -1,5 +1,6 @@
 // TU 504, 0x4d7cd0..0x4db5cc, 66 functions.
 // t1ps4/src/game/player/player-death.cpp [V] assertions in UpdatePostAnim.
+#include "unk/static-init.h"
 #include "unk/player-death.h"
 #include "unk/ndlib-io.h"
 #include "unk/game-interactable.h"
@@ -27,6 +28,8 @@ inline void reset504(Character* p)
 }
 
 struct Unk_Death : Unk_PlayerStateBase {
+    // [V 0x4d8029] the three clears come before the derived vptr store of 0x4d8000: a constructor.
+    Unk_Death() : field_18(0), field_20(0), field_28(0) {}
     ~Unk_Death() override;
     void Enter() override;
     void Exit() override;
@@ -52,9 +55,6 @@ static_assert(sizeof(Unk_DeadInWater)==0x120,"water state size");
 Unk_ProcessStateObj* sub_04d7f40(const Unk_StateRecord* record, void*)
 {
     auto* p = new Unk_Death;
-    p->field_18 = 0;   // Q14: the three fields are stored before the record, as in the original
-    p->field_20 = 0;
-    p->field_28 = 0;
     p->m_pRecord = record;
     return p;
 }
@@ -70,7 +70,6 @@ bool sub_04d7f90(Character* p)
 Unk_ProcessStateObj* sub_04d8000(const Unk_StateRecord* record, void*)
 {
     auto* p = new Unk_DeadInWater;
-    p->field_18 = p->field_20 = p->field_28 = 0;
     p->field_50 = _mm_setzero_ps();
     p->water.sub_0948730();
     p->m_pRecord = record;
@@ -264,14 +263,13 @@ void Unk_DeathCtrl::vf_138(U32 a, U32 b, bool flag)
     data[0x38] = (flag << 5) | (data[0x38] & 0xdf);
 }
 
-U32 g_15eab68, g_15eab6c;
+static Unk_StaticWord g_15eab68(0);
+static Unk_StaticWord g_15eab6c(300);
 Unk_StateRecord g_15eab78, g_15eab98;
 // @func 0x004db540 sym=_GLOBAL__sub_I_player_death.cpp
 static struct Init504 {
     Init504()
     {
-        g_15eab68 = 0;
-        g_15eab6c = 300;
         sub_001b9a0(&g_15eab78,"Player","Death",sub_04d7f40,StringToStringId("Death",true),0);
         sub_001b9a0(&g_15eab98,"Player","DeadInWater",sub_04d8000,StringToStringId("DeadInWater",true),0);
     }
@@ -317,7 +315,7 @@ inline void start504(Unk_DeathCtrl* c,U32 anim,const BoundFrame* target,float bl
         c->sub_07f4e80(0,true);
     c->CreateAction(0);
     void* mem = operator new(sizeof(Unk_14b9260));
-    auto* update = new Unk_14b8d98(anim,target,false,false,blend,blend,0);
+    auto* update = new Unk_14b8d98(anim,target,blend,blend,0,false,false);
     auto* action = new(mem) Unk_14b9260(NULL);
     action->m_pUpdate = update;
     action->ValidatePointers();
@@ -593,7 +591,7 @@ inline void reaction504(Unk_DeathCtrl* c,U32 anim,const BoundFrame* frame,float 
 {
     bool simple = sub_05e9840();
     void* mem = operator new(simple ? 0xa0 : 0x170);
-    auto* update = new(mem) Unk_14b8d98(anim,frame,false,false,blend,blend,0);
+    auto* update = new(mem) Unk_14b8d98(anim,frame,blend,blend,0,false,false);
     if (!simple) {
         at<void**>(mem,0) = vt_014bb870+2;
         at<bool>(mem,0x92) = false;
@@ -636,7 +634,7 @@ void Unk_DeathCtrl::vf_78()
     bool keep = current==anim;
     CreateAction(0);
     void* mem = operator new(sizeof(Unk_14b9260));
-    auto* update = keep ? NULL : new Unk_14b8d98(anim,NULL,false,false,1,1,0);
+    auto* update = keep ? NULL : new Unk_14b8d98(anim,NULL,1,1,0,false,false);
     auto* action = new(mem) Unk_14b9260(new Unk_14b9008);
     action->m_pUpdate = update;
     action->ValidatePointers();

@@ -399,7 +399,7 @@ void BehaviorCheckDead::DoCheckBody::OnEnter()
     BoundFrame apFrame(apLoc, b1);   // constructed, not used further [V]
     Unk_Binding b2;
     BoundFrame startFrame(startLoc, b2);
-    pAction->sub_09c80f0(pAnimControl, 0x8b9e86e, &startFrame, false, false, startPhase, 0.6f, 0.4f, 1, 2, 0);
+    pAction->sub_09c80f0(pAnimControl, 0x8b9e86e, startPhase, &startFrame, false, false, 0.6f, 0.4f, 1, 2, 0);
     pSelf->field_160 = false;
 }
 

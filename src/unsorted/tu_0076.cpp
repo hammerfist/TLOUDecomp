@@ -11,7 +11,7 @@ extern U8 g_15f5110[],g_15f90b8[],g_1525030[],g_1526120[],g_16982c0[],g_15ff120[
 extern void* const g_147baa0[];
 void sub_0c84640(const char*,...);
 void sub_0a28a30(Unk_172e1b0*,I64);
-void sub_0a2f440(void*,const char*,U64,U64);
+void sub_0a2f440(void*,const char*,U32,U32);
 void sub_0a2f5e0(void*,Unk_DMenu*);
 void sub_0bcb980(U8*,const U8*);
 void sub_0ae52f0();

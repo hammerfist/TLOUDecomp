@@ -37,7 +37,6 @@ void sub_046a570(Character*);
 void sub_02d3410(void*) __asm__("_ZN24Unk_MeleeInteractControl11sub_02d3410Ev");
 void* sub_04aeeb0(Character*);
 const void* sub_0933eb0(U32);
-void* sub_07bf280(Character*);
 void sub_04677c0(Character*) __asm__("_ZN10PlayerBaseC2Ev");
 void sub_07edb40(void*) __asm__("_ZN17Unk_LipSyncWeightC1Ev");
 void sub_04d4e60(void*) __asm__("_ZN11Unk_04d4e60C1Ev");

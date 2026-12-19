@@ -117,33 +117,51 @@ void sub_0056780(void* p)
 bool sub_0056980()
 {
     if (!at<U8>(g_156a488,0x33e6) || sub_0314600(g_158d680)) return false;
-    if (g_15dee08[0x32] && !(at<U8>(&g_1568970,0x17)|g_151f734[0x74])) return false;
-    if (at<U32>(g_156a488,0x2eec)==0x2fa9f156 || (at<U32>(g_156a488,0x351c)&2))
-        return !sub_03145e0(g_158d680);
+    if (g_15dee08[0x32]) {
+        if (!(g_151f734[0x74]|at<U8>(&g_1568970,0x17))) return false;
+    }
+    U32 flags=at<U32>(g_156a488,0x2eec)==0x2fa9f156 ? 2 : 0;
+    flags|=at<U32>(g_156a488,0x351c)&2;
+    if (flags) return !sub_03145e0(g_158d680);
     return true;
 }
-static U32 modeMask(void* p)
+// One bit per mode id; bit 11 is set when no other mode bit is, bit 31 always [V 0x56ae4..0x56afd].
+union ModeMask {
+    struct {
+        U32 m_0 : 1, m_1 : 1, m_2 : 1, m_3 : 1, m_4 : 2, m_6 : 1, m_7 : 1, m_8 : 1, m_9 : 1, m_10 : 1;
+        U32 m_11 : 1, m_12 : 1, m_13 : 1, m_14 : 1, m_15 : 1;
+    };
+    struct {
+        U32 m_modes : 31;
+        U32 m_31 : 1;
+    };
+    U32 m_all;
+};
+static inline U32 modeMask(void* p)
 {
-    switch (at<U32>(p,0x2eec)) {
-    case 0x2fa9f156: return 2;
-    case 0xac529b7f: return 8;
-    case 0x83bd7614: return 64;
-    case 0x8efe50cd: return 128;
-    case 0x8a3f4d7a: return 256;
-    case 0xe13adc9f: return 512;
-    case 0xde0050be: return 1024;
-    case 0xa174861b: return 4096;
-    case 0x65e62c1b: return 8192;
-    case 0xa85741e0: return 16384;
-    case 0x7b12ceb3: return 32768;
-    default: return 2048;
-    }
+    const U32 mode=at<U32>(p,0x2eec);
+    ModeMask mask;
+    mask.m_all=0;
+    mask.m_31=1;
+    mask.m_1=mode==0x2fa9f156;
+    mask.m_3=mode==0xac529b7f;
+    mask.m_6=mode==0x83bd7614;
+    mask.m_7=mode==0x8efe50cd;
+    mask.m_8=mode==0x8a3f4d7a;
+    mask.m_9=mode==0xe13adc9f;
+    mask.m_10=mode==0xde0050be;
+    mask.m_12=mode==0xa174861b;
+    mask.m_13=mode==0x65e62c1b;
+    mask.m_14=mode==0xa85741e0;
+    mask.m_15=mode==0x7b12ceb3;
+    mask.m_11=mask.m_modes==0;
+    return mask.m_all;
 }
 
 // @func 0x00056a20
 bool sub_0056a20(void* p,U32 mask)
 {
-    return ((modeMask(p)|0x80000000u|at<U32>(p,0x351c)) & mask)!=0;
+    return ((modeMask(p)|at<U32>(p,0x351c)) & mask)!=0;
 }
 
 // @func 0x00056b10
@@ -211,7 +229,8 @@ Unk_ProcessHandle sub_0056e40(void*,I32 index)
 bool sub_0056e70(void*,I32 index,BoundFrame* out) { return sub_04aad00(index,out); }
 static bool typeBit(void* type,U32 bit)
 {
-    return (at<U64>(type,0x20+8*(bit>>6))>>(bit&63))&1;
+    U64 index=bit;
+    return (*(const U64*)((const U8*)type+0x20+8*(index>>6))>>(index&63))&1;
 }
 
 // @func 0x00056e80
@@ -236,10 +255,13 @@ void* sub_0056f30(void*,void* obj)
         return p;
     }
     auto type=at<void*>(obj,0x38);
-    bool special=typeBit(type,at<U32>(&g_1645530,0x14)) || typeBit(type,at<U32>(&g_156ab30,0x14));
+    if (typeBit(type,at<U32>(&g_1645530,0x14)) || typeBit(type,at<U32>(&g_156ab30,0x14))) {
+        auto p=operator new(16);
+        sub_0033770(p);
+        return p;
+    }
     auto p=operator new(16);
-    if (special) sub_0033770(p);
-    else sub_0032dc0(p);
+    sub_0032dc0(p);
     return p;
 }
 
@@ -435,7 +457,7 @@ bool sub_0057540(void* p) { return at<bool>(p,0x2e96); }
 const char* Unk_ProcessSpawnInfo::vf_00(const char* def) { return def; }
 
 // @func 0x00057560
-char Unk_ProcessSpawnInfo::vf_08(StringId32,const char* def) { return *def; }
+bool Unk_ProcessSpawnInfo::vf_08(StringId32,const bool* def) { return *def; }
 
 // @func 0x00057570
 I32 sub_0057570(void*,U32,const I32* def) { return *def; }

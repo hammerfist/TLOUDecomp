@@ -49,6 +49,30 @@ static inline void SetVertex(Unk_HudVertex* v, float x, float y, const Unk_Vec4f
     v->m_color1 = UnkR_Load(*pColor1);
 }
 
+// Corner (x, y) with texcoord (u, w) and the two colours; the caller reads the colours (and the
+// texcoord) before the vertex is written [V 0xaf810d, 0xaf8147].  The texcoord comes either as two
+// floats or as a whole pair (copied as one 8-byte move [V 0xaf8139]).
+static inline void SetVertexUv(Unk_HudVertex* v, float x, float y, float u, float w, __m128 color0,
+                               __m128 color1)
+{
+    v->m_pos[0] = x;
+    v->m_pos[1] = y;
+    v->m_pos[2] = 0.0f;
+    v->m_uv.x = u;
+    v->m_uv.y = w;
+    v->m_color0 = color0;
+    v->m_color1 = color1;
+}
+static inline void SetVertexUv(Unk_HudVertex* v, float x, float y, Unk_HudVec2 uv, __m128 color0, __m128 color1)
+{
+    v->m_pos[0] = x;
+    v->m_pos[1] = y;
+    v->m_pos[2] = 0.0f;
+    v->m_uv = uv;
+    v->m_color0 = color0;
+    v->m_color1 = color1;
+}
+
 // @func 0x00af8000
 // Axis-aligned quad between corners p0 and p1 with texcoords uv0 / uv1; 'top' colours the p0.y
 // edge, 'bottom' the p1.y edge, 'color1' all four corners (48 callers).  Roles INFERRED.
@@ -56,17 +80,15 @@ void sub_0af8000(Unk_HudQuad* pQuad, const Unk_HudVec2* p0, const Unk_HudVec2* p
                  const Unk_Vec4f* top, const Unk_Vec4f* bottom, const Unk_HudVec2* uv0,
                  const Unk_HudVec2* uv1, const Unk_Vec4f* color1)
 {
+    const float x0 = p0->x;
+    const float y0 = p0->y;
+    const float x1 = p1->x;
+    const float y1 = p1->y;
     Unk_HudVertex* v = pQuad->m_verts;
-    SetVertex(&v[0], p0->x, p0->y, top, color1);
-    v[0].m_uv = *uv0;
-    SetVertex(&v[1], p1->x, p0->y, top, color1);
-    v[1].m_uv.x = uv1->x;
-    v[1].m_uv.y = uv0->y;
-    SetVertex(&v[2], p1->x, p1->y, bottom, color1);
-    v[2].m_uv = *uv1;
-    SetVertex(&v[3], p0->x, p1->y, bottom, color1);
-    v[3].m_uv.x = uv0->x;
-    v[3].m_uv.y = uv1->y;
+    SetVertexUv(&v[0], x0, y0, *uv0, UnkR_Load(*top), UnkR_Load(*color1));
+    SetVertexUv(&v[1], x1, y0, uv1->x, uv0->y, UnkR_Load(*top), UnkR_Load(*color1));
+    SetVertexUv(&v[2], x1, y1, *uv1, UnkR_Load(*bottom), UnkR_Load(*color1));
+    SetVertexUv(&v[3], x0, y1, uv0->x, uv1->y, UnkR_Load(*bottom), UnkR_Load(*color1));
     pQuad->m_100 = 0;
 }
 
@@ -81,16 +103,10 @@ void sub_0af8100(Unk_HudQuad* pQuad, const Unk_HudRect* pRect, const Unk_HudVec2
     float x1 = x0 + pRect->m_w;
     float y1 = y0 + pRect->m_h;
     Unk_HudVertex* v = pQuad->m_verts;
-    SetVertex(&v[0], x0, y0, color0, color1);
-    v[0].m_uv = pRect->m_uv0;
-    SetVertex(&v[1], x1, y0, color0, color1);
-    v[1].m_uv.x = pRect->m_uv1.x;
-    v[1].m_uv.y = pRect->m_uv0.y;
-    SetVertex(&v[2], x1, y1, color0, color1);
-    v[2].m_uv = pRect->m_uv1;
-    SetVertex(&v[3], x0, y1, color0, color1);
-    v[3].m_uv.x = pRect->m_uv0.x;
-    v[3].m_uv.y = pRect->m_uv1.y;
+    SetVertexUv(&v[0], x0, y0, pRect->m_uv0, UnkR_Load(*color0), UnkR_Load(*color1));
+    SetVertexUv(&v[1], x1, y0, pRect->m_uv1.x, pRect->m_uv0.y, UnkR_Load(*color0), UnkR_Load(*color1));
+    SetVertexUv(&v[2], x1, y1, pRect->m_uv1, UnkR_Load(*color0), UnkR_Load(*color1));
+    SetVertexUv(&v[3], x0, y1, pRect->m_uv0.x, pRect->m_uv1.y, UnkR_Load(*color0), UnkR_Load(*color1));
     pQuad->m_100 = 0;
 }
 
@@ -247,16 +263,10 @@ static inline void Hq_BuildRectQuad(Unk_HudQuad* pQuad, float x0, float y0, floa
                                     const Unk_Vec4f* color1)
 {
     Unk_HudVertex* v = pQuad->m_verts;
-    SetVertex(&v[0], x0, y0, color0, color1);
-    v[0].m_uv = *uv0;
-    SetVertex(&v[1], x1, y0, color0, color1);
-    v[1].m_uv.x = uv1->x;
-    v[1].m_uv.y = uv0->y;
-    SetVertex(&v[2], x1, y1, color0, color1);
-    v[2].m_uv = *uv1;
-    SetVertex(&v[3], x0, y1, color0, color1);
-    v[3].m_uv.x = uv0->x;
-    v[3].m_uv.y = uv1->y;
+    SetVertexUv(&v[0], x0, y0, *uv0, UnkR_Load(*color0), UnkR_Load(*color1));
+    SetVertexUv(&v[1], x1, y0, uv1->x, uv0->y, UnkR_Load(*color0), UnkR_Load(*color1));
+    SetVertexUv(&v[2], x1, y1, *uv1, UnkR_Load(*color0), UnkR_Load(*color1));
+    SetVertexUv(&v[3], x0, y1, uv0->x, uv1->y, UnkR_Load(*color0), UnkR_Load(*color1));
     pQuad->m_100 = 0;
 }
 
@@ -275,24 +285,11 @@ void sub_0af8210(Unk_HudQuad* pQuad, const Unk_HudRect* pRect, const Unk_HudVec2
 void sub_0af8320(Unk_HudQuad* pQuad, const Unk_HudColorRect* pRect, const Unk_HudVec2* offset,
                  const Unk_Vec4f* color0, const Unk_HudVec2* uv0, const Unk_HudVec2* uv1, const Unk_Vec4f* color1)
 {
-    float x0 = offset->x + pRect->m_x;
-    float y0 = offset->y + pRect->m_y;
-    float x1 = x0 + pRect->m_w;
-    float y1 = y0 + pRect->m_h;
     Unk_Vec4f c;
     UnkR_Store(c, _mm_mul_ps(UnkR_Load(*color0), UnkR_Load(pRect->m_color)));
-    Unk_HudVertex* v = pQuad->m_verts;
-    SetVertex(&v[0], x0, y0, &c, color1);
-    v[0].m_uv = *uv0;
-    SetVertex(&v[1], x1, y0, &c, color1);
-    v[1].m_uv.x = uv1->x;
-    v[1].m_uv.y = uv0->y;
-    SetVertex(&v[2], x1, y1, &c, color1);
-    v[2].m_uv = *uv1;
-    SetVertex(&v[3], x0, y1, &c, color1);
-    v[3].m_uv.x = uv0->x;
-    v[3].m_uv.y = uv1->y;
-    pQuad->m_100 = 0;
+    float x0 = offset->x + pRect->m_x;
+    float y0 = offset->y + pRect->m_y;
+    Hq_BuildRectQuad(pQuad, x0, y0, x0 + pRect->m_w, y0 + pRect->m_h, &c, uv0, uv1, color1);
 }
 
 // @func 0x00af8420

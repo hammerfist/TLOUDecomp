@@ -647,7 +647,7 @@ bool Unk_EvadeController::sub_015abe0(const Unk_Vec4& dir)
     sub_0107320(Unk_NavCharProcess(npc),bestId,0,0,false);
     BoundFrame target(frame);
     target.SetLocatorWs(best);
-    m_action18.sub_09c80f0(a,0x679d97eb,&target,false,false,0,.4f,.4f,1,2,0);
+    m_action18.sub_09c80f0(a,0x679d97eb,0,&target,false,false,.4f,.4f,1,2,0);
     if (!field_78) {
         field_78=true;
         sub_08691d0((Character*)npc,"",0,"");

@@ -32,14 +32,14 @@ static const char s_file[] =
 struct Unk_DebugMenu;
 struct Unk_DebugMenuItem;
 typedef bool (*Unk_DebugMenuFn)(Unk_DebugMenuItem* pItem, int msg);   // msg 4: activate [I]
-void sub_0a2d900(Unk_DebugMenu* pMenu, const char* name, void* a, void* b);   // 0xa2d900 menu ctor
+void sub_0a2d900(Unk_DebugMenu* pMenu, const char* name, U32 a, U32 b);   // 0xa2d900 menu ctor
 void sub_0a2da80(Unk_DebugMenu* pMenu);                                        // 0xa2da80 delete all items
 void sub_0a2db80(Unk_DebugMenu* pMenu, Unk_DebugMenuItem* pItem);              // 0xa2db80 append
 void sub_0a2dc80(Unk_DebugMenu* pMenu, Unk_DebugMenuItem* pItem);              // 0xa2dc80 insert first [I]
 void sub_0a2cdc0(Unk_DebugMenuItem* pItem, const char* name, Unk_DebugMenu* pSubMenu, Unk_DebugMenuFn fn,
                  void* data);                                                  // 0xa2cdc0 submenu item
-void sub_0a2c830(Unk_DebugMenuItem* pItem, const char* name, Unk_DebugMenuFn fn, void* a, void* b); // 0xa2c830 function item
-void sub_0a29930(Unk_DebugMenuItem* pItem, const char* name, Unk_DebugMenuFn fn, U64 data, void* a); // 0xa29930 bool item
+void sub_0a2c830(Unk_DebugMenuItem* pItem, const char* name, Unk_DebugMenuFn fn, U64 data, U32 a); // 0xa2c830 function item
+void sub_0a29930(Unk_DebugMenuItem* pItem, const char* name, Unk_DebugMenuFn fn, U64 data, U32 a); // 0xa29930 bool item
 void sub_0a29670(Unk_DebugMenuItem* pItem, const char* text, U32 color, void* a);   // 0xa29670 text item
 U64  sub_0be8930(U32 id);    // 0xbe8930 pack a string id as item data
 U32  sub_0be8910(U64 data);  // 0xbe8910 unpack it
@@ -118,7 +118,7 @@ static bool WalkUpdateSelectProcessByNameMenu(Process* p, void* pData);
 Unk_DebugMenuItem* sub_0a73ea0(const char* itemName, const char* menuName, U32 mode)
 {
     Unk_DebugMenu* pMenu = (Unk_DebugMenu*)operator new(0xb0);
-    sub_0a2d900(pMenu, menuName, NULL, NULL);
+    sub_0a2d900(pMenu, menuName, 0, 0);
     g_1769954[0] = 0;
     g_1769954[1] = 1;
     *(U32**)((U8*)pMenu + 0x50) = &g_1769954[mode];
@@ -167,7 +167,7 @@ void UpdateSelectProcessByNameMenu(Unk_DebugMenu* pSubMenu)
             char label[0x200];
             snprintf(label, sizeof(label), "%s (%s)", "unknown", schema);
             Unk_DebugMenuItem* pItem = (Unk_DebugMenuItem*)operator new(0xa0);
-            sub_0a29930(pItem, label, sub_0a74630, sub_0be8930(userId), NULL);
+            sub_0a29930(pItem, label, sub_0a74630, sub_0be8930(userId), 0);
             sub_0a2db80(pSubMenu, pItem);
         }
         if (info.m_overflow) {
@@ -198,7 +198,7 @@ static bool sub_0a742c0(Unk_DebugMenuItem* pItem, int msg);
 Unk_DebugMenuItem* sub_0a74280(const char* name)
 {
     Unk_DebugMenuItem* pItem = (Unk_DebugMenuItem*)operator new(0xa0);
-    sub_0a2c830(pItem, name, sub_0a742c0, NULL, NULL);
+    sub_0a2c830(pItem, name, sub_0a742c0, 0, 0);
     return pItem;
 }
 

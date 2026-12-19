@@ -4,6 +4,7 @@
 // Its PostJointUpdate_Async applies the weighted pose and animated light.
 // 0x699250 is the visitor destructor, outside the flashlight vtable.
 #include <stddef.h>
+#include "unk/static-init.h"
 #include "unk/game-weapon-pose.h"
 #include "unk/assert.h"
 
@@ -15,7 +16,7 @@ using namespace Unk_WeaponPose;
 
 Unk_TypeRecord g_160f660;
 Unk_StateRecord g_160f6f0;
-U32 g_160f5f0;
+static Unk_StaticWord g_160f5f0(0);
 I32 g_15203ec=1;
 using Flash=ProcessWeaponFlashlight;
 using Segment=Unk_696210_Segment;
@@ -210,7 +211,6 @@ void ProcessWeaponFlashlight::Active::Update() { ProcessWeaponBase::Active::Upda
 static struct Unk_Init668 {
     Unk_Init668() {
         static const char name[]="ProcessWeaponFlashlight";
-        g_160f5f0=0;
         U32 id=StringToStringId(name,true);
         sub_0beb8e0(&g_160f660,(void*)name,id,ProcessWeaponFlashlight_Factory,0x10000,StringToStringId("ProcessWeaponBase",true));
         __cxa_atexit((void(*)(void*))sub_0bebaa0,&g_160f660,g_1520448);

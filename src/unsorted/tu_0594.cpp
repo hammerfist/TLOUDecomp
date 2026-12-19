@@ -26,6 +26,11 @@ struct Unk_PackNode594
     bool enabled;
     uint8_t pad_25[3];
     Locator* local;
+    Unk_PackNode594() : next(nullptr), prev(nullptr), id(0), local(nullptr)
+    {
+        owner.m_pRec = nullptr;
+        owner.m_id = 0;
+    }
     Process* object() const { return Unk_ProcessFromHandle(owner); }
 };
 using Node = Unk_PackNode594;
@@ -60,6 +65,11 @@ template<class T> static inline void relocate(T*& value, intptr_t delta, uintptr
     char* q = (char*)value;
     if (q < (char*)hi && q >= (char*)lo && q)
         value = (T*)(q + delta);
+}
+static inline void initHandle(Handle& h, const Process* p)
+{
+    h.m_pRec = p ? p->m_pHandle : nullptr;
+    h.m_id = p ? p->field_8c : 0;
 }
 static inline void unlinkNode(Node* node)
 {
@@ -163,9 +173,9 @@ template<class T, int Offset> static inline int bindPack(T* p, Spawn* spawn)
     node = nullptr;
     int status = p->T::vf_60(spawn);
     if (status <= 0) {
-        node = new Node{};
+        node = new Node;
         sub_05f4620(node, (Process*)p, spawn);
-        call<void>(p, 0xc8, at<void*>(&g_1769bb0, 0xf8));
+        p->ChangeParentProcess(g_1769bb0.field_f8);
     }
     return status;
 }
@@ -310,9 +320,10 @@ void sub_05f7980(Process* p, uint32_t count, const int32_t* indices, const Locat
 // @func 0x005f7b90
 void sub_05f7b90(Process* p)
 {
-    auto& h = g_15f8ec0[g_15f8eb8++];
-    h.m_pRec = p ? p->m_pHandle : nullptr;
-    h.m_id = p ? p->field_8c : 0;
+    Handle& slot = g_15f8ec0[g_15f8eb8++];
+    Handle handle;
+    initHandle(handle, p);
+    slot = handle;
 }
 
 // @func 0x005f74a0
@@ -569,12 +580,14 @@ int sub_05f5320(NdSimpleObject* p, Spawn* spawn)
             at<U32>(p, 0x40c) = at<U32>(physics, 0x10);
         }
     }
-    U32 id = 0;
-    if (call<int>(spawn, 0x20, 0x548efa93u, &id)) {
-        node = new Node{};
+    // Q14: the image keeps this default in an 8-byte stack slot; only the id is used.
+    union { U32 m_id; U64 m_raw; } id;
+    id.m_id = 0;
+    if (call<int>(spawn, 0x20, 0x548efa93u, &id.m_id)) {
+        node = new Node;
         sub_05f4620(node, p, spawn);
-        call<void>(p, 0xc8, g_1769bb0.field_f8);
     }
+    p->ChangeParentProcess(g_1769bb0.field_f8);
     sub_05f5480(p, spawn);
     return status;
 }
@@ -593,12 +606,12 @@ void sub_05f5850(NdSimpleObject* p, intptr_t delta, uintptr_t lo, uintptr_t hi)
 // @func 0x005f70a0
 void sub_05f70a0(Process* p)
 {
-    auto& node = at<Node*>(p, 0x4a0);
+    Node* node = at<Node*>(p, 0x4a0);
     if (node) {
         unlinkNode(node);
         delete node;
-        node = nullptr;
     }
+    at<Node*>(p, 0x4a0) = nullptr;
 }
 
 // @func 0x005f5920
@@ -752,15 +765,16 @@ bool sub_05f5ec0(const Locator& loc, U32 id, float radius)
 void sub_05f6300(Process* p, Process* child)
 {
     U32 index = at<U32>(p, 0x410)++;
-    auto& h = at<Handle>(p, 0x418 + sizeof(Handle) * index);
-    h.m_pRec = child ? child->m_pHandle : nullptr;
-    h.m_id = child ? child->field_8c : 0;
+    Handle& slot = at<Handle>(p, 0x418 + sizeof(Handle) * index);
+    Handle handle;
+    initHandle(handle, child);
+    slot = handle;
 }
 
 static inline RigidBody* body594(Process* p, Process* owner)
 {
     void* physics = at<void*>(owner, 0x210);
-    return &at<RigidBody>(at<void*>(physics, 0x48), at<U32>(p, 0x130) * 0x120);
+    return &at<RigidBody>(at<void*>(physics, 0x48), (U64)at<U32>(p, 0x130) * 0x120);
 }
 
 // @func 0x005f8060

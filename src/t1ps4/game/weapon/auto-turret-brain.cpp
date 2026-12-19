@@ -2,11 +2,12 @@
 // Evidence: assert path in Fire and type registration in 0x69d100. Reconstructed by gp8.
 // INFERRED: script-driven controller, alternate target process or bound frame,
 // an asynchronous collision query and an update timer. See unk/game-turret.h.
+#include "unk/static-init.h"
 #include "unk/game-turret.h"
 using namespace Unk_Turret;
 
 Unk_TypeRecord g_160f7d0;
-static U64 g_160f7c0;
+static Unk_StaticWord g_160f7c0(0);
 static AutoTurretBrain* g_160f7c8;
 Unk_ScriptNativeRecord g_160f860,g_160f878,g_160f890,g_160f8a8;
 static Unk_CastJob* casts(AutoTurretBrain* b) { return (Unk_CastJob*)b->field_2a0; }
@@ -534,7 +535,6 @@ namespace {
 struct Unk_Init670 {
     Unk_Init670() {
         static const char name[]="AutoTurretBrain";
-        g_160f7c0=0;
         U32 id=StringToStringId(name,true);
         sub_0beb8e0(&g_160f7d0,(void*)name,id,sub_069a2b0,0x10000,StringToStringId("SsProcess",true));
         __cxa_atexit((void(*)(void*))sub_0bebaa0,&g_160f7d0,g_1520448);

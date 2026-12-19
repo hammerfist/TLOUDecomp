@@ -194,7 +194,7 @@ void sub_05f9da0(Sync* p)
 {
     if (Process* target = other(p)) {
         auto* simple = sub_09f9d20(control(target), 0x7668dbb7);
-        if (simple) sub_09c6e90((AnimLayer*)simple, 1, 0.2f);
+        if (simple) sub_09c6e90((AnimLayer*)simple, 0.2f, 1);
     }
 }
 

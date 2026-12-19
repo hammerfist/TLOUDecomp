@@ -55,10 +55,10 @@ public:
 };
 typedef bool (*Unk_DMenuCallback)(Unk_DMenuItem* pItem, I32 msg);   // msg 4 = execute, 0 = open [I]
 
-void           sub_0a2d900(Unk_DMenu* m, const char* name, U64 a, U64 b);                        // menu ctor
+void           sub_0a2d900(Unk_DMenu* m, const char* name, U32 a, U32 b);                        // menu ctor
 void           sub_0a2cdc0(Unk_DMenuItem* it, const char* name, Unk_DMenu* sub, Unk_DMenuCallback cb, U64 a); // submenu item
-void           sub_0a2c830(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, U64 data, U64 a); // function item
-void           sub_0a29930(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, U64 data, U64 a); // toggle item (callback state)
+void           sub_0a2c830(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, U64 data, U32 a); // function item
+void           sub_0a29930(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, U64 data, U32 a); // toggle item (callback state)
 void           sub_0a29830(Unk_DMenuItem* it, const char* name, bool* pValue);                    // bool item
 void           sub_0a29510(Unk_DMenuItem* it);                                                     // separator (0x90 bytes)
 void           sub_0a2b960(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, I32 width,
@@ -104,7 +104,7 @@ extern U8  g_167af58[];        // type record (SsProcess) used in the is-a test 
 extern U8  g_172db10[];        // camera globals; +0x260 offset direction [I]
 extern float g_1520558;        // [V] 1.1 distance scale
 extern float g_15205d0;        // [V] 20.0 default audio prefetch radius
-extern U32 g_15205d4;          // [V] -1 initially; manager change counter last seen by the spawn menu
+static U32 g_15205d4 = 0xffffffff;          // [V] -1 initially; manager change counter last seen by the spawn menu
 extern U8  g_15207a0[];        // [V] +0x2a / +0x2b NPC script history options
 extern bool g_17697f8;         // [V] "Disable Deferred Events"
 extern U32  g_163b248;         // [V] number of selected IGC name ids
@@ -390,9 +390,10 @@ bool sub_076a3c0(Unk_DMenuItem* pItem, I32 msg)
         }
     }
     if (msg == 4) {
-        bool result = !all;
+        const bool wasAll = all;
+        all = !all;
         sub_0777d50(&g_1642b90);
-        if (pMenu != NULL && !all) {
+        if (pMenu != NULL && !wasAll) {
             for (I32 i = 2; i < pMenu->m_numItems; ++i) {
                 Unk_DMenuItem* it = sub_0a2d410(pMenu, i);
                 if (it == NULL || it->m_data == 0)
@@ -400,7 +401,6 @@ bool sub_076a3c0(Unk_DMenuItem* pItem, I32 msg)
                 sub_0777ac0(&g_1642b90, sub_0be8910((U64)it->m_data), true);
             }
         }
-        all = result;
     }
     return all;
 }
@@ -412,7 +412,7 @@ bool sub_076a4e0(Unk_DMenuItem* pItem, I32 msg)
 {
     if (msg == 4) {
         const char* name = pItem->m_name;
-        StringId32 id = sub_0bc2900(&name).m_id;
+        const U64 id = sub_0bc2900(&name).m_id;
         SsProcess* p = sub_07762f0(&g_1642b90, id, NULL, NULL, false, 0, NULL);
         if (p != NULL) {
             sub_0a802f0(p, id);
@@ -787,10 +787,11 @@ bool sub_076bc20(Unk_DMenuItem* pItem, I32 msg)
 bool sub_076bc40(Unk_DMenuItem* pItem, I32 msg)
 {
     if (msg == 4) {
-        StringId32 id = 0;
-        sub_0777980(&g_1642b90, sub_076ccc0, &id);
-        if (id != 0)
-            sub_0777840(&g_1642b90, id);
+        union { StringId32 m_id; U64 m_raw; } id;   // Q14: the id lives in an 8-byte slot [V 0x76bc5b]
+        id.m_id = 0;
+        sub_0777980(&g_1642b90, sub_076ccc0, &id.m_id);
+        if (id.m_id != 0)
+            sub_0777840(&g_1642b90, id.m_id);
     }
     return true;
 }

@@ -777,26 +777,23 @@ public:
 };
 static_assert(sizeof(Unk_14b53f8) == 0x60, "heal action size");
 
-static inline void HealNotice(Character* player, const char* name, U32 textId, I32 kind, I32 ticks)
+static inline void ShowHealMessage(Character* player, char* message, I32 kind, I32 ticks)
 {
-    char message[128] = {};
-    sub_0be51e0(&g_1a89460, message, sizeof(message), textId, name, nullptr, nullptr);
     auto* hud = (Unk_GameHud*)(g_1512a10 + UNK_AT(U32, player, 0x27d4) * 0x5f0);
     auto icon = sub_0af54e0(0xbd1f2141, 0);
     sub_0612d50(hud, kind, message, &icon, -1, &ticks);
 }
 
-static inline void SendBandageEvent(Process* dest, U32 message, Unk_SsAnimateParams* params = nullptr)
+static inline void HealNotice(Character* player, const char* name, U32 textId, I32 kind, I32 ticks)
 {
-    auto sender = Unk_NetHandleOf(GetContextProcess());
-    auto target = Unk_NetHandleOf(dest);
-    Unk_BoxedValue ret, arg = {}, empty = {};
-    if (params) {
-        arg.m_type = 15;
-        sub_0becb40((void**)&arg.m_value, params);
-    }
-    sub_0a71ca0(&ret, sender.m_pRec, sender.m_id, message, target.m_pRec, target.m_id,
-                &arg, &empty, &empty, &empty);
+    char message[128] = {};
+    sub_0be51e0(&g_1a89460, message, sizeof(message), textId, name, nullptr, nullptr);
+    ShowHealMessage(player, message, kind, ticks);
+}
+
+static inline Unk_Vec4 WorldPosition(BoundFrame& frame)
+{
+    return frame.GetLocatorWs().m_pos;
 }
 
 // @func 0x004453f0
@@ -1011,8 +1008,8 @@ void Unk_14b52e0::vf_38(Process* pTarget)
     CreateAction(0);
     void* mem = ::operator new(sizeof(Unk_14b53f8));
     auto* update = new Unk_14b5468;
-    new (update->m_10) Unk_14b91e0(0x9d0cb9b9, 0x41fc9ada, nullptr, false, false, 0.4f, 0.4f, 0, 1);
-    new (update->m_b0) Unk_14b91e0(0x890f0b2, 0x2a34fd91, nullptr, false, false, 0.8f, 0.8f, 0, 1);
+    new (update->m_10) Unk_14b91e0(0x9d0cb9b9, 0x41fc9ada, nullptr, 0.4f, 0.4f, 0, false, false, 1);
+    new (update->m_b0) Unk_14b91e0(0x890f0b2, 0x2a34fd91, nullptr, 0.8f, 0.8f, 0, false, false, 1);
     auto* finish = new Unk_14b8ce8(0x9d0cb9b9, 0x41fc9ada);
     sub_07f4cd0(1, new (mem) Unk_14b53f8(finish, update, slot));
 }
@@ -1025,8 +1022,19 @@ void Unk_14b52e0::vf_40()
     sub_07f4e80(1, true);
     CreateAction(1);
     auto* action = new Unk_CommonAction(nullptr, nullptr,
-        new Unk_14b91e0(0xcec673aa, 0x41fc9ada, nullptr, false, false, 0.4f, 0.4f, 0, 1));
+        new Unk_14b91e0(0xcec673aa, 0x41fc9ada, nullptr, 0.4f, 0.4f, 0, false, false, 1));
     sub_07f4cd0(1, action);
+}
+
+template <class T>
+static inline bool IsActiveTracker(T* pTracker)
+{
+    return pTracker && !sub_0384e30(pTracker) && !sub_0388d70(pTracker);
+}
+
+static inline I32 MinHealth(I32 a, I32 b)
+{
+    return a <= b ? a : b;
 }
 
 // @func 0x004471f0
@@ -1036,21 +1044,21 @@ void Unk_14b52e0::CompleteAllyHealingMe()
     if (hp) {
         Process* p = m_hHealer.ToProcess();
         auto* healer = sub_03f4800(g_15d5d40, p);
-        bool apply = p != nullptr;
-        if (p && Unk_NetIsNetGame()) {
-            auto* me = sub_03f4800(g_15d5d40, m_pOwner);
-            apply = me && !sub_0384e30(me) && !sub_0388d70(me)
-                 && healer && !sub_0384e30(healer) && !sub_0388d70(healer);
-        }
-        if (apply) {
-            I32 maxHp = hp->vf_b8();
-            I32 next = hp->vf_b0() + m_154;
-            hp->vf_50(next < maxHp ? next : maxHp);
-            sub_0436630(m_pOwner, nullptr);
+        if (p) {
+            bool apply = true;
             if (Unk_NetIsNetGame()) {
-                RECON_ASSERT(healer, "pHealerTracker", PLAYER_HEAL_FILE, "CompleteAllyHealingMe", 0x20d);
-                I32 count = (I32)sub_0389290(healer, 0xf1e87625, 1.0f, nullptr);
-                sub_0438130(healer, nullptr, 0x7e7bedd4, count > 0 ? count : 1);
+                auto* me = sub_03f4800(g_15d5d40, m_pOwner);
+                apply = IsActiveTracker(me) && IsActiveTracker(healer);
+            }
+            if (apply) {
+                I32 maxHp = hp->vf_b8();
+                hp->vf_50(MinHealth(maxHp, hp->vf_b0() + m_154));
+                sub_0436630(m_pOwner, nullptr);
+                if (Unk_NetIsNetGame()) {
+                    RECON_ASSERT(healer, "pHealerTracker", PLAYER_HEAL_FILE, "CompleteAllyHealingMe", 0x20d);
+                    I32 count = (I32)sub_0389290(healer, 0xf1e87625, 1.0f, nullptr);
+                    sub_0438130(healer, nullptr, 0x7e7bedd4, count > 0 ? count : 1);
+                }
             }
         }
     }
@@ -1083,10 +1091,14 @@ void Unk_14b52e0::vf_f0()
     if (!other || !me)
         return;
     const char* name = sub_038ae20(me, other);
-    Unk_Vec4 a = m_pOwner->m_boundFrame.GetLocatorWs().m_pos;
-    Unk_Vec4 b = healer->m_boundFrame.GetLocatorWs().m_pos;
-    Unk_Vec4 eps(_mm_set1_ps(3.5f));
-    HealNotice(m_pOwner, name, sub_06e0110(a, b, eps) ? 0x70bb53c : 0x8da83b48, 11, 0);
+    char message[128] = {};
+    Unk_Vec4 a = WorldPosition(m_pOwner->m_boundFrame);
+    Unk_Vec4 b = WorldPosition(healer->m_boundFrame);
+    if (sub_06e0110(a, b, Unk_Vec4(_mm_set1_ps(3.5f))))
+        sub_0be51e0(&g_1a89460, message, sizeof(message), 0x70bb53c, name, nullptr, nullptr);
+    else
+        sub_0be51e0(&g_1a89460, message, sizeof(message), 0x8da83b48, name, nullptr, nullptr);
+    ShowHealMessage(m_pOwner, message, 11, 0);
 }
 
 // @func 0x004478b0
@@ -1137,7 +1149,7 @@ void Unk_14b53f8::vf_10(void* owner)
     auto* player = (Character*)owner;
     Unk_CommonAction::vf_10(owner);
     void* control = UNK_AT(void*, player, 0x10d0);
-    UNK_VCALL(void, control, 0x50)(control);
+    UNK_VCALL(void, control, 0x50, float)(control, 0.6f);   // [V 0x447b96]
     if (!Unk_HealOf(player)->vf_88()) {
         Unk_HealOf(player)->ApplyBandage(m_slot);
         Unk_SpawnInfo_14ed1f0 info(0x2db62a42, g_1769bb0.field_f8);
@@ -1150,8 +1162,22 @@ void Unk_14b53f8::vf_10(void* owner)
             BoundFrame frame(player->m_boundFrame);
             GetBoundFrameFromAttachPoint(player, 0x4f62cd9d, &frame);
             OverrideApOrigin(&params, frame);
-            SendBandageEvent(bandage, 0x9a3f435, &params);
-            SendBandageEvent(bandage, 0xf57ba7ff);
+            auto sender = Unk_NetHandleOf(GetContextProcess());
+            auto target = Unk_NetHandleOf(bandage);
+            Unk_BoxedValue p0, p1, p2, p3, result;
+            p0.m_type = 15;
+            sub_0becb40((void**)&p0.m_value, &params);
+            p3.m_type = p2.m_type = p1.m_type = 0;
+            p3.m_value = p2.m_value = p1.m_value = 0;
+            sub_0a71ca0(&result, sender.m_pRec, sender.m_id, 0x9a3f435, target.m_pRec, target.m_id,
+                        &p0, &p1, &p2, &p3);
+            auto sender2 = Unk_NetHandleOf(GetContextProcess());
+            auto target2 = Unk_NetHandleOf(bandage);
+            Unk_BoxedValue q0, q1, q2, q3;
+            q3.m_type = q2.m_type = q1.m_type = q0.m_type = 0;
+            q3.m_value = q2.m_value = q1.m_value = q0.m_value = 0;
+            sub_0a71ca0(&result, sender2.m_pRec, sender2.m_id, 0xf57ba7ff, target2.m_pRec, target2.m_id,
+                        &q0, &q1, &q2, &q3);
             m_bandage.Set(bandage);
         }
     }

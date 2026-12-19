@@ -65,9 +65,9 @@ static inline Process* Unk_ProcessFromRecUnchecked(Unk_ProcessHandleRec* pRec)
 // In network games byte +0x34cc of *g_156a488, else false.
 bool sub_037cd90()
 {
-    if (!Unk_NetIsNetGame())
-        return false;
-    return *(const bool*)((const U8*)g_156a488 + 0x34cc);
+    if (Unk_NetIsNetGame())
+        return *(const bool*)((const U8*)g_156a488 + 0x34cc);
+    return false;
 }
 
 // @func 0x0037cdc0
@@ -143,7 +143,9 @@ U32 sub_037d0e0()
     typedef bool (*Fn20)(void*);
     void* pObj = (void*)g_156a488;
     const bool b = Unk_NetVSlot<Fn20>(pObj, 0x20)(pObj);
-    const U32 mode = *(const U32*)(g_15dee08 + 0x13c) == 0x22442966 ? 3 : (U32)b + 1;
+    U32 mode = (U32)b + 1;
+    if (*(const U32*)(g_15dee08 + 0x13c) == 0x22442966)
+        mode = 3;
     return mode | base;
 }
 

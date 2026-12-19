@@ -69,7 +69,7 @@ static inline float Unk_HalfToFloat(I16 h)
 
 static inline char Unk_ToLower(char c)
 {
-    return (U8)(c - 'A') < 26 ? (char)(c + 0x20) : c;
+    return (char)(c + ((U8)(c - 'A') < 26 ? 0x20 : 0));
 }
 
 static inline U32 Unk_MusicModule()
@@ -90,6 +90,17 @@ static inline void Unk_ShiftTime(U32& t, I32 delta)
         const U32 n = t + delta;
         t = n ? n : 1;
     }
+}
+
+// Two neighbouring times, read together as one 8-byte value before either is written [V 0x727d35].
+// Q14: the pair is passed by value, which keeps the single 8-byte load.
+struct Unk_TimePair { U32 a, b; };
+static inline void Unk_ShiftTimes(Unk_TimePair old, U32& t0, U32& t1, I32 delta)
+{
+    if (old.a != 0)
+        t0 = old.a + delta ? old.a + delta : 1;
+    if (old.b != 0)
+        t1 = old.b + delta ? old.b + delta : 1;
 }
 
 // Clear a table: the (empty) element walk of the inlined clear(), then every node back on the
@@ -528,10 +539,8 @@ void NdMusicManager::vf_28(I32 delta)
     Unk_ShiftTime(m_tracks[0].m_time, delta);
     Unk_ShiftTime(m_tracks[1].m_time, delta);
     Unk_ShiftTime(m_time0c, delta);
-    Unk_ShiftTime(m_time10, delta);
-    Unk_ShiftTime(m_time14, delta);
-    Unk_ShiftTime(m_time18, delta);
-    Unk_ShiftTime(m_time1c, delta);
+    Unk_ShiftTimes(*(const Unk_TimePair*)&m_time10, m_time10, m_time14, delta);
+    Unk_ShiftTimes(*(const Unk_TimePair*)&m_time18, m_time18, m_time1c, delta);
     Unk_ShiftTime(m_time20, delta);
 }
 
@@ -547,10 +556,8 @@ void NdMusicManager::vf_30(bool useOtherClock)
     Unk_ShiftTime(m_tracks[0].m_time, delta);
     Unk_ShiftTime(m_tracks[1].m_time, delta);
     Unk_ShiftTime(m_time0c, delta);
-    Unk_ShiftTime(m_time10, delta);
-    Unk_ShiftTime(m_time14, delta);
-    Unk_ShiftTime(m_time18, delta);
-    Unk_ShiftTime(m_time1c, delta);
+    Unk_ShiftTimes(*(const Unk_TimePair*)&m_time10, m_time10, m_time14, delta);
+    Unk_ShiftTimes(*(const Unk_TimePair*)&m_time18, m_time18, m_time1c, delta);
     Unk_ShiftTime(m_time20, delta);
     m_useOtherClock = useOtherClock;
 }
@@ -765,12 +772,12 @@ void NdMusicManager::sub_072ae40(U32 id)
     const Unk_MusicRecord* pRec = NULL;
     if (id != kMusicNoneId && id != 0)
         pRec = (const Unk_MusicRecord*)sub_0bc4d50(id, Unk_MusicModule(), NULL);
+    char name[0x80];   // Q14: 'name' before 'path', the original stack order
     char path[0x400];
-    char name[0x80];
     for (I64 i = 0; i < pRec->m_count; ++i) {
         const char* src = pRec->m_pEntries[i].m_name;
-        U64 j;
-        for (j = 0; j < sizeof(name); ++j) {
+        U32 j;
+        for (j = 0; j != sizeof(name); ++j) {
             const char c = src[j];
             if (c == '\0') {
                 name[j] = '\0';

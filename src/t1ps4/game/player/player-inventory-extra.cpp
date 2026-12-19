@@ -42,7 +42,7 @@ void Unk_InventoryCloseAction::vf_18(void* owner)
     auto* player = static_cast<Character*>(owner);
     sub_0466870(player, true);
     auto* layer = sub_09fa100(sub_07dcc00(player), 0xc5483e85);
-    if (layer) sub_09c6e90((AnimLayer*)layer, 1, .2f);
+    if (layer) sub_09c6e90((AnimLayer*)layer, .2f, 1);
     U32 screen = invAt<U32>(owner, 0x27d4);
     invAt<U32>(invAt<void*>(g_15ff120 + size_t(screen) * 0x5f0, 0x568), 0x1180) = 0;
 }
@@ -432,7 +432,7 @@ void Unk_14b6400::vf_60(bool back)
     CreateAction(3);
     auto* move = NewMove();
     void* memory = ::operator new(sizeof(Unk_CommonAction));
-    auto* update = new Unk_14b8da8(0x7e31f0d9, &m_apFrame, false, false, .2f, .2f, 0);
+    auto* update = new Unk_14b8da8(0x7e31f0d9, &m_apFrame, .2f, .2f, 0, false, false);
     auto* finish = new Unk_14b8ce8(0x7e31f0d9);
     sub_07f4cd0(0, new (memory) Unk_CommonAction(move, finish, update));
     sub_0466250();
@@ -783,7 +783,7 @@ void Unk_14b6400::vf_40()
         CreateAction(0);
         auto* move = NewMove();
         void* memory = ::operator new(sizeof(Unk_CommonAction));
-        auto* update = new Unk_14b8da8(0xa256bb87, &m_apFrame, false, false, .2f, .5f, 0);
+        auto* update = new Unk_14b8da8(0xa256bb87, &m_apFrame, .2f, .5f, 0, false, false);
         sub_07f4cd0(0, new (memory) Unk_CommonAction(move, nullptr, update));
     }
     m_4f0 = true;
@@ -1069,7 +1069,7 @@ void Unk_14b6400::vf_48()
         sub_07f4e80(0, true);
         CreateAction(1);
         void* memory = ::operator new(sizeof(Unk_CommonAction));
-        auto* update = new Unk_14b8da8(0xfd8a8902, &m_apFrame, false, false, .6f, .6f, 0);
+        auto* update = new Unk_14b8da8(0xfd8a8902, &m_apFrame, .6f, .6f, 0, false, false);
         auto* move = new Unk_14b9018;
         auto* finish = new Unk_14b8ce8(0xfd8a8902);
         sub_07f4cd0(0, new (memory) Unk_CommonAction(move, finish, update));

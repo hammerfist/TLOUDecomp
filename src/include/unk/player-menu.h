@@ -41,9 +41,7 @@ extern I32 g_1520284;
 struct Unk_Havok;
 extern Unk_Havok g_1512ea8;
 const void* LookupPointer(U32);
-bool sub_051c2a0(Unk_DMenuItem*, I32);
 
-bool sub_0519b50(Unk_DMenuItem*, I32);
 I32 sub_051c4b0(Unk_DMenuItem*, I32, I32);
 
 #include "unk/game-weapon.h"
@@ -53,12 +51,4 @@ U32 sub_0a75b90(StringIdSelection*, Unk_ProcessHandleOut*, U32);
 bool sub_01ad8d0(Unk_PlayerDismemberment*, const Unk_DismembermentHit*);
 void sub_07a05b0(Unk_LevelMgr*, const char*, bool);
 U32 sub_0bee150(U32);
-bool sub_0519250(Unk_DMenuItem*, I32);
-bool sub_0519650(Unk_DMenuItem*, I32);
-bool sub_05198d0(Unk_DMenuItem*, I32);
-bool sub_0519a10(Unk_DMenuItem*, I32);
-bool sub_0519a80(Unk_DMenuItem*, I32);
-bool sub_0519cf0(Unk_DMenuItem*, I32);
-bool sub_051c400(Unk_DMenuItem*, I32);
-bool sub_051c500(Unk_DMenuItem*, I32);
 I32 sub_051c6d0(Unk_DMenuItem*, I32, I32);

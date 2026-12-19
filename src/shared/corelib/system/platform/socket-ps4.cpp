@@ -43,7 +43,9 @@ void sub_0c82fe0(Unk_NetAddress *addr)
 // @func 0x00c82ff0
 // Endpoint from four address bytes (a.b.c.d) and a port. The 32-bit value is
 // sign-extended into the 64-bit slot (movsxd), i.e. it was an int expression.
-void sub_0c82ff0(Unk_NetAddress *addr, int a, int b, int c, int d, uint16_t port)
+// The bytes are uint8_t parameters (zero-extended by the caller): with int
+// parameters clang 3.8.1 reassociates the ORs differently.
+void sub_0c82ff0(Unk_NetAddress *addr, uint8_t a, uint8_t b, uint8_t c, uint8_t d, uint16_t port)
 {
     addr->ip = (int64_t)(int)((a << 24) | (b << 16) | (c << 8) | d);
     addr->port = port;
@@ -102,41 +104,42 @@ bool sub_0c83090(const Unk_SocketData *sock)
 // GetSocketOption maps 6 / 7 to 0x1001 / 0x1002 (swapped); recorded as is.
 int SetSocketOption(Unk_SocketData *sock, uint32_t option, int value)
 {
+    int fd = sock->nativeHandle;
     int v;
     int ret;
     switch (option) {
     case 0:
         v = value != 0;
-        ret = setsockopt(sock->nativeHandle, 0xffff, 0x1200, &v, 4);
+        ret = setsockopt(fd, 0xffff, 0x1200, &v, 4);
         sock->nonBlocking = v != 0;
         return ret;
     case 1:
         v = value;
-        return setsockopt(sock->nativeHandle, 0xffff, 4, &v, 4);        // SO_REUSEADDR
+        return setsockopt(fd, 0xffff, 4, &v, 4);        // SO_REUSEADDR
     case 2:
         v = value;
-        return setsockopt(sock->nativeHandle, 0xffff, 0x20, &v, 4);     // SO_BROADCAST
+        return setsockopt(fd, 0xffff, 0x20, &v, 4);     // SO_BROADCAST
     case 3:
         v = value != 0;
-        return setsockopt(sock->nativeHandle, 6, 1, &v, 4);             // TCP_NODELAY
+        return setsockopt(fd, 6, 1, &v, 4);             // TCP_NODELAY
     case 4:
     case 5:
         v = value * 1000000;
-        return setsockopt(sock->nativeHandle, 0xffff, 0x1105 + (option != 4), &v, 4);
+        return setsockopt(fd, 0xffff, 0x1105 + (option != 4), &v, 4);
     case 6:
         v = value;
-        return setsockopt(sock->nativeHandle, 0xffff, 0x1002, &v, 4);
+        return setsockopt(fd, 0xffff, 0x1002, &v, 4);
     case 7:
         v = value;
-        return setsockopt(sock->nativeHandle, 0xffff, 0x1001, &v, 4);
+        return setsockopt(fd, 0xffff, 0x1001, &v, 4);
     case 8:
         v = value;
-        ret = setsockopt(sock->nativeHandle, 0xffff, 0x20000, &v, 4);
+        ret = setsockopt(fd, 0xffff, 0x20000, &v, 4);
         sock->useCrypto = value != 0;
         return ret;
     case 9:
         v = value;
-        ret = setsockopt(sock->nativeHandle, 0xffff, 0x40000, &v, 4);
+        ret = setsockopt(fd, 0xffff, 0x40000, &v, 4);
         sock->useSig = value != 0;
         return ret;
     default:
@@ -152,26 +155,36 @@ int SetSocketOption(Unk_SocketData *sock, uint32_t option, int value)
 // 7 at line 0x149; both return 0 without writing *outValue.
 int GetSocketOption(Unk_SocketData *sock, uint32_t option, int *outValue)
 {
-    if (option < 6) {
+    int fd = sock->nativeHandle;
+    switch (option) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
         RECON_ASSERTF(false, "false", kThisFile, "GetSocketOption", 0x130,
                       "Unsupported socket option");
         return 0;
+    case 6: {
+        int v = 0;
+        uint32_t len = 4;
+        int ret = getsockopt(fd, 0xffff, 0x1001, &v, &len);
+        *outValue = v;
+        return ret;
     }
-    int name;
-    if (option == 6) {
-        name = 0x1001;
-    } else if (option == 7) {
-        name = 0x1002;
-    } else {
+    case 7: {
+        int v = 0;
+        uint32_t len = 4;
+        int ret = getsockopt(fd, 0xffff, 0x1002, &v, &len);
+        *outValue = v;
+        return ret;
+    }
+    default:
         RECON_ASSERTF(false, "false", kThisFile, "GetSocketOption", 0x149,
                       "Unsupported socket option");
         return 0;
     }
-    int v = 0;
-    uint32_t len = 4;
-    int ret = getsockopt(sock->nativeHandle, 0xffff, name, &v, &len);
-    *outValue = v;
-    return ret;
 }
 
 // @func 0x00c833a0
@@ -309,15 +322,15 @@ int sub_0c83620(Unk_SocketData *sock, int how)
 // bit3 -> 0x200000).
 static inline int SendFlags(const Unk_SocketData *sock)
 {
-    uint8_t f = *(const uint8_t *)((const char *)sock + 4);
-    return ((f & 2) << 6) | ((f & 4) << 18) | ((f & 8) << 18);
+    return (sock->nonBlocking ? 0x80 : 0) | (sock->useCrypto ? 0x100000 : 0) | (sock->useSig ? 0x200000 : 0);
 }
 
 // @func 0x00c83690
 // Send with sceNetSend; a negative result is printed as "Error: %d\n" (negated).
 int sub_0c83690(Unk_SocketData *sock, const void *buf, size_t len)
 {
-    int ret = sceNetSend(sock->nativeHandle, buf, len, SendFlags(sock));
+    int flags = SendFlags(sock);   // Q14: flags read before the handle, as the original loads them
+    int ret = sceNetSend(sock->nativeHandle, buf, len, flags);
     if (ret < 0)
         printf("Error: %d\n", -ret);
     return ret;
@@ -348,23 +361,25 @@ int Receive(Unk_SocketData *sock, void *buf, size_t len)
 int sub_0c83760(Unk_SocketData *sock, const void *buf, size_t len, const Unk_NetAddress *to)
 {
     int flags = SendFlags(sock);
+    int handle = sock->nativeHandle;
     uint64_t ip = to->ip;
     uint16_t port = to->port;
-    Unk_SockaddrIn sa;
     if (!sock->isP2P) {
+        Unk_SockaddrIn sa;
         memset(&sa, 0, sizeof(sa));
         sa.family = 2;
         sa.addr = __builtin_bswap32((uint32_t)ip);
         sa.port = __builtin_bswap16(port);
-        return sendto(sock->nativeHandle, buf, len, flags, &sa, sizeof(sa));
+        return sendto(handle, buf, len, flags, &sa, sizeof(sa));
     }
+    Unk_SockaddrIn sa;
     memset(&sa, 0, sizeof(sa));
     sa.len = 0x10;
     sa.family = 2;
     sa.addr = __builtin_bswap32((uint32_t)ip);
     sa.port = __builtin_bswap16(port);
     sa.vport = 0x100;
-    return sceNetSendto(sock->nativeHandle, buf, len, flags, &sa, sizeof(sa));
+    return sceNetSendto(handle, buf, len, flags, &sa, sizeof(sa));
 }
 
 // @func 0x00c83800
@@ -529,26 +544,41 @@ void ShutdownNetwork(void)
 
 // @func 0x00c83d00
 // Name: assert function string 'CreateSocket'.
-// Socket types 0..3 map to sceNetSocket types {1, 2, 10, 6} (table 0x119c3c8);
-// types 2 and 3 set the P2P flag (bit0, computed as 0x1010000 >> (type*8)).
+// Socket types 0..3 map to sceNetSocket types {1, 2, 10, 6}; types 2 and 3 set
+// the P2P flag (bit0). A switch on a signed int (movsxd index): clang turns it
+// into the lookup table 0x119c3c8 and the bitmap 0x1010000 >> (type*8).
 // An unsupported type asserts and falls back to type 1 without P2P. Type 0
 // enables TCP_NODELAY. Returns 0, or -1 when sceNetSocket returns 0.
 // UNRESOLVED: the failure test is 'handle == 0', not 'handle < 0'.
-int CreateSocket(Unk_SocketData *sock, uint32_t type)
+int CreateSocket(Unk_SocketData *sock, int type)
 {
-    static const int kSceTypes[4] = { 1, 2, 10, 6 };
     RECON_ASSERT(sock->nativeHandle == kInvalidSocket, "nativeHandle == kInvalidSocket",
                  kThisFile, "CreateSocket", 0x367);
     int sceType;
     uint8_t p2p;
-    if (type < 4) {
-        sceType = kSceTypes[type];
-        p2p = (uint8_t)(0x1010000u >> (type * 8));
-    } else {
+    switch (type) {
+    case 0:
+        sceType = 1;
+        p2p = 0;
+        break;
+    case 1:
+        sceType = 2;
+        p2p = 0;
+        break;
+    case 2:
+        sceType = 10;
+        p2p = 1;
+        break;
+    case 3:
+        sceType = 6;
+        p2p = 1;
+        break;
+    default:
         RECON_ASSERTF(false, "false", kThisFile, "CreateSocket", 0x387,
                       "Unsupported socket type detected");
         sceType = 1;
         p2p = 0;
+        break;
     }
     int fd = sceNetSocket("Socket", 2, sceType, 0);
     if (fd == 0)
@@ -584,7 +614,7 @@ int sub_0c83e40(Unk_SocketData *sock)
 // with a temporary 0x1000-byte pool; on success stores the address
 // (sign-extended) and port, returns 0; otherwise -1 (failure of the lookup
 // prints "unknown host %s (%d)\n" with the errno).
-int ResolveAddressByName(Unk_NetAddress *out, const char *host, uint16_t port)
+int ResolveAddressByName(Unk_NetAddress *out, const char *host, int port)
 {
     int ret = -1;
     if (!out || !host)

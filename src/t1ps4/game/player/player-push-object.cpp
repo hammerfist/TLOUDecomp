@@ -130,7 +130,8 @@ void sub_04c5140(Ctrl* c,U32* id,float* phase,bool useTime,float elapsed,float d
     if (useTime) {
         *id = 4;
         float t = (duration-elapsed)/duration;
-        *phase = t>0 ? (t<1 ? t : 1) : 0;
+        t = t>0 ? t : 0;
+        *phase = t<1 ? t : 1;
     } else {
         *id = sub_05383f0((Character*)c->m_pOwner);
         *phase = sub_09fbd50(sub_09fad80(sub_07dcc00(c->m_pOwner)))->sub_09e2e50();

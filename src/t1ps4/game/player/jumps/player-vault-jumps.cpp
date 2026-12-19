@@ -129,7 +129,7 @@ static_assert(offsetof(Vault, probes) == 0x110 && offsetof(Vault, iface) == 0x20
 static inline void copyEdge(Edge& dst, const Edge& src)
 {
     RigidBody* body = src.m_handle.ToBody();
-    new (&dst) Edge(body, src.m_pSrcEdge);
+    dst.sub_06eba20(body, src.m_pSrcEdge);
 }
 static inline void copyEntry(Entry& dst, const Entry& src)
 {
@@ -151,10 +151,10 @@ static inline void tables(Vault* v, const uintptr_t* table)
 static inline Unk_PlayerJump* makeVault(size_t size, const char* name, const uintptr_t* table, int offset)
 {
     auto* v = (Vault*)operator new(size);
-    v->kind = 0x14;
-    v->m_0c = 0;
     v->name = name;
     v->m_18 = true;
+    v->kind = 0x14;
+    v->m_0c = 0;
     tables(v, vt_14c3cd0);
     new (&v->first) Ref;
     v->player.m_pRec = NULL;
@@ -990,8 +990,11 @@ static inline void fade(Unk_AnimStateLayer* current, uint32_t id, const Ref& ref
 }
 
 // @func 0x005a4fa0
-void sub_05a4fa0(void*, Character* player, float phase, float limit)
+void sub_05a4fa0(void* unused, Character* player, float phase, float limit)
 {
+    // Q14: dead read of the first argument; it keeps the slot address every caller passes in rdi.
+    const uint64_t unusedValue = *(const uint64_t*)unused;
+    (void)unusedValue;
     auto* current = layer(player);
     auto* instance = sub_09fbd50(current);
     Ref ref;

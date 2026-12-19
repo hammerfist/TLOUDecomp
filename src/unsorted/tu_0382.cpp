@@ -546,32 +546,66 @@ static inline Unk_031cd10Params textParams(int flags)
     return {1, 0, {0, 0, flags, 0}, 0, -1, 0, -1, 1.f};
 }
 
+// Lay the text out and draw it.  Size and clip are by-value copies [V 0x31cdae..0x31cdf7].  Name INFERRED.
+static inline void drawText(void* p, void* batch, const Unk_MenuColorXform* xf, const Unk_031cd10Params* params,
+                            const char* text, float scale, Unk_MenuSize size, Unk_MenuRect clip,
+                            const float* rect, int horizontal, int vertical)
+{
+    Unk_032c7a0 layout;
+    sub_032c7a0(&layout, params, text, &size, &clip, scale);
+    sub_031cb10(p, batch, xf, &layout, rect, horizontal, vertical);
+}
+
+// Text record with the flag bits; its fields are stored one by one [V 0x31c9f4..0x31ca4a].
+static inline Unk_031cd10Params clippedParams(int bits)
+{
+    Unk_031cd10Params params;
+    params.m_00 = 1;
+    *(uint64_t*)&params.m_08[0] = 0;   // Q14: m_08[0] and m_08[1] are cleared by one 8-byte store [V 0x31c9fe]
+    params.m_08[2] = bits;
+    params.m_08[3] = 0;
+    params.m_18 = 0;
+    params.m_1c = -1;
+    params.m_20 = 0.f;
+    params.m_24 = -1;
+    params.m_28 = 1.f;
+    return params;
+}
+
+// As drawText, for 0x31c850: the box size less the clip offset, and the fade product stored in the layout.
+static inline void drawClipped(void* p, void* batch, const Unk_MenuColorXform* xf, const Unk_031cd10Params& params,
+                               const char* text, float scale, Unk_MenuSize size, const Unk_MenuSize& offset,
+                               Unk_MenuRect clip, const float* rect, int horizontal, int vertical)
+{
+    Unk_032c7a0 layout;
+    size.x -= offset.x;
+    size.y -= offset.y;
+    sub_032c7a0(&layout, &params, text, &size, &clip, scale);
+    layout.m_6c = xf->m[6] * xf->m[7] * xf->m[4];
+    sub_031cb10(p, batch, xf, &layout, rect, horizontal, vertical);
+}
+
 // @func 0x0031c850
 void sub_031c850(void* p, void* batch, const Unk_MenuColorXform* xf, const char* text,
                  const float* rect, int mode, int vertical, uint8_t flags, const float* box,
                  bool b, bool c, bool d)
 {
-    if (mode == 1) flags |= 2;
-    if (mode == 2) flags |= 8;
-    if (b) flags |= 4;
-    if (c) flags |= 0x20;
-    if (d) flags |= 0x40;
+    int bits = flags;
+    if (mode == 1) bits |= 2;
+    else if (mode == 2) bits |= 8;
+    if (b) bits |= 4;
+    if (c) bits |= 0x20;
+    if (d) bits |= 0x40;
     Unk_MenuRect clip(0,0,0,0);
-    float dx = 0.f, dy = 0.f;
+    Unk_MenuSize offset(0.f, 0.f);
     if (box[2] != 0.f)
     {
-        float x = float(int(xf->m[8] + .5f));
-        float y = float(int(xf->m[9] + .5f));
-        if (d) { dx = x; dy = y; }
-        clip = Unk_MenuRect(x + box[0], y + box[1], box[2], box[3]);
+        if (d) offset = Unk_MenuSize(float(int(xf->m[8] + .5f)), float(int(xf->m[9] + .5f)));
+        clip = Unk_MenuRect(float(int(xf->m[8] + .5f)) + box[0], float(int(xf->m[9] + .5f)) + box[1], box[2], box[3]);
     }
     overrideClip(clip);
-    auto params = textParams(flags);
-    Unk_MenuSize bounds(rect[2] - dx, rect[3] - dy);
-    Unk_032c7a0 layout;
-    sub_032c7a0(&layout, &params, text, &bounds, &clip, xf->m[0]);
-    layout.m_6c = xf->m[6] * xf->m[7] * xf->m[4];
-    sub_031cb10(p, batch, xf, &layout, rect, mode, vertical);
+    drawClipped(p, batch, xf, clippedParams(bits), text, xf->m[0], Unk_MenuSize(rect[2], rect[3]), offset, clip,
+                rect, mode, vertical);
 }
 
 static inline float alignText(float start, float extent, float used, int mode)
@@ -607,14 +641,18 @@ void sub_031cd10(void* p, void* batch, const void* style, const void* params,
 {
     auto* data = (const Unk_031cd10Params*)params;
     if (!data->m_00) return;
-    Unk_MenuRect clip(0,0,0,0);
-    overrideClip(clip);
+    // Q14: the override is read into separate floats, h declared first (register order 0x31cd86..0x31cda5).
+    float h = 0, x = 0, y = 0, w = 0;
+    if (g_181e640) {
+        x = float(g_181e630[0]);
+        y = float(g_181e630[1]);
+        w = float(g_181e630[2]);
+        h = float(g_181e630[3]);
+    }
+    Unk_MenuRect clip(x, y, w, h);
     auto* xf = (const Unk_MenuColorXform*)style;
     auto* rect = (const float*)box;
-    Unk_MenuSize bounds(rect[2], rect[3]);
-    Unk_032c7a0 layout;
-    sub_032c7a0(&layout, data, nullptr, &bounds, &clip, xf->m[0]);
-    sub_031cb10(p, batch, xf, &layout, rect, horizontal, vertical);
+    drawText(p, batch, xf, data, nullptr, xf->m[0], Unk_MenuSize(rect[2], rect[3]), clip, rect, horizontal, vertical);
 }
 
 // @func 0x0031ce40
@@ -845,7 +883,7 @@ Unk_TextureMap* sub_031e0c0(void* p)
 }
 
 // @func 0x0031e0e0
-void sub_031e0e0(void*, void* arg, bool b)
+void sub_031e0e0(void*, void* arg, U8 b)
 {
     sub_0371380(g_15965c0, arg, b);
 }

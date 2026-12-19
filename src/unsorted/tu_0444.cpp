@@ -330,14 +330,20 @@ bool sub_0418030(void* p) { return ((Board*)p)->field54; }
 void sub_0418040(void*)
 {
     Board& b=global();
-    if (!sub_0416b40(&b)) b.selection=b.selection>0 ? b.selection-1 : 3;
+    if (!sub_0416b40(&b)) {
+        if (b.selection>0) b.selection--;
+        else b.selection=3;
+    }
 }
 
 // @func 0x004180a0
 void sub_04180a0(void*)
 {
     Board& b=global();
-    if (!sub_0416b40(&b)) b.selection=b.selection>2 ? 0 : b.selection+1;
+    if (!sub_0416b40(&b)) {
+        if (b.selection<3) b.selection++;
+        else b.selection=0;
+    }
 }
 
 // @func 0x00418100

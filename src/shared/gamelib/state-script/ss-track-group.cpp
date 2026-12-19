@@ -780,9 +780,7 @@ Process* sub_07747b0(const Unk_SsGroupInstance* p)
     Process* owner = Unk_Owner(p);
     if (owner == NULL)
         return NULL;
-    if (owner->m_pHandle != NULL && owner->field_50 != NULL)
-        return owner->field_50->m_pProcess;
-    return NULL;
+    return sub_0a7dce0(owner);
 }
 
 // @func 0x00774840
@@ -880,9 +878,10 @@ void sub_0774b50(Unk_SsGroupInstance* p, const Unk_SsTrackInstance* t)
 // Return value set by the script (flag 2).
 bool sub_0774b80(const Unk_SsGroupInstance* p, Unk_BoxedValue* pOut)
 {
-    if (p->m_flags & 2)
+    const U8& flags = *(const U8*)&p->m_flags;   // tested as a byte, read again after the copy
+    if (flags & 2)
         *pOut = p->m_returnValue;
-    return (p->m_flags & 2) != 0;
+    return (flags & 2) != 0;
 }
 
 // @func 0x00774bb0
@@ -895,7 +894,8 @@ void sub_0774bb0(Unk_SsGroupInstance* p, const Unk_BoxedValue* v)
 // @func 0x00774bd0
 // Owner process of the current execution context's script instance; for a
 // process of type 0xc013a7cd the game object of its parent (when there is one).
-Process* sub_0774bd0()
+// The group instance its callers pass is not read.
+Process* sub_0774bd0(void*)
 {
     SsInstance* inst = sub_07624b0(sub_0761c10(), -1);
     if (inst == NULL)

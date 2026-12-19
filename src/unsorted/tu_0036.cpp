@@ -188,9 +188,9 @@ U8 sub_003d290(Unk_NetAttack* a,NdGameObject* p)
 }
 
 // @func 0x0003dd70
-void* sub_003dd70(Unk_Event* ev)
+Unk_NetAttack* sub_003dd70(Unk_Event* ev)
 {
-    return ev->m_numParams>0?((const BoxedValue*)ev->m_params)->GetPointer():nullptr;
+    return ev->m_numParams>0?(Unk_NetAttack*)((const BoxedValue*)ev->m_params)->GetPointer():nullptr;
 }
 
 // @func 0x0003dd90

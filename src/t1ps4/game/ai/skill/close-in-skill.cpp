@@ -15,6 +15,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/process.h"
 #include "unk/simd-vec.h"
@@ -491,12 +492,10 @@ bool Unk_ZoneState::Eval()
 }
 
 // Static data (0x15883e0): four integers set by the initialiser [V]; no readers in this TU.
-struct Unk_CloseInTimes
-{
-    I32 a, b, c, d;
-    Unk_CloseInTimes(I32 a_, I32 b_, I32 c_, I32 d_) : a(a_), b(b_), c(c_), d(d_) {}
-};
-Unk_CloseInTimes g_15883e0(0, 150, 300, 300);
+static Unk_StaticWord g_15883e0(0);
+static Unk_StaticWord g_15883e4(150);
+static Unk_StaticWord g_15883e8(300);
+static Unk_StaticWord g_15883ec(300);
 Unk_SkillStateDesc g_15883f0(CreateCloseInState, "CloseIn", 3);
 Unk_SkillStateDesc g_1588408(CreateZoneState, "Zone", 3);
 

@@ -15,6 +15,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/process.h"
 #include "unk/ndlib-util.h"        // Unk_TypeRecord
@@ -55,10 +56,11 @@ class BehaviorSearchClearGraph : public BehaviorFsm
 public:
     struct Params   // 0x10 bytes
     {
-        U32        m_typeId;                // +0x00 [V][N]
-        StringId32 m_searchRegionNameId;    // +0x04 [V][N assert text]
+        Unk_BehaviorId m_typeId;            // +0x00 [V][N]
+        Unk_BehaviorId m_searchRegionNameId;   // +0x04 [V][N assert text]
         U32        field_08;                // +0x08 [V] search graph id (0xffffffff by default)
-        float      field_0c;                // +0x0c [V] passed to BehaviorSearch +0x50 (0.04565)
+        Unk_BehaviorId field_0c;            // +0x0c [V] passed to BehaviorSearch +0x50; integer word [V 0x12b480
+                                            //       stores all four as one vector]
 
         Params();
     };
@@ -121,7 +123,7 @@ extern Unk_FsmStateDesc g_15783a0;   // "SearchMove"
 // Caller GoSearchSubGraph (0x2650f0).
 BehaviorSearchClearGraph::Params::Params()
     : m_typeId(kBehaviorSearchClearGraphTypeId), m_searchRegionNameId(0), field_08(0xffffffff),
-      field_0c(0.04565112292766571f)
+      field_0c(0x3d3afcac)
 {
 }
 
@@ -407,12 +409,10 @@ bool BehaviorSearchClearGraph::SearchMove::sub_012bed0(Unk_Npc* pNpc)
 
 // Static data (0x15782e8): the same four integers as in other AI TUs (a header-level object,
 // INFERRED); no readers here.
-struct Unk_AiTimes
-{
-    I32 a, b, c, d;
-    Unk_AiTimes(I32 a_, I32 b_, I32 c_, I32 d_) : a(a_), b(b_), c(c_), d(d_) {}
-};
-Unk_AiTimes g_15782e8(0, 150, 300, 300);
+static Unk_StaticWord g_15782e8(0);
+static Unk_StaticWord g_15782ec(150);
+static Unk_StaticWord g_15782f0(300);
+static Unk_StaticWord g_15782f4(300);
 
 Unk_FsmStateDesc g_1578388;
 Unk_FsmStateDesc g_15783a0;

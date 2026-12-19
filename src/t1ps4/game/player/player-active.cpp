@@ -10,7 +10,7 @@ template<typename R,typename... A> R slot(void* p,size_t offset,A... a)
 {
     return ((R(*)(void*,A...))(*(void***)p)[offset/8])(p,a...);
 }
-inline Unk_PlayerJoypad* pad(Character* p) {return (Unk_PlayerJoypad*)((U8*)p+0x1cb0);}
+inline Unk_PlayerJoypad* pad(void* p) {return (Unk_PlayerJoypad*)((U8*)p+0x1cb0);}
 inline I32 tick(Character* p) {return at<I32>(p->field_b0,0x10);}
 }
 
@@ -139,12 +139,21 @@ void sub_054b900(Character* p)
     }
 }
 
+static inline Unk_Vec4 worldPosition(BoundFrame& frame)
+{
+    return frame.GetLocatorWs().m_pos;
+}
+
+static inline void addSphere(__m128 center,float radius)
+{
+    Unk_Vec4 sphere(_mm_blend_ps(center,_mm_set1_ps(radius),8));
+    sub_0aa4930((const Unk_Vec4f*)&sphere);
+}
+
 // @func 0x0054b940
 void sub_054b940(Character* p)
 {
-    auto loc=p->m_boundFrame.GetLocatorWs();
-    loc.m_pos.m[3]=.5f;
-    sub_0aa4930((const Unk_Vec4f*)&loc.m_pos);
+    addSphere(worldPosition(p->m_boundFrame).m,.5f);
 }
 
 // @func 0x0054b990
@@ -189,7 +198,7 @@ inline Unk_ProcessFrames frames(int ticks)
     t.m_value=ticks;
     return t;
 }
-inline I32 screen(Character* p) {return at<I32>(p,0x27d4);}
+inline I32 screen(void* p) {return at<I32>(p,0x27d4);}
 }
 
 // @func 0x00547dd0
@@ -292,13 +301,16 @@ void sub_0549990(Character* p)
 void sub_054a730(Character* p)
 {
     auto& key=at<U32>(p,0x13b0);
-    if(slot<bool>(p,0x6c0) || !key || !(sub_064fc70()>0) ||
-       (tick(p)-at<I32>(p,0x13b4))/300.f<.5f) return;
+    if(slot<bool>(p,0x6c0)) return;
+    if(!at<U32>(p,0x13b0)) return;
+    if(!(sub_064fc70()>0) || !((tick(p)-at<I32>(p,0x13b4))/300.f>=.5f)) return;
     if(!at<bool>(p,0x13b8)) {
         U64 mask=key==0x179bf7e7?0x800000000000ULL:0x1000000000000ULL;
         slot<void>((U8*)at<void*>(p,0x1080)+0x128,0xb0,0x27f15486,0,mask,0);
     }
+    // The key and its tick are cleared together [V 0x54a7e0].
     key=0;
+    at<I32>(p,0x13b4)=0;
 }
 
 // @func 0x0054b530

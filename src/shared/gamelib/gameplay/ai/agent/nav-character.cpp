@@ -345,7 +345,7 @@ I32 sub_08677a0(Character* p, Unk_ProcessSpawnInfo* spawn)
     sub_0a0cf20(field<Unk_JointModifiers*>(p, 0x618), p);
     result = slot<I32>(p, 0xb30);
     if (result > 0) return result;
-    sub_0a35b40(g_172e520, field<U32>(p, 0x3e0), false, 0);
+    sub_0a35b40(g_172e520, field<U32>(p, 0x3e0), 0, false);
     sub_0879090(machine(p), actions, control, p);
     auto& path = field<void*>(p, 0x608);
     path = nullptr;
@@ -976,10 +976,10 @@ void sub_0869fc0(Character* p, float value)
 }
 
 // @func 0x00086a100
-void sub_086a100(Unk_NavCharacter* p, U8 value)
+void sub_086a100(Unk_NavCharacter* p, bool value)
 {
     auto& flags = field<U16>(p, 0x5f0);
-    flags = (flags & 0xffef) | (value << 4);
+    flags = (value << 4) | (flags & 0xffef);   // Q14: new bit first, the operand order of the OR
 }
 
 // @func 0x00086a120
@@ -1184,8 +1184,10 @@ void sub_086ab30(Unk_NavCharacter* p, Process* obj, U32 attachment, U32 priority
     field<U8>(entry, 0x20) = 0;
     __builtin_memset(&field<U8>(entry, 0x48), 0, 16);
     if (obj) {
-        field<void*>(entry, 0x28) = field<void*>(obj, 0x78);
-        field<U32>(entry, 0x30) = obj->field_8c;
+        void* block = field<void*>(obj, 0x78);   // both halves are read first [V 0x86abd2]
+        const U32 uid = obj->field_8c;
+        field<void*>(entry, 0x28) = block;
+        field<U32>(entry, 0x30) = uid;
         field<U8>(entry, 0x38) = U8(attachment);
         sub_054de30(entry, p);
     } else {
@@ -1201,8 +1203,10 @@ void sub_086ac20(Unk_NavCharacter* p, Process* obj, U32 joint, U32 priority)
     field<U8>(entry, 0x20) = 0;
     __builtin_memset(&field<U8>(entry, 0x48), 0, 16);
     if (obj) {
-        field<void*>(entry, 0x28) = field<void*>(obj, 0x78);
-        field<U32>(entry, 0x30) = obj->field_8c;
+        void* block = field<void*>(obj, 0x78);   // both halves are read first [V 0x86acc2]
+        const U32 uid = obj->field_8c;
+        field<void*>(entry, 0x28) = block;
+        field<U32>(entry, 0x30) = uid;
         field<U32>(entry, 0x3c) = joint;
         sub_054de30(entry, p);
     } else {
@@ -1685,8 +1689,9 @@ void sub_086cb90(Character* p)
                         slot<const char*>(p, 0x30));
             if (!sub_086cf60(reinterpret_cast<Unk_NavCharacter*>(p))) {
                 sub_08737d0("An npc's (%s) player-teleportation failed. Killing.\n", slot<const char*>(p, 0x30));
-                U32 amount = slot<U32>(field<void*>(p, 0x3e8), 0xb8);
-                slot<void>(p, 0xa98, amount + 100, true);
+                // Q14: the virtual target is read before its argument is computed [V 0x86ccbe].
+                auto kill = (void (*)(void*, U32, bool))field<void**>(p, 0)[0xa98 / 8];
+                kill(p, slot<U32>(field<void*>(p, 0x3e8), 0xb8) + 100, true);
             }
         }
     }
@@ -1695,7 +1700,10 @@ void sub_086cb90(Character* p)
     slot<void>(voice, 0x20);
     auto* anim = sub_07dcc00(p);
     if (slot<bool>(p, 0xac0))
-        field<Unk_LipSyncWeight>(p, 0x820).Update(slot<float>(voice, 0x130) * 100, anim);
+    {
+        const float weight = slot<float>(voice, 0x130) * 100;
+        field<Unk_LipSyncWeight>(p, 0x820).Update(weight, anim);
+    }
     slot<void>(field<void*>(p, 0x728), 0x10, p);
     auto* info = sub_09f9630(anim);
     float value = slot<float>(field<void*>(p, 0x3e8), 0x108);
@@ -2705,10 +2713,10 @@ bool sub_0871e10(const Unk_NavCharacter* p)
 }
 
 // @func 0x000871e20
-void sub_0871e20(Unk_NavCharacter* p, U8 value)
+void sub_0871e20(Unk_NavCharacter* p, bool value)
 {
     auto& flags = field<U16>(p, 0x5f0);
-    flags = (flags & 0xffbf) | (value << 6);
+    flags = (value << 6) | (flags & 0xffbf);   // Q14: new bit first, the operand order of the OR
 }
 
 // @func 0x000871e40
@@ -2718,10 +2726,10 @@ bool sub_0871e40(const Unk_NavCharacter* p)
 }
 
 // @func 0x000871e50
-void sub_0871e50(Unk_NavCharacter* p, U8 value)
+void sub_0871e50(Unk_NavCharacter* p, bool value)
 {
     auto& flags = field<U16>(p, 0x5f0);
-    flags = (flags & 0xff7f) | (value << 7);
+    flags = (value << 7) | (flags & 0xff7f);   // Q14: new bit first, the operand order of the OR
 }
 
 // @func 0x000871e70

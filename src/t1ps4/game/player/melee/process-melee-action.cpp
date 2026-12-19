@@ -45,6 +45,7 @@ static inline Process* actor(void* p, int i)
     Control* c = ctrl(p, i);
     return c ? c->vf_60() : nullptr;
 }
+
 static inline bool player(Process* p) { return p && at<uint32_t>(p, 0x30) == 0xa5a63e9b; }
 static inline bool npc(Process* p) { return p && Unk_TypeRecordIsA(at<void*>(p, 0x38), g_156feb0); }
 static inline float roundTime(float f) { return floorf(f * 100 + .5f) / 100; }
@@ -106,8 +107,9 @@ void sub_05d2770(uint8_t* p)
 // @func 0x005d2790
 float sub_05d2790()
 {
+    struct Clock { int time; uint8_t pad[0x44]; };
     int slot = at<uint8_t>(g_1524a70.field_10, 0x32) ? 7 : 1;
-    return at<int>(g_1524a70.field_18, 0x58 + 0x48 * slot) / 300.f;
+    return (&at<Clock>(g_1524a70.field_18, 0x58))[slot].time / 300.f;
 }
 
 // @func 0x005d4110
@@ -195,8 +197,9 @@ Character* sub_05d51e0(void* p) { return (Character*)actor(p, 1); }
 // @func 0x005e17c0
 Control* sub_05e17c0(void* p, Process* other)
 {
-    for (int i = 0; i < 3; ++i)
-        if (actor(p, i) == other) return ctrl(p, i);
+    if (actor(p, 0) == other) return ctrl(p, 0);
+    if (actor(p, 1) == other) return ctrl(p, 1);
+    if (actor(p, 2) == other) return ctrl(p, 2);
     return nullptr;
 }
 
@@ -222,10 +225,11 @@ Process* sub_05d5320(Process* p)
 // @func 0x005d53b0
 Process* sub_05d53b0(Process* p)
 {
-    auto a = actor(p, 0);
-    if (npc(a)) return a;
-    a = actor(p, 1);
-    return npc(a) ? a : nullptr;
+    for (int i = 0; i < 2; ++i) {
+        auto a = actor(p, i);
+        if (npc(a)) return a;
+    }
+    return nullptr;
 }
 
 // @func 0x005d5440
@@ -255,16 +259,18 @@ Handle sub_05d5600(Process* p) { return ctrl(p, 1) ? ctrl(p, 1)->vf_58() : Handl
 // @func 0x005d5620
 Control* sub_05d5620(Process* p)
 {
-    for (int i = 0; i < 3; ++i)
-        if (player(actor(p, i))) return ctrl(p, i);
+    if (player(actor(p, 0))) return ctrl(p, 0);
+    if (player(actor(p, 1))) return ctrl(p, 1);
+    if (player(actor(p, 2))) return ctrl(p, 2);
     return nullptr;
 }
 
 // @func 0x005d56c0
 Control* sub_05d56c0(Process* p)
 {
-    for (int i = 0; i < 3; ++i)
-        if (npc(actor(p, i))) return ctrl(p, i);
+    if (npc(actor(p, 0))) return ctrl(p, 0);
+    if (npc(actor(p, 1))) return ctrl(p, 1);
+    if (npc(actor(p, 2))) return ctrl(p, 2);
     return nullptr;
 }
 
@@ -471,7 +477,8 @@ void sub_05d48b0(Process* p)
 // @func 0x005d5ab0
 void sub_05d5ab0(BoundFrame* ref)
 {
-    if (sub_0c6e5d0(ref->GetLocatorWs().m_rot)) return;
+    auto rot = ref->GetLocatorWs().m_rot;
+    if (sub_0c6e5d0(rot)) return;
     __m128 q = ref->GetLocatorWs().m_rot.m;
     ref->sub_0a7c0a0(Unk_Vec4(q * UnkV_RsqrtNR(UnkV_Dot4(q, q))));
 }

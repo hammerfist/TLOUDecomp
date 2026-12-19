@@ -90,7 +90,9 @@ void sub_07075f0() { if (g_1622208) g_1622208=false; }
 
 // @func 0x00707790
 void sub_0707790(void* event) {
-    if (event && ready725(&g_1622210) && at725<U32>(event,24)==7 && g_173f640 && at725<U32>(event)>=2)
+    // Q14: readiness is read into a local before the other tests (mov; and 1 instead of a byte test).
+    const bool ready=ready725(&g_1622210);
+    if (event && ready && at725<U32>(event,24)==7 && g_173f640 && at725<U32>(event)>=2)
         g_173f640(at725<U32>(event));
 }
 
@@ -239,12 +241,16 @@ U32 sub_070bde0(Arm725* m,U32 mode,U32 source) {
 // @func 0x0070c080
 void sub_070c080(Arm725* m,int* a,int* b,int* c,int mode) {
     *a=30;
-    *b=*c=-1;
-    if ((U32)mode>3 || !ready725(m)) return;
-    auto* values=&at725<I32>(m,0x16e8+12*mode);
-    *a=values[0];
-    *b=values[1];
-    *c=values[2];
+    *b=-1;
+    *c=-1;
+    // Q14: readiness is read into a local before the other tests (mov; and 1 instead of a byte test).
+    const bool ready=ready725(m);
+    if ((U32)mode>3 || !ready) return;
+    struct Values { I32 a,b,c; };
+    const auto& values=(&at725<Values>(m,0x16e8))[(U32)mode];   // zero-extended index [V 0x70c0a0]
+    *a=values.a;
+    *b=values.b;
+    *c=values.c;
 }
 
 // @func 0x0070c0d0
@@ -337,27 +343,37 @@ static float clamp725(float x) { float t=x>0 ? x : 0; return t<1 ? t : 1; }   //
 
 // @func 0x0070d480
 void sub_070d480(Arm725* m,int category,float value) {
-    if ((U32)category<31 && ready725(m)) (&at725<float>(m,0x1284))[category]=clamp725(value);
+    // Q14: readiness is read into a local before the other tests (mov; and 1 instead of a byte test).
+    const bool ready=ready725(m);
+    if ((U32)category<31 && ready) (&at725<float>(m,0x1284))[category]=clamp725(value);
 }
 
 // @func 0x0070d4b0
 float sub_070d4b0(Arm725* m,int category) {
-    return (U32)category<31 && ready725(m) ? (&at725<float>(m,0x1284))[category] : 0;
+    // Q14: readiness is read into a local before the other tests (mov; and 1 instead of a byte test).
+    const bool ready=ready725(m);
+    return (U32)category<31 && ready ? (&at725<float>(m,0x1284))[category] : 0;
 }
 
 // @func 0x0070d4d0
 float sub_070d4d0(Arm725* m,I32 category) {
-    return (U32)category<31 && ready725(m) ? (&at725<float>(m,0x1300))[category] : 0;
+    // Q14: readiness is read into a local before the other tests (mov; and 1 instead of a byte test).
+    const bool ready=ready725(m);
+    return (U32)category<31 && ready ? (&at725<float>(m,0x1300))[category] : 0;
 }
 
 // @func 0x0070d4f0
 void sub_070d4f0(Arm725* m,I32 category,float volume) {
-    if ((U32)category<16 && ready725(m)) (&at725<float>(m,0x137c))[category]=clamp725(volume);
+    // Q14: readiness is read into a local before the other tests (mov; and 1 instead of a byte test).
+    const bool ready=ready725(m);
+    if ((U32)category<16 && ready) (&at725<float>(m,0x137c))[category]=clamp725(volume);
 }
 
 // @func 0x0070d520
 float sub_070d520(Arm725* m,I32 category) {
-    return (U32)category<16 && ready725(m) ? (&at725<float>(m,0x137c))[category] : 0;
+    // Q14: readiness is read into a local before the other tests (mov; and 1 instead of a byte test).
+    const bool ready=ready725(m);
+    return (U32)category<16 && ready ? (&at725<float>(m,0x137c))[category] : 0;
 }
 
 // @func 0x0070dac0
@@ -394,8 +410,8 @@ void sub_0718da0(Arm725* m) {
 }
 
 // @func 0x00718fb0
-U32 sub_0718fb0(Arm725* m,U32 handle,U8 mode,I32 a,I32 b) {
-    Command725 cmd={0,2,mode,0,{(U32)a,(U32)b}};
+U32 sub_0718fb0(Arm725* m,U32 handle,U32 mode,I32 a,I32 b) {
+    Command725 cmd={0,2,(U8)mode,0,{(U32)a,(U32)b}};
     return sub_0719d20(m,handle,&cmd);
 }
 
@@ -651,6 +667,7 @@ U32 sub_0705890(U32 voice,I32* out,I32 index) {
 bool sub_07060e0(Unk_SoundParams* dst,const Unk_SoundParams* src,bool keep,bool name,bool replace) {
     if (!dst || !src || !src->m_88 || !src->m_90) return false;
     if (dst==src) return true;
+    const U32 srcFlags=src->m_84;   // read once, before the clear [V 0x70612c]
     if (!keep) {
         memset(dst,0,sizeof(*dst));
         dst->m_88=&dst->m_98;
@@ -661,8 +678,10 @@ bool sub_07060e0(Unk_SoundParams* dst,const Unk_SoundParams* src,bool keep,bool 
         dst->m_name[127]=0;
         dst->m_80=src->m_80;
     }
+    // Q14: both source tests are taken from the local ahead of the pointer tests.
+    const U32 srcShares88=srcFlags&1,srcShares90=srcFlags&2;
     if (dst->m_88!=src->m_88 && (!(dst->m_84&1) || replace)) {
-        if (src->m_84&1) {
+        if (srcShares88) {
             dst->m_88=src->m_88;
             dst->m_84|=1;
         } else {
@@ -672,7 +691,7 @@ bool sub_07060e0(Unk_SoundParams* dst,const Unk_SoundParams* src,bool keep,bool 
         }
     }
     if (dst->m_90!=src->m_90 && (!(dst->m_84&2) || replace)) {
-        if (src->m_84&2) {
+        if (srcShares90) {
             dst->m_90=src->m_90;
             dst->m_84|=2;
         } else {
@@ -914,7 +933,7 @@ U32 sub_0722290(Arm725* m,U32 handle,I32* out,I32 index,I32 value) {
     *out=0;
     auto* p=sound725(m,handle);
     if (!p || (U32)index>=8) return 0;
-    at725<int8_t>(p,0x1f0+index)=value;
+    (&at725<int8_t>(p,0x1f0))[index]=value;
     sub_07056c0(p->voice,out,index,value);
     p->flags&=~(0x1000000ull<<index);
     return handle;
@@ -1144,21 +1163,27 @@ U8* sub_07239a0(Arm725* m,U32 a,U32 b) {
 
 // @func 0x00723a60
 void sub_0723a60(Arm725* m,U8 index,U32 type,U32 id,float a,float b,float c) {
-    if (!index || index>4 || !ready725(m) || type>3) return;
+    // Q14: readiness is read into a local before the other tests (mov; and 1 instead of a byte test).
+    const bool ready=ready725(m);
+    if (index>4 || !ready || !index || type>3) return;
     struct Param { U32 id; float a,b,c; };
-    auto& dst=at725<Param>(m,0x166c+index*16);
+    const int8_t slot=index;   // sign-extended as an index [V 0x723a8b]
+    auto& dst=(&at725<Param>(m,0x166c))[slot];
     if (dst.id==id && dst.a==a && dst.b==b && dst.c==c) return;
     dst={id,a,b,c};
-    at725<U64>(m,0x16c0)|=1ull<<index;
+    (&at725<U64>(m,0x16c0))[(U64)slot>>6]|=1ull<<(slot&63);
 }
 
 // @func 0x00723b10
 void sub_0723b10(Arm725* m,U8 index,float v) {
-    if (!index || index>4 || !ready725(m)) return;
-    auto& dst=at725<float>(m,0x16c8+index*4);
+    // Q14: readiness is read into a local before the other tests (mov; and 1 instead of a byte test).
+    const bool ready=ready725(m);
+    if (!index || index>4 || !ready) return;
+    const int8_t slot=index;   // sign-extended as an index [V 0x723b25]
+    auto& dst=(&at725<float>(m,0x16c8))[slot];
     if (dst==v) return;
     dst=v;
-    at725<U64>(m,0x16e0)|=1ull<<index;
+    (&at725<U64>(m,0x16e0))[(U64)slot>>6]|=1ull<<(slot&63);
 }
 static U32 module725() { return at725<U32>(at725<void*>(&g_1524a70),0x2f84); }
 
@@ -1223,8 +1248,13 @@ U32 sub_0723c70(Arm725* m,const char* name,const void* a,const void* b,U32 type,
 // @func 0x00705bd0
 void sub_0705bd0(void* m,const char* name,I32 type,const char* ext,I32 priority,I32 flag) {
     char path[1024];
-    if (name && ready725(m) && sub_0707190((Arm725*)m,path,sizeof(path),name,type,ext,nullptr)<=0)
-        PrefetchFile(g_1524a70.field_30,path,priority,U8(flag),true);
+    // Q14: readiness is read into a local before the other tests (mov; and 1 instead of a byte test).
+    const bool ready=ready725(m);
+    if (name && ready) {
+        path[0]='\0';   // [V 0x705c0d]
+        if (sub_0707190((Arm725*)m,path,sizeof(path),name,type,ext,nullptr)<=0)
+            PrefetchFile(g_1524a70.field_30,path,priority,U8(flag),true);
+    }
 }
 
 // @func 0x00705c60
@@ -1331,7 +1361,11 @@ void sub_0706db0(Pool725* pool,U8* ptr) {
     if (!pool || !ptr || !pool->data) return;
     U32 index=(ptr-pool->data)/pool->stride;
     if (index<pool->count && index*pool->stride+pool->data==ptr)
-        at725<U64>(pool,index/64*8)&=~(1ull<<(index&63));
+    {
+        auto& word=(&at725<U64>(pool))[index>>6];
+        if ((word>>(index&63))&1)
+            word&=~(1ull<<(index&63));
+    }
 }
 
 // @func 0x00706fb0

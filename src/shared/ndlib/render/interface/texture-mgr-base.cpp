@@ -428,13 +428,16 @@ Unk_LoadedTexture* LoadDebugTexture(void* pTexMgr, Unk_GfxDevice* pDevice, const
         return found;
     const uint32_t len = (uint32_t)strlen(name);
     const char c0 = name[len - 3];
-    if (c0 == 'd') {
+    // Q14: the 't' test is written first; the original compares 'd' first [V 0xb00561].
+    if (c0 == 't') {
+        if (name[len - 2] == 'g' && name[len - 1] == 'a' && name[len] == 0)
+            return sub_0b00810(pTexMgr, pDevice, name, mips, format);
+    } else if (c0 == 'd') {
         if (name[len - 2] == 'd' && name[len - 1] == 's' && name[len] == 0) {
-            const uint32_t memType = 0xe;
-            return sub_0b00920(pTexMgr, pDevice, &memType, name, false);
+            struct Ndgi_MemType { uint32_t m_asInt; };   // INFERRED: 4-byte object at rbp-0x30
+            Ndgi_MemType memType = { 0xe };
+            return sub_0b00920(pTexMgr, pDevice, &memType.m_asInt, name, false);
         }
-    } else if (c0 == 't' && name[len - 2] == 'g' && name[len - 1] == 'a' && name[len] == 0) {
-        return sub_0b00810(pTexMgr, pDevice, name, mips, format);
     }
     RECON_ASSERT(false, "0", TMB_FILE, "LoadDebugTexture", 0xa8);
     return NULL;

@@ -90,7 +90,7 @@ void sub_01f5730(Group*,Character*);
 bool sub_01dba30(Group*,Character*,Character*);
 struct Unk_EnvAnalyzer;
 Unk_EnvAnalyzer* sub_00c2b50(Character*);
-void sub_0217eb0();
+void sub_0217eb0(Unk_EnvAnalyzer*,Character*);   // 0x217eb0 reads neither [V 0x1d8f62 passes both]
 bool sub_084bc40(Unk_SearchMap*,const Unk_Vec4&);
 I32 sub_085c7d0(Unk_SearchMap*,const Unk_Vec4&);
 U32 sub_0c6f800();

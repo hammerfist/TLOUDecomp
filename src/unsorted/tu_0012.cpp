@@ -19,6 +19,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "unk/static-init.h"
 #include "unk/sfx-process.h"   // NdMusicManager, Unk_1566198, g_1566198
 #include "unk/game-ai.h"       // GetPlayer, sub_00d5900, sub_00d2060, sub_0062b50, sub_00c6a30, sub_0649970, sub_0648fa0
 #include "unk/game-object.h"   // Character, NdGameObjectSnapshot, g_1645f10, sub_07ce230, sub_07dc960
@@ -31,18 +32,13 @@ void operator delete(void* p) noexcept;
 
 // INFERRED: four words written only by this TU's static initialiser (0x1c54d..0x1c56b), before
 // g_1566198; no other reference in the image.  Type and roles UNRESOLVED.
-struct Unk_1566188
-{
-    I32 m_00;
-    I32 m_04;
-    I32 m_08;
-    I32 m_0c;
-    Unk_1566188() : m_00(0), m_04(150), m_08(300), m_0c(300) {}
-};
 // @func 0x0001c540 sym=_GLOBAL__sub_I_tu_0012.cpp
 // Static initialiser (compiler-generated from these two definitions): g_1566188, then g_1566198
 // with its constructor inlined and its destructor registered with __cxa_atexit.
-Unk_1566188 g_1566188;
+static Unk_StaticWord g_1566188(0);
+static Unk_StaticWord g_156618c(150);
+static Unk_StaticWord g_1566190(300);
+static Unk_StaticWord g_1566194(300);
 Unk_1566198 g_1566198;
 
 // The process's snapshot if it is up to date and an NpcSnapshot (sub_00c6a30), else NULL.

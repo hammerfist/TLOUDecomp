@@ -11,7 +11,7 @@
 //              or uses the parameter mode; MovingTo, or Using when the NPC is already at the pack.
 //   MovingTo : MoveToActionPack; Using when the move state is 3, fail 0x176a358d when it is 4.
 //   Using    : plays sub_00901d0's animations until the time is up (or, for the special time
-//              g_1577ca0.m_noTime, until sub_0748160 reports the NPC's point), then ExitCap.
+//              g_1577ca4.m_value, until sub_0748160 reports the NPC's point), then ExitCap.
 //   ExitCap  : kills the process found by the spawner's user id; Exit once npc slot 0x9b0 is false.
 //   Exit     : complete once the controller is idle (slot 0x60).
 // The class declarations are in unk/behavior-params.h (sub_0261960 builds this behaviour).
@@ -47,11 +47,11 @@ static const StringId32 kSpawnerUserIdKey = 0x3b5e6df3;   // spawner property re
 // use time meaning "until sub_0748160 reports the point" [I role].
 struct Unk_1577ca0
 {
-    I32 field_00;
-    I32 m_noTime;
-    Unk_1577ca0() : field_00(0), m_noTime((I32)0xc0000000) {}
+    I32 m_value;
+    Unk_1577ca0(I32 value) : m_value(value) {}
 };
-Unk_1577ca0 g_1577ca0;
+static Unk_1577ca0 g_1577ca0(0);
+static Unk_1577ca0 g_1577ca4((I32)0xc0000000);
 
 extern Unk_TypeRecord   g_1577ca8;   // BehaviorScavenge type record
 extern Unk_FsmStateDesc g_1577d38;   // "MovingTo"
@@ -122,7 +122,7 @@ BehaviorScavengeParams::BehaviorScavengeParams(Unk_Npc* pNpc, const Unk_Vec4& po
 {
     RECON_ASSERT(pNpc, "pNpc", BEHAVIOR_SCAVENGE_FILE, "BehaviorScavengeParams", 0x26);
     if (Unk_NpcFlags494(pNpc) & 2)
-        field_50 = g_1577ca0.m_noTime;
+        field_50 = g_1577ca4.m_value;
     Unk_ActionPack* aps[0x80];
     // The image passes the full type in ecx (see unk/nav.h): the cast is only for the declared U8.
     U32 count = ((Unk_ActionPackMgrShared*)(void*)&g_167b580)
@@ -162,10 +162,9 @@ void* BehaviorScavenge::TypeFactory(void* pParams, void* pMem)
 // @func 0x00122300 sym=_ZN16BehaviorScavengeC2EPKv
 // The parameters are optional (BehaviorPunOptional); field_119 and field_11c are not initialised.
 BehaviorScavenge::BehaviorScavenge(const void* pRawParams)
-    : BehaviorFsm(kBehaviorScavengeTypeId), m_params(NULL, 0), field_100(0), field_118(false)
+    : BehaviorFsm(kBehaviorScavengeTypeId), m_params(NULL, 0), field_100(0), m_hObj{NULL, 0},
+      field_118(false)
 {
-    m_hObj.m_pRec = NULL;
-    m_hObj.m_id = 0;
     if (const BehaviorScavengeParams* pParams = BehaviorPunOptional<BehaviorScavengeParams>(pRawParams, m_typeId))
         m_params = *pParams;
 }
@@ -220,7 +219,7 @@ void BehaviorScavenge::vf_50(Unk_Npc* pNpc)
         sub_0122450(pNpc, pAp, 1);
     else
         sub_00ac0f0(Unk_NpcAsCharacter(pNpc), "", 0, "", m_params.m_lookAim.Get(), 1, -1.0f);
-    if (field_100 <= 0 && field_100 != g_1577ca0.m_noTime)
+    if (field_100 <= 0 && field_100 != g_1577ca4.m_value)
         field_100 = (I32)(Unk_ApUseTime(pAp) * 300.0f);
     if (Unk_NpcCurrentAp(pNpc) == pAp)
         sub_0122700();   // Using
@@ -441,7 +440,7 @@ void BehaviorScavenge::Using::OnExit()
 // @func 0x00122cb0
 // Update: a NULL pack fails (0x2b563ae9) and is then dereferenced anyway (original behaviour, kept);
 // a disabled pack fails (0x45bc380c).  Stops (ExitCap) on field_118, on field_119 or when the use
-// time has elapsed since the state started; for the special time g_1577ca0.m_noTime it stops when
+// time has elapsed since the state started; for the special time g_1577ca4.m_value it stops when
 // sub_0748160 accepts npc slot 0x9a0's point.  Otherwise, when the controller allows it (slot
 // +0x108), plays the next animation (slot +0xf8, false), or goes to ExitCap without one.
 bool BehaviorScavenge::Using::vf_30()
@@ -459,7 +458,7 @@ bool BehaviorScavenge::Using::vf_30()
         goto exitCap;
     {
         void* pCtrl = Unk_NpcCapCtrl(pNpc);
-        if (pSelf->field_100 == g_1577ca0.m_noTime) {
+        if (pSelf->field_100 == g_1577ca4.m_value) {
             typedef Unk_Vec4 (*FnPoint)(Unk_Npc*);
             Unk_Vec4 pos = Unk_VirtualSlot<FnPoint>(pNpc, 0x9a0)(pNpc);
             if (sub_0748160(0, &pos, 0.0f))

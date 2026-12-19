@@ -417,12 +417,10 @@ Level* sub_079f550(Unk_LevelMgr* p, const char* name)
 // Returns a Level's pool slot.
 void sub_079f650(Unk_LevelMgr* p, Level* l)
 {
-    U32 slot = LF<U32>(l, 0x118);
+    U64 slot = LF<U32>(l, 0x118);
     if (slot < 0x200) {
         p->m_used[slot >> 6] &= ~(1ull << (slot & 63));
-        Flags2(l) &= ~1;
-        l->m_uniqueId = 0;
-        l->m_state = 0;
+        sub_0797ab0(l);
     }
 }
 
@@ -1308,7 +1306,7 @@ void sub_07a2e10(Unk_LevelMgr* p)
 }
 
 // @func 0x007a2e60
-void sub_07a2e60()
+void sub_07a2e60(void*)
 {
 }
 

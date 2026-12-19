@@ -54,6 +54,7 @@ float sub_07be3b0(Unk_PlayerJoypad*);
 bool sub_04b1720(Character*, U32, float);
 StringId32 sub_04d1c60(Character*, StringId32);
 void sub_0498530(void*, U32, float, float, const BoundFrame*, int);
+void sub_0c84610(U32);          // MsgSetThreadChannel
 void sub_0c84a70(const char*, ...);
 
 namespace EdgeDetail {
@@ -78,10 +79,13 @@ inline void* message(PlayerMoveSequencer* seq)
 {
     void* block = seq->m_blockHeap.sub_0c648e0();
     int64_t used = seq->m_blockHeap.field_38;
-    if (int64_t(seq->field_10) < used) seq->field_10 = used;
+    // The original stores the high-water mark unconditionally (cmovge + store).
+    seq->field_10 = int64_t(seq->field_10) > used ? seq->field_10 : used;
     if (!block) {
-        MsgSetThreadChannel(6);
+        sub_0c84610(6);
         sub_0c84a70("AllocMessage() - Out of memory in m_messageHeap.\n");
+        // Q14: explicit null result; the original rematerialises it (xor) on this path.
+        return nullptr;
     }
     return block;
 }

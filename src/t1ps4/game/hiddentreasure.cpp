@@ -42,6 +42,7 @@ template<class T> static T prop34(void* p,U32 off,U32 key,T def)
 class ProcessPickup::PickedUp : public NdSimpleObject::Active
 {
 public:
+    PickedUp() : m_enterFrame(0) {}   // the store precedes the derived vtable store [V 0x3a5fa]
     virtual ~PickedUp() {}   // inline, as in process-pickup.cpp
     virtual void Enter();
     virtual void Exit();
@@ -83,7 +84,7 @@ class TreasureControl : public Unk_PickupInteractControl
 {
 public:
     ~TreasureControl() override;
-    void vf_10(Process*,Process*,bool) override;
+    void vf_10(Process*,Process*,const Unk_InteractAnimArgs*) override;
     void vf_50(Unk_InteractRadii*,const void*,const void*,bool) override;
     U32 vf_98(const void*,Process*) override;
 };
@@ -193,11 +194,11 @@ void TreasureControl::vf_50(Unk_InteractRadii* out,const void* obj,const void* o
 }
 
 // @func 0x0003a3f0
-void TreasureControl::vf_10(Process* obj,Process* who,bool flag)
+void TreasureControl::vf_10(Process* obj,Process* who,const Unk_InteractAnimArgs* pArgs)
 {
     auto self=sub_003a5a0(obj);
     RECON_ASSERT(self,"pSelf",TREASURE_FILE,"OnInteract",269);
-    Unk_PickupInteractControl::vf_10(obj,who,flag);
+    Unk_PickupInteractControl::vf_10(obj,who,pArgs);
     if (sub_02d8fe0(self)) return;
     auto player=sub_049c950(who);
     auto row=sub_0069180(g_156abe0,self->treasure);
@@ -269,7 +270,6 @@ HiddenTreasure::PickedUp::~PickedUp() {}
 Unk_ProcessStateObj* HiddenTreasure::PickedUp::Make(const Unk_StateRecord* rec,void*)
 {
     auto s=new PickedUp;
-    s->m_enterFrame=0;
     s->m_pRecord=rec;
     return s;
 }

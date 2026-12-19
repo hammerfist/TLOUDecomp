@@ -46,7 +46,6 @@ void* operator new(size_t);
 void* operator new(size_t, void*);
 extern void* vt_014b7bf0[], *vt_014b7a90[];
 extern uint8_t g_15dee08[];
-extern uint32_t g_15e0100;
 extern Unk_StateRecord g_15e0f58;
 const uint8_t* sub_04a0fd0(Character*);
 Unk_Vec4 GetIdealAlignFromHeels(Character*);

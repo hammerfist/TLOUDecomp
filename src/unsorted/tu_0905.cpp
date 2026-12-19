@@ -338,7 +338,7 @@ bool sub_08a5b30(Unk_CoverActionPack* pack, Level* level)
         auto hit = hits.m_pData[i];
         float value = dot(dir,hit.edge.GetWallNormal(vertical).m);
         if (value > score) {
-            best = Edge(hit.edge.m_handle.ToBody(),hit.edge.m_pSrcEdge);
+            best.sub_06eba20(hit.edge.m_handle.ToBody(), hit.edge.m_pSrcEdge);
             score = value;
         }
     }
@@ -367,7 +367,7 @@ bool sub_08a5b30(Unk_CoverActionPack* pack, Level* level)
             auto p1 = edge.GetVert1();
             sub_08a41f0(&a,&b,&p1);
             auto next = adjacent(edge,side);
-            edge = Edge(next.m_handle.ToBody(),next.m_pSrcEdge);
+            edge.sub_06eba20(next.m_handle.ToBody(), next.m_pSrcEdge);
         } while (edge.m_pSrcEdge && edge.m_pSrcEdge->field_3e != first);
     }
     return true;

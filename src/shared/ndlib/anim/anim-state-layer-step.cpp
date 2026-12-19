@@ -127,7 +127,8 @@ static inline void StateLayer_PruneTracks(Unk_AnimStateLayer* pLayer)
     bool found = false;
     for (; n != 0; n--, ppTracks++) {
         Unk_AnimStateInstanceTrack* pTrack = *ppTracks;
-        if (!found && pTrack->m_numInstances != 0) {
+        const uint16_t numInstances = pTrack->m_numInstances;
+        if (!found && numInstances) {
             if (pTrack->sub_09b7760() == 1.0f)
                 found = true;
         } else {

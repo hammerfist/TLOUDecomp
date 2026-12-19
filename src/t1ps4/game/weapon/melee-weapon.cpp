@@ -48,7 +48,7 @@ public:
     void vf_158() override;
     void vf_348() override;
     void vf_350() override;
-    U32 vf_660() override;
+    bool vf_660() override;
     void vf_670() override;
     void vf_730(U16,U32) override;
     I32 vf_740() override;
@@ -259,8 +259,10 @@ bool sub_06ca360(MeleeWeapon* p,Locator* out)
     auto cache=(Unk_AnimDataSub28*)sub_09f8930(ac);
     if (!cache) return false;
     auto joint=sub_09f6c50(cache,at<U32>(p,0x548));
-    out->m_pos=joint->m_trans;
-    out->m_rot=joint->m_rot;
+    const auto rot=joint->m_rot;
+    const auto pos=joint->m_trans;
+    out->m_pos=pos;
+    out->m_rot=rot;
     return true;
 }
 
@@ -347,7 +349,7 @@ MeleeWeapon::~MeleeWeapon() {}
 void MeleeWeapon::vf_70() { if (field_878) vf_670(); else vf_58(); }
 
 // @func 0x006cba60
-U32 MeleeWeapon::vf_660() { return !(m_748&16); }
+bool MeleeWeapon::vf_660() { return !(m_748&16); }
 
 // @func 0x006cba70
 I32 MeleeWeapon::vf_740() { return field_864; }

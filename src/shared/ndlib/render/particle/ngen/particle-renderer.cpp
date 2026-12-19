@@ -646,9 +646,9 @@ void UpdateStaticJobData(Unk_ParticleRenderer* pThis, uint64_t numViews, Unk_Env
 // @func 0x00b80eb0
 // Callers sub_08cfdb0 / sub_08cfdc0.  UNRESOLVED: meaning of the option bytes +0x00 / +0x42 and
 // of g_181a770[0x3ed].
-bool sub_0b80eb0(Unk_ParticleRenderer* pThis, bool skip)
+bool sub_0b80eb0(Unk_ParticleRenderer* pThis, uint32_t skip)
 {
-    if (skip)
+    if ((uint8_t)skip)
         return false;
     Unk_PartRendererView* r = View(pThis);
     if (!OptByte(r, 0))
@@ -680,21 +680,16 @@ void UpdateRender(Unk_ParticleRenderer* pThis, Unk_PartRenderInput* pInput, uint
                  PARTICLE_RENDERER_FILE, "UpdateRender", 0x1aa);
     r->m_frame = *(int64_t*)((uint8_t*)r->m_gparams + 8);   // GlobalParams+0x08 [V 0xb80fbb]
     r->m_numViews = (uint32_t)numViews;
-    if (numViews != 0) {
-        r->m_pSources[0] = ppSources[0];
-        r->m_pSources[1] = numViews > 1 ? ppSources[1] : NULL;
-        for (uint64_t i = 0; i < numViews; i++) {
-            Unk_AllocContext ctx = { 0x32 };
-            uint8_t* p = new (&ctx, 0x10u) uint8_t[0x140000];
-            Unk_PartStageBlock* b = r->m_pBlocks[i];
-            b->m_pStart = p;
-            b->m_size = 0x140000;
-            b->m_pEnd = p + 0x140000;
-            __atomic_store_n(&b->m_used, 0, __ATOMIC_SEQ_CST);
-        }
-    } else {
-        r->m_pSources[0] = NULL;
-        r->m_pSources[1] = NULL;
+    for (uint64_t i = 0; i < 2; i++)
+        r->m_pSources[i] = i < numViews ? ppSources[i] : NULL;
+    for (uint64_t i = 0; i < numViews; i++) {
+        Unk_AllocContext ctx = { 0x32 };
+        uint8_t* p = new (&ctx, 0x10u) uint8_t[0x140000];
+        Unk_PartStageBlock* b = r->m_pBlocks[i];
+        b->m_pStart = p;
+        b->m_size = 0x140000;
+        b->m_pEnd = p + 0x140000;
+        __atomic_store_n(&b->m_used, 0, __ATOMIC_SEQ_CST);
     }
     for (int i = 0; i < 16; i++)
         r->m_static[i] = NULL;
@@ -775,8 +770,9 @@ void sub_0b81260(Unk_ParticleRenderer* pThis)
 // @func 0x00b81430
 // Stage = pass, plus base for passes >= 14.  Option byte +0x02 enables drawing.
 void DrawPass(Unk_ParticleRenderer* pThis, void* pArg1, uint32_t view, Unk_PartDrawOut* pOut, void* pArg3,
-              uint8_t pass, uint32_t base)
+              uint32_t passWord, uint32_t base)
 {
+    const uint8_t pass = (uint8_t)passWord;   // [V 0xb814b8]; the caller at 0x8cd4a7 passes all 32 bits
     Unk_PartRendererView* r = View(pThis);
     RECON_ASSERT(GlobalParams::kMagic == r->m_gparams->magic, "GlobalParams::kMagic == m_gparams->magic",
                  PARTICLE_RENDERER_FILE, "DrawPass", 0x201);
@@ -872,7 +868,7 @@ static inline Unk_PartPassCtx* Unk_PartNewPassCtx(Unk_ParticleRenderer* pThis, u
 // 0x5000000fff and 0x7000000fff).  Other combinations add nothing.
 // UNRESOLVED: the meaning of 'type' and 'list' (compared only for equality).
 void sub_0b81a60(Unk_ParticleRenderer* pThis, Unk_DrawItemTable* pList, uint32_t type, uint32_t list,
-                 Unk_PartBuildBuffer* pBuffer)
+                 Unk_PartBuildBuffer* pBuffer, const void*)
 {
     if (type != 0xc && list == 0)
         return;

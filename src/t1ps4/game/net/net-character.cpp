@@ -25,8 +25,7 @@ template<class R, class... A> R dispatch(void* p, unsigned slot, A... args)
 
 Process* resolve(void* p, ptrdiff_t offset)
 {
-    const Unk_ProcessHandle& h = field<Unk_ProcessHandle>(p, offset);
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    return Unk_ProcessFromHandle(field<Unk_ProcessHandle>(p, offset));
 }
 }
 
@@ -514,7 +513,7 @@ const void* sub_03a97e0(Character* p)
 {
     void* entry = sub_04aeeb0(p);
     const void* value = entry ? sub_0933eb0(field<U32>(entry, 0x1c)) : nullptr;
-    return value ? value : sub_07bf280(p);
+    return value ? value : p->Character::vf_3a8();
 }
 
 // @func 0x003a9820
@@ -552,8 +551,9 @@ void sub_03a99e0(Character* p)
     dispatch<void>(p, 0xa18);
     sub_0a0d350(field<Unk_JointModifiers*>(p, 0xc790));
     Unk_Vec4 value;
+    auto* state = &field<U8>(p, 0xcbe0);
     sub_03adf80(&value, p);
-    sub_04e0ab0(&field<U8>(p, 0xcbe0), p, &value, GetProcessDeltaTime());
+    sub_04e0ab0(state, p, &value, GetProcessDeltaTime());
     if (g_1524d10[0x50])
         sub_09de680(field<void*>(sub_07dcc00(p), 0x18));
 }
@@ -571,8 +571,13 @@ void sub_03a9a90(Character* p)
         return;
     auto* first = GetMeNetPlayerTracker(g_15d5d40, 0);
     auto* second = GetMeNetPlayerTracker(g_15d5d40, 1);
-    if (first && ((second && field<U32>(first, 0x214) != field<U32>(second, 0x214))
-                  || field<U32>(first, 0x214) != field<U32>(tracker, 0x214)))
+    if (!first)
+        return;
+    if (second) {
+        if (field<U32>(first, 0x214) != field<U32>(second, 0x214)
+            || field<U32>(tracker, 0x214) != field<U32>(first, 0x214))
+            flags |= 1;
+    } else if (field<U32>(tracker, 0x214) != field<U32>(first, 0x214))
         flags |= 1;
 }
 
@@ -904,11 +909,12 @@ float sub_03ab600(Character* p, U8 index)
     auto* table = (const U8*)LookupPointer(0x8e44e12c);
     if (table)
     {
+        struct Entry { U32 id; float value; U8 pad[8]; };
         U32 count = *(const U32*)(table + 0x10);
-        auto* entries = *(const U8* const*)(table + 0x18);
-        for (U32 i = 0; i < count; ++i, entries += 16)
-            if (*(const U32*)entries == id)
-                return *(const float*)(entries + 4);
+        auto* entries = *(const Entry* const*)(table + 0x18);
+        for (U32 i = 0; i < count; ++i)
+            if (entries[i].id == id)
+                return entries[i].value;
     }
     return 1.0f;
 }
@@ -987,6 +993,13 @@ void* sub_03ab8c0(Process* p)
     return entry ? entry : g_1520548;
 }
 
+// File-local view of one 16-byte handle slot of the array at +0xc300.
+struct HandleSlot { U8 pad[0xc300]; Unk_ProcessHandle handle; };
+static inline const Unk_ProcessHandle& handleSlot(const void* p, ptrdiff_t index)
+{
+    return ((const HandleSlot*)((const U8*)p + index * 16))->handle;
+}
+
 // @func 0x003ab8e0
 Process* sub_03ab8e0(Process* p)
 {
@@ -995,13 +1008,13 @@ Process* sub_03ab8e0(Process* p)
         return target;
     // Sign-extended, then compared unsigned (movsxd; cmp 8; ja).
     const size_t index = field<I32>(p, 0xc3a0);
-    return index <= 8 ? Unk_ProcessFromHandle(field<Unk_ProcessHandle>(p, 0xc300 + index * 16)) : nullptr;
+    return index <= 8 ? Unk_ProcessFromHandle(handleSlot(p, index)) : nullptr;
 }
 
 // @func 0x003ab9a0
 Process* sub_03ab9a0(Process* p, I32 index)
 {
-    return resolve(p, 0xc300 + ptrdiff_t(index) * 16);
+    return Unk_ProcessFromHandle(handleSlot(p, index));
 }
 
 // @func 0x003aba30
@@ -1102,7 +1115,7 @@ void sub_03abd70(NetCharacter* p, void* data)
         if (i == selected)
         {
             U32 joint = field<U32>(p, 0xc3a4) ? 0x61a48e01 : 0xe446a2ce;
-            item->sub_07d47f0(p, item->sub_07d4ae0(joint));
+            item->sub_07d47f0(p, item->sub_07d4ae0(joint).m_value);
             field<Locator>(item, 0x3f0) = Locator(_mm_setzero_ps(), _mm_setr_ps(0, 0, 0, 1));
             dispatch<void>(item, 0xc8, g_1769bb0.field_f8);
             if (i != 4)
@@ -2078,10 +2091,9 @@ void NetCharacter_FrontEnd::Update()
             field<float>(data, 0x108) = sub_09d88f0(clip, 0x0b982685, 0.0f);
         }
     }
-    I32& stamp = field<I32>(p, 0xc2d8);
     if (!(field_18[0] & 1))
         field_18[0] = (field_18[0] & ~3) | 1;
-    else if (float(stamp) / 300.0f > 0 && sub_0a75110(&stamp))
+    else if (float(field<I32>(p, 0xc2d8)) / 300.0f > 0 && sub_0a75110(&field<I32>(p, 0xc2d8)))
     {
         U32 anim = field<U32>(p, 0xfd8);
         BoundFrame ref(field<BoundFrame>(p, 0xd0));

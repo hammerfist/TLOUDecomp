@@ -253,24 +253,23 @@ static inline void T1361_Utf8ToWide(uint16_t* out, const char* in, uint32_t n)
 {
     uint32_t pos = 0;
     for (uint64_t i = 0; i < n; ++i) {
-        uint32_t c = (uint8_t)in[pos];
+        uint16_t c = (uint8_t)in[pos];   // 16-bit: mov ax, si / test ax, ax [V 0xbadfc3, 0xbadfcd]
         uint32_t next = pos + 1;
         if (c & 0x80) {
             if ((c & 0xe0) == 0xe0) {
-                c = (uint16_t)((c << 12) | (((uint8_t)in[pos + 1] & 0x3f) << 6) |
-                               ((uint8_t)in[pos + 2] & 0x3f));
+                c = (c << 12) | (((uint8_t)in[pos + 1] & 0x3f) << 6) | ((uint8_t)in[pos + 2] & 0x3f);
                 next = pos + 3;
             } else if ((c & 0xc0) == 0xc0) {
-                c = (uint16_t)(((c & 0x1f) << 6) | ((uint8_t)in[pos + 1] & 0x3f));
+                c = ((c & 0x1f) << 6) | ((uint8_t)in[pos + 1] & 0x3f);
                 next = pos + 2;
             } else {
-                out[i] = (uint16_t)c;
+                out[i] = c;
                 pos = next;
                 continue;
             }
         }
-        out[i] = (uint16_t)c;
-        if ((uint16_t)c == 0)
+        out[i] = c;
+        if (c == 0)
             break;
         pos = next;
     }
@@ -311,8 +310,8 @@ bool sub_0baed70(Unk_T1361Markup* pTok, uint32_t* pIndex, float* pScale, Unk_NdT
                  const uint16_t* text, const Unk_NdTextRun* pParams);
 void sub_0bad240(void* ctx, const Unk_NdTextRun* pParams, const uint16_t* text, Unk_T1361DrawFn draw,
                  float* pSize, int32_t* pFit, float maxX);
-void sub_0bad810(Unk_WindowContext* pWin, uint32_t color, uint32_t font, const char* text, float x,
-                 float y, float scaleX, float scaleY);
+void sub_0bad810(Unk_WindowContext* pWin, float x, float y, uint32_t color, uint32_t font,
+                 const char* text, float scaleX, float scaleY);
 
 // ---------------------------------------------------------------------------------------------
 // g_1a7c100 members.
@@ -663,8 +662,8 @@ void sub_0bacde0(float* pSize, uint32_t font, const char* text, float scale)
 // @func 0x00bad000
 // Formatted debug text (va_list).  Fonts >= 7 become 0; the colour is byte-swapped here and
 // again by sub_0bad240.
-void sub_0bad000(Unk_WindowContext* pWin, uint32_t a, uint32_t b, const char* fmt, va_list args,
-                 float x, float y, float c, float d)
+void sub_0bad000(Unk_WindowContext* pWin, float x, float y, float c, float d, uint32_t a, uint32_t b,
+                 const char* fmt, va_list args)
 {
     char buf[0x800];
     uint16_t wide[0x800];
@@ -767,8 +766,10 @@ void sub_0bad240(void* ctx, const Unk_NdTextRun* pParams, const uint16_t* text, 
 
 // @func 0x00bad810
 // sub_0bad000 for an unformatted UTF-8 string (any length, at most 0x4000 units).
-void sub_0bad810(Unk_WindowContext* pWin, uint32_t color, uint32_t font, const char* text, float x,
-                 float y, float scaleX, float scaleY)
+// Parameter order [V 0xbadd70]: the wrapper clears edx with xor after loading the 1.0 scales, which
+// needs the position before the integers, as in sub_0badd90.
+void sub_0bad810(Unk_WindowContext* pWin, float x, float y, uint32_t color, uint32_t font,
+                 const char* text, float scaleX, float scaleY)
 {
     g_1a7c1f0 = 0;
     font = font < 7 ? font : 0;
@@ -798,7 +799,7 @@ void sub_0bada70(Unk_WindowContext* pWin, uint32_t a, uint32_t b, const char* fm
     va_list args;
     va_start(args, d);
     if (pWin) {
-        sub_0bad000(pWin, a, b, fmt, args, x, y, c, d);
+        sub_0bad000(pWin, x, y, c, d, a, b, fmt, args);
     } else {
         char buf[0x800];
         const uint32_t n = (uint32_t)vsnprintf(buf, 0x800, fmt, args);
@@ -835,14 +836,14 @@ void sub_0bada70(Unk_WindowContext* pWin, uint32_t a, uint32_t b, const char* fm
 void sub_0badc90(Unk_WindowContext* pWin, uint32_t color, uint32_t font, const char* fmt, va_list args,
                  float x, float y)
 {
-    sub_0bad000(pWin, color, font, fmt, args, x, y, 1.0f, 1.0f);
+    sub_0bad000(pWin, x, y, 1.0f, 1.0f, color, font, fmt, args);
 }
 
 // @func 0x00badcb0
 void sub_0badcb0(Unk_WindowContext* pWin, uint32_t color, uint32_t font, const char* text, float x,
                  float y)
 {
-    sub_0bad810(pWin, color, font, text, x, y, 1.0f, 1.0f);
+    sub_0bad810(pWin, x, y, color, font, text, 1.0f, 1.0f);
 }
 
 // @func 0x00badcd0
@@ -851,7 +852,7 @@ void sub_0badcd0(Unk_WindowContext* pWin, uint32_t color, uint32_t font, const c
 {
     va_list args;
     va_start(args, y);
-    sub_0bad000(pWin, color, font, fmt, args, x, y, 1.0f, 1.0f);
+    sub_0bad000(pWin, x, y, 1.0f, 1.0f, color, font, fmt, args);
     va_end(args);
 }
 
@@ -859,13 +860,13 @@ void sub_0badcd0(Unk_WindowContext* pWin, uint32_t color, uint32_t font, const c
 void sub_0badd50(Unk_WindowContext* pWin, uint32_t color, const char* fmt, va_list args, float x,
                  float y)
 {
-    sub_0bad000(pWin, color, 0, fmt, args, x, y, 1.0f, 1.0f);
+    sub_0bad000(pWin, x, y, 1.0f, 1.0f, color, 0, fmt, args);
 }
 
 // @func 0x00badd70
 void sub_0badd70(Unk_WindowContext* pWin, uint32_t color, const char* text, float x, float y)
 {
-    sub_0bad810(pWin, color, 0, text, x, y, 1.0f, 1.0f);
+    sub_0bad810(pWin, x, y, color, 0, text, 1.0f, 1.0f);
 }
 
 // @func 0x00badd90
@@ -874,7 +875,7 @@ void sub_0badd90(Unk_WindowContext* ctx, float x, float y, uint32_t color, const
 {
     va_list args;
     va_start(args, fmt);
-    sub_0bad000(ctx, color, 0, fmt, args, x, y, 1.0f, 1.0f);
+    sub_0bad000(ctx, x, y, 1.0f, 1.0f, color, 0, fmt, args);
     va_end(args);
 }
 
@@ -882,14 +883,14 @@ void sub_0badd90(Unk_WindowContext* ctx, float x, float y, uint32_t color, const
 void sub_0bade20(Unk_WindowContext* pWin, uint32_t color, const char* fmt, va_list args, float x,
                  float y, float scaleX, float scaleY)
 {
-    sub_0bad000(pWin, color, 0, fmt, args, x, y, scaleX, scaleY);
+    sub_0bad000(pWin, x, y, scaleX, scaleY, color, 0, fmt, args);
 }
 
 // @func 0x00bade30
 void sub_0bade30(Unk_WindowContext* pWin, uint32_t color, const char* text, float x, float y,
                  float scaleX, float scaleY)
 {
-    sub_0bad810(pWin, color, 0, text, x, y, scaleX, scaleY);
+    sub_0bad810(pWin, x, y, color, 0, text, scaleX, scaleY);
 }
 
 // @func 0x00bade40
@@ -898,7 +899,7 @@ void sub_0bade40(Unk_WindowContext* pWin, uint32_t color, const char* fmt, float
 {
     va_list args;
     va_start(args, scaleY);
-    sub_0bad000(pWin, color, 0, fmt, args, x, y, scaleX, scaleY);
+    sub_0bad000(pWin, x, y, scaleX, scaleY, color, 0, fmt, args);
     va_end(args);
 }
 

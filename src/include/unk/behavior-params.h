@@ -29,7 +29,7 @@ public:
     struct Params
     {
         Params(U32 typeId);              // 0x10bc90 (0 selects 0xba209099)
-        U32                m_typeId;     // +0x00 [V]
+        Unk_BehaviorId     m_typeId;     // +0x00 [V]
         Unk_Vec4           m_pos;        // +0x10 [V] target, parent space (when m_hAp is empty)
         Unk_ApHandle       m_hAp;        // +0x20 [V] target action pack (NULL handle by default)
         Unk_Vec4           field_30;     // +0x30 [V] start position used when field_40 is set
@@ -38,11 +38,11 @@ public:
         float              field_48;     // +0x48 [V] 0 by default; distance from the start position (sub_010c1d0)
         I32                field_4c;     // +0x4c [V] 1 by default; move mode when field_44/48 are <= 0 (3: keep)
         Unk_LookAimStorage m_lookAim;    // +0x50 [V]
-        U32                field_90;     // +0x90 [V] 0; non-zero: passed to sub_00c0b60 on start
+        Unk_BehaviorId     field_90;     // +0x90 [V] 0; non-zero: passed to sub_00c0b60 on start
         I32                field_94;     // +0x94 [V] -1; passed to sub_08721b0 / NavMoveParams +0x18
         U32                field_98;     // +0x98 [V] 0; NavMoveParams +0x0c
         float              field_9c;     // +0x9c [V] 1.0; NavMoveParams +0x00
-        I32                field_a0;     // +0xa0 [V] 0; frames to wait before the first move order
+        Unk_ScalarClass<I32> field_a0;   // +0xa0 [V] 0; frames to wait before the first move order
         Unk_Vec4           field_b0;     // +0xb0 [V] position given to sub_086a680 when field_c0 is set
         bool               field_c0;     // +0xc0 [V] false by default
         U8                 field_c1;     // +0xc1 [V] copied with field_c0 only
@@ -103,7 +103,7 @@ public:
     struct Params
     {
         Params();                        // 0x115500
-        U32                m_typeId;     // +0x00 [V] 0xb64f0905
+        Unk_BehaviorId     m_typeId;     // +0x00 [V] 0xb64f0905
         U8                 field_04_0 : 1;   // +0x04 bit 0 [V] generate the search graph even when sub_0225d30 declines
         U8                 field_04_1 : 1;   //       bit 1 [V] passed to sub_0226070
         U8                 field_04_2 : 1;   //       bit 2 [V] copied to the target parameters (bit 1)
@@ -114,8 +114,8 @@ public:
         U8                 field_04_7 : 1;   //       bit 7 [V] no wait/turn in PrepareMove
         I32                field_08;     // +0x08 [V] 0; copied to BehaviorInteractWithEnvMove params +0x20
         Unk_LookAimStorage m_lookAim;    // +0x10 [V] look/aim mode (0x1494ef8 mode by default)
-        float              field_50;     // +0x50 [V] 0.04565 (0x3d3afcac) by default; target params +0x0c
-        StringId32         field_54;     // +0x54 [V] search region name id
+        U32                field_50;     // +0x50 [V] integer word (role unknown), 0x3d3afcac by default; target params +0x0c
+        Unk_BehaviorId     field_54;     // +0x54 [V] search region name id
         U32                field_58;     // +0x58 [V] search graph id (0xffffffff by default)
         Unk_Vec4           field_60;     // +0x60 [V] regroup centre (target params m_regroupCenter)
         float              field_70;     // +0x70 [V] regroup radius, -1 by default (m_regroupRadius)
@@ -188,9 +188,9 @@ public:
     struct Params   // 0x60 bytes [I]
     {
         Params();                        // 0x10f220
-        U32                m_typeId;     // +0x00 [V] 0xaaf21323
+        Unk_BehaviorId     m_typeId;     // +0x00 [V] 0xaaf21323
         alignas(16) Unk_LookAimStorage m_lookAim;   // +0x10 [V] 0x1494ef8 mode by default (alignas [I])
-        Unk_ProcessHandle  m_hObj;       // +0x50 [V] {NULL, 0} by default; the blocking process [I]
+        Unk_BehaviorHandle m_hObj;       // +0x50 [V] {NULL, 0} by default; the blocking process [I]
     };
     BehaviorSolveTrafficJam(const void* pRawParams);   // 0x10f2d0
     virtual ~BehaviorSolveTrafficJam();
@@ -228,7 +228,7 @@ public:
     // assignment in 0x271250 copies only the fields (typeId and handle as single words). [V]
     struct Params
     {
-        U32                   m_typeId;      // +0x00 [V][N]
+        Unk_BehaviorId        m_typeId;      // +0x00 [V][N]
         Unk_ProcessHandleRec* m_hObjRec;     // +0x08 [V] object to avoid (handle record)
         U32                   m_hObjId;      // +0x10 [V] its process id
         Unk_Vec4              field_20;      // +0x20 [V] point to avoid when there is no object
@@ -370,9 +370,9 @@ struct alignas(16) BehaviorScavengeParams
     BehaviorScavengeParams(const Unk_ActionPack* pAp, U32 arg);                         // 0x121ff0
     BehaviorScavengeParams(Unk_Npc* pNpc, const Unk_Vec4& pos, U32 arg, float radius);  // 0x122080 [N]
 
-    U32                m_typeId;    // +0x00 [V] 0xfcd4efb1
+    Unk_BehaviorId     m_typeId;    // +0x00 [V] 0xfcd4efb1
     Unk_ApHandle       m_hAp;       // +0x04 [V] the cinematic action pack to use
-    StringId32         field_08;    // +0x08 [V] the pack spawner's property 0x3b5e6df3: user id of a
+    Unk_BehaviorId     field_08;    // +0x08 [V] the pack spawner's property 0x3b5e6df3: user id of a
                                     //       process (sub_0a7a3d0) killed by ExitCap; not set without a pack
     U32                field_0c;    // +0x0c [V] constructor argument; Unk_NavMoveParams::m_04 of the move
     Unk_LookAimStorage m_lookAim;   // +0x10 [V] look/aim mode while scavenging
@@ -464,12 +464,11 @@ public:
     struct Params
     {
         Params(const Unk_ActionPack* pAp, U32 arg);                                   // 0x128380
-        Params(Unk_Npc* pNpc, const Unk_Vec4* pPos, U32 arg, float radius);           // 0x1283b0
+        Params(Unk_Npc* pNpc, const Unk_Vec4* pPos, float radius, U32 arg);           // 0x1283b0
 
-        U32                m_typeId;    // +0x00 [V] 0x4cda7455
+        Unk_BehaviorId     m_typeId;    // +0x00 [V] 0x4cda7455
         Unk_ApHandle       m_hAp;       // +0x04 [V] the cinematic action pack to use
         U32                field_08;    // +0x08 [V] constructor argument; Unk_NavMoveParams::m_04 of the move
-        U32                pad_0c;
         Unk_LookAimStorage m_lookAim;   // +0x10 [V] look/aim mode while using the pack
     };
 
@@ -574,7 +573,7 @@ public:
     struct Params   // 9 bytes [V 0x112dc0]
     {
         Params();             // 0x112dc0: typeId 0xde451acd, field_04..07 = 1, 1, 0, 1, field_08 = 0
-        U32 m_typeId;         // +0x00 [V]
+        Unk_BehaviorId m_typeId;   // +0x00 [V]
         U8  field_04[4];      // +0x04 [V] stored as one dword 0x01000101
         U8  field_08;         // +0x08 [V]
     };

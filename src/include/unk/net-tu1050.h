@@ -16,18 +16,20 @@ inline uint32_t mix(const Unk_BlockCipher* p,uint32_t x) {
     auto& s=p->boxes;
     return ((s[0][x>>24]+s[1][(x>>16)&255])^s[2][(x>>8)&255])+s[3][x&255];
 }
-inline void transform(Unk_BlockCipher* p,uint32_t* left,uint32_t* right,int start,int stride) {
-    int index=start;
-    for (int i=0;i<16;++i,index+=stride) {
-        *left^=p->rounds[index];
-        *right^=mix(p,*left);
-        uint32_t saved=*left;
-        *left=*right;
-        *right=saved;
-    }
+// One round with subkey `index`, then the halves are swapped.
+inline void round(Unk_BlockCipher* p,uint32_t* left,uint32_t* right,int64_t index) {
+    *left^=p->rounds[index];
+    *right^=mix(p,*left);
     uint32_t saved=*left;
     *left=*right;
-    *right=saved^p->rounds[index];
-    *left^=p->rounds[index+stride];
+    *right=saved;
+}
+// Undo the last swap and whiten with the two remaining subkeys.
+inline void finish(Unk_BlockCipher* p,uint32_t* left,uint32_t* right,int64_t rightKey,int64_t leftKey) {
+    uint32_t saved=*left;
+    *left=*right;
+    *right=saved;
+    *right^=p->rounds[rightKey];
+    *left^=p->rounds[leftKey];
 }
 }

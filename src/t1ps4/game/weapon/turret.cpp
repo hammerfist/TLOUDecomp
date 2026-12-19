@@ -1,12 +1,13 @@
 // t1ps4/src/game/weapon/turret.cpp (TU 679, 0x6ae790..0x6b3af1, 58 functions).
 // Evidence: GatherTurrets and UpdateAiming assertion paths, type registration at 0x6b3a30.
 // Reconstructed by gp8. INFERRED: registry, interaction, animation channels and field roles.
+#include "unk/static-init.h"
 #include "unk/game-turret.h"
 using namespace Unk_Turret;
 #define TURRET_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/weapon/turret.cpp"
 
 alignas(Unk_TurretList) U8 g_160fe48[sizeof(Unk_TurretList)];
-U32 g_160fe38;
+static Unk_StaticWord g_160fe38(0);
 float g_160fe3c,g_160fe40;
 Unk_TypeRecord g_1610050;
 Unk_StateRecord g_16100e0;
@@ -139,9 +140,9 @@ Turret::Turret()
 }
 
 // @func 0x006af5b0
-U32 Turret::vf_418(U64 id)
+RigidBody* Turret::vf_418(U32 id)
 {
-    return (U32)id==0xc8bef1a3 || (U32)id==0x3e97b124 || (U32)id==0x2ae7d6db ? NdGameObject::vf_418(id) : 0;
+    return id==0xc8bef1a3 || id==0x3e97b124 || id==0x2ae7d6db ? NdGameObject::vf_418(id) : NULL;
 }
 static bool finite3(Unk_Vec4 v) {
     return __builtin_isfinite(v.m[0]) && __builtin_isfinite(v.m[1]) && __builtin_isfinite(v.m[2]);
@@ -279,7 +280,6 @@ Turret::Active::~Active() {}
 // @func 0x006b3a30 sym=_GLOBAL__sub_I_turret.cpp
 static struct Unk_Init679 {
     Unk_Init679() {
-        g_160fe38=0;
         sub_06ae790((Unk_TurretList*)g_160fe48);
         static const char name[]="Turret";
         auto id=StringToStringId(name,true);

@@ -21,6 +21,7 @@
 #include "unk/ndlib-util.h"
 #include "unk/bound-frame.h"
 #include "unk/game-object.h"
+#include "unk/anim-layer.h"      // Unk_AnimSimplePlayParams, sub_09e1050
 
 // 0x9f5120 (tu_1111), as declared in unk/anim-layer.h.
 class AnimLayer;
@@ -36,8 +37,7 @@ I32   sub_09c78a0(void* pSkel, StringId32 id);          // joint index, -1 when 
 I32   sub_09d7600(U32 a);
 void  sub_09f8ad0(U64 a1, I32 a2);
 void* sub_09f9460(U64 a1, StringId32 layer, I32 a3, I32 a4);
-void* sub_09f9d20(void* pAnimControl, StringId32 layer);
-void  sub_09e1050(void* pLayer, StringId32 anim, const void* pParams);
+
 
 // Registered bg entries (reader-locked list) [V layout].
 struct Unk_BgEntryList
@@ -70,7 +70,7 @@ static const char kFile[] =
 
 Unk_TypeRecord  g_1646568;
 Unk_StateRecord g_1647210;
-U32             g_1646600;
+static U32      g_1646600;   // number of records in g_1646610
 Unk_BgAnimJob   g_1646610[64];
 
 // @func 0x007ed340 sym=_ZL22NdBgAnimObject_FactoryPvS_
@@ -80,7 +80,7 @@ static void* NdBgAnimObject_Factory(void* a, void* b)
     (void)a;
     if (b == NULL)
         b = operator new(sizeof(NdBgAnimObject));
-    return new (b) NdBgAnimObject();
+    return new (b) NdBgAnimObject;   // default-initialised: the original does not clear the object
 }
 
 // @func 0x007ed3a0
@@ -91,9 +91,9 @@ I32 NdBgAnimObject::vf_60(Unk_ProcessSpawnInfo* pInfo)
     I32 rc = NdSimpleObject::vf_60(pInfo);
     if (rc > 0)
         return rc;
-    I32 def = 0;
+    struct { I32 m_value; } def = {0};   // 8-aligned slot: a one-member object
     typedef StringId32 (*Fn)(Unk_ProcessSpawnInfo*, StringId32, const I32*);
-    field_40c = ((Fn)(*(void***)pInfo)[4])(pInfo, 0xec3a4b3a, &def);
+    field_40c = ((Fn)(*(void***)pInfo)[4])(pInfo, 0xec3a4b3a, &def.m_value);
     if (field_40c == 0) {
         sub_0a7f2f0(this, "No property AttachedFGTagName found");
         return 0xcf10000;
@@ -125,23 +125,8 @@ U32 NdBgAnimObject::vf_5d8(U64 a1)
 I32 NdBgAnimObject::vf_68(Unk_ProcessSpawnInfo* pInfo)
 {
     if (void* ac = sub_07dcc00(this)) {
-        if (void* layer = sub_09f9d20(ac, 0x7339d08c)) {
-            // Start parameters (0x90 bytes); member meanings UNRESOLVED, offsets [V].
-            struct {
-                U8 mode; U8 pad1[3]; float f4[4]; U32 f14; U16 f18; U8 f1a; U8 pad1b[5];
-                BoundFrame frame; U32 f80; float fade; U16 f88;
-            } params;
-            params.mode = 2;
-            params.f4[0] = 0.0f;
-            params.f4[1] = 0.0f;
-            params.f4[2] = 1.0f;
-            params.f4[3] = 1.0f;
-            params.f1a = 0;
-            params.f18 = 0;
-            params.f14 = 0;
-            params.f80 = 0;
-            params.fade = 0.3f;
-            params.f88 = 2;
+        if (Unk_AnimSimpleLayer* layer = sub_09f9d20(ac, 0x7339d08c)) {
+            Unk_AnimSimplePlayParams params;
             sub_09e1050(layer, 0x41c84248, &params);
         }
     }

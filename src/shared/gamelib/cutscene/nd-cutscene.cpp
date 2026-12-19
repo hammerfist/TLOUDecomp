@@ -277,6 +277,11 @@ void NdCutscene::sub_0957120()
     g_1524a70.field_00->vf_118();
 }
 
+static inline void Unk_AddAttachPoint(Unk_AttachSystem* pAttachSystem, const Unk_AttachPointSpec& spec)
+{
+    sub_0a05200(pAttachSystem, &spec);
+}
+
 // @func 0x00957140
 // SetupAttachSystem [N assert function name]: fills the controller's attach system with the
 // cutscene's attach points, then with m_numGenAttach points named sub_0be8750(0xf9918b05, i).
@@ -293,12 +298,10 @@ void NdCutscene::SetupAttachSystem()
     sub_0a051d0(pAttachSystem);
     for (U32 i = 0; i < (U32)m_pCutscene->m_numAttach; i++) {
         const Unk_CsAttachEntry& e = m_pCutscene->m_attach[i];
-        Unk_AttachPointSpec spec(e.m_id, *e.m_pLoc);
-        sub_0a05200(pAttachSystem, &spec);
+        Unk_AddAttachPoint(pAttachSystem, Unk_AttachPointSpec(e.m_id, *e.m_pLoc));
     }
     for (U32 i = 0; i < (U32)m_pCutscene->m_numGenAttach; i++) {
-        Unk_AttachPointSpec spec(sub_0be8750(0xf9918b05, i, true));
-        sub_0a05200(pAttachSystem, &spec);
+        Unk_AddAttachPoint(pAttachSystem, Unk_AttachPointSpec(sub_0be8750(0xf9918b05, i, true)));
     }
 }
 
@@ -306,11 +309,12 @@ void NdCutscene::SetupAttachSystem()
 // Adds the cutscene lights (sub_0a60830 kind 1) under a heap allocator bound to g_16e2a80.
 void NdCutscene::sub_09575a0()
 {
+    uint32_t out;
     AllocatorHeap heap;
     heap.sub_0c7ec20(g_16e2a80, 0x100);
     PushAllocator((Unk_Allocator*)&heap, "", 0, "");
     if (m_pCutscene->m_pLights) {
-        uint32_t out = 0;
+        out = 0;
         sub_0a60830(g_179fe00 + 0x650, NULL, m_pCutscene->m_pLights, 1, NULL, &out);
     }
     PopAllocator();
@@ -343,14 +347,14 @@ void NdCutscene::sub_0957f90(Process* pActor, float t)
         targetPid = pActor->field_8c;
     }
     Unk_BoxedValue p0, p1, p2, p3, r;
-    *(I32*)&p0.m_value = 0;
     p0.m_type = 2;
-    *(float*)&p1.m_value = t;
+    *(I32*)&p0.m_value = 0;
     p1.m_type = 6;
-    p2.m_value = 0;
+    *(float*)&p1.m_value = t;
     p2.m_type = 0;
-    p3.m_value = 0;
+    p2.m_value = 0;
     p3.m_type = 0;
+    p3.m_value = 0;
     sub_0a71ca0(&r, NULL, 0, 0xd9cb0c6d, targetRec, targetPid, &p0, &p1, &p2, &p3);
     ((U8*)sub_07e0050(pActor))[0x28] &= ~4;
 }
@@ -490,14 +494,15 @@ void NdCutscene::sub_09596b0()
 
 // @func 0x00959730
 // Pauses / resumes the sound (sub_0718fb0 mode 3 / 2) when the state changes.
-// bool argument: the store of +0x130 is not normalised [V 0x95976f] and the inlined copy in
-// OnEvent relies on 0/1 values of +0x130 [V 0x959907].
-void NdCutscene::sub_0959730(bool paused)
+// Only the low byte of the argument is used, stored as it is [V 0x959744, 0x95976f]; OnEvent
+// toggles with `^ 1` [V 0x959907].
+void NdCutscene::sub_0959730(I32 paused)
 {
-    if (m_130 == paused)
+    const U8 state = (U8)paused;
+    if (m_130 == state)
         return;
-    sub_0718fb0(&g_1622210, m_100, !paused | 2, 0, 0);
-    m_130 = paused;
+    sub_0718fb0(&g_1622210, m_100, !state | 2, 0, 0);
+    m_130 = state;
 }
 
 // @func 0x00959780
@@ -555,7 +560,7 @@ void NdCutscene::Active::OnEvent(Unk_Event* pEvent)
         pCs->vf_180();
         return;
     case 0xa2414c64:   // toggle sound pause
-        pCs->sub_0959730(!pCs->m_130);
+        pCs->sub_0959730(pCs->m_130 ^ 1);
         break;
     case 0xc60a4049:   // toggle looping (g_1520560 +2: 'LOOPING' in the debug print)
         g_1520560[2] ^= 1;

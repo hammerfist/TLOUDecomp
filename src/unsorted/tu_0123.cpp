@@ -1,5 +1,6 @@
 // TU 123, 0x01091e0..0x010a03a, 44 functions. No source path, grouped by adjacent AI behaviors.
 // Reconstructed by pending3. BehaviorInfectedListen [N], vt 0x1481200 [V]. Field roles inferred.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 #include "unk/ai-controller.h"
 using namespace Unk_BehaviorCtrl;
@@ -325,16 +326,16 @@ BehaviorInfectedListen::Pause::~Pause() {}
 // Compiler-generated deleting destructor
 
 Unk_TypeRecord g_1576508;
-U32 g_15764f8[4];
+static Unk_StaticWord g_15764f8(0);
+static Unk_StaticWord g_15764fc(150);
+static Unk_StaticWord g_1576500(300);
+static Unk_StaticWord g_1576504(300);
 
 // Q14: internal linkage, so the constructor is inlined into the static initialiser.
 namespace {
 // @func 0x00109f40 sym=_GLOBAL__sub_I_tu_0123.cpp
 struct Unk_Init123 {
     Unk_Init123() {
-        g_15764f8[0]=0;
-        g_15764f8[1]=150;
-        g_15764f8[2]=g_15764f8[3]=300;
         const char* name="BehaviorInfectedListen";
         U32 type=StringToStringId(name,true);
         sub_0beb8e0(&g_1576508,(void*)name,type,(Unk_TypeCreateFn)BehaviorInfectedListen::TypeFactory,

@@ -633,7 +633,8 @@ struct Unk_CastFilter
 };
 void sub_0936670(Unk_CastJob* job, int32_t i, const Unk_CastFilter* pFilter);   // probe filter [I]
 
-bool sub_0f69160(Unk_HkRigidBody* pBody);   // library: body still simulated [I]
+// library: body still simulated [I].  A byte, not bool: 0x90b2e0 negates it with test al, al; sete al.
+uint8_t sub_0f69160(Unk_HkRigidBody* pBody);
 
 // ---- rigid-body tracker (rigid-body-tracker.cpp, TU 949) -----------------------------------------
 // Tracked rigid body: a small sphere follows the body's position and is swept each update.
@@ -1070,7 +1071,10 @@ struct Unk_CompositeBodyData
 {
     uint32_t                    field_00_lo : 16;
     uint32_t                    field_00_b16 : 1;   // +0x02 bit 0 [V 0x9795fd] skip the penetration update [I]
-    uint32_t                    field_00_hi : 15;
+    uint32_t                    field_00_b17 : 2;
+    uint32_t                    field_00_b19 : 1;   // +0x02 bit 3 [V 0x7bff6a]
+    uint32_t                    field_00_b20 : 4;
+    uint8_t                     field_03;           // outside the bit field: the image stores 3 bytes [V 0x7bff6d]
     uint32_t                    pad_04;
     const Unk_PenetrationOwner* m_pOwner;          // +0x08 [V 0x978ef5] object ignored by the probes [I]
     uint32_t                    m_numBodies;       // +0x10 [V]
@@ -3011,8 +3015,7 @@ extern uint8_t g_1520918[];
 extern ActivatedEntityList g_16bc980;
 extern MotionChangeList g_16c4980;
 extern Unk_CastNode g_16cca10[];
-extern Unk_CastBlock g_16cc980[];
-// g_16cca70 / g_16cca78 (s_rigidBodyQuadTreeNodesUsed, s_quadTreeLLNodesUsed) are file-static in
+// g_16cc980, g_16cca70 and g_16cca78 (s_rigidBodyQuadTreeNodesUsed, s_quadTreeLLNodesUsed) are file-static in
 // rigid-body.cpp: the original reads them rip-direct [V 0x90fd24, 0x90f9f2].
 float sub_0f77200(Unk_HkWorld*);
 void sub_0930f40(Unk_PhysFx*, const RigidBody*, Unk_PhysFx*);

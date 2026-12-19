@@ -917,7 +917,10 @@ void sub_0774b10(Unk_SsGroupInstance* p, Unk_SsTrackInstance* t);
 void sub_0774b50(Unk_SsGroupInstance* p, const Unk_SsTrackInstance* t);
 bool sub_0774b80(const Unk_SsGroupInstance* p, Unk_BoxedValue* pOut);
 void sub_0774bb0(Unk_SsGroupInstance* p, const Unk_BoxedValue* v);               // set return value
-Process* sub_0774bd0();                                                          // owner of the current script
+Process* sub_0774bd0(void* pGroupInstance);                                      // owner of the current script
+// Every caller passes the group instance in rdi, which the function ignores [V 0x76285d, 0xfd23e].
+// The no-argument view is kept only for simple-npc-manager.cpp (TU 117) until it passes it too.
+Process* sub_0774bd0();
 SsTrackGroupProcess* sub_0774ca0(Process* p);                                    // checked cast (type record g_163b2d8)
 SsTrackGroupProcess* sub_0774ce0(Process* p);                                    // identical copy
 void sub_0774e30(const Unk_SsTrackGroupDef* pDef, const Unk_Event* pEvent, Process* pParent,
@@ -1152,6 +1155,8 @@ public:
 // ===========================================================================
 // TU 758 ss-menu.cpp
 // ===========================================================================
+
+void sub_076a560();   // 0x76a560 empty; tail-called by sub_0775cb0 [V 0x775cc0]
 
 // ---- TU 758 (end) ----
 

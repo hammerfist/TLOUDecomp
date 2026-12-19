@@ -103,10 +103,8 @@ void Unk_Targetable::sub_07b0c60(const void* pAttachSystem)
 // @func 0x007b0e90
 U32 Unk_Targetable::AddSpot(U32 index, const Unk_TargetSpot& spot)
 {
-    if (index >= kNumSpots)
-        RECON_ASSERT_FAIL("index < kNumSpots", s_file, "AddSpot", "", 0x55);
-    else if (IsSpotValid(index))
-        RECON_ASSERT_FAIL("!IsSpotValid(index)", s_file, "AddSpot", "", 0x56);
+    RECON_ASSERT(index < kNumSpots, "index < kNumSpots", s_file, "AddSpot", 0x55);
+    RECON_ASSERT(!IsSpotValid(index), "!IsSpotValid(index)", s_file, "AddSpot", 0x56);
     m_spots[index] = spot;
     m_validMask |= (U16)(1u << index);
     ++m_numSpots;

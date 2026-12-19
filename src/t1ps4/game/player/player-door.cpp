@@ -479,10 +479,11 @@ const Unk_DoorEntryDef* Unk_14bdf58::vf_88(Character* pPlayer, U32 doorType)
         if (!m_165)
             mapId = sub_0473060(&UNK_AT(U8, pPlayer, 0x2528)) ? 0x9a2ec687 : 0xcb0c47f;
     }
-    const Unk_DoorEntryDef* pDef = sub_05445f0(mapId, doorType);
-    if (pDef == NULL && mapId != 0xcb0c47f)
-        pDef = sub_05445f0(0xcb0c47f, doorType);
-    return pDef;
+    if (const Unk_DoorEntryDef* pDef = sub_05445f0(mapId, doorType))
+        return pDef;
+    if (mapId == 0xcb0c47f)
+        return NULL;
+    return sub_05445f0(0xcb0c47f, doorType);
 }
 
 // @func 0x00545b80
@@ -749,7 +750,7 @@ bool Unk_14bdf58::DoOpenDoor()
         state = 0x0a0bf1c2;
 
     CreateAction(0);
-    auto* update = new Unk_14b8da8(state, &ref, false, false, fade, duration, phase);
+    auto* update = new Unk_14b8da8(state, &ref, fade, duration, phase, false, false);
     auto* move = new Unk_14be068(door);
     auto* finish = new Unk_14b8d10(state, m_pEntryDef->m_quitStatePhase);
     sub_07f4cd0(0, new Unk_CommonAction(move, finish, update));

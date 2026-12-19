@@ -249,7 +249,7 @@ void  DisableCommands(Unk_Joypad *pad, int32_t port, int32_t mode, int32_t prior
                       const uint32_t *ids, int32_t count);                 // 0x0a45db0 [N]
 void  sub_0a45fb0(Unk_JoypadDisableList *list, uint32_t nameId, int32_t mode,
                   const uint32_t *ids, int32_t count);
-void  sub_0a46110(Unk_Joypad *pad, int32_t unused, const uint32_t *ids, int32_t count, float seconds);
+void  sub_0a46110(Unk_Joypad *pad, float seconds, int32_t unused, const uint32_t *ids, int32_t count);
 bool  sub_0a461f0(const Unk_JoypadDisableList *list, uint32_t cmdId);
 void  sub_0a46340(void);
 void  sub_0a46350(const float *v, float *x, float *y, float *z, float *w);
@@ -263,7 +263,7 @@ float sub_0a47030(const Unk_Joypad *pad);
 float sub_0a47040(const Unk_Joypad *pad, uint64_t mask);
 bool  sub_0a47160(const Unk_Joypad *pad, uint64_t mask, float delay, float period);
 float sub_0a47260(float value, float deadZone, float maxValue);
-void  sub_0a47290(void);
+void  sub_0a47290(Unk_Joypad *pad);   // empty
 void  sub_0a472a0(void);
 void  sub_0a472b0(void);
 float sub_0a472c0(const Unk_Joypad *pad);
@@ -1356,7 +1356,7 @@ void     sub_0b04a90(void *pPage, uint32_t size, uint32_t offset);       // 0x0b
 void     sub_0b04f60(void);                                              // 0x0b04f60 VRAM part complete [I]
 void     sub_0b07070(void* pTexMgr, const Unk_StreamingState* pState);   // 0x0b07070 (render-9: rsi passed on as a pointer)
 // TU 1094 (no path): byte read by sub_0a593f0.
-extern uint8_t g_181a84d;
+extern uint8_t g_181a770[];
 // TU 725: snprintf into a 0x400-byte buffer (same as script-manager.cpp's local declaration).
 int  sub_037d320(char *buf, const char *fmt, ...);                       // 0x037d320
 

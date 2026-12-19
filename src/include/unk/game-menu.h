@@ -462,7 +462,7 @@ struct Unk_031cd10Params
     int32_t  m_08[4];
     uint32_t m_18;      // 0
     int32_t  m_1c;      // -1
-    uint32_t m_20;      // 0
+    float    m_20;      // 0, or an angle (menucontrol.cpp 0x338fb0)
     int32_t  m_24;      // -1
     float    m_28;      // 1.0
 };
@@ -556,7 +556,7 @@ uint32_t sub_0337960(float alpha);
 void sub_039a0d0(void*,void*,uint32_t,const Unk_MenuRect*,float); // TU 405 [I] menu panel
 void sub_032d100(Unk_032c7a0*, void*, void*, const Unk_MenuSize*, uint32_t, float);
 void sub_031cb10(void*, void*, const Unk_MenuColorXform*, Unk_032c7a0*, const float*, int, int);
-void sub_0371380(void*, void*, bool);
+void sub_0371380(void*, void*, uint8_t);
 
 
 // TU 382 outline parameters [V 0x31d7d0].

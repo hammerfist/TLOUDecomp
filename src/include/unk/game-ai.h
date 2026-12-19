@@ -1354,14 +1354,14 @@ struct Unk_SearchTargetParams
     U8       pad_00 : 4;
     StringId32 field_04;        // +0x04 [V] region name id (0 by default)
     U32      field_08;          // +0x08 [V] graph id (0xffffffff by default)
-    float    field_0c;          // +0x0c [V] BehaviorSearch params field_50
+    StringId32 field_0c;        // +0x0c [V] BehaviorSearch params field_50 (integer word; role unknown)
     Unk_Vec4 field_10;          // +0x10 [V] NPC locator: position
     Unk_Vec4 field_20;          // +0x20 [V] NPC locator: rotation ((0,0,0,1) by default)
     Unk_Vec4 m_regroupCenter;   // +0x30 [V][N]
     float    m_regroupRadius;   // +0x40 [V][N] -1 by default
 
     Unk_SearchTargetParams()
-        : m_b0(0), m_b1(0), m_mode(0), pad_00(0), field_04(0), field_08(0xffffffff), field_0c(0.0f),
+        : m_b0(0), m_b1(0), m_mode(0), pad_00(0), field_04(0), field_08(0xffffffff), field_0c(0),
           field_10(_mm_setzero_ps()), field_20(_mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f)),
           m_regroupCenter(_mm_setzero_ps()), m_regroupRadius(-1.0f)
     {

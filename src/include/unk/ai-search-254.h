@@ -47,7 +47,7 @@ inline void clearGraph(Graph& g){
 const void* sub_0bc4d50(U32,U32,const void*);
 Unk_Zone* sub_00b8630(Character*);
 I32 sub_023d8f0(Unk_SearchGraph*,NavPolyHandle);
-void sub_023db50(Unk_SearchGraph*,I32,Unk_AiFrame);
+void sub_023db50(Unk_SearchGraph*,I32,const Unk_AiFrame&);
 void sub_0224d40(Character*,const Unk_PathWaypoints*,U8*);
 namespace Planner254 {
 template<class T> inline bool setup(T* criteria,U32 id,const char* name,int line)

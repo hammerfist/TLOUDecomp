@@ -447,7 +447,7 @@ void sub_02c1090(StringId32 levelId,const U8* pData)
 }
 
 // @func 0x002c11b0
-void Unk_ItemPickupInteractControl::vf_10(Process* obj,Process* who,bool a)
+void Unk_ItemPickupInteractControl::vf_10(Process* obj,Process* who,const Unk_InteractAnimArgs* pArgs)
 {
     using namespace Unk_Interaction;
     ItemPickup* self=sub_02c0810(obj);
@@ -510,5 +510,5 @@ void Unk_ItemPickupInteractControl::vf_10(Process* obj,Process* who,bool a)
         }
         if (self->m_itemId==0x62375c4c || self->m_itemId==0xdb3f69d) sub_068d8b0(self);
     }
-    Unk_PickupInteractControl::vf_10(obj,who,a);
+    Unk_PickupInteractControl::vf_10(obj,who,pArgs);
 }

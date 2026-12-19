@@ -123,9 +123,20 @@ struct LevelRaw
 {
     U16               m_type;               // +0x000 [V] 2 = actor ("actor" in the error text); bit 3 of
                                             //        the low byte = regions logged in (0x799ce0)
-    U8                m_flags;              // +0x002 [V] 0x01 constructed, 0x02 spawning allowed,
-                                            //        0x04/0x08/0x20 want-load flags, 0x10 physics added,
-                                            //        0x40 unload requested, 0x80 cutscene sequence
+    // +0x002 [V].  Single flags are set and cleared as bits [V 0x798fee: two separate stores].
+    union {
+        U8            m_flags;
+        struct {
+            U8        m_constructed     : 1;   // 0x01
+            U8        m_spawningAllowed : 1;   // 0x02
+            U8        m_wantLoad04      : 1;   // 0x04
+            U8        m_wantLoad08      : 1;   // 0x08
+            U8        m_physicsAdded    : 1;   // 0x10
+            U8        m_wantLoad20      : 1;   // 0x20
+            U8        m_unloadRequested : 1;   // 0x40
+            U8        m_cutsceneLevel   : 1;   // 0x80 [N assert text]
+        };
+    };
     U8                field_03;
     I32               m_cornerDb;           // +0x004 [V] corner registration cursor (feature db index)
     U32               m_cornerIndex;        // +0x008 [V] corner index within that db
@@ -309,6 +320,7 @@ bool         sub_0afdd50(void* pMatTable, const char* name);
 void         sub_0afdd60(void* pMatTable);
 void         sub_0aff100(void* pMatTable);
 bool         sub_0afefb0(void* pMatTable);
+void         sub_0afefc0(void* pMatTable);
 void         LoginMaterialTable(void* pMatTable, U32 id);
 extern U8    g_169800a;
 void         sub_0986f20(void* pScope, void* pPkg, const char* file, int line, const char* func);  // allocator-levelmem.cpp
@@ -322,7 +334,6 @@ extern U8    g_1520668;
 extern U8    g_1644388;
 extern U8    g_1644389;
 extern U8    g_164438a;
-extern const char* const g_14db9e0[15];   // status names
 
 // g_1524a70 members used here (offsets [V]; types not reconstructed).
 static inline U32 FrameNumber() { return *(const U32*)((const U8*)g_1524a70.field_18 + 0x178); }
@@ -341,7 +352,7 @@ static inline void GameIfaceLevelCall(U32 slot, Level* p)
 static inline bool IsGameFrameJob()
 {
     Unk_c6acc0_out info;
-    return sub_0c6acc0(&info) && (info.field_38 & 0x40);
+    return sub_0c6acc0(&info) && (info.m_flags & 0x40);
 }
 static inline bool IsRenderFrameJob()
 {
@@ -386,7 +397,15 @@ static inline U32 NextUniqueId()
 // Process of a dependent node with the access hooks (Unk_ProcessFromHandle).
 static inline Process* NodeProcess(const Unk_DependentNode* n)
 {
-    return Unk_ProcessFromHandle(n->m_hProcess, n->m_pid);
+    return Unk_ProcessFromHandle((const Unk_ProcessHandle&)*n);
+}
+static inline void LinkNode(Unk_DependentNode* n, Unk_DependentNode** ppHead)
+{
+    if (*ppHead != NULL)
+        (*ppHead)->m_ppPrev = &n->m_pNext;
+    n->m_pNext = *ppHead;
+    n->m_ppPrev = ppHead;
+    *ppHead = n;
 }
 static inline void UnlinkNode(Unk_DependentNode* n)
 {
@@ -785,7 +804,7 @@ void sub_0798d10(Level* pLevel)
         }
     }
     if (r->m_pNavMeshArray != NULL) {
-        for (I32 i = (I32)r->m_pNavMeshArray->m_size - 1; i >= 0; --i) {
+        for (I32 i = (I32)(r->m_pNavMeshArray->m_size - 1); i >= 0; --i) {
             Unk_NavMesh* pMesh = r->m_pNavMeshArray->m_pData[(U32)i];
             RECON_ASSERTF(pMesh != NULL, "pMesh", s_file, "LogoutInGameData", 0xaa6,
                           "Huh. I guess it's possible to have NULL nav meshes in the array...");
@@ -859,11 +878,10 @@ void sub_0798fb0(Level* pLevel)
 void sub_0798fd0(Level* pLevel)
 {
     LevelRaw* r = R(pLevel);
-    U8 f = r->m_flags;
-    r->m_flags = f & ~2;
+    r->m_spawningAllowed = 0;
     r->m_unloadFrame = FrameNumber();
     r->field_468 = 0;
-    r->m_flags = f & 0xf9;
+    r->m_wantLoad04 = 0;
     sub_07a3590(Unk_GetLevelMgr(), pLevel);
     GameIfaceLevelCall(0xe0, pLevel);
     if (r->m_state != 9)
@@ -906,15 +924,16 @@ void LogoutNavMesh(Level* pLevel, Unk_NavMesh* pMesh)
     RECON_ASSERT(r->m_pNavMeshArray != NULL, "m_pNavMeshArray", s_file, "LogoutNavMesh", 0x1c7);
     CheckNavMeshArray(r, "LogoutNavMesh", 0x1ca);
     sub_088fbd0(pMesh, pLevel);
-    Unk_NavMeshArray* a = r->m_pNavMeshArray;
-    for (I32 i = (I32)a->m_size - 1; i >= 0; --i) {
-        if (a->m_pData[(U32)i] == pMesh) {
-            for (U32 j = (U32)i + 1; j < a->m_size; ++j)
-                a->m_pData[j - 1] = a->m_pData[j];
+    for (I32 i = (I32)(r->m_pNavMeshArray->m_size - 1); i >= 0; --i) {
+        if (r->m_pNavMeshArray->m_pData[(U32)i] == pMesh) {
+            Unk_NavMeshArray* a = r->m_pNavMeshArray;
+            Unk_NavMesh** p = &a->m_pData[(U32)i];
+            for (Unk_NavMesh** pEnd = &a->m_pData[a->m_size]; p + 1 != pEnd; ++p)
+                p[0] = p[1];
             a->m_size--;
         }
     }
-    if (a->m_size == 0)
+    if (r->m_pNavMeshArray->m_size == 0)
         r->m_pNavMeshArray = NULL;
 }
 
@@ -941,12 +960,11 @@ Unk_NavMesh* sub_0799450(Level* pLevel, const Unk_Vec4* pPos, StringId32 levelId
     params.m_radius = 0.5f;
     params.m_yThreshold = 2.0f;
     params.field_1c = 0;
+    params.m_pPoly = NULL;
     params.m_pMesh = NULL;
     params.m_pos = *pPos;
+    params.m_bindSpawnerId = levelId;
     if (r->m_pNavMeshArray != NULL) {
-        params.m_bindSpawnerId = levelId;
-        params.m_pPoly = NULL;
-        params.m_pMesh = NULL;
         CheckNavMeshArray(r, "FindNavMeshWs", 0x1e0);
         sub_08859a0(r->m_pNavMeshArray, &params);
     }
@@ -1128,16 +1146,13 @@ void sub_0799c20(const Level* pLevel, U32* pOut)
 
 // @func 0x00799c50
 // Prints a 256-bit mask as hex (high word first) into buf.
-void sub_0799c50(const U64* pBits, char* buf, I64 size)
+void sub_0799c50(const U64* pBits, char* buf, U64 size)
 {
-    if (size - 0x10 > 0) {
-        char* p = buf;
-        for (I64 i = 3;; --i) {
-            sprintf(p, "%016llx", (unsigned long long)pBits[i]);
-            p += 0x10;
-            if (p >= buf - 0x10 + size || i <= 0)
-                break;
-        }
+    char* p = buf;
+    char* end = buf + (size - 0x10);
+    for (I64 i = 3; p < end && i >= 0; --i) {
+        sprintf(p, "%016llx", (unsigned long long)pBits[i]);
+        p += 0x10;
     }
     buf[size - 1] = '\0';
 }
@@ -1349,18 +1364,23 @@ bool FinishedLoadingLevelSoundBanks(const Level* pLevel)
     return pBusy != NULL || done;
 }
 
+// Number of set bits of a 256-bit mask.
+static inline U64 CountBits(const U64* pBits)
+{
+    U64 n = 0;
+    for (U64 i = 0; i < 4; ++i)
+        n += _mm_popcnt_u64(pBits[i]);
+    return n;
+}
+
 // @func 0x0079a550
 // Has anything in flight (masks at +0x130 / +0x150, +0x338, +0x178), then the audio
 // system state; false when idle.
 bool sub_079a550(const Level* pLevel)
 {
     const LevelRaw* r = R(pLevel);
-    I32 a = 0, b = 0;
-    for (int i = 0; i < 4; ++i) {
-        a += __builtin_popcountll(r->m_bits150[i]);
-        b += __builtin_popcountll(r->m_bits130[i]);
-    }
-    if (a == 0 && b == 0 && r->field_338 == 0 && r->m_pMaterialTable == NULL)
+    if (CountBits(r->m_bits150) == 0 && CountBits(r->m_bits130) == 0 && r->field_338 == 0 &&
+        r->m_pMaterialTable == NULL)
         return false;
     return sub_07077d0((Unk_1622210*)g_1622210);
 }
@@ -1371,9 +1391,9 @@ bool sub_079a550(const Level* pLevel)
 I32 sub_079a5e0(const Level* pLevel)
 {
     const LevelRaw* r = R(pLevel);
-    if (r->m_type == 2 || r->m_pDef->m_numActors == 0)
-        return r->m_type != 2 ? ((r->m_flags >> 2) & 1) + 7 : 7;
-    return 6;
+    if (r->m_type != 2 && r->m_pDef->m_numActors != 0)
+        return 6;
+    return r->m_type == 2 ? 7 : ((r->m_flags >> 2) & 1) + 7;
 }
 
 // @func 0x0079a620
@@ -1542,7 +1562,8 @@ void sub_079bb80(Level* pLevel)
             sub_0c84a70("Package %s logged out while a ambient occluder contained within is still in use!\n", name);
         }
     }
-    for (U32 i = 0; i < (U32)r->m_numPackages; ++i) {
+    const U64 numPackages = (U64)(I64)r->m_numPackages;
+    for (U32 i = 0; i < numPackages; ++i) {
         Unk_Package* pPkg = PkgGet(r->m_packages[i]);
         if (pPkg != NULL)
             *((U8*)pPkg + 0x24) &= ~0x10;
@@ -1825,25 +1846,13 @@ bool LogoutResItem(Level* pLevel, I32 type, void* pPkg, void** pItem)
 }
 
 // @func 0x0079d520
-// Spawner of this level by id (binary search in the group's id table).
+// Spawner of this level by id (binary search of the group, entity-spawner-group.cpp, tail call).
 EntitySpawner* sub_079d520(const Level* pLevel, StringId32 id)
 {
     const Unk_EntitySpawnerGroup* g = R(pLevel)->m_pSpawners;
     if (g == NULL)
         return NULL;
-    I32 lo = 0;
-    for (I32 n = g->m_numById; n > 0;) {
-        I32 half = n / 2;
-        if (g->m_pById[lo + half].m_id < id) {
-            lo += half + 1;
-            n -= half + 1;
-        } else {
-            n = half;
-        }
-    }
-    const Unk_SpawnerIdEntry* end = g->m_pById + g->m_numById;
-    const Unk_SpawnerIdEntry* e = g->m_pById[lo].m_id == id ? &g->m_pById[lo] : end;
-    return e != end ? e->m_pSpawner : NULL;
+    return sub_095c9e0(g, id);
 }
 
 // @func 0x0079d540
@@ -1986,11 +1995,7 @@ void sub_079dcc0(Unk_DependentNode* pNode)
     Unk_SpinLockAcquire(&g_16442f0.m_word);
     RECON_ASSERT(pNode->m_pNext == NULL, "!m_pNext", ".\\gamelib/level/level.h", "Link", 0xa0);
     RECON_ASSERT(pNode->m_ppPrev == NULL, "!m_ppPrev", ".\\gamelib/level/level.h", "Link", 0xa1);
-    if (g_1644360 != NULL)
-        g_1644360->m_ppPrev = &pNode->m_pNext;
-    pNode->m_pNext = g_1644360;
-    pNode->m_ppPrev = &g_1644360;
-    g_1644360 = pNode;
+    LinkNode(pNode, &g_1644360);
     Unk_SpinLockRelease(&g_16442f0.m_word);
 }
 
@@ -2113,9 +2118,11 @@ void sub_079e4a0(Level* pLevel, const EntitySpawner* pSpawner)
     const Unk_EntitySpawnerGroup* g = r->m_pSpawners;
     if (g == NULL)
         return;
-    for (U64 i = 0; i < (U64)(I64)g->m_count; ++i) {
+    const U64 count = (U64)(I64)g->m_count;
+    for (U32 i = 0; i < count; ++i) {
         if (g->m_ppSpawners[i] == pSpawner) {
-            r->m_pendingSpawners[i >> 6] |= 1ull << (i & 63);
+            const U64 bit = i;
+            r->m_pendingSpawners[bit >> 6] |= 1ull << (bit & 63);
             return;
         }
     }
@@ -2140,9 +2147,10 @@ I32 sub_079e520(const Level* pLevel)
 {
     const LevelRaw* r = R(pLevel);
     const LevelDef* d = r->m_pDef;
+    // Q14: operand order of the sums as the original adds them.
     if (d == NULL)
-        return r->m_numSoundBanks + r->m_numPackages;
-    return d->m_numSoundBanks + d->m_numPackages + d->m_numActors;
+        return r->m_numPackages + r->m_numSoundBanks;
+    return d->m_numActors + d->m_numPackages + d->m_numSoundBanks;
 }
 
 // @func 0x0079e560
@@ -2209,12 +2217,12 @@ bool sub_079e780(const Level* pLevel)
 }
 
 // @func 0x0079e7b0
-// Empty body left after the loaded / material-table test (compiled out).
+// Passes the material table of a loaded level to sub_0afefc0 (empty).
 void sub_079e7b0(const Level* pLevel)
 {
     const LevelRaw* r = R(pLevel);
     if ((U32)(r->m_state - 7) < 2 && r->m_pMaterialTable != NULL)
-        return;
+        sub_0afefc0(r->m_pMaterialTable);
 }
 
 // @func 0x0079e7d0
@@ -2264,11 +2272,26 @@ void sub_079e9c0()
 }
 
 // @func 0x0079ea40
-// Name of a level status (table 0x14db9e0, 15 entries).
+// Name of a level status (a switch: 0x14db9e0 is its compiler lookup table, 15 entries).
 const char* sub_079ea40(U32 state)
 {
-    if (state < 0xf)
-        return g_14db9e0[(I32)state];
+    switch (state) {
+    case 0:  return "Empty";
+    case 1:  return "Loading";
+    case 2:  return "WaitingForLevelSoundBanks";
+    case 3:  return "DoingLogin";
+    case 4:  return "LoadSoundBanks";
+    case 5:  return "WaitForSoundBanks";
+    case 6:  return "WaitForActors";
+    case 7:  return "Loaded";
+    case 8:  return "LoadedDisplay";
+    case 9:  return "Unloading";
+    case 10: return "UnloadingWaiting";
+    case 11: return "Unloaded";
+    case 12: return "StalledByReplay";
+    case 13: return "Error";
+    case 14: return "Invalid";
+    }
     return "unknown status";
 }
 

@@ -585,8 +585,8 @@ Unk_T1359Vec3 sub_0baa570(int32_t x, int32_t y)
 Unk_T1359Vec3 sub_0baa5b0(float x, float y)
 {
     Unk_T1359Vec3 r;
-    r.m_x = (x / 1280.0f) + (x / 1280.0f) + -1.0f;
-    r.m_y = (y / -720.0f) + (y / -720.0f) + 1.0f;
+    r.m_x = -1.0f + (x / 1280.0f) * 2.0f;
+    r.m_y = 1.0f - (y / 720.0f) * 2.0f;
     r.m_z = 0.5f;
     return r;
 }

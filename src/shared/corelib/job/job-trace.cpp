@@ -17,7 +17,7 @@
 
 static const char s_file[] = "c:/perforce/discbot02/t1ps4final-1.11/shared/src/corelib/job/job-trace.cpp";
 
-Unk_JobTraceBuffer g_1aa4790[6];   // .bss 0x1aa4790
+static Unk_JobTraceBuffer g_1aa4790[6];   // .bss 0x1aa4790
 
 // Oldest entry of a buffer (NULL when empty).
 static inline Unk_JobTraceEntry* TraceFirst(Unk_JobTraceBuffer* pBuf)

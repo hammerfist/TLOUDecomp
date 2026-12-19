@@ -511,10 +511,11 @@ void sub_0b2f670(Unk_GfxContext* pCtx, void* pIndexBuffer, uint32_t format, uint
     const uint32_t size = format == 0x2a ? 1 : 0x10;
     void* h = pIndexBuffer;
     const uint32_t* desc = sub_0b43550(&h);
+    const uint32_t bytes = desc[0] - offset;
     const uint32_t indexSize = format != 0x39 ? size : 0;
-    sub_0dfb430(Gnmx(pCtx), (desc[0] - offset) >> ((format != 0x39) + 1));
+    sub_0dfb430(Gnmx(pCtx), bytes >> ((format != 0x39) + 1));
     sub_0dfb3c0(Gnmx(pCtx), indexSize, 2);
-    sub_0dfb400(Gnmx(pCtx), offset + BufferAddress(h));
+    sub_0dfb400(Gnmx(pCtx), BufferAddress(h) + offset);
 }
 
 // @func 0x00b2ff30
@@ -533,7 +534,8 @@ void sub_0b2ffa0(Unk_GfxContext* pCtx, void* pSlot, void* pBuf)
 {
     void* h = pSlot;
     const uint32_t* desc = sub_0b43550(&h);
-    sub_0b2e770(pCtx, BufferAddress(h), BufferAddress(pBuf), desc[0] >> 2, !View(pCtx)->field_e888);
+    const uint32_t size = desc[0];
+    sub_0b2e770(pCtx, BufferAddress(h), BufferAddress(pBuf), size >> 2, !View(pCtx)->field_e888);
 }
 
 // @func 0x00b30010
@@ -628,24 +630,24 @@ struct Ndgi_BindRes
 // @func 0x00b2fa20
 void sub_0b2fa20(Unk_GfxContext* pCtx, uint32_t stage, uint32_t slot, uint32_t count, Ndgi_BindRes* const* pp)
 {
-    for (; count != 0; --count, ++slot, ++pp) {
+    for (; count != 0; --count, ++pp, ++slot) {
         const Ndgi_BindRes* p = *pp;
-        void* payload;
-        if (!p) {
-            sub_0dd2c70(Gnmx1824(pCtx), stage, slot, NULL);
-            payload = NULL;
-        } else {
+        if (p) {
             const uint32_t kind = p->m_00 & 3;
-            if (kind == 3 || kind == 2) {
-                payload = p->m_08;
-            } else if (kind == 1) {
+            if (kind == 1) {
                 sub_0dd2c70(Gnmx1824(pCtx), stage, slot, p->m_08);
-                continue;
             } else {
-                payload = NULL;
+                void* payload = NULL;
+                if (kind == 2)
+                    payload = p->m_08;
+                else if (kind == 3)
+                    payload = p->m_08;
+                sub_0dd2720(Gnmx1824(pCtx), stage, slot, payload);
             }
+        } else {
+            sub_0dd2c70(Gnmx1824(pCtx), stage, slot, NULL);
+            sub_0dd2720(Gnmx1824(pCtx), stage, slot, NULL);
         }
-        sub_0dd2720(Gnmx1824(pCtx), stage, slot, payload);
     }
 }
 
@@ -735,9 +737,9 @@ void sub_0b30690(Unk_GfxContext* pCtx, void* pBuffer, uint64_t src, uint32_t siz
 struct Ndgi_ReadBack   // INFERRED file-local view (0x28 bytes from sub_0dfbcb0)
 {
     void   (*m_fn)(Ndgi_ReadBack*);   // +0x00
-    void*    m_08;                    // +0x08
-    Ndgi_ReadBack* m_next;            // +0x10 list at context +0xe898
-    uint64_t m_src;                   // +0x18 source GPU address
+    uint64_t m_08;                    // +0x08
+    uint64_t m_next;                  // +0x10 list at context +0xe898
+    const void* m_src;                // +0x18 source GPU address
     Unk_NdgiReadBackDst* m_dst;       // +0x20
 };
 
@@ -746,15 +748,12 @@ void sub_0b30740(Ndgi_ReadBack* p)
 {
     if (!p->m_src || !p->m_dst)
         return;
-    memcpy(p->m_dst->m_08, (const void*)p->m_src, p->m_dst->m_10);
+    memcpy(p->m_dst->m_08, p->m_src, p->m_dst->m_10);
+    const uint64_t arg = (uint64_t)p->m_dst;
     Unk_JobDesc desc;
     desc.field_00 = RunUserReadBackCallback;
-    desc.field_08 = (uint64_t)p->m_dst;
-    desc.field_10[0] = 0;
-    desc.field_10[1] = 0;
-    desc.field_10[2] = 0;
-    desc.field_10[3] = 0;
-    // field_10[4] and field_38 are not written [V 0xb307b3]
+    desc.field_08 = arg;
+    memset(desc.field_10, 0, sizeof(desc) - offsetof(Unk_JobDesc, field_10));   // +0x10..+0x3f [V 0xb307b3]
     sub_0c6ad30(&desc, 1, NULL, "", 0, "", 3, 0x3f);
 }
 
@@ -765,11 +764,12 @@ void sub_0b307d0(Unk_GfxContext* pCtx, void* pBuffer, Unk_NdgiReadBackDst* pDst)
     p->m_fn = sub_0b30740;
     // Original code: m_08 receives the address of the local pointer variable, which dies on return
     // [V 0xb30800]; kept as is.
-    p->m_08 = &p;
-    p->m_src = BufferAddress(pBuffer);
+    p->m_08 = (uint64_t)&p;
+    p->m_src = (const void*)BufferAddress(pBuffer);
     p->m_dst = pDst;
-    p->m_next = (Ndgi_ReadBack*)View(pCtx)->field_e898;
-    View(pCtx)->field_e898 = (uint64_t)p;
+    Ndgi_ReadBack* pNode = p;
+    pNode->m_next = View(pCtx)->field_e898;
+    View(pCtx)->field_e898 = (uint64_t)pNode;
 }
 
 // @func 0x00b30900
@@ -1032,7 +1032,7 @@ void sub_0b32b00(Unk_GfxContext* pCtx, bool enable)
 void sub_0b32c90(Unk_GfxContext* pCtx, uint32_t a)
 {
     sub_0dfc5a0(Gnmx(pCtx), 1, 1);
-    sub_0dfb320(Gnmx(pCtx), 0x20, 0, a != 0 ? 0x20 : 0xe0, 0x40, 0, 0);
+    sub_0dfb320(Gnmx(pCtx), 0x20, 0, a == 0 ? 0xe0 : 0x20, 0x40, 0, 0);
     sub_0dfc2d0(Gnmx(pCtx), 0xfffe);
 }
 
@@ -1063,24 +1063,24 @@ void sub_0b32da0(Unk_GfxContext* pCtx, void* pLabel, uint64_t value)
 static inline void BindResources(Unk_GfxContext* pCtx, uint32_t stage, uint32_t slot, uint32_t count,
                                  Ndgi_BindRes* const* pp)
 {
-    for (; count != 0; --count, ++slot, ++pp) {
+    for (; count != 0; --count, ++pp, ++slot) {
         const Ndgi_BindRes* p = *pp;
-        void* payload;
-        if (!p) {
-            sub_0dd2c70(Gnmx1824(pCtx), stage, slot, NULL);
-            payload = NULL;
-        } else {
+        if (p) {
             const uint32_t kind = p->m_00 & 3;
-            if (kind == 3 || kind == 2) {
-                payload = p->m_08;
-            } else if (kind == 1) {
+            if (kind == 1) {
                 sub_0dd2c70(Gnmx1824(pCtx), stage, slot, p->m_08);
-                continue;
             } else {
-                payload = NULL;
+                void* payload = NULL;
+                if (kind == 2)
+                    payload = p->m_08;
+                else if (kind == 3)
+                    payload = p->m_08;
+                sub_0dd2720(Gnmx1824(pCtx), stage, slot, payload);
             }
+        } else {
+            sub_0dd2c70(Gnmx1824(pCtx), stage, slot, NULL);
+            sub_0dd2720(Gnmx1824(pCtx), stage, slot, NULL);
         }
-        sub_0dd2720(Gnmx1824(pCtx), stage, slot, payload);
     }
 }
 
@@ -1144,34 +1144,32 @@ void sub_0b32740(Unk_GfxContext* pCtx, void* pShader)
         RECON_ASSERTF(false, "false", s_file, "SetGsShader", 0x75b, "GS shader types are not supported yet!\n");
 }
 
-// Byte of two 4-bit counts in a bound shader record (+0x19 or +0x27), read as bit-fields
-// (byte shift, 0xb32e8c) [V].
-struct Unk_NdgiNibblePair {
-    uint8_t m_lo : 4;
-    uint8_t m_hi : 4;
-};
-
 // @func 0x00b32e20
 // Draw tail: issue sub_0dfacd0 with the user-data layout of the bound shader for the current
-// shader-stage configuration (+0x30c).
+// shader-stage configuration (+0x30c).  The shader record holds two 4-bit counts in one byte (+0x19 or
+// +0x27) [V 0xb32e8c].
 void sub_0b32e20(Unk_GfxContext* pCtx, uint32_t a, uint32_t b)
 {
     Unk_NdgiDeviceContext* v = View(pCtx);
     sub_0dd7460(Gnmx1824(pCtx));
+    // Q14: case order chosen for the compare order [V 0xb32e69].
     switch (v->field_030c) {
-    case 0x45: case 0xad: case 0x145: case 0x1ad: {
-        const Unk_NdgiNibblePair* n = (const Unk_NdgiNibblePair*)(v->field_e700 + 0x19);
-        sub_0dfacd0(Gnmx(pCtx), a, 6, n->m_lo, n->m_hi, b);
-        break;
-    }
     case 0: {
-        const Unk_NdgiNibblePair* n = (const Unk_NdgiNibblePair*)(v->field_e6e8 + 0x27);
-        sub_0dfacd0(Gnmx(pCtx), a, 2, n->m_lo, n->m_hi, b);
+        const uint8_t packed = *(const uint8_t*)(v->field_e6e8 + 0x27);
+        const uint8_t hi = packed >> 4, lo = packed & 0xf;
+        sub_0dfacd0(Gnmx(pCtx), a, 2, lo, hi, b);
         break;
     }
     case 0xb0: {
-        const Unk_NdgiNibblePair* n = (const Unk_NdgiNibblePair*)(v->field_e710 + 0x19);
-        sub_0dfacd0(Gnmx(pCtx), a, 4, n->m_lo, n->m_hi, b);
+        const uint8_t packed = *(const uint8_t*)(v->field_e710 + 0x19);
+        const uint8_t hi = packed >> 4, lo = packed & 0xf;
+        sub_0dfacd0(Gnmx(pCtx), a, 4, lo, hi, b);
+        break;
+    }
+    case 0x1ad: case 0x145: case 0xad: case 0x45: {
+        const uint8_t packed = *(const uint8_t*)(v->field_e700 + 0x19);
+        const uint8_t hi = packed >> 4, lo = packed & 0xf;
+        sub_0dfacd0(Gnmx(pCtx), a, 6, lo, hi, b);
         break;
     }
     }
@@ -1384,7 +1382,7 @@ void sub_0b2e770(Unk_GfxContext* pCtx, uint64_t dst, uint64_t src, uint32_t dwor
 // Copy `rows` rows of `width` elements from `src` into a texture (an RW buffer of kind 2) with the
 // slot-5 shader in 8x8 groups; waits for completion unless `noWait`.  The assert names the original
 // function MemCpyToTextureCompute (name not recorded).
-void sub_0b2ea40(Unk_GfxContext* pCtx, void* pTex, void* src, uint32_t width, uint32_t rows, bool noWait)
+void sub_0b2ea40(Unk_GfxContext* pCtx, void* pTex, void* src, uint32_t width, uint32_t rows, uint8_t noWait)
 {
     uint32_t* label = NULL;
     if (!noWait) {
@@ -1489,12 +1487,16 @@ void sub_0b2ee70(Unk_GfxContext* pCtx, void* pDst, void* pPattern, uint32_t coun
 // Buffer-creation request handed to AddBuffer (0xb36a20) (INFERRED file-local view, built on the stack of
 // 0xb2f1b0).  Each iteration clears bit 63 of +0x18 and +0x20 before sub_0b2f2d0 overwrites +0x10..+0x1f
 // [V 0xb2f259], which is what a bitfield member's default initialisation compiles to.
+struct Ndgi_StreamDesc
+{
+    uint64_t m_00 : 64;   // one 16-byte bitfield unit: clearing the top bit rewrites both words [V 0xb2f25c]
+    uint64_t m_08 : 63;
+    uint64_t m_top : 1;
+};
 struct Ndgi_StreamRequest
 {
     uint8_t     m_vsharp[16];      // +0x00
-    uint64_t    m_10;              // +0x10 } buffer descriptor copied by sub_0b2f2d0
-    uint64_t    m_18lo : 63;       // +0x18 }
-    uint64_t    m_18hi : 1;
+    Ndgi_StreamDesc m_10;          // +0x10 buffer descriptor copied by sub_0b2f2d0
     uint32_t    m_20;              // +0x20 0x44 when submitted
     uint8_t     pad_24[4];
     const char* m_name;            // +0x28
@@ -1516,7 +1518,7 @@ void PrepareVertexStreams(void** ppOut, const void* hLayoutArg, void*, void* con
     Ndgi_StreamRequest req;
     for (uint64_t i = 0; i < hLayout->m_numInputElements; ++i) {
         const Ndgi_VertexElement* e = &hLayout->m_elements[i];
-        req.m_18hi = 0;
+        req.m_10.m_top = 0;
         req.m_20 = 0;
         sub_0b2f2d0(req.m_vsharp, &req.m_10, e, ppBuf, pStrides, pOffsets, count);
         req.m_20 = 0x44;
@@ -1568,7 +1570,16 @@ static inline uint32_t SliceBits(int32_t slice)
 void sub_0b2f840(Unk_GfxContext* pCtx, uint32_t count, void* const* ppSurfaces, void* const* ppDepth,
                  int32_t slice)
 {
-    if (count == 1 && !ppDepth && slice != -1) {
+    // Q14: the negated test keeps the three conditions as separate branches [V 0xb2f860].
+    if (count != 1 || ppDepth || slice == -1) {
+        uint32_t i = 0;
+        for (; i < count; ++i) {
+            void* const* h = (void* const*)ppSurfaces[i];
+            sub_0dcfc40(Gnmx(pCtx), i, h ? *h : NULL);
+        }
+        for (; i < 8; ++i)
+            sub_0dcfc40(Gnmx(pCtx), i, NULL);
+    } else {
         uint8_t* rt = (uint8_t*)sub_0dfbcb0(Gnmx(pCtx), 0x40, 4);
         memcpy(rt, *(void* const*)ppSurfaces[0], 0x40);
         uint32_t* view = (uint32_t*)(rt + 0xc);
@@ -1576,20 +1587,7 @@ void sub_0b2f840(Unk_GfxContext* pCtx, uint32_t count, void* const* ppSurfaces, 
         sub_0dcfc40(Gnmx(pCtx), 0, rt);
         for (uint32_t i = 1; i < 8; ++i)
             sub_0dcfc40(Gnmx(pCtx), i, NULL);
-    } else {
-        uint32_t i = 0;
-        if (count != 0) {
-            for (i = 0; i != count; ++i) {
-                void* const* h = (void* const*)ppSurfaces[i];
-                sub_0dcfc40(Gnmx(pCtx), i, h ? *h : NULL);
-            }
-            if (count > 7)
-                goto depth;
-        }
-        for (; i != 8; ++i)
-            sub_0dcfc40(Gnmx(pCtx), i, NULL);
     }
-depth:
     if (!ppDepth) {
         sub_0dfa210(Gnmx(pCtx), NULL);
         return;
@@ -1624,7 +1622,7 @@ void sub_0b30060(Unk_GfxContext* pCtx, float x, float y, float w, float h, float
     sub_0dfbff0(Gnmx(pCtx), 0, zMin, zMax, scale, offset);
     const float right = x + w;
     const float bottom = y + h;
-    sub_0dfc0c0(Gnmx(pCtx), (uint16_t)(int32_t)x, (uint32_t)(int32_t)y, (uint16_t)(int32_t)right,
+    sub_0dfc0c0(Gnmx(pCtx), (uint16_t)x, (uint32_t)(int32_t)y, (uint16_t)right,
                 (uint32_t)(int32_t)bottom);
     const uint32_t l = (uint32_t)(int64_t)x;
     const uint32_t t = (uint32_t)(int64_t)y;
@@ -1671,20 +1669,18 @@ void sub_0b32090(Unk_GfxContext* pCtx, uint32_t stage, uint32_t slot, uint32_t c
             continue;
         }
         const uint32_t kind = p->m_00 & 3;
-        const void* src;
-        if (kind == 1) {
+        const void* src = NULL;
+        const void* pTexture = NULL;
+        if (kind == 1)
             src = p->m_08;
-        } else if (kind == 3 || kind == 2) {
-            if (p->m_08) {
-                uint8_t t[32];
-                memcpy(t, p->m_08, 32);
-                sub_0e08d30(t, 0x10);
-                sub_0dd0ba0(Gnmx1824(pCtx), stage, slot, t);
-                continue;
-            }
-            src = NULL;
-        } else {
-            src = NULL;
+        else if (kind == 3 || kind == 2)
+            pTexture = p->m_08;
+        if (pTexture) {
+            uint8_t t[32];
+            memcpy(t, pTexture, 32);
+            sub_0e08d30(t, 0x10);
+            sub_0dd0ba0(Gnmx1824(pCtx), stage, slot, t);
+            continue;
         }
         // Original code: for kind 0, and kinds 2/3 without a descriptor, 16 bytes are read from
         // address 0 [V 0xb32165]; kept as is.

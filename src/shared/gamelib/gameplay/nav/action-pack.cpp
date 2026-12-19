@@ -82,9 +82,8 @@ Unk_ActionPack::Unk_ActionPack(uint32_t type)
 Unk_ActionPack::Unk_ActionPack(uint32_t type, const Unk_Vec4& offset, const BoundFrame& frame, Level* pLevel,
                                uint32_t spawnerId)
     : m_type(type), m_mgrId(0xffffffff), m_offset(offset), m_frame(frame), m_hReserver{NULL, 0},
-      m_hRegisteredPoly(NULL)
+      m_hRegisteredPoly(NULL), m_pNextRegistered(NULL), field_a0(0)
 {
-    __builtin_memset(&m_pNextRegistered, 0, offsetof(Unk_ActionPack, field_b0) + 4 - offsetof(Unk_ActionPack, m_pNextRegistered));
     m_pLevel = pLevel;
     field_b0 = spawnerId;
     m_disabled = 0;
@@ -236,9 +235,9 @@ bool RegisterSelf(Unk_ActionPack* pAp, Level* pLevel, uint32_t bindSpawnerId)
     params.m_pPoly = NULL;
     params.m_pMesh = NULL;
     params.m_pos = sub_0899d50(pAp);
+    params.m_bindSpawnerId = bindSpawnerId;
     params.m_radius = 0.0f;
     params.m_yThreshold = 1.5f;
-    params.m_bindSpawnerId = bindSpawnerId;
     FindActionPackNavMesh(pLevel, &params);
     if (!params.m_pPoly)
         return false;

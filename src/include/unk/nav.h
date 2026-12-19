@@ -1136,6 +1136,7 @@ public:
     uint32_t             m_bit16 : 1;      //        bit 16 [V] spawner property 0x78ad909e; character check (0x894669)
     uint32_t             m_bit17 : 1;      //        bit 17 [V] pass m_mutexNameId to the spawn hook
     uint32_t             pad_1a4_18 : 6;
+    uint8_t              pad_1a7;          // +0x1a7 [I] the flags are read as a 16-bit + 8-bit pair (0x161e04), so a byte follows them
     float                m_height;         // +0x1a8 [V] height of the destination above m_destOffset (UpdateNavDest)
     uint16_t             m_pathNodeIds[2]; // +0x1ac [N 'm_pathNodeIds[0] == NavPathNodeMgr::kInvalidNodeId']
     int32_t              m_lastUseTick;    // +0x1b0 [V] frame tick (g_1524a70.field_18 +0x58)

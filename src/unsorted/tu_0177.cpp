@@ -157,9 +157,9 @@ void Unk_TurretController::CtrlVf20()
 {
     m_action18.Reset();
     m_action38.Reset();
-    U32 h;
+    struct { U32 m_value; } h;   // 8-aligned slot: a one-member object
     sub_0898520(&h, NULL);
-    m_hAp = h;
+    m_hAp = h.m_value;
 }
 
 // @func 0x00157750
@@ -317,7 +317,7 @@ void Unk_TurretController::vf_b0(void*)
     if (sub_09ccfd0(sub_09fad80(pAc), 0xf17aea1))
         m_action38.Request(pAc, 0xf17aea1, 1, NULL, -1.0f);
     else
-        m_action38.sub_09c80f0(pAc, 0x5d2424dc, NULL, false, false, 0.0f, 0.3f, 0.3f, 0, 2, 0);
+        m_action38.sub_09c80f0(pAc, 0x5d2424dc, 0.0f, NULL, false, false, 0.3f, 0.3f, 0, 2, 0);
 }
 
 // @func 0x00158050 sym=_ZN16Unk_ApController5vf_b8Ev

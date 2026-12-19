@@ -607,7 +607,7 @@ void sub_0593520(Node* node, const Candidate* in, const Unk_Vec4* context, float
 
     Unk_JumpProbeEntry entry;
     const EdgeInput* source = in->source;
-    new (&entry.m_edge) Unk_FeatureEdgeRef(source->edge.m_handle.ToBody(), source->edge.m_pSrcEdge);
+    entry.m_edge.sub_06eba20(source->edge.m_handle.ToBody(), source->edge.m_pSrcEdge);
     entry.m_20 = source->point;
     RigidBody* body = in->source->edge.m_handle.ToBody();
     if (body && !sub_0a6c2d0(body))

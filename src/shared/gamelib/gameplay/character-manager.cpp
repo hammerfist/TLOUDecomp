@@ -286,7 +286,7 @@ void sub_07c9d70(Unk_CharacterManager* self)
         Process* p = h.m_pRec->m_pProcess;
         if (p == NULL || p->field_8c != h.m_id)
             continue;
-        if (g_177157c | g_177157b)
+        if (g_177157b | g_177157c)
             CheckProcessAccessConflict(p);
         if (g_177157d)
             RecordProcessAccess(p, "", 0, "");
@@ -304,7 +304,7 @@ void sub_07c9d70(Unk_CharacterManager* self)
             continue;
         if ((h.m_pRec == p0.m_pRec && h.m_id == p0.m_id) || (h.m_pRec == p1.m_pRec && h.m_id == p1.m_id))
             continue;
-        if (g_177157c | g_177157b)
+        if (g_177157b | g_177157c)
             CheckProcessAccessConflict(p);
         if (g_177157d)
             RecordProcessAccess(p, "", 0, "");

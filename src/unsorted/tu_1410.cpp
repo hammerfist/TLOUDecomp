@@ -247,8 +247,11 @@ void sub_0c0cab0(void* self)
 {
     State* s=(State*)self;
     InitializeThreadAllocStack();
-    Unk_AllocContext ctx={20};
-    PushAllocator(&ctx,"",0,"");
+    {
+        // Q14: own scope, so that it shares its stack slot with url [V 0xc0cad3, 0xc0cb4f].
+        Unk_AllocContext ctx={20};
+        PushAllocator(&ctx,"",0,"");
+    }
     NameResult result;
     result.requested=0;
     result.name[0]=0;
@@ -257,8 +260,9 @@ void sub_0c0cab0(void* self)
     config.callback=sub_0c0ca50;
     config.callback_ctx=&result;
     Unk_JsonParser* parser=new_JSON_parser(&config);
-    char url[512];
-    snprintf(url,sizeof url,"https://graph.facebook.com/%lld?fields=name&access_token=%s",
+    // Original bug: 0x100 bytes of stack, but the size passed is 0x200 [V 0xc0cb60].
+    char url[256];
+    snprintf(url,512,"https://graph.facebook.com/%lld?fields=name&access_token=%s",
              (long long)s->fbId,g_16e45e0.sub_098bcf0());
     sub_0990a90(url,nullptr,sub_0c0cbd0,parser);
     delete_JSON_parser(parser);
@@ -389,8 +393,13 @@ void sub_0c0d1d0(void* self)
 {
     State* s=(State*)self;
     if (!sub_0c82090(&s->metWorker) && s->needRefresh) {
-        Unk_ThreadAttr attr={0x10000,0x2bb,~0u,0,"Load Players Met"};
         s->recentCount=0;
+        Unk_ThreadAttr attr;   // Q14: set by member, not from a constant image
+        attr.field_00=0x10000;
+        attr.field_08=0x2bb;
+        attr.m_cpuAffinity=~0u;
+        attr.field_10=0;
+        strcpy(attr.field_14,"Load Players Met");
         s->metWorker=CreateThread(&attr,sub_0c0d260,s);
         s->needRefresh=false;
     }
@@ -472,14 +481,15 @@ Recent* sub_0c0d4b0(void* self,const Unk_NpId* id)
 uint8_t* sub_0c0d520(void* user)
 {
     Entry* e=(Entry*)user;
-    if (e->status!=4)
-        return nullptr;
+    uint8_t* result;   // Q14: result variable and one condition, for the shared exit
     using GetVersion=uint32_t (*)(void*,int,int);
-    void* net=g_1524a70.field_10;
-    uint32_t version=*(uint32_t*)e->data;
-    if (version!=(*(GetVersion**)net)[0](net,0,0))
-        return nullptr;
-    return e->data;
+    void* net;
+    if (e->status==4 && (net=g_1524a70.field_10,
+                         *(uint32_t*)e->data==(*(GetVersion**)net)[0](net,0,0)))
+        result=e->data;
+    else
+        result=nullptr;
+    return result;
 }
 
 // @func 0x00c0d570
@@ -546,7 +556,7 @@ uint8_t* sub_0c0d7f0(void*,void* social,uint64_t id)
         strcpy(entry.friendData,"facebook");
     if (f->field_18)
         memcpy(entry.data,(const void*)f->field_18,(int32_t)f->field_14);
-    entry.status=f->field_10 ? 4 : 0;
+    entry.status=f->field_10==0 ? 0 : 4;   // Q14: test order
     return (uint8_t*)&entry;
 }
 

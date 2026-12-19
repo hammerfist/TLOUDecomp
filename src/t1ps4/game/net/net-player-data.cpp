@@ -550,23 +550,26 @@ void sub_03a7b10(PlayerData* p,U32 id,U32 value)
 void sub_03a7c10(PlayerData* p,I32 i,const U64* id)
 {
     U64 value=*id;
-    I32 word=(I32)(2u*i+0x28d);
-    memcpy(profileBytes(p)+4ll*word,&value,8);
+    // Q14: the 32-bit word index is sign-extended before the profile call, as in the original.
+    I64 word=(I32)(2u*i+0x28d);
+    memcpy(profileBytes(p)+4*word,&value,8);
 }
 
 // @func 0x003a7cb0
 void sub_03a7cb0(PlayerData* p,I32 base,I32 i,U64 value)
 {
-    I32 word=(I32)(base+2u*i);
-    memcpy(profileBytes(p)+4ll*word,&value,8);
+    // Q14: the 32-bit word index is sign-extended before the profile call, as in the original.
+    I64 word=(I32)(base+2u*i);
+    memcpy(profileBytes(p)+4*word,&value,8);
 }
 
 // @func 0x003a7f60
 U64 sub_03a7f60(void* p,I32 base,I32 i)
 {
-    I32 word=(I32)(base+2u*i);
+    // Q14: the 32-bit word index is sign-extended before the profile call, as in the original.
+    I64 word=(I32)(base+2u*i);
     U64 value;
-    memcpy(&value,profileBytes(p)+4ll*word,8);
+    memcpy(&value,profileBytes(p)+4*word,8);
     return value;
 }
 

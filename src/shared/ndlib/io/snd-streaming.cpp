@@ -75,7 +75,13 @@ Unk_SndBitstream        g_173fe20[kNumBitstreams];
 // INFERRED: an inline helper (the comparison is repeated at each site).
 static inline int SndFiosPriority(int64_t priority)
 {
-    return (priority == 3 || priority == 5) ? 2 : 1;
+    switch (priority) {
+    case 3:
+    case 5:
+        return 2;
+    default:
+        return 1;
+    }
 }
 
 // True when `h` is not one of the 48 bitstream records (range, -1, NULL).

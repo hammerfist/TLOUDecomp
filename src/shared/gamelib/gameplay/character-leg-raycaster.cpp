@@ -45,7 +45,8 @@ struct Unk_LegRaycaster
     U8                m_leg1[0xd0];   // +0x040 record of the second foot
     U8                m_leg0[0xd0];   // +0x110 record of the first foot
     Unk_Vec4          m_foot[2];      // +0x1e0 / +0x1f0 foot targets
-    alignas(16) U8    m_hits[4][0x80]; // +0x200, each frame occupies +0x10..0x6f
+    alignas(16) U8    m_hits[2][0x80]; // +0x200 current hits, each frame occupies +0x10..0x6f
+    alignas(16) U8    m_prevHits[2][0x80]; // +0x300 previous hits
 
     void SetCharacter(Process* pChar);
 };
@@ -59,21 +60,23 @@ struct Unk_LegRayDefaults
 
 // ===========================================================================
 
-void sub_07bcaa0(Unk_LegRayDefaults* p);
+// @func 0x007bcaa0
+void sub_07bcaa0(Unk_LegRayDefaults* p)
+{
+    _mm_storeu_ps((float*)&p->m_dir, _mm_setr_ps(0.0f, -1.0f, 0.0f, 0.0f));
+    p->m_scale = 1.0f;
+}
 
 // @func 0x007bb350
 // Name: DB 'SetCharacter' [string-evidence: assert function name, expression 'pChar'].
 void Unk_LegRaycaster::SetCharacter(Process* pChar)
 {
-    Unk_ProcessHandleRec* rec;
-    U32 id;
+    RECON_ASSERT(pChar, "pChar", LEG_RAYCASTER_FILE, "SetCharacter", 0x20);
+    Unk_ProcessHandleRec* rec = NULL;
+    U32 id = 0;
     if (pChar) {
         rec = pChar->m_pHandle;
         id = pChar->field_8c;
-    } else {
-        RECON_ASSERT(pChar, "pChar", LEG_RAYCASTER_FILE, "SetCharacter", 0x20);
-        rec = NULL;
-        id = 0;
     }
     m_character.m_pRec = rec;
     m_character.m_id = id;
@@ -86,17 +89,41 @@ static inline U8* LegHit(Unk_LegRaycaster* self, U32 k)
     return (U8*)self + 0x200 + (U64)k * 0x80;
 }
 
-// @func 0x007bb3c0
-// INFERRED: reset: clear the four ground-hit records and reset their frames.
-void sub_07bb3c0(Unk_LegRaycaster* self)
+// A frame built by the second BoundFrame constructor (sub_0a7b8e0, unk/bound-frame.h). [V]
+struct Unk_LegHitFrame
+{
+    alignas(16) U8 m_data[sizeof(BoundFrame)];
+
+    Unk_LegHitFrame() { sub_0a7b8e0((BoundFrame*)m_data); }
+    const BoundFrame* Get() const { return (const BoundFrame*)m_data; }
+};
+
+// INFERRED: clear the four ground-hit records and reset their frames (inlined in four functions).
+static inline void ResetHits(Unk_LegRaycaster* self)
 {
     memset(LegHit(self, 0), 0, 0x200);
-    static const U32 kOrder[4] = { 2, 3, 0, 1 };
-    for (int i = 0; i < 4; i++) {
-        BoundFrame tmp;
-        sub_0a7b8e0(&tmp);
-        *(BoundFrame*)(LegHit(self, kOrder[i]) + 0x10) = tmp;
-    }
+    *(BoundFrame*)(LegHit(self, 2) + 0x10) = *Unk_LegHitFrame().Get();
+    *(BoundFrame*)(LegHit(self, 3) + 0x10) = *Unk_LegHitFrame().Get();
+    *(BoundFrame*)(LegHit(self, 0) + 0x10) = *Unk_LegHitFrame().Get();
+    *(BoundFrame*)(LegHit(self, 1) + 0x10) = *Unk_LegHitFrame().Get();
+}
+
+// INFERRED: disabled, cast defaults (direction (0,-1,0), scale 1, the Unk_LegRayDefaults
+// record at +0x20), foot targets cleared, then the reset (inlined in three functions).
+static inline void InitRaycaster(Unk_LegRaycaster* self)
+{
+    self->m_enabled = 0;
+    self->m_received = false;
+    self->m_mode = 0;
+    sub_07bcaa0((Unk_LegRayDefaults*)&self->m_dir);
+    memset(&self->m_foot[0], 0, 0x20);
+    ResetHits(self);
+}
+
+// @func 0x007bb3c0
+void sub_07bb3c0(Unk_LegRaycaster* self)
+{
+    ResetHits(self);
 }
 
 // @func 0x007bb780
@@ -106,31 +133,35 @@ void sub_07bb3c0(Unk_LegRaycaster* self)
 // apart than maxDist.
 const U8* sub_07bb780(Unk_LegRaycaster* self, U32 foot, float maxDist)
 {
-    U8* cur = LegHit(self, foot);
-    U8* prev = LegHit(self, foot + 2);
-    if (!cur[0] || (!cur[2] && prev[0] && prev[2]))
-        return prev;
-    if (!(maxDist > 0.0f))
-        return cur;
-    __m128 a = ((BoundFrame*)(cur + 0x10))->GetLocatorWs().m_pos.m;
-    __m128 b = ((BoundFrame*)(prev + 0x10))->GetLocatorWs().m_pos.m;
-    __m128 d = _mm_sub_ps(b, a);
-    float dist = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
-    return dist > maxDist ? prev : cur;
+    const U8* pHit;
+    if (self->m_hits[foot][0]
+        && (self->m_hits[foot][2] || !self->m_prevHits[foot][0] || !self->m_prevHits[foot][2])) {
+        pHit = self->m_hits[foot];
+        if (maxDist > 0.0f) {
+            __m128 a, b;
+            {
+                Locator loc = ((BoundFrame*)&self->m_hits[foot][0x10])->GetLocatorWs();
+                a = loc.m_pos.m;
+            }
+            {
+                Locator loc = ((BoundFrame*)&self->m_prevHits[foot][0x10])->GetLocatorWs();
+                b = loc.m_pos.m;
+            }
+            __m128 d = _mm_sub_ps(b, a);
+            float dist = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+            if (dist > maxDist)
+                pHit = self->m_prevHits[foot];
+        }
+    } else {
+        pHit = self->m_prevHits[foot];
+    }
+    return pHit;
 }
 
 // @func 0x007bb1f0
-// INFERRED: initialise: disabled, cast defaults (direction (0,-1,0), scale 1, the
-// Unk_LegRayDefaults record at +0x20), foot targets cleared, then the reset of
-// sub_07bb3c0 (inlined in the original).
 void sub_07bb1f0(Unk_LegRaycaster* self)
 {
-    self->m_enabled = 0;
-    ((U8*)self)[0x15] = 0;
-    *(U32*)((U8*)self + 0x10) = 0;
-    sub_07bcaa0((Unk_LegRayDefaults*)((U8*)self + 0x20));
-    memset(&self->m_foot[0], 0, 0x20);
-    sub_07bb3c0(self);
+    InitRaycaster(self);
 }
 
 #include "unk/leg-raycast-batch.h"
@@ -192,7 +223,7 @@ void sub_07bb040(Unk_LegRaycaster* self)
     sub_0936f00((Unk_CastJob*)self->m_leg0);
     for (U32 k = 0; k < 4; k++)
         new (LegHit(self, k) + 0x10) BoundFrame();
-    sub_07bb1f0(self);
+    InitRaycaster(self);
 }
 
 // @func 0x007bb580
@@ -206,10 +237,10 @@ void sub_07bb580(Unk_LegRaycaster* self)
     if (g_177157d)
         RecordProcessAccess(p, "", 0, "");
     U32 v = ((Character*)p)->vf_6a0();
-    if (v == *(U32*)((U8*)self + 0x10))
+    if (v == self->m_mode)
         return;
-    sub_07bb1f0(self);
-    *(U32*)((U8*)self + 0x10) = v;
+    InitRaycaster(self);
+    self->m_mode = v;
 }
 
 // @func 0x007bb4f0
@@ -277,9 +308,16 @@ void sub_07bc720(void* pUnused, Process* pChar, const Unk_Vec4* pStart, const Un
         U32 m_id;
         U32 pad;
         U32 m_tag;
+        U8  field_14[0x7c];   // UNRESOLVED: 0x90 bytes in the original's frame, only the head is set
     } user;
-    user.m_pRec = pChar ? pChar->m_pHandle : NULL;
-    user.m_id = pChar ? pChar->field_8c : 0;
+    U32 id = 0;
+    Unk_ProcessHandleRec* rec = NULL;
+    if (pChar) {
+        rec = pChar->m_pHandle;
+        id = pChar->field_8c;
+    }
+    user.m_pRec = rec;
+    user.m_id = id;
     user.m_tag = tag;
     U32 layers = pChar->field_30 == 0xa5a63e9b ? 2 : 4;
     Unk_Vec4 end(_mm_add_ps(pStart->m, pDelta->m));
@@ -294,13 +332,6 @@ bool sub_07bc7e0(const Unk_LegRaycaster* self)
     if (!(p[0x272] & 2))
         return false;
     return (p[0x2f2] & 2) >> 1;
-}
-
-// @func 0x007bcaa0
-void sub_07bcaa0(Unk_LegRayDefaults* p)
-{
-    _mm_storeu_ps((float*)&p->m_dir, _mm_setr_ps(0.0f, -1.0f, 0.0f, 0.0f));
-    p->m_scale = 1.0f;
 }
 
 namespace {

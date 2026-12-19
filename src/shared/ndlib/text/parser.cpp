@@ -106,10 +106,12 @@ bool sub_0be5fd0(const Unk_ParserNode *node)
 Unk_ParserNode::~Unk_ParserNode()
 {
     delete[] m_name;
-    if (m_type == 2)
-        sub_0be5ed0(&m_children);
-    else if (m_type == 1)
+    // Q14: tests written in the reverse of the original's compare order (type 2 first), the
+    // order 3.8.1 reverses back; the two cases are exclusive.
+    if (m_type == 1)
         delete[] m_value;
+    else if (m_type == 2)
+        sub_0be5ed0(&m_children);
     g_1a89604--;
 }
 

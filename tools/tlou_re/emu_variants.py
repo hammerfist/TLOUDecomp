@@ -17,7 +17,7 @@ CONSTRUCTORS = {
     "_ZN10Unk_9a7fb0C1Ev": (0x3b198a, 0xc1bd1d),
     "_ZN11Unk_14b8cc0C1Ej": (0x48a433, 0x534e41),
     "_ZN11Unk_14b8ce8C1Ejj": (0x4466ea, 0x466335),
-    "_ZN11Unk_14b8da8C1EjPK10BoundFramebbfff": (0x48a3f7, 0x4cc632),
+    "_ZN11Unk_14b8da8C1EjPK10BoundFramefffbb": (0x48a3f7, 0x4cc632),
     "_ZN11Unk_BindingC1EPK9RigidBody": (0x5621a8,),
     "_ZN11Unk_EffInfoC1EjjP7Processjhm": (0x1319d2, 0x54c147),
     "_ZN11Unk_EffInfoC1Ev": (0x3764f, 0x9594e5),

@@ -1,5 +1,6 @@
 // TU 133, 0x010f220..0x011076a, 33 functions. No source path, grouped by adjacent AI behaviors.
 // Reconstructed by pending3. BehaviorSolveTrafficJam [N], vt 0x1481ba8 [V]. Field roles inferred.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 #include "unk/ai-controller.h"
 using namespace Unk_BehaviorCtrl;
@@ -72,9 +73,12 @@ void* BehaviorSolveTrafficJam::TypeFactory(void* raw,void* mem) {
 
 // @func 0x0010f2d0 sym=_ZN23BehaviorSolveTrafficJamC2EPKv
 BehaviorSolveTrafficJam::BehaviorSolveTrafficJam(const void* raw)
-    : BehaviorFsm(0xaaf21323),started(0xc0000000),stopped(0),deadline(0) {
+    : BehaviorFsm(0xaaf21323) {
     flags&=~7;
-    params=*BehaviorPunRequired<Params>(raw,m_typeId);
+    started=0xc0000000;
+    stopped=0;
+    deadline=0;
+    params=*BehaviorPunOptional<Params>(raw,m_typeId);
 }
 
 // @func 0x0010f430 sym=_ZN23BehaviorSolveTrafficJamD2Ev
@@ -172,8 +176,7 @@ void BehaviorSolveTrafficJam::FindAvoidDirection::OnEnter() { ((BehaviorSolveTra
 // @func 0x0010fbe0
 void BehaviorSolveTrafficJam::FindAvoidDirection::OnExit() { ((BehaviorSolveTrafficJam*)m_pSelf)->flags&=~4; }
 static Process* blocker(BehaviorSolveTrafficJam* b) {
-    auto& h=b->params.m_hObj;
-    return Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+    return Unk_ProcessFromHandle(b->params.m_hObj.m_pRec,b->params.m_hObj.m_id);
 }
 static Unk_Vec4 local(BoundFrame& f,__m128 pos) {
     auto parent=f.GetParentSpace();
@@ -253,11 +256,16 @@ void BehaviorSolveTrafficJam::Move::OnEnter() {
 
 // @func 0x00110330
 void BehaviorSolveTrafficJam::Move::OnExit() { ((BehaviorSolveTrafficJam*)m_pSelf)->flags&=~2; }
+// Failed or completed, the status read once (whole-dword test ((s & 2) | 1) == 3 [V 0x110396]).
+static bool childEnded(const Behavior* p) {
+    U32 status=p->m_status;
+    return status==Behavior::kStatusFailed || status==Behavior::kStatusCompleted;
+}
 static bool finished(BehaviorSolveTrafficJam* b) {
     if (b->reversed) return true;
     auto n=b->m_pNpc;
     if (now().m_value>b->deadline) return true;
-    if (!(b->flags&16) && b->m_pChildBehavior && (b->m_pChildBehavior->m_status&2)) {
+    if (!(b->flags&16) && b->m_pChildBehavior && childEnded(b->m_pChildBehavior)) {
         b->flags|=16;
         b->stopped=now().m_value;
     }
@@ -322,16 +330,16 @@ BehaviorSolveTrafficJam::Move::~Move() {}
 // Compiler-generated deleting destructor
 
 Unk_TypeRecord g_1576cc8;
-U32 g_1576cb8[4];
+static Unk_StaticWord g_1576cb8(0);
+static Unk_StaticWord g_1576cbc(150);
+static Unk_StaticWord g_1576cc0(300);
+static Unk_StaticWord g_1576cc4(300);
 
 // Q14: internal linkage, so the constructor is inlined into the static initialiser.
 namespace {
 // @func 0x00110670 sym=_GLOBAL__sub_I_tu_0133.cpp
 struct Unk_Init133 {
     Unk_Init133() {
-        g_1576cb8[0]=0;
-        g_1576cb8[1]=150;
-        g_1576cb8[2]=g_1576cb8[3]=300;
         const char* name="BehaviorSolveTrafficJam";
         U32 type=StringToStringId(name,true);
         sub_0beb8e0(&g_1576cc8,(void*)name,type,(Unk_TypeCreateFn)BehaviorSolveTrafficJam::TypeFactory,

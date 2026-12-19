@@ -248,7 +248,7 @@ void Unk_CinematicController::vf_100()
         return;
     sub_0107320(Unk_NavCharProcess(pChar), pAnim->m_animId, 0, 0, false);
     m_action20.sub_09c9120();
-    m_action20.sub_09c80f0(pAc, sub_018d3f0(), NULL, false, false, 0.0f, 0.4f, 0.4f, 2, 2, 0);
+    m_action20.sub_09c80f0(pAc, sub_018d3f0(), 0.0f, NULL, false, false, 0.4f, 0.4f, 2, 2, 0);
 }
 
 // @func 0x0018d3f0
@@ -524,7 +524,7 @@ void Unk_CinematicController::vf_f8(const Unk_CapWeightedAnim* choice,bool notif
     U32 state=sub_018d630();
     sub_0107320((Process*)npc,choice->m_animId,0,0,false);
     m_action20.sub_09c9120();
-    m_action20.sub_09c80f0(a,state,nullptr,false,false,0,.4f,.4f,0,2,0);
+    m_action20.sub_09c80f0(a,state,0,nullptr,false,false,.4f,.4f,0,2,0);
     if (auto* obj=sub_07dbfd0(sub_08789f0(pack))) {
         if (auto* ctrl=slot<NdInteractControl*>(obj,0x1e8)) {
             Unk_CapInteraction info={0,at<U32>((void*)choice,8)};
@@ -560,7 +560,7 @@ void Unk_CinematicController::Enter(Unk_ActionPack* pack,const Unk_CinematicPara
     float phase=0;
     float duration=at<float>(record,0x34);
     if (def->field_08) {
-        m_action20.sub_09c80f0(a,0x704939f2,nullptr,false,false,0,duration,duration,3,2,0);
+        m_action20.sub_09c80f0(a,0x704939f2,0,nullptr,false,false,duration,duration,3,2,0);
     } else {
         BoundFrame target(at<BoundFrame>(pack,0x20));
         BoundFrame ref(m_params.Frame());
@@ -574,7 +574,7 @@ void Unk_CinematicController::Enter(Unk_ActionPack* pack,const Unk_CinematicPara
         BoundFrame initial(ref);
         auto* blend=at<Unk_AnimActionBlend*>(entry,0x38);
         if (field_1a2 || !blend) initial=target;
-        m_action20.sub_09c80f0(a,0x67c2ad5e,&initial,false,false,phase,duration,.1f,3,2,0);
+        m_action20.sub_09c80f0(a,0x67c2ad5e,phase,&initial,false,false,duration,.1f,3,2,0);
         if (!field_1a2) m_action20.sub_09c9150(blend,target,false);
     }
     if (auto* mutex=at<Unk_ActionPackMutex*>(pack,0x180)) sub_08959f0(mutex,pack);
@@ -645,7 +645,7 @@ void Unk_CinematicController::vf_b0(void* context)
             m_notify.field_08=exit->field_24;
         }
     }
-    m_action20.sub_09c80f0(a,state,nullptr,false,false,0,time,time,1,mode,0);
+    m_action20.sub_09c80f0(a,state,0,nullptr,false,false,time,time,1,mode,0);
     if (blend) m_action20.sub_09c9150(blend,follow,true);
     else m_action20.sub_09c9120();
     sub_0874e10(&m_notify,m_action20.m_instanceId);

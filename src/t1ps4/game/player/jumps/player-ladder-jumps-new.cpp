@@ -59,12 +59,11 @@ static inline int32_t initJob(uint8_t* job)
 }
 
 inline Unk_14c21e0::Unk_14c21e0(const char* label, int32_t tag)
-    : m_vt(vt_14c21e0 + 2), m_jump(vt_14c21e0 + 0xf8 / 8), m_kind(3), m_14(tag),
-      m_name(label), m_20(true), m_iface(vt_14c21e0 + 0x260 / 8), m_probes{},
-      m_110(initJob(m_job)), m_edge(NULL, NULL), m_1d0(NULL, NULL), m_210(false)
+    : Unk_14c21e0Base(vt_14c21e0, 3, tag, label), m_probes{}, m_110(initJob(m_job))
 {
     m_process.m_pRec = NULL;
     m_process.m_id = 0;
+    m_210 = false;
 }
 
 static inline void releaseJob(Unk_14c21e0* self)
@@ -74,12 +73,25 @@ static inline void releaseJob(Unk_14c21e0* self)
 }
 
 // [I] AutoMountLadderAndClimbDown and AutoDismountLadderBottom layouts.
-struct Unk_14c3250
+struct Unk_14c3250Base
 {
     const uintptr_t* m_vt;
     int32_t m_kind, m_0c;
     const char* m_name;
     bool m_18;
+
+    // The label and flag are stored before the kind and the table [V 0x59a475..0x59a493].
+    Unk_14c3250Base(const uintptr_t* table, int32_t kind, int32_t mode, const char* label)
+    {
+        m_name = label;
+        m_18 = true;
+        m_kind = kind;
+        m_0c = mode;
+        m_vt = table + 2;
+    }
+};
+struct Unk_14c3250 : Unk_14c3250Base
+{
     Unk_FeatureEdgeRef m_edge;
     uint8_t pad_38[0x18];
     BoundFrame m_frame;
@@ -87,12 +99,11 @@ struct Unk_14c3250
     uint32_t m_pack;
     bool m_114;
 
-    Unk_14c3250() : m_vt(vt_14c3250 + 2), m_kind(0x17), m_0c(3),
-        m_name("AutoMountLadderAndClimbDown"), m_18(true), m_edge(NULL, NULL), m_pack(-1)
+    Unk_14c3250() : Unk_14c3250Base(vt_14c3250, 0x17, 3, "AutoMountLadderAndClimbDown"), m_pack(-1)
     {
-        uint32_t handle;
+        struct { uint32_t m_value; } handle;   // Q14: one-member object, it sits in an 8-aligned slot
         sub_0898520(&handle, NULL);
-        m_pack = handle;
+        m_pack = handle.m_value;
         m_114 = false;
     }
 };
@@ -197,7 +208,7 @@ struct LadderEdges
 
 static inline void copyEdge(Unk_FeatureEdgeRef* out, const Unk_FeatureEdgeRef& src)
 {
-    new (out) Unk_FeatureEdgeRef(src.m_handle.ToBody(), src.m_pSrcEdge);
+    out->sub_06eba20(src.m_handle.ToBody(), src.m_pSrcEdge);
 }
 
 // Quaternion axes, including the fourth lanes retained by the unpack operations.
@@ -304,33 +315,11 @@ bool sub_0597c40(Unk_14c21e0*, float);
 TraversalActionPack* sub_0598240(Unk_14c21e0*, const Locator&, Unk_Vec4*, float, float);
 bool sub_0598a70(Unk_14c21e0*, const Locator&, void*, LadderEdge*);
 
-static inline bool canDismount(Unk_14c21e0* self, Unk_JumpController* ctrl,
-                                const Unk_Vec4& pos, Unk_Vec4* dir, void** edges, float stick)
-{
-    Unk_Vec4 direction = *dir;
-    if (!sub_0597950(self, ctrl, Unk_Vec4(pos), &direction, edges, stick))
-        return false;
-    LadderEdge edge;
-    if (!sub_049e590(ctrl->m_pOwner) && sub_0598a70(self, self->m_frame.GetLocatorWs(), *edges, &edge))
-        return false;
-    Locator loc = self->m_frame.GetLocatorWs();
-    typedef float (*Limit)(Unk_14c21e0*);
-    float radius = slot<Limit>(self, 0x28)(self);
-    float height = slot<Limit>(self, 0x30)(self);
-    auto* pack = sub_0598240(self, loc, dir, radius, height);
-    if (pack) {
-        void* info = sub_04b17a0(pack, false, true);
-        if (info)
-            return at<uint8_t>(info, 6) == 0;
-    }
-    return true;
-}
-
 static inline bool canDismountSide(Unk_14c21e0* self, Unk_JumpController* ctrl,
                                     const Unk_Vec4& pos, Unk_Vec4* dir, void** edges, float stick)
 {
-    Unk_Vec4 direction = *dir;
-    if (!sub_0597950(self, ctrl, Unk_Vec4(pos), &direction, edges, stick))
+    Unk_Vec4 position = pos, direction = *dir;
+    if (!sub_0597950(self, ctrl, position, &direction, edges, stick))
         return false;
     LadderEdge edge;
     return sub_0598a70(self, self->m_frame.GetLocatorWs(), *edges, &edge);
@@ -672,10 +661,27 @@ void DoJumpAction(Unk_14c21e0* self, Unk_JumpController* ctrl, uint32_t state)
     ctrl->sub_07f4cd0(0, (Unk_MoveAction*)next);
 }
 
+// The image holds this body three times, here and at 0x599140 and 0x5994e0 [V].
 // @func 0x00597420
 bool sub_0597420(Unk_14c21e0* self, Unk_JumpController* ctrl, const Unk_Vec4& pos, Unk_Vec4* dir, void** edges, float stick)
 {
-    return canDismount(self, ctrl, pos, dir, edges, stick);
+    Unk_Vec4 position = pos, direction = *dir;
+    if (!sub_0597950(self, ctrl, position, &direction, edges, stick))
+        return false;
+    LadderEdge edge;
+    if (!sub_049e590(ctrl->m_pOwner) && sub_0598a70(self, self->m_frame.GetLocatorWs(), *edges, &edge))
+        return false;
+    Locator loc = self->m_frame.GetLocatorWs();
+    typedef float (*Limit)(Unk_14c21e0*);
+    float radius = slot<Limit>(self, 0x28)(self);
+    float height = slot<Limit>(self, 0x30)(self);
+    auto* pack = sub_0598240(self, loc, dir, radius, height);
+    if (pack) {
+        void* info = sub_04b17a0(pack, false, true);
+        if (info)
+            return at<uint8_t>(info, 6) == 0;
+    }
+    return true;
 }
 
 // @func 0x00597550
@@ -1128,8 +1134,8 @@ Unk_PlayerJump* sub_0598c80()
 bool sub_0598db0(Unk_14c21e0* self, Unk_JumpController* ctrl, const Unk_Vec4& pos,
                  Unk_Vec4* dir, void** edges, float stick)
 {
-    Unk_Vec4 direction = *dir;
-    if (!sub_0597950(self, ctrl, Unk_Vec4(pos), &direction, edges, stick))
+    Unk_Vec4 position = pos, direction = *dir;
+    if (!sub_0597950(self, ctrl, position, &direction, edges, stick))
         return false;
     Character* player = ctrl->m_pOwner;
     void* state = at<void*>(player, 0x1138);
@@ -1195,7 +1201,23 @@ Unk_PlayerJump* sub_0599010()
 // @func 0x00599140
 bool sub_0599140(Unk_14c21e0* self, Unk_JumpController* ctrl, const Unk_Vec4& pos, Unk_Vec4* dir, void** edges, float stick)
 {
-    return canDismount(self, ctrl, pos, dir, edges, stick);
+    Unk_Vec4 position = pos, direction = *dir;
+    if (!sub_0597950(self, ctrl, position, &direction, edges, stick))
+        return false;
+    LadderEdge edge;
+    if (!sub_049e590(ctrl->m_pOwner) && sub_0598a70(self, self->m_frame.GetLocatorWs(), *edges, &edge))
+        return false;
+    Locator loc = self->m_frame.GetLocatorWs();
+    typedef float (*Limit)(Unk_14c21e0*);
+    float radius = slot<Limit>(self, 0x28)(self);
+    float height = slot<Limit>(self, 0x30)(self);
+    auto* pack = sub_0598240(self, loc, dir, radius, height);
+    if (pack) {
+        void* info = sub_04b17a0(pack, false, true);
+        if (info)
+            return at<uint8_t>(info, 6) == 0;
+    }
+    return true;
 }
 
 // @func 0x00599270
@@ -1250,7 +1272,23 @@ Unk_PlayerJump* sub_05993b0()
 // @func 0x005994e0
 bool sub_05994e0(Unk_14c21e0* self, Unk_JumpController* ctrl, const Unk_Vec4& pos, Unk_Vec4* dir, void** edges, float stick)
 {
-    return canDismount(self, ctrl, pos, dir, edges, stick);
+    Unk_Vec4 position = pos, direction = *dir;
+    if (!sub_0597950(self, ctrl, position, &direction, edges, stick))
+        return false;
+    LadderEdge edge;
+    if (!sub_049e590(ctrl->m_pOwner) && sub_0598a70(self, self->m_frame.GetLocatorWs(), *edges, &edge))
+        return false;
+    Locator loc = self->m_frame.GetLocatorWs();
+    typedef float (*Limit)(Unk_14c21e0*);
+    float radius = slot<Limit>(self, 0x28)(self);
+    float height = slot<Limit>(self, 0x30)(self);
+    auto* pack = sub_0598240(self, loc, dir, radius, height);
+    if (pack) {
+        void* info = sub_04b17a0(pack, false, true);
+        if (info)
+            return at<uint8_t>(info, 6) == 0;
+    }
+    return true;
 }
 
 // @func 0x00599610
@@ -1539,7 +1577,7 @@ void sub_059a5e0(Unk_14c3250* self, Unk_JumpController* ctrl)
     ctrl->CreateAction(0);
     void* action = operator new(0x48);
     void* update = operator new(0xa0);
-    sub_0497bf0(update, 0xe4268fbc, &self->m_target, false, false, 0.6f, 0.6f, 0.0f);
+    sub_0497bf0(update, 0xe4268fbc, &self->m_target, 0.6f, 0.6f, 0.0f, false, false);
     startCommon(action, update, 0, 0.0f, false);
     ctrl->sub_07f4cd0(0, (Unk_MoveAction*)action);
     void* p = at<void*>(ctrl->m_pOwner, 0x1088);

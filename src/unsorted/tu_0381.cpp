@@ -56,7 +56,8 @@ uint32_t sub_031aa10(const Unk_MenuColorXform* p)
     int g = (int)(p->m[2] * 255.0f);
     int b = (int)(p->m[3] * 255.0f);
     int a = (int)(p->m[4] * 255.0f);
-    return (uint32_t)((r & 0xff) | ((g << 8) & 0xff00) | ((b << 16) & 0xff0000) | (a << 24));
+    // Q14: terms ORed in this order for the original's or-chain (g|r, then a, then b).
+    return (uint32_t)(((b << 16) & 0xff0000) | (a << 24) | (r & 0xff) | ((g << 8) & 0xff00));
 }
 
 // @func 0x0031aa60

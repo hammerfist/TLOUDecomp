@@ -67,6 +67,7 @@ _Z9BindActorPvP7ProcessjPK19Unk_SsAnimateParamsj,0x756740,xref from 0x760820 to 
 _Z9GetCornerPvi,0x6ea840,xref from 0x7995d0 to _Z9GetCornerPK13Unk_FeatureDbi
 _Z9GetPlayerv,0x49c630,xref from 0x521540 to _Z9GetPlayeri
 _Z9ReleaseOpPvi,0xa49620,xref from 0xbc1500 to _ZN14Unk_FileSystem9ReleaseOpEi
+_ZN10BoundFrameC1Ei,0xa7b8e0,bound-frame.h second constructor; _Z11sub_0a7b8e0P10BoundFramei
 _ZN10PlayerBase6vf_208Ev,0x3ae0f0,"PlayerBase address point 0x14b6898 +0x208, ELF relptr"
 _ZN10PlayerBase6vf_4f0Ev,0x3ae120,"PlayerBase address point 0x14b6898 +0x4f0, ELF relptr"
 _ZN10PlayerBase6vf_780Ev,0x3ae170,"PlayerBase address point 0x14b6898 +0x780, ELF relptr"
@@ -85,7 +86,7 @@ _ZN11Unk_0f15140C1Ev,0xf15140,tu_0950.cpp 0x929830 xref at 0x92993b; 5 matching 
 _ZN11Unk_14ad8305vf_a8Eii,0x337650,"_ZTV11Unk_14ad830 address point 0x14ad840 +0xa8, unique table from two or more functions"
 _ZN11Unk_14b81105vf_e8Ev,0x483b10,"_ZTV11Unk_14b8110 address point 0x14b8120 +0xe8, unique table from two or more functions"
 _ZN11Unk_14b8cd8C1Ej,0x497a30,player-carry-strafe.cpp 0x43ecd0 xref at 0x43f1ac; _ZN11Unk_14b8ce8C2Ej
-_ZN11Unk_14b8d98C1EjPK10BoundFramebbfff,0x497bf0,player-carry-strafe.cpp 0x43ecd0 xref at 0x43f14e; _ZN11Unk_14b8da8C2EjPK10BoundFramebbfff
+_ZN11Unk_14b8d98C1EjPK10BoundFramefffbb,0x497bf0,player-carry-strafe.cpp 0x43ecd0 xref at 0x43f14e; _ZN11Unk_14b8da8C2EjPK10BoundFramefffbb
 _ZN11Unk_14b8e38C1EjPK10BoundFrame,0x497fb0,tu_0503.cpp 0x4d7480 xref at 0x4d7653; _ZN11Unk_14b8df0C2EjPK10BoundFrame
 _ZN11Unk_14b8f20C1Ej,0x498630,tu_0503.cpp 0x4d7480 xref at 0x4d7681; _ZN11Unk_14b8f30C2Ej
 _ZN11Unk_14b90085vf_18Ev,0x498870,"Unk_14b9008 address point 0x14b9018 +0x18, ELF relptr"
@@ -177,7 +178,7 @@ _ZN12NdGameObject6vf_5b0Emmf,0x388c0,"NdGameObject address point 0x14e14d0 +0x5b
 _ZN12NdGameObject6vf_5f8Em,0x388d0,"_ZTV10ItemPickup address point 0x14a1148 +0x5f8, unique table from two or more functions"
 _ZN12NdGameObject6vf_620Ev,0x388e0,"_ZTV10ItemPickup address point 0x14a1148 +0x620, unique table from two or more functions"
 _ZN12NdGameObject6vf_628Ev,0x388f0,"_ZTV10ItemPickup address point 0x14a1148 +0x628, unique table from two or more functions"
-_ZN12NdGameObject6vf_630Ev,0x38900,"_ZTV10ItemPickup address point 0x14a1148 +0x630, unique table from two or more functions"
+_ZN12NdGameObject6vf_630Em,0x38900,"_ZTV10ItemPickup address point 0x14a1148 +0x630, unique table from two or more functions"
 _ZN12NdGameObject6vf_638Ev,0x38910,"NdGameObject address point 0x14e14d0 +0x638, ELF relptr"
 _ZN12ScriptModule5vf_18Ev,0x17fb0,"_ZTV12ScriptModule address point 0x14f2490 +0x18, unique table from two or more functions"
 _ZN12ScriptModule5vf_40Ev,0x9c5800,"_ZTV12ScriptModule address point 0x14f2490 +0x40, unique table from two or more functions"
@@ -466,7 +467,7 @@ _ZN21Unk_NetCharacterState6UpdateEv,0x3ad260,xref from 0x4028b0 to _Z11sub_03ad2
 _ZN21Unk_NetSnapshotPart18C1Ev,0x954f0,net-snapshot.cpp 0x407800 xref at 0x40782b; _Z11sub_00954f0Pv
 _ZN21Unk_ShootMovingParamsC1Ev,0x111000,close-in-skill.cpp 0x272c40 xref at 0x272ceb; _ZN19BehaviorShootMoving6ParamsC2Ev
 _ZN21Unk_SpawnInfo_14d83b8C1Ejj,0x7033f0,menucontrol.cpp 0x3606c0 xref at 0x36079e; _Z11sub_07033f0Pvjj
-_ZN21Unk_SpawnInfo_14ed1f05vf_08EjPKc,0x180c0,"Unk_SpawnInfo_14ed1f0 address point 0x14ed200 +0x8, ELF relptr"
+_ZN21Unk_SpawnInfo_14ed1f05vf_08EjPKb,0x180c0,"Unk_SpawnInfo_14ed1f0 address point 0x14ed200 +0x8, ELF relptr"
 _ZN21Unk_SpawnInfo_14ed1f05vf_10Ev,0x18100,"Unk_SpawnInfo_14ed1f0 address point 0x14ed200 +0x10, ELF relptr"
 _ZN21Unk_SpawnInfo_14ed1f05vf_18Ev,0x18140,"Unk_SpawnInfo_14ed1f0 address point 0x14ed200 +0x18, ELF relptr"
 _ZN21Unk_SpawnInfo_14ed1f05vf_20Ev,0x18180,"Unk_SpawnInfo_14ed1f0 address point 0x14ed200 +0x20, ELF relptr"
@@ -518,7 +519,6 @@ _ZN8Behavior5vf_60EP7Unk_Npc,0x109140,"_ZTV11BehaviorFsm address point 0x14812a0
 _ZN8Behavior5vf_68Ev,0x109150,"_ZTV11BehaviorFsm address point 0x14812a0 +0x68, unique table from two or more functions"
 _ZN9AnimLayer5SetupEjjPv,0x9c6df0,"anim-layer.h documents 0x9c6df0, direct calls in 0xa06bd0, 0xc1dd00, 0xc1e6a0; original +0x28 unlike reconstructed +0x48"
 _ZN9Character5vf_a8Ev,0x7bf4b0,"_ZTV10NpcStandIn address point 0x1484a40 +0xa8, unique table from two or more functions"
-_ZN9Character6vf_3a8Ev,0x7bf280,"_ZTV10NpcStandIn address point 0x1484a40 +0x3a8, unique table from two or more functions"
 _ZN9Character6vf_690Ev,0x7bf7d0,"_ZTV10NpcStandIn address point 0x1484a40 +0x690, unique table from two or more functions"
 _ZN9Character6vf_7f0Em,0x7c26b0,"_ZTV10NpcStandIn address point 0x1484a40 +0x7f0, unique table from two or more functions"
 _ZN9SsAnimate5vf_20Ev,0xfa6a0,"_ZTV11Unk_14b8960 address point 0x14b8970 +0x20, unique table from two or more functions"

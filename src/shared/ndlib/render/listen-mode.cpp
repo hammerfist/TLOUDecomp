@@ -48,11 +48,11 @@ ND_TU_STATIC_HELPERS(sub_0a9cdd0, sub_0a9ce90)
 // Inline helpers
 // ---------------------------------------------------------------------------------------------
 
-// ndjob::IsGameFrameJob() [N assert text]: bit 6 of the job-info byte +0x38 [V 0xa9d1a5].
+// ndjob::IsGameFrameJob() [N assert text]: bit 6 of the job-info word +0x38 [V 0xa9d1a5].
 static inline bool IsGameFrameJob()
 {
     Unk_c6acc0_out info;
-    return sub_0c6acc0(&info) && (info.field_38 & 0x40);
+    return sub_0c6acc0(&info) && (info.m_flags & 0x40);
 }
 
 // ndjob::IsRenderFrameJob(): sign bit of the same byte [V 0xa9d608].
@@ -273,11 +273,13 @@ void Unk_ListenMode::UnsetListenModeRenderSettings(uint32_t screenIndex)
 // job, the game copy otherwise.
 bool Unk_ListenMode::sub_0a9d5e0(uint32_t screen) const
 {
-    const uint8_t* pFlag;
-    if (IsRenderFrameJob())
-        pFlag = sub_09b1f00() + 0x174 + screen;
+    const bool isRender = IsRenderFrameJob();
+    const size_t index = screen;
+    const bool* pFlag;
+    if (isRender)
+        pFlag = (const bool*)(sub_09b1f00() + 0x174) + index;
     else
-        pFlag = (const uint8_t*)&m_enabled[screen];
+        pFlag = (const bool*)&m_enabled[index];
     return *pFlag;
 }
 

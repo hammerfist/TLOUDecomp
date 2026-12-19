@@ -472,7 +472,7 @@ void Unk_FrameAllocator_14ea6d8::vf_38(bool a1, U64 a2)
 static inline void HaltAllocation()
 {
     Unk_c6acc0_out info;
-    bool bit6 = sub_0c6acc0(&info) ? ((uint8_t)info.field_38 & 0x40) >> 6 : false;
+    bool bit6 = sub_0c6acc0(&info) ? (info.m_flags & 0x40) >> 6 : false;
     RECON_ASSERTF(false, NULL, s_file, "HaltAllocation", 0x123,
                   "You are using a %s allocator in the %s frame!",
                   bit6 ? "Render" : "Game", bit6 ? "Game" : "Render");

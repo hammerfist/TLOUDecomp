@@ -1,5 +1,6 @@
 // TU 147, 0x01189e0..0x0119e09, 41 functions. No source path, grouped by adjacent AI behaviors.
 // Reconstructed by pending3. BehaviorSearchRegroup [N], vt 0x14828d8 [V]. Field roles inferred.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 #include "unk/ai-controller.h"
 using namespace Unk_BehaviorCtrl;
@@ -74,7 +75,7 @@ public:
     void vf_60(Unk_Npc*) override;
     struct Params {
         Params();
-        U32 m_typeId,field_04;
+        Unk_BehaviorId m_typeId,field_04;
         Unk_Vec4 center;
         U32 graph;
     };
@@ -115,11 +116,13 @@ void* BehaviorSearchRegroup::TypeFactory(void* raw,void* mem) {
 
 // @func 0x00118be0 sym=_ZN21BehaviorSearchRegroupC2EPKv
 BehaviorSearchRegroup::BehaviorSearchRegroup(const void* raw)
-    : BehaviorFsm(0xa9bb42dd),started(0xc0000000),finished(0) {
+    : BehaviorFsm(0xa9bb42dd) {
     flags&=0xf0;
     target.m_pRec=nullptr;
     target.m_id=0;
-    params=*BehaviorPunRequired<Params>(raw,m_typeId);
+    started=0xc0000000;
+    finished=0;
+    params=*BehaviorPunOptional<Params>(raw,m_typeId);
 }
 
 // @func 0x00118d10 sym=_ZN21BehaviorSearchRegroupD2Ev
@@ -414,16 +417,16 @@ BehaviorSearchRegroup::RegroupDone::~RegroupDone() {}
 // Compiler-generated deleting destructor
 
 Unk_TypeRecord g_15776e0;
-U32 g_15776d0[4];
+static Unk_StaticWord g_15776d0(0);
+static Unk_StaticWord g_15776d4(150);
+static Unk_StaticWord g_15776d8(300);
+static Unk_StaticWord g_15776dc(300);
 
 // Q14: internal linkage, so the constructor is inlined into the static initialiser.
 namespace {
 // @func 0x00119cf0 sym=_GLOBAL__sub_I_tu_0147.cpp
 struct Unk_Init147 {
     Unk_Init147() {
-        g_15776d0[0]=0;
-        g_15776d0[1]=150;
-        g_15776d0[2]=g_15776d0[3]=300;
         const char* name="BehaviorSearchRegroup";
         U32 type=StringToStringId(name,true);
         sub_0beb8e0(&g_15776e0,(void*)name,type,(Unk_TypeCreateFn)BehaviorSearchRegroup::TypeFactory,

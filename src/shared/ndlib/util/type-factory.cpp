@@ -61,7 +61,10 @@ static inline Unk_TypeRecord *FactoryFind(TypeFactory *f, uint32_t id)
 {
     Unk_DLink *head = &f->buckets[id % 257];
     for (Unk_DLink *n = head->next; n != head; n = n->next) {
-        if (((Unk_TypeRecord *)n)->id == id)
+        // Q14: read through a reference (4-aligned): the id is loaded on its own, not together
+        // with the m_index word behind it.
+        const uint32_t &nodeId = ((Unk_TypeRecord *)n)->id;
+        if (nodeId == id)
             return (Unk_TypeRecord *)n;
     }
     return NULL;
@@ -136,17 +139,17 @@ void sub_0bebad0(TypeFactory *f, Unk_TypeRecord *rec)
     }
 }
 
+Unk_TypeRecord *sub_0bebb70(TypeFactory *f, uint32_t id);
+
 // @func 0x00bebb00
 // Is-a test: true when the record registered under `id` in g_1a89ce8 is `rec` or one of
 // its ancestors (bit m_index of rec->m_parents).  158 callers.
 bool sub_0bebb00(const Unk_TypeRecord *rec, uint32_t id)
 {
-    if (!g_1a89ce8.m_init)
-        return false;
-    Unk_TypeRecord *t = FactoryFind(&g_1a89ce8, id);
+    Unk_TypeRecord *t = sub_0bebb70(&g_1a89ce8, id);
     if (t == NULL)
         return false;
-    uint32_t bit = t->m_index;
+    uint64_t bit = t->m_index;
     return (rec->m_parents[bit >> 6] >> (bit & 63)) & 1;
 }
 
@@ -156,7 +159,18 @@ Unk_TypeRecord *sub_0bebb70(TypeFactory *f, uint32_t id)
 {
     if (!f->m_init)
         return NULL;
-    return FactoryFind(f, id);
+    Unk_DLink *head = &f->buckets[id % 257];
+    Unk_DLink *n = head;
+    for (;;) {
+        n = n->next;
+        Unk_TypeRecord *found = NULL;
+        if (n == head)
+            return found;
+        found = (Unk_TypeRecord *)n;
+        const uint32_t &nodeId = found->id;   // Q14: as in FactoryFind
+        if (nodeId == id)
+            return found;
+    }
 }
 
 // @func 0x00bebbc0

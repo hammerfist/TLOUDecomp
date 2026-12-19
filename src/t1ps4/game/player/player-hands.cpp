@@ -87,11 +87,7 @@ inline bool hasPose(Character* owner, U32 id)
 }
 inline void playPose(Unk_AnimStateLayer* layer, U32 id, float duration)
 {
-    Unk_AnimFadeParams params;
-    params.m_a0 = 0.f;
-    params.m_a4 = params.m_a8 = duration;
-    params.m_c8 = 1;
-    params.m_hasApRef = params.m_c9_9 = 0;
+    Unk_AnimFadeParams params(0.f, duration, duration, 1);
     sub_09cd0d0(layer,id,&params);
 }
 }

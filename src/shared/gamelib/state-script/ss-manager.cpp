@@ -12,7 +12,7 @@
 //   * logs to the message channel 0x11 / the script log, filtered by a selection
 //     of process user ids (StringIdSelection at +0x80), and appends to the IGC log
 //     file "<dir>/igc-log.txt";
-//   * keeps a table of loaded StateScripts (a script observer at g_163b5c0 is told
+//   * keeps a table of loaded StateScripts (a script observer at g_163b5b0.m_scriptObserver is told
 //     when a StateScript module is loaded or unloaded: running instances and track
 //     groups are re-pointed, or stopped through WalkForUnload);
 //   * keeps up to 512 audio-prefetch spheres (position + radius, list of sound ids);
@@ -254,8 +254,8 @@ static inline ProcessSnapshot* Unk_SsSnapshotOf(Process* p)
 
 // ---------------------------------------------------------------------------
 // File statics.  The assert 'countOut < s_priv.m_numSsInstances' shows that they
-// were members of one object `s_priv`; its extent is UNRESOLVED (0x163b370 ..
-// 0x1642790 is plausible), so they are separate globals named by address here.
+// were members of one object `s_priv`: 0x163b5b0 .. 0x1642b8f (Unk_SsManagerPriv
+// below); the text pool g_163b370 before it is a separate object.
 // ---------------------------------------------------------------------------
 
 // Timed on-screen texts: a 16-entry node pool and the list of shown entries.
@@ -291,9 +291,6 @@ public:
 };
 
 static Unk_SsTextPool g_163b370;
-static U32 g_163b5b0;   // [V] reset by the manager constructor
-static U32 g_163b5b4;   // [V]
-static U32 g_163b5b8;   // [V]
 
 // Script observer for DC type 0x45c51f9f (StateScript).  vtable 0x14db590.
 class Unk_SsScriptObserver : public Unk_ScriptObserver
@@ -306,7 +303,6 @@ public:
     virtual void vf_20(uint32_t a, uint32_t b, uint32_t key, uint64_t d,
                        Unk_ScriptObserverArg arg);                      // 0x7791a0 module unloaded [I]
 };
-static Unk_SsScriptObserver g_163b5c0;
 
 // Loaded StateScripts: key and value are the script id (symbol id).  797 nodes.
 struct Unk_SsScriptTable : public Unk_HashTable<U32, U32>
@@ -320,8 +316,6 @@ struct Unk_SsScriptTable : public Unk_HashTable<U32, U32>
     }
 };
 typedef Unk_HashTable<U32, U32>::Iter Unk_SsScriptIter;
-static Unk_SsScriptTable g_163b5f0;
-static U32 g_163f638;   // [V] number of entries added to g_163b5f0 (sub_0775da0) [I]
 
 // Audio prefetch list (methods in audio-prefetch.cpp; object constructed here).
 // 0x80 bytes; hash table at +0x00 (+0x3c buckets, +0x40 initialised).  [V]
@@ -339,7 +333,6 @@ struct Unk_SsAudioPrefetch
         field_58[0] = field_58[1] = field_58[2] = field_58[3] = 0;
     }
 };
-static Unk_SsAudioPrefetch g_163f640;
 
 // Audio prefetch spheres: 512 slots of (x, y, z, radius), a record pointer each
 // and an occupancy bitset.  The record is {const U32* ids; U32 count}.  [V]
@@ -348,13 +341,8 @@ struct Unk_SsAudioRegion
     const U32* m_pIds;
     U32        m_count;
 };
-__m128 g_163f6c0[512];
-void*  g_16416c0[512];
-static U64    g_16426c0[8];
 
 // Text printer used by the overlay (set elsewhere) [I].
-static Unk_SsTextPrinter* g_1642700;
-static U32 g_1642708;   // [N] s_priv.m_numSsInstances (assert in CollectSsInstances)
 
 // Ring of ProcessListNodes of processes that own an SsInstance.
 struct Unk_SsInstanceRing
@@ -364,9 +352,6 @@ struct Unk_SsInstanceRing
     Unk_SsInstanceRing() { m_pNext = Sentinel(); m_pPrev = Sentinel(); }
     ProcessListNode* Sentinel() { return (ProcessListNode*)this; }
 };
-static Unk_SsInstanceRing g_1642710;
-static volatile I64 g_1642720;   // [V] spin lock of the ring
-static U64 g_1642730;            // [V] 0
 
 // Source files shown by the debug display (values deleted by sub_0778800 /
 // sub_0778890).  [V]
@@ -381,9 +366,42 @@ struct Unk_SsSourceTable : public Unk_HashTable<U32, SsSourceFile*>
     }
 };
 typedef Unk_HashTable<U32, SsSourceFile*>::Iter Unk_SsSourceIter;
-static Unk_SsSourceTable g_1642740;
 
-static char g_1642790[0x400];   // [V] message buffer of sub_07764e0 (last byte g_1642b8f)
+
+// The file statics, members of one object `s_priv` [N] ('countOut < s_priv.m_numSsInstances'):
+// indexed accesses address its members from 0x163b5b0 [V 0x776068, 0x775ef0], the start of the
+// object; it ends before the manager g_1642b90.  Placeholder name by address.
+struct Unk_SsManagerPriv
+{
+    U32                   field_0;             // +0x0000 [V] reset by the manager constructor
+    U32                   field_4;             // +0x0004 [V]
+    U32                   field_8;             // +0x0008 [V]
+    Unk_SsScriptObserver  m_scriptObserver;    // +0x0010
+    Unk_SsScriptTable     m_scripts;           // +0x0040
+    U8                    pad_88[0x4000];
+    U32                   field_4088;          // +0x4088 [V] number of entries added to m_scripts (sub_0775da0) [I]
+    Unk_SsAudioPrefetch   m_prefetch;          // +0x4090
+    __m128                m_spheres[512];      // +0x4110 audio prefetch spheres
+    void*                 m_records[512];      // +0x6110 their records
+    U64                   m_used[8];           // +0x7110 occupancy bitset
+    Unk_SsTextPrinter*    m_pTextPrinter;      // +0x7150 text printer used by the overlay (set elsewhere) [I]
+    U32                   m_numSsInstances;    // +0x7158 [N]
+    Unk_SsInstanceRing    m_instanceRing;      // +0x7160
+    volatile I64          m_ringLock;          // +0x7170 [V] spin lock of the ring
+    U64                   pad_7178;
+    U64                   field_7180;          // +0x7180 [V] 0
+    U64                   pad_7188;
+    Unk_SsSourceTable     m_sources;           // +0x7190
+    char                  m_message[0x400];    // +0x71e0 [V] message buffer of sub_07764e0
+};
+static_assert(offsetof(Unk_SsManagerPriv, m_scripts) == 0x40, "s_priv +0x40");
+static_assert(offsetof(Unk_SsManagerPriv, field_4088) == 0x4088, "s_priv +0x4088");
+static_assert(offsetof(Unk_SsManagerPriv, m_spheres) == 0x4110, "s_priv +0x4110");
+static_assert(offsetof(Unk_SsManagerPriv, m_records) == 0x6110, "s_priv +0x6110");
+static_assert(offsetof(Unk_SsManagerPriv, m_pTextPrinter) == 0x7150, "s_priv +0x7150");
+static_assert(offsetof(Unk_SsManagerPriv, m_sources) == 0x7190, "s_priv +0x7190");
+static_assert(sizeof(Unk_SsManagerPriv) == 0x75e0, "s_priv size");
+static Unk_SsManagerPriv g_163b5b0;
 
 // Script observer embedded in the manager at +0xd8 (key 0x6e1f9470), vtable 0x14db540.
 class Unk_SsManagerObserver : public Unk_ScriptObserver
@@ -503,13 +521,13 @@ Unk_SsManager::Unk_SsManager()
     field_110 = 0;
     field_114 = 1;
 
-    g_163f638 = 0;
-    g_1642700 = NULL;
-    g_163b5b0 = 0;
-    g_163b5b4 = 0;
-    g_163b5b8 = 0;
-    g_1642708 = 0;
-    __sync_lock_test_and_set(&g_1642720, (I64)0);
+    g_163b5b0.field_4088 = 0;
+    g_163b5b0.m_pTextPrinter = NULL;
+    g_163b5b0.field_0 = 0;
+    g_163b5b0.field_4 = 0;
+    g_163b5b0.field_8 = 0;
+    g_163b5b0.m_numSsInstances = 0;
+    __sync_lock_test_and_set(&g_163b5b0.m_ringLock, (I64)0);
 }
 
 static const char s_igcLogHeader[] =
@@ -527,11 +545,11 @@ void sub_07755f0(Unk_SsManager* pMgr)
 {
     (void)pMgr;
     sub_0775820(&g_1642b90, s_igcLogHeader, false);
-    g_163b5f0.Init(0x31d, "", 0, "");
+    g_163b5b0.m_scripts.Init(0x31d, "", 0, "");
     sub_0761540();
-    g_163f638 = 0;
-    sub_06fb9e0(&g_163f640);
-    const U64 size = sub_0c7d010(0x72);
+    g_163b5b0.field_4088 = 0;
+    sub_06fb9e0(&g_163b5b0.m_prefetch);
+    const U32 size = (U32)sub_0c7d010(0x72);   // the image keeps 32 bits [V 0x77574b]
     if (size != 0) {
         Unk_AllocContext ctx = { 5 };
         void* mem = sub_0c812c0(size, &ctx, 8);
@@ -540,13 +558,13 @@ void sub_07755f0(Unk_SsManager* pMgr)
         PushAllocator((Unk_Allocator*)&heap, "", 0, "");
         char err[0x400];
         err[0] = 0;
-        if (!sub_06fb9f0(&g_163f640, "ss-audio-precache.txt", 0x31d, err)) {
+        if (!sub_06fb9f0(&g_163b5b0.m_prefetch, "ss-audio-precache.txt", 0x31d, err)) {
             sub_0c84610(6);
             sub_0c84a70("Unable to read %s - audio prefetching disabled\n", err);
         }
         PopAllocator();
     }
-    sub_0bba720(&g_163b5c0);
+    sub_0bba720(&g_163b5b0.m_scriptObserver);
 }
 
 // @func 0x00775820
@@ -595,8 +613,8 @@ void sub_0775950(Unk_SsManager* pMgr)
     g_1642b90.field_20 = 0;
     sub_0a72f30();
     Unk_SsTextClear(&g_163b370);
-    Unk_SsScriptIter it = Unk_SsTableBegin(&g_163b5f0);
-    Unk_HashTable<U32, U32>::Node* end = g_163b5f0.EndNode();
+    Unk_SsScriptIter it = Unk_SsTableBegin(&g_163b5b0.m_scripts);
+    Unk_HashTable<U32, U32>::Node* end = g_163b5b0.m_scripts.EndNode();
     while (it.node != end) {
         StateScript* s = (StateScript*)LookupPointerOrDefault(it.node->value, NULL);
         if (s)
@@ -617,7 +635,7 @@ void sub_0775ab0(Unk_SsTextPool* pList)
 Unk_SsScriptIter sub_0775b80(Unk_SsManager* pMgr)
 {
     (void)pMgr;
-    return Unk_SsTableBegin(&g_163b5f0);
+    return Unk_SsTableBegin(&g_163b5b0.m_scripts);
 }
 
 // @func 0x00775bc0
@@ -626,19 +644,17 @@ Unk_SsScriptIter sub_0775bc0(Unk_SsManager* pMgr)
 {
     (void)pMgr;
     // Q14: End() written out with pointer-plus-index (bucket array loaded before the count).
-    Unk_SsScriptTable::Node** pEnd = g_163b5f0.m_buckets + (int32_t)g_163b5f0.m_numBuckets;
+    Unk_SsScriptTable::Node** pEnd = g_163b5b0.m_scripts.m_buckets + (int32_t)g_163b5b0.m_scripts.m_numBuckets;
     Unk_SsScriptIter it = { pEnd, *pEnd };
     return it;
 }
 
 // @func 0x00775be0
-// INFERRED: StateScript value of a script symbol (LookupPointerOrDefault(id, NULL)
-// inlined).
+// INFERRED: StateScript value of a script symbol (tail call of LookupPointerOrDefault).
 StateScript* sub_0775be0(Unk_SsManager* pMgr, StringId32 scriptId)
 {
     (void)pMgr;
-    const uint64_t* p = sub_0bc46b0(scriptId);
-    return p ? (StateScript*)*p : NULL;
+    return (StateScript*)LookupPointerOrDefault(scriptId, NULL);
 }
 
 // @func 0x00775bf0
@@ -650,8 +666,8 @@ void sub_0775bf0(Unk_SsManager* pMgr)
     pMgr->field_41 = 0;
     pMgr->field_4c[0] = 0;
     pMgr->field_4c[1] = 0;
-    Unk_SsScriptIter it = Unk_SsTableBegin(&g_163b5f0);
-    Unk_HashTable<U32, U32>::Node* end = g_163b5f0.EndNode();
+    Unk_SsScriptIter it = Unk_SsTableBegin(&g_163b5b0.m_scripts);
+    Unk_HashTable<U32, U32>::Node* end = g_163b5b0.m_scripts.EndNode();
     while (it.node != end) {
         StateScript* s = (StateScript*)LookupPointerOrDefault(it.node->value, NULL);
         if (s) {
@@ -663,11 +679,12 @@ void sub_0775bf0(Unk_SsManager* pMgr)
 }
 
 // @func 0x00775cb0
-// INFERRED: per-frame hook: sub_0bbdbc0 when field_3d is set.
+// INFERRED: per-frame hook: sub_0bbdbc0 when field_3d is set, then sub_076a560.
 void sub_0775cb0(Unk_SsManager* pMgr)
 {
     if (pMgr->field_3d)
         sub_0bbdbc0();
+    sub_076a560();
 }
 
 struct Unk_SsRelocateArgs
@@ -720,7 +737,7 @@ bool sub_0775d60(Process* p, void* pData)
 U32 sub_0775da0(Unk_SsManager* pMgr)
 {
     (void)pMgr;
-    return g_163f638;
+    return g_163b5b0.field_4088;
 }
 
 // @func 0x00775db0
@@ -728,7 +745,7 @@ U32 sub_0775da0(Unk_SsManager* pMgr)
 void* sub_0775db0(Unk_SsManager* pMgr, U32 id)
 {
     (void)pMgr;
-    return sub_06fc2a0(&g_163f640, id);
+    return sub_06fc2a0(&g_163b5b0.m_prefetch, id);
 }
 
 // ---------------------------------------------------------------------------
@@ -742,7 +759,7 @@ I64 sub_0775dc0(Unk_SsManager* pMgr, void* pRecord, const Unk_Vec4* pPosRadius)
     (void)pMgr;
     I64 slot = -1;
     for (U32 w = 0; w < 8; ++w) {
-        const U64 bit = ~g_16426c0[w] & (g_16426c0[w] + 1);
+        const U64 bit = ~g_163b5b0.m_used[w] & (g_163b5b0.m_used[w] + 1);
         if (bit != 0) {
             slot = (I64)(w * 64 + (63 - __builtin_clzll(bit)));
             break;
@@ -750,9 +767,9 @@ I64 sub_0775dc0(Unk_SsManager* pMgr, void* pRecord, const Unk_Vec4* pPosRadius)
     }
     if (slot == -1)
         return -1;
-    g_16426c0[(U64)slot >> 6] |= 1ull << (slot & 63);
-    g_163f6c0[slot] = pPosRadius->m;
-    g_16416c0[slot] = pRecord;
+    g_163b5b0.m_used[(U64)slot >> 6] |= 1ull << (slot & 63);
+    g_163b5b0.m_spheres[slot] = pPosRadius->m;
+    g_163b5b0.m_records[slot] = pRecord;
     return slot;
 }
 
@@ -763,8 +780,8 @@ void sub_0775ee0(Unk_SsManager* pMgr, I64 slot)
     (void)pMgr;
     if (slot == -1)
         return;
-    g_16426c0[(U64)slot >> 6] &= ~(1ull << (slot & 63));
-    g_16416c0[slot] = NULL;
+    g_163b5b0.m_used[(U64)slot >> 6] &= ~(1ull << (slot & 63));
+    g_163b5b0.m_records[slot] = NULL;
 }
 
 // @func 0x00775f20
@@ -773,7 +790,7 @@ I64 sub_0775f20(Unk_SsManager* pMgr)
 {
     (void)pMgr;
     for (U32 w = 0; w < 8; ++w) {
-        const U64 v = g_16426c0[w];
+        const U64 v = g_163b5b0.m_used[w];
         if (v != 0)
             return (I64)(w * 64 + 63) - __builtin_clzll(v & (0 - v));
     }
@@ -785,13 +802,15 @@ I64 sub_0775f20(Unk_SsManager* pMgr)
 I64 sub_0775fd0(Unk_SsManager* pMgr, U64 slot)
 {
     (void)pMgr;
+    U64 w = slot >> 6;
     const U64 b = 1ull << (slot & 63);
-    U64 v = ~((b - 1) | b) & g_16426c0[slot >> 6];
+    U64 v = g_163b5b0.m_used[w] & ~((b - 1) | b);
     v &= 0 - v;
     if (v != 0)
         return (I64)(slot | 63) - __builtin_clzll(v);
-    for (U64 w = (slot >> 6) + 1; w < 8; ++w) {
-        const U64 x = g_16426c0[w] & (0 - g_16426c0[w]);
+    while (++w < 8) {
+        U64 x = g_163b5b0.m_used[w];
+        x &= 0 - x;
         if (x != 0)
             return (I64)(w * 64 | 63) - __builtin_clzll(x);
     }
@@ -802,7 +821,7 @@ I64 sub_0775fd0(Unk_SsManager* pMgr, U64 slot)
 void* sub_0776060(Unk_SsManager* pMgr, I64 slot)
 {
     (void)pMgr;
-    return slot != -1 ? g_16416c0[slot] : NULL;
+    return slot != -1 ? g_163b5b0.m_records[slot] : NULL;
 }
 
 // @func 0x00776080
@@ -812,9 +831,9 @@ const Unk_Vec4* sub_0776080(Unk_SsManager* pMgr, U64 slot)
     (void)pMgr;
     if (slot == (U64)-1)
         return NULL;
-    if ((g_16426c0[slot >> 6] >> (slot & 63)) & 1)
-        return (const Unk_Vec4*)&g_163f6c0[slot];
-    return NULL;
+    if (!((g_163b5b0.m_used[slot >> 6] >> (slot & 63)) & 1))
+        return NULL;
+    return (const Unk_Vec4*)&g_163b5b0.m_spheres[slot];
 }
 
 // @func 0x007760c0
@@ -827,16 +846,16 @@ void sub_07760c0(Unk_SsManager* pMgr, const Unk_Vec4* pos)
     if (g_1642b90.field_42)
         return;
     for (I64 slot = sub_0775f20(&g_1642b90); slot != -1; slot = sub_0775fd0(&g_1642b90, (U64)slot)) {
-        const __m128 c = g_163f6c0[slot];
+        const __m128 c = g_163b5b0.m_spheres[slot];
         const __m128 d = _mm_sub_ps(pos->m, c);
         const __m128 r2 = UnkV_Splat3(_mm_mul_ps(c, c));
         const __m128 d2 = UnkV_Dot3(d, d);
         if (_mm_movemask_ps(_mm_cmplt_ps(d2, r2)) != 0xf)
             continue;
-        const Unk_SsAudioRegion* r = (const Unk_SsAudioRegion*)g_16416c0[slot];
+        const Unk_SsAudioRegion* r = (const Unk_SsAudioRegion*)g_163b5b0.m_records[slot];
         const U32* pId = r->m_pIds;
         for (U32 n = r->m_count; n != 0; --n, ++pId) {
-            if (sub_06fc320(&g_163f640, pId)) {
+            if (sub_06fc320(&g_163b5b0.m_prefetch, pId)) {
                 // UNRESOLVED: slot +0x100 of the game interface (g_1524a70.field_00), arg = id.
                 void* gi = (void*)g_1524a70.field_00;
                 typedef void (*Fn)(void*, U32);
@@ -929,7 +948,7 @@ void sub_0776450(Unk_SsManager* pMgr, int flags, const char* fmt, ...)
 }
 
 // @func 0x007764e0
-// INFERRED: format into g_1642790 when `level` passes the threshold (field_18
+// INFERRED: format into g_163b5b0.m_message when `level` passes the threshold (field_18
 // while field_48 != 0, else field_10) and, unless field_2a, only for a selected
 // script instance.  The group/track names and the group time are computed and
 // not used (the print itself is compiled out [I]).
@@ -947,8 +966,8 @@ void sub_07764e0(Unk_SsManager* pMgr, int level, const char* fmt, va_list args)
         if (count == 0 || pInst == NULL || pGroup == NULL || !sub_0776800(pMgr, pInst))
             return;
     }
-    vsnprintf(g_1642790, 0x3ff, fmt, args);
-    g_1642790[0x3ff] = 0;
+    vsnprintf(g_163b5b0.m_message, 0x3ff, fmt, args);
+    g_163b5b0.m_message[0x3ff] = 0;
     if (pGroup == NULL)
         return;
     GetGroupName(sub_0761c10(), -1);
@@ -1030,14 +1049,15 @@ static bool sub_0776950(Process* p, void* pData)
     if (sub_07e3d80(go) == 0)
         return true;
     const U32 n = list->m_count;
-    if (n >= 0x80)
-        return false;
-    Unk_SsIgcEntry* e = &list->m_storage[n];
-    e->m_pObj = go;
-    e->m_time = sub_07e3d90(go);
-    list->m_sorted[n] = e;
-    list->m_count = n + 1;
-    return true;
+    if (n < 0x80) {
+        Unk_SsIgcEntry* e = &list->m_storage[n];
+        e->m_pObj = go;
+        e->m_time = sub_07e3d90(go);
+        list->m_sorted[n] = e;
+        list->m_count = n + 1;
+        return true;
+    }
+    return false;
 }
 
 // @func 0x007769e0
@@ -1045,11 +1065,24 @@ static int CompareGos(const Unk_SsIgcEntry* pGoA, const Unk_SsIgcEntry* pGoB)
 {
     RECON_ASSERT(pGoA, "pGoA", s_file, "CompareGos", 0x4dd);
     RECON_ASSERT(pGoB, "pGoB", s_file, "CompareGos", 0x4de);
-    return pGoA->m_time <= pGoB->m_time ? -1 : 1;
+    return pGoA->m_time > pGoB->m_time ? 1 : -1;
 }
 
 typedef int (*Unk_SsIgcCompare)(const Unk_SsIgcEntry*, const Unk_SsIgcEntry*);
 void sub_0779db0(Unk_SsIgcEntry** arr, int n, Unk_SsIgcCompare cmp, int* istack, int bufferSize);
+
+// INFERRED: the bigsort.h front end of sub_0779db0 (inlined): a temporary stack of
+// 2 ints per element; its size in bytes is passed as the stack size, as in the image.
+static inline void Unk_SsQuickSort(Unk_SsIgcEntry** arr, U64 n, Unk_SsIgcCompare cmp)
+{
+    if (n > 1) {
+        ScopedTempAllocator tmp("", 0, "");
+        // Q14: one byte count for the allocation and the argument (a single shl, 0x776ae0).
+        const U64 size = n * 2 * sizeof(int);
+        int* stack = (int*)operator new[](size);
+        sub_0779db0(arr, (int)n, cmp, stack, (int)size);
+    }
+}
 
 // @func 0x00776a80
 // INFERRED: list the active game objects under "RootTree", sorted by CompareGos.
@@ -1057,12 +1090,7 @@ void sub_0776a80(Unk_SsIgcList* pOut)
 {
     pOut->m_count = 0;
     sub_0a7a750(&g_1769bb0, g_1769bb0.field_a0, sub_0776950, pOut);
-    const U32 n = pOut->m_count;
-    if (n > 1) {
-        ScopedTempAllocator tmp("", 0, "");
-        int* stack = new int[(U64)n * 2];
-        sub_0779db0(pOut->m_sorted, (int)n, CompareGos, stack, (int)(n * 8));   // bytes, as in the image
-    }
+    Unk_SsQuickSort(pOut->m_sorted, pOut->m_count, CompareGos);
 }
 
 // Message kind of a log level: 7 -> 0, 1..7 -> level, other -> 0.  [V]
@@ -1215,22 +1243,22 @@ void sub_0777150(Unk_SsManager* pMgr)
 // INFERRED: per-frame update of the text printer and the deferred-event hooks.
 void sub_0777170()
 {
-    if (g_1642700)
-        sub_0ba9400(g_1642700);
+    if (g_163b5b0.m_pTextPrinter)
+        sub_0ba9400(g_163b5b0.m_pTextPrinter);
     if (g_1642b90.field_39) {
         g_1642b90.field_39 = 0;
         sub_0a72f30();
     }
     if (g_1642b90.field_38)
         sub_0a72f50();
-    if (g_1642700)
-        sub_0ba9640(g_1642700);
+    if (g_163b5b0.m_pTextPrinter)
+        sub_0ba9640(g_163b5b0.m_pTextPrinter);
 }
 
 // @func 0x007771d0
 Unk_SsTextPrinter* sub_07771d0()
 {
-    return g_1642700;
+    return g_163b5b0.m_pTextPrinter;
 }
 
 // @func 0x007771e0
@@ -1332,22 +1360,22 @@ void sub_0777420(Unk_SsManager* pMgr, Unk_Event* pEvent)
 // the array is allocated with new[] (callers use a temp allocator).
 U32 CollectSsInstances(Unk_SsHandle** pOut)
 {
-    Unk_SpinLockAcquire(&g_1642720);
-    Unk_SsHandle* arr = new Unk_SsHandle[(I32)g_1642708];
+    Unk_SpinLockAcquire(&g_163b5b0.m_ringLock);
+    Unk_SsHandle* arr = new Unk_SsHandle[(I32)g_163b5b0.m_numSsInstances];
     U32 count = 0;
-    for (ProcessListNode* n = g_1642710.m_pNext; n != g_1642710.Sentinel(); n = n->m_pNext) {
+    for (ProcessListNode* n = g_163b5b0.m_instanceRing.m_pNext; n != g_163b5b0.m_instanceRing.Sentinel(); n = n->m_pNext) {
         if (n == NULL || !n->IsValidNode())
             continue;
         if (sub_0764c10(n->GetProcess()) == NULL)
             continue;
-        RECON_ASSERT(count < g_1642708, "countOut < s_priv.m_numSsInstances", s_file,
+        RECON_ASSERT(count < g_163b5b0.m_numSsInstances, "countOut < s_priv.m_numSsInstances", s_file,
                      "CollectSsInstances", 0x104);
         arr[count].m_id = n->m_id;
         arr[count].m_pRec = n->m_pRec;
         ++count;
     }
     *pOut = arr;
-    Unk_SpinLockRelease(&g_1642720);
+    Unk_SpinLockRelease(&g_163b5b0.m_ringLock);
     return count;
 }
 
@@ -1588,15 +1616,15 @@ void OnSpawnStateScript(Unk_SsManager* pMgr, SsInstance* pInst)
     }
     if (pNode == NULL)
         return;
-    Unk_SpinLockAcquire(&g_1642720);
+    Unk_SpinLockAcquire(&g_163b5b0.m_ringLock);
     RECON_ASSERT(pNode->IsValidNode(), "pNode->IsValidNode()", s_file, "OnSpawnStateScript", 0x76c);
-    ProcessListNode* first = g_1642710.m_pNext;
+    ProcessListNode* first = g_163b5b0.m_instanceRing.m_pNext;
     pNode->m_pPrev = first->m_pPrev;
     pNode->m_pNext = first;
     first->m_pPrev = pNode;
     pNode->m_pPrev->m_pNext = pNode;
-    ++g_1642708;
-    Unk_SpinLockRelease(&g_1642720);
+    ++g_163b5b0.m_numSsInstances;
+    Unk_SpinLockRelease(&g_163b5b0.m_ringLock);
 }
 
 // @func 0x00778670
@@ -1607,19 +1635,19 @@ void sub_0778670(Unk_SsManager* pMgr, SsInstance* pInst)
     Process* p = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&pInst->m_pOwnerRec);
     if (p == NULL)
         return;
-    Unk_SpinLockAcquire(&g_1642720);
-    for (ProcessListNode* n = g_1642710.m_pNext; n != g_1642710.Sentinel(); n = n->m_pNext) {
+    Unk_SpinLockAcquire(&g_163b5b0.m_ringLock);
+    for (ProcessListNode* n = g_163b5b0.m_instanceRing.m_pNext; n != g_163b5b0.m_instanceRing.Sentinel(); n = n->m_pNext) {
         if (n == NULL)
             continue;
         RECON_ASSERT(!n || n->IsValidNode(), "!pNode || pNode->IsValidNode()", s_file,
                      "OnDestroyStateScript", 0x78d);
         if (n->GetProcess() == p) {
-            --g_1642708;
+            --g_163b5b0.m_numSsInstances;
             n->Free();
             break;
         }
     }
-    Unk_SpinLockRelease(&g_1642720);
+    Unk_SpinLockRelease(&g_163b5b0.m_ringLock);
 }
 
 // @func 0x007787f0
@@ -1647,15 +1675,15 @@ void sub_0778800(void* pUnused, Unk_SsSourceIter it)
         sub_095b390(f);
         operator delete(f);
     }
-    g_1642740.Erase(it);
+    g_163b5b0.m_sources.Erase(it);
 }
 
 // @func 0x00778890
 // INFERRED: delete every SsSourceFile and empty the table.
 void sub_0778890()
 {
-    Unk_HashTable<U32, SsSourceFile*>::Node* end = g_1642740.EndNode();
-    for (Unk_SsSourceIter it = Unk_SsTableBegin(&g_1642740); it.node != end;
+    Unk_HashTable<U32, SsSourceFile*>::Node* end = g_163b5b0.m_sources.EndNode();
+    for (Unk_SsSourceIter it = Unk_SsTableBegin(&g_163b5b0.m_sources); it.node != end;
          Unk_HashTable<U32, SsSourceFile*>::Advance(it)) {
         SsSourceFile* f = it.node->value;
         if (f) {
@@ -1664,11 +1692,11 @@ void sub_0778890()
         }
     }
     // A second, empty iteration over the table follows in the image.  UNRESOLVED.
-    for (Unk_SsSourceIter it = Unk_SsTableBegin(&g_1642740); it.node != g_1642740.EndNode();
+    for (Unk_SsSourceIter it = Unk_SsTableBegin(&g_163b5b0.m_sources); it.node != g_163b5b0.m_sources.EndNode();
          Unk_HashTable<U32, SsSourceFile*>::Advance(it)) {
     }
-    g_1642740.RelinkPool();
-    memset(g_1642740.m_buckets, 0, (size_t)(I64)(I32)g_1642740.m_numBuckets * 8);
+    g_163b5b0.m_sources.RelinkPool();
+    memset(g_163b5b0.m_sources.m_buckets, 0, (size_t)(I64)(I32)g_163b5b0.m_sources.m_numBuckets * 8);
 }
 
 // @func 0x00778a10
@@ -1750,7 +1778,7 @@ void sub_0778d50(Unk_SsTextPool* pList)
 {
     if (g_1642b90.field_29 || (I32)sub_0bedbd0() > g_179f860 || (g_1525eb0 & 2))
         return;
-    Unk_SsTextPrinter* pr = g_1642700;
+    Unk_SsTextPrinter* pr = g_163b5b0.m_pTextPrinter;
     if (pr == NULL)
         return;
     pr->field_48 = *(const U32*)&g_153d930;
@@ -1839,7 +1867,7 @@ struct Unk_SsReloadArgs
 // @func 0x00779050
 // INFERRED: a StateScript module was (re)loaded: validate it, re-point running
 // instances (field_28 set) or track groups, then (re)enter it in the script table.
-// Replacing an existing entry still increments g_163f638 (as compiled).
+// Replacing an existing entry still increments g_163b5b0.field_4088 (as compiled).
 void Unk_SsScriptObserver::vf_10(uint32_t a, uint32_t b, uint32_t key, uint64_t d, uint64_t e,
                                  Unk_ScriptObserverArg arg)
 {
@@ -1851,13 +1879,13 @@ void Unk_SsScriptObserver::vf_10(uint32_t a, uint32_t b, uint32_t key, uint64_t 
     sub_076f3c0(pScript, "");   // the image passes "" as the second argument
     Unk_SsReloadArgs args = { pScript, a };
     sub_0a7a750(&g_1769bb0, g_1769bb0.field_a0, g_1642b90.field_28 ? sub_0779320 : sub_0779370, &args);
-    Unk_SsScriptIter it = g_163b5f0.Find(b);
-    if (it.node != g_163b5f0.EndNode())
-        g_163b5f0.Erase(it);
-    else if (g_163b5f0.m_pDeadList == NULL)
+    Unk_SsScriptIter it = g_163b5b0.m_scripts.Find(b);
+    if (it.node != g_163b5b0.m_scripts.EndNode())
+        g_163b5b0.m_scripts.Erase(it);
+    else if (g_163b5b0.m_scripts.m_pDeadList == NULL)
         return;
-    sub_07793d0(&g_163b5f0, b, &value, 0);
-    ++g_163f638;
+    sub_07793d0(&g_163b5b0.m_scripts, b, &value, 0);
+    ++g_163b5b0.field_4088;
 }
 
 // Unload list filled by WalkForUnload (stack object of 0x7791a0).  [N members]
@@ -1887,12 +1915,12 @@ void Unk_SsScriptObserver::vf_20(uint32_t a, uint32_t b, uint32_t key, uint64_t 
         sub_07643d0(list.m_apScriptInst[i]);
     for (U32 i = 0; i < list.m_numTrackGroupInstances; ++i)
         sub_0773db0(list.m_apTrackGroupInst[i]);
-    Unk_SsScriptIter it = g_163b5f0.Find(b);
-    if (it.node == g_163b5f0.EndNode())
+    Unk_SsScriptIter it = g_163b5b0.m_scripts.Find(b);
+    if (it.node == g_163b5b0.m_scripts.EndNode())
         return;
-    if (g_163f638 != 0)
-        --g_163f638;
-    g_163b5f0.Erase(it);
+    if (g_163b5b0.field_4088 != 0)
+        --g_163b5b0.field_4088;
+    g_163b5b0.m_scripts.Erase(it);
 }
 
 // @func 0x00779320
@@ -2052,11 +2080,11 @@ U32 ScriptFailDelay::vf_80()
 // and kill this process.
 void ScriptFailDelay::ProcessUpdate()
 {
-    if (Unk_SsFrame() - m_startFrame < 10)
-        return;
-    if (((const U8*)m_action)[0x24] & 2)
-        sub_076ec60(ActionPtr());
-    sub_0a7f5b0(this);
+    if (Unk_SsFrame() - m_startFrame >= 10) {
+        if (((const U8*)m_action)[0x24] & 2)
+            sub_076ec60(ActionPtr());
+        sub_0a7f5b0(this);
+    }
 }
 
 // @func 0x00779db0

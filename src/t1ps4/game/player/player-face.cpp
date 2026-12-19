@@ -18,6 +18,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/anim-layer.h"
 #include "unk/assert.h"
 #include "unk/bound-frame.h"
 #include "unk/gamelib-player.h"   // MoveActionController (moveactioncontroller.cpp, TU 829)
@@ -50,9 +51,7 @@ Character* GetPlayer(I32 index);                             // 0x49c630 [DB nam
 const U8*   sub_0a74fc0();                           // clock; +0x10 frame counter
 void* sub_07dcc00(Character* pObj);                 // anim control
 void* sub_09fa7a0(void* pAnimControl);
-void* sub_09fa100(void* pAnimControl, StringId32 layer);   // find layer
 void* sub_09f9540(void* pAnimControl, StringId32 layer, I32 blendMode, U32 priority);   // create layer
-void* sub_09fad80(void* pAnimControl);
 void  sub_09fb640(void* pAnimControl, StringId32 layer, I32 a, float fadeTime);   // fade layer out [I]
 U32   sub_09cd890(void* pLayer);                     // current state id [I]
 void* sub_09fbd50(void* pLayer);                     // current instance of a layer
@@ -61,79 +60,8 @@ void* sub_09e2d20(void* pInstance);
 void* sub_04a0d90(Character* pPlayer);
 Character* sub_05d51e0(void* p);
 
-// 0x20-byte record kept at +0x138 and refreshed by sub_09f9790 (anim system TU 1114,
-// which inlines the same constructor and Set).  Clear = sub_09bb010 (zeroes 32 bytes).
-struct Unk_AnimTrack
-{
-    Unk_AnimTrack()
-    {
-        c = 0;
-        a = 0;
-        b = 0;
-        Clear();
-    }
-    void Clear();                                    // 0x9bb010
 
-    void Set(U32 id)
-    {
-        if (a != id) {
-            Clear();
-            if (a != id) {
-                c = 0;
-                a = id;
-                b = id;
-            }
-            d = id;
-        }
-    }
-
-    U32 a;              // +0x00 [V]
-    U32 b;              // +0x04 [V]
-    U32 c;              // +0x08 [V]
-    U32 d;              // +0x0c [V] compared with instance +0x108
-    U8  field_10[16];   // +0x10 [V] copied as one 16-byte block
-};
-Unk_AnimTrack sub_09f9790(void* pAnimControl, const Unk_AnimTrack& cur);
-
-// Fade-to-state parameters of sub_09cd0d0 (as Unk_FadeToStateParams in ss-animate.cpp;
-// 0xd0 bytes).  The inline constructor shown here: identity matrix, zero times, flag
-// byte 1 and the low 10 flag bits cleared. [V offsets]
-struct Unk_FaceFadeParams
-{
-    Unk_FaceFadeParams()
-        : m_startPhase(0.0f), m_fadeIn(0.0f), m_blendTime(0.0f), m_apChannel(0), field_c0(0),
-          field_c8(1)
-    {
-        m_mat[0] = 1.0f; m_mat[1] = 0.0f;  m_mat[2] = 0.0f;  m_mat[3] = 0.0f;
-        m_mat[4] = 0.0f; m_mat[5] = 1.0f;  m_mat[6] = 0.0f;  m_mat[7] = 0.0f;
-        m_mat[8] = 0.0f; m_mat[9] = 0.0f;  m_mat[10] = 1.0f; m_mat[11] = 0.0f;
-        m_mat[12] = 0.0f; m_mat[13] = 0.0f; m_mat[14] = 0.0f; m_mat[15] = 1.0f;
-        field_b0[0] = 0; field_b0[1] = 0; field_b0[2] = 0; field_b0[3] = 0;
-        m_flag0 = 0; m_flag1 = 0; m_flag2 = 0; m_flag3 = 0; m_flag4 = 0;
-        m_flag5 = 0; m_flag6 = 0; m_flag7 = 0; m_flag8 = 0; m_flag9 = 0;
-    }
-
-    BoundFrame m_apRef;        // +0x00
-    float      m_mat[16];      // +0x60 identity
-    float      m_startPhase;   // +0xa0
-    float      m_fadeIn;       // +0xa4
-    float      m_blendTime;    // +0xa8
-    StringId32 m_apChannel;    // +0xac
-    U32        field_b0[4];    // +0xb0
-    U64        field_c0;       // +0xc0
-    U8         field_c8;       // +0xc8 1
-    U16        m_flag0 : 1;    // +0xc9 bits 0..9 cleared (and 0xfc00)
-    U16        m_flag1 : 1;
-    U16        m_flag2 : 1;
-    U16        m_flag3 : 1;
-    U16        m_flag4 : 1;
-    U16        m_flag5 : 1;
-    U16        m_flag6 : 1;
-    U16        m_flag7 : 1;
-    U16        m_flag8 : 1;
-    U16        m_flag9 : 1;
-};
-U32 sub_09cd0d0(void* pLayer, StringId32 stateId, const Unk_FaceFadeParams* pParams);
+U32 sub_09cd0d0(void* pLayer, StringId32 stateId, const Unk_AnimFadeParams* pParams);
 
 class Unk_PlayerFace : public MoveActionController
 {
@@ -227,15 +155,11 @@ void Unk_PlayerFace::Update()
         m_track = sub_09f9790(pAc, m_track);
         if (m_track.d == UNK_AT(U32, pInst, 0x108))
             return;
-        Unk_FaceFadeParams params;
-        params.m_fadeIn = 0.1f;
-        params.m_blendTime = 0.1f;
+        Unk_AnimFadeParams params(0.0f, 0.1f, 0.1f, 1);
         sub_09cd0d0(pLayer, state, &params);
         return;
     }
-    Unk_FaceFadeParams params;
-    params.m_fadeIn = 0.1f;
-    params.m_blendTime = 0.1f;
+    Unk_AnimFadeParams params(0.0f, 0.1f, 0.1f, 1);
     sub_09cd0d0(pLayer, state, &params);
 }
 
@@ -266,7 +190,7 @@ void Unk_PlayerFace::Enable()
     if (cur == state)
         return;
     void* pLayer = sub_09fa100(sub_07dcc00(m_pOwner), kFaceLayer);
-    Unk_FaceFadeParams params;
+    Unk_AnimFadeParams params(0.0f, 0.0f, 0.0f, 1);
     sub_09cd0d0(pLayer, state, &params);
 }
 

@@ -1281,9 +1281,10 @@ Unk_ContactListener* sub_08da690(Unk_HkRigidBody* entity)
 }
 
 // @func 0x008da760
-void sub_08da760(void* body, uint8_t value)
+void sub_08da760(void* body, uint32_t value)
 {
-    if (value != Field<uint8_t>(body, 0xb8)) {
+    // The byte is compared after a zero extension in the callee [V 0x8da771].
+    if ((uint8_t)value != Field<uint8_t>(body, 0xb8)) {
         Field<uint8_t>(body, 0xb8) = value;
         if (Ragdoll(body)) {
             sub_0948a80();
@@ -1326,6 +1327,15 @@ void sub_08dace0(void* motor, const void* settings)
     }
 }
 
+// INFERRED: the motor's +0x18/+0x1c limits travel as one 8-byte value passed by copy (one qword
+// load, two dword stores) [V 0x8dad4a].
+struct Unk_MotorPair18 { uint32_t m_0, m_4; };
+static inline void SetMotorPair18(void* motor, Unk_MotorPair18 pair)
+{
+    Field<uint32_t>(motor, 0x18) = pair.m_0;
+    Field<uint32_t>(motor, 0x1c) = pair.m_4;
+}
+
 // @func 0x008dad20
 void sub_08dad20(void* motor, const void* source)
 {
@@ -1335,7 +1345,8 @@ void sub_08dad20(void* motor, const void* source)
     Field<float>(motor, 0x10) = -force;
     Field<float>(motor, 0x14) = force;
     if (Field<uint8_t>(motor, 0xc) == 1) {
-        Field<uint64_t>(motor, 0x18) = Field<uint64_t>(source, 0x18);
+        // Q14: the pair is passed by value: one 8-byte load, two dword stores.
+        SetMotorPair18(motor,Field<Unk_MotorPair18>(source, 0x18));
         Field<float>(motor, 0x24) = Field<float>(source, 0x24);
         Field<float>(motor, 0x20) = Field<float>(source, 0x20);
     }

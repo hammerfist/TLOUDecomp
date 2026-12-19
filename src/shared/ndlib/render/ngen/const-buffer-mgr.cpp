@@ -1159,7 +1159,8 @@ void sub_0b658a0(Unk_CBufferRefList* pList, const Unk_CBufferInfo* pInfo)
 // Applies every (key, count) of the list to a pool (sub_0b62660).
 void sub_0b659c0(Unk_CBufferRefList* pList, Unk_CBufferPool* pPool)
 {
-    for (Unk_CBufferRefEntry* p = pList->m_pEntries; p != pList->m_pEntries + pList->m_count; ++p)
+    Unk_CBufferRefEntry* const pEnd = pList->m_pEntries + pList->m_count;   // read once [V 0xb659dd]
+    for (Unk_CBufferRefEntry* p = pList->m_pEntries; p != pEnd; ++p)
         sub_0b62660(pPool, (uint32_t)(p->m_key >> 32), (uint32_t)p->m_key, p->m_count);
 }
 
@@ -1167,7 +1168,8 @@ void sub_0b659c0(Unk_CBufferRefList* pList, Unk_CBufferPool* pPool)
 // Passes every (key low word, count) of the list to the registry (sub_0b648a0).
 void sub_0b65a10(Unk_CBufferRefList* pList)
 {
-    for (Unk_CBufferRefEntry* p = pList->m_pEntries; p != pList->m_pEntries + pList->m_count; ++p)
+    Unk_CBufferRefEntry* const pEnd = pList->m_pEntries + pList->m_count;   // read once [V 0xb65a31]
+    for (Unk_CBufferRefEntry* p = pList->m_pEntries; p != pEnd; ++p)
         sub_0b648a0(&g_1a53ad0, (uint32_t)p->m_key, p->m_count);
 }
 

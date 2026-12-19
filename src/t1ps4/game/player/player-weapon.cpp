@@ -29,11 +29,21 @@ I32 inventoryIndex(const Unk_NetWeaponDef* def) { return at<I32>(def,0x14); }
 template<class L> auto lookup(U32 id,L* list) -> decltype(&list->entries[0])
 {
     auto* def = sub_06be9d0(id);
-    return def && U32(inventoryIndex(def)) < 15 ? &list->entries[inventoryIndex(def)] : nullptr;
+    if (!def) return nullptr;
+    // Q14: the entry address is formed before the bounds test, as in the original's select; the
+    // sign-extended index is compared as a 64-bit unsigned value.
+    I64 index = inventoryIndex(def);
+    auto* e = &list->entries[index];
+    return U64(index) > 14 ? nullptr : e;
 }
 template<class L> auto owned(U32 id,L* list) -> decltype(&list->entries[0])
 {
-    if (auto* e = lookup(id,list)) return at<bool>(e,0x28) ? e : nullptr;
+    auto* def = sub_06be9d0(id);
+    // Q14: the bounds test is a select on the entry address; written as a plain test clang compares
+    // with 15 instead of 14.
+    auto* own = def ? (U64(I64(inventoryIndex(def))) > 14 ? nullptr : &list->entries[inventoryIndex(def)])
+                    : nullptr;
+    if (own) return at<bool>(own,0x28) ? own : nullptr;
     for (int i = 15; i < 18; ++i) {
         auto& e = list->entries[i];
         if (at<bool>(&e,0x28) && e.m_id == id) return &e;
@@ -45,7 +55,8 @@ template<class L> auto byKind(U32 id,L* list) -> decltype(&list->entries[0])
     auto* def = sub_06be9d0(id);
     if (!def) return nullptr;
     if (id == 0x95578cb4) return &list->entries[17];
-    if (U32(inventoryIndex(def)) < 15) return &list->entries[inventoryIndex(def)];
+    I64 index = inventoryIndex(def);
+    if (U64(index) < 15) return &list->entries[index];
     switch (def->m_slotKind) {
     case 2: return &list->entries[15];
     case 4: return &list->entries[16];
@@ -58,6 +69,16 @@ template<class L> auto byKind(U32 id,L* list) -> decltype(&list->entries[0])
 #include "unk/game-weapon.h"
 #include "unk/anim-layer.h"
 namespace {
+// Member-wise entry copy [V 0x559920..0x55994a]: +0x00, +0x24, then +0x04 (32 bytes) and +0x28.
+inline void copyEntry(Entry& dest, const Entry& source)
+{
+    auto* from = (void*)&source;
+    at<U32>(&dest,0) = at<U32>(from,0);
+    at<U32>(&dest,0x24) = at<U32>(from,0x24);
+    memcpy(&at<U8>(&dest,4),&at<U8>(from,4),32);
+    at<U64>(&dest,0x28) = at<U64>(from,0x28);
+}
+
 // A slot pointer of `c` typed as F.  Q14: calling it as vfn<F>(c,off)(c,args...) loads the slot
 // before the arguments are read, as a C++ virtual call does; the slot helper reads them first.
 template<class F> F* vfn(void* c,int offset)
@@ -83,29 +104,45 @@ bool inAction(Unk_MoveAction* action,I32 id)
 }
 // Q14: `direct` is a template argument so that each caller gets its own copy of the body, as the
 // originals do (0x5526c0 and 0x552790 each hold the full body).
+// The direct copy uses slot 0x178, which returns nothing, and leaves `result` alone.
 template<bool direct>
-bool selectById(Control* c,U32 id)
+inline void selectIndex(Control* c,I32 index,bool* result)
+{
+    if (direct) vfn<void(Control*,I32)>(c,0x178)(c,index);
+    else *result = vfn<bool(Control*,I32,bool)>(c,0x68)(c,index,false);
+}
+template<bool direct>
+inline bool trySelectById(Control* c,U32 id,bool* result)
 {
     auto* def = sub_06be9d0(id);
     if (!def) return false;
-    I32 index;
     switch (def->m_slotKind) {
-    case 0: case 1:
-        index = slot<I32>(c,0x1e0,id,true);
-        if (!slot<bool>(c,0x440,index,id)) return false;
-        break;
-    case 2: {
-        auto* obj = item(c,4);
-        if (!obj || sub_06c0f30(obj) != id) return false;
-        index = 4;
-        break;
+    case 0: case 1: {
+        I32 index = vfn<I32(Control*,U32,bool)>(c,0x1e0)(c,id,true);
+        if (!vfn<bool(Control*,I32,U32)>(c,0x440)(c,index,id)) return false;
+        selectIndex<direct>(c,index,result);
+        return true;
     }
-    case 3: return slot<bool>(c,0x3e0,id,direct,false);
+    case 2: {
+        auto* obj = vfn<Process*(Control*,I32)>(c,0x108)(c,4);
+        if (!obj || sub_06c0f30(obj) != id) return false;
+        selectIndex<direct>(c,4,result);
+        return true;
+    }
+    case 3:
+        *result = vfn<bool(Control*,U32,bool,bool)>(c,0x3e0)(c,id,direct,false);
+        return true;
     default: return false;
     }
-    if (!direct) return changeItem(c,index);
-    slot<void>(c,0x178,index);
-    return true;
+}
+// `result` is written only when an item was found [V 0x552772..0x55277a]; the direct copy starts
+// with true [V 0x5527a7].
+template<bool direct>
+bool selectById(Control* c,U32 id)
+{
+    bool result;
+    if (direct) result = true;
+    return trySelectById<direct>(c,id,&result) && result;
 }
 }
 
@@ -119,6 +156,11 @@ Control* inventory(Character* p) { return at<Control*>(p,0x1088); }
 float itemPhase(Character* p) { return slot<float>(itemAnim(p),0x28,0); }
 Unk_ProcessHandle& target(Unk_MoveAction* a) { return at<Unk_ProcessHandle>(a,0x30); }
 U32 itemIndex(Unk_MoveAction* a) { return at<U32>(a,0x40); }
+// Body shared by the start functions of several actions [V 0x55d470 0x55e600 0x55e730].
+inline void selectTargetItem(Unk_MoveAction* a,Character* p)
+{
+    if (auto* obj = resolve(target(a))) sub_04dfa60(p,obj,itemIndex(a));
+}
 void playItem(Character* p,U32 id,float time,float speed)
 {
     slot<void>(itemAnim(p),8,id,time,speed);
@@ -148,16 +190,15 @@ static inline void sendTypedItemMessage(Unk_ProcessHandle h, U32 message, U32 va
                 &param0, &param1, &param2, &param3);
 }
 
-void itemMessage(Unk_ProcessHandle h,U32 id,U32 value=0,U32 type=0,bool withBlend=false)
+void itemMessage(Unk_ProcessHandle h,U32 id)
 {
-    Unk_BoxedValue ret,args[4]{};
-    args[0].m_value = value;
-    args[0].m_type = type;
-    if (withBlend) {
-        at<float>(args+1,0) = .6f;
-        args[1].m_type = 6;
-    }
-    sub_0a71ca0(&ret,nullptr,0,id,h.m_pRec,h.m_id,args,args+1,args+2,args+3);
+    auto* rec = h.m_pRec;
+    const U32 handleId = h.m_id;
+    Unk_BoxedValue p0, p1, p2, p3;
+    p3.m_type = p2.m_type = p1.m_type = p0.m_type = 0;
+    p3.m_value = p2.m_value = p1.m_value = p0.m_value = 0;
+    Unk_BoxedValue result;
+    sub_0a71ca0(&result,nullptr,0,id,rec,handleId,&p0,&p1,&p2,&p3);
 }
 Unk_ProcessHandle itemHandle(Process* p)
 {
@@ -170,10 +211,13 @@ void* allocateBlock(PlayerMoveSequencer* seq)
 {
     void* block = seq->m_blockHeap.sub_0c648e0();
     int64_t used = seq->m_blockHeap.field_38;
-    if (int64_t(seq->field_10) < used) seq->field_10 = used;
+    // The original stores the high-water mark unconditionally (cmovge + store).
+    seq->field_10 = int64_t(seq->field_10) > used ? seq->field_10 : used;
     if (!block) {
-        MsgSetThreadChannel(6);
+        sub_0c84610(6);
         sub_0c84a70("AllocMessage() - Out of memory in m_messageHeap.\n");
+        // Q14: explicit null result; the original rematerialises it (xor) on this path.
+        return nullptr;
     }
     return block;
 }
@@ -195,10 +239,15 @@ namespace {
 I32 playerFrame(Control* c) { return at<I32>(at<void*>(c->m_pOwner,0xb0),0x10); }
 I32 screen(Control* c) { return at<I32>(c->m_pOwner,0x27d4); }
 void* bag(Control* c) { return at<void*>(c->m_pOwner,0x11c0); }
+// The item of the current slot (+0x90), through the +0x108 item lookup.
+Process* currentItem(Control* c)
+{
+    return vfn<Process*(Control*,I32)>(c,0x108)(c,slot<I32>(c,0x90));
+}
 I32 quantity(Control* c,Process* obj)
 {
     auto* list = bag(c);
-    return slot<I32>(list,0xa8,slot<U32>(obj,0x6b0));
+    return vfn<I32(void*,U32)>(list,0xa8)(list,slot<U32>(obj,0x6b0));
 }
 CameraControl* itemCamera(I32 index)
 {
@@ -238,11 +287,14 @@ U32 itemOffset(I32 index)
 }
 void initItemAction(Unk_MoveAction* a,void** table)
 {
-    at<void**>(a,0) = table+2;
-    a->m_pNext = a->m_pPrev = a;
-    a->m_state = a->m_flags = 0;
+    // The links are stored after the action's own fields, as Unk_MoveAction(kLinkLast) does.
+    a->m_state = 0;
     a->m_id = -1;
+    a->m_flags = 0;
     a->m_pOwner = nullptr;
+    a->m_pNext = a;
+    a->m_pPrev = a;
+    at<void**>(a,0) = table+2;
 }
 }
 
@@ -268,6 +320,8 @@ void itemAction(Unk_MoveAction* a,Unk_ProcessHandle h,I32 index,void** table)
     RECON_ASSERT(valid,"m_weapon.HandleValid()",PLAYER_ITEM_FILE,"PlayerWeaponAction",0xb7);
     at<void**>(a,0) = table+2;
 }
+struct PhasePair { I32 m_phase, m_previous; };   // copied as one qword [V 0x5562ab 0x55f2d5]
+inline PhasePair phasePair(Control* c) { return at<PhasePair>(c,0x138); }
 void phaseChange(Control* c,I32 phase)
 {
     auto& current = at<I32>(c,0x138);
@@ -280,7 +334,7 @@ void phaseChange(Control* c,I32 phase)
 void attachItem(NdAttachableObject* obj,NdGameObject* parent,U32 joint,const Locator& offset)
 {
     obj->sub_07d47f0(parent,g_115ae20.m_value);
-    obj->sub_07d47f0(parent,obj->sub_07d4ae0(joint));
+    obj->sub_07d47f0(parent,obj->sub_07d4ae0(joint).m_value);
     at<Locator>(obj,0x3f0) = offset;
 }
 }
@@ -320,7 +374,10 @@ I32 sub_07e00e0(Process*,StringId32);
 void* sub_07e05f0(Process*);
 extern I32 g_15202c0[];
 namespace {
-void drawAction(Control* c, Process* obj,bool lookupIndex)
+// Q14: `lookupIndex` is a template argument so that each caller gets its own copy of the body, as
+// the originals do (0x553d60 and 0x558950 each hold the full body).
+template<bool lookupIndex>
+inline void drawAction(Control* c, Process* obj)
 {
     if (auto* old = c->sub_07f4f20(1,false))
         sub_049dc80(c->m_pOwner)->RemovePlayerMoveAction(old,1);
@@ -354,9 +411,12 @@ bool cycleItem(Control* c)
 {
     U32 id = at<U32>(c,0x200);
     I32 method = forward ? 0x108 : 0x110;
-    if (!forward || at<I32>(c,0x134)==5 || !id) id = slot<U32>(bag(c),method,id);
-    if (id == (at<bool>(c,0x204) ? 0x31826fe5 : 0xc316475b))
-        id = slot<U32>(bag(c),method,id);
+    if (!forward || !id || at<I32>(c,0x134)==5) id = slot<U32>(bag(c),method,id);
+    if (at<bool>(c,0x204)) {
+        if (id==0x31826fe5) id = slot<U32>(bag(c),method,id);
+    } else {
+        if (id==0xc316475b) id = slot<U32>(bag(c),method,id);
+    }
     slot<void>(c,0x148,5);
     if (id==at<U32>(c,0x200) && (!forward || at<I32>(c,0x134)==5)) return false;
     at<U32>(c,0x200) = id;
@@ -367,7 +427,7 @@ bool cycleItem(Control* c)
         }
     } else {
         at<I32>(c,0x130) = at<I32>(c,0x128);
-        at<I32>(c,0x134) = at<I32>(c,0x128) = 5;
+        at<I32>(c,0x128) = at<I32>(c,0x134) = 5;
     }
     return true;
 }
@@ -385,18 +445,18 @@ void itemEvent(Unk_MoveAction* a,Character* p,const void* event)
     if (!obj) return;
     auto id = [event](){ return sub_0a0c2a0(at<void*>(event,8)); };
     switch (id()) {
-    case 0xe9b9a992: case 0xea149113: case 0x2d8d0581: case 0x441d9028:
-    case 0x1b6bc2a9: case 0x2495aa28: case 0x4968500b: {
-        U32 code = id();
-        itemMessage(itemHandle(obj),code);
-        break;
-    }
     case 0x7b732298:
         if (canFinish) {
             slot<void>(obj,0x6d8,p);
             at<bool>(a,0x45) = false;
         }
         break;
+    case 0xe9b9a992: case 0xea149113: case 0x2d8d0581: case 0x441d9028:
+    case 0x1b6bc2a9: case 0x2495aa28: case 0x4968500b: {
+        U32 code = id();
+        itemMessage(itemHandle(obj),code);
+        break;
+    }
     }
 }
 void animateItem(Process* obj,Unk_MoveAction* action,Unk_SsAnimateParams& params)
@@ -424,7 +484,10 @@ bool sub_0a09980(Unk_ArmIk*,void*,U32,U32,float,float);
 #include "unk/nd-prop-spawn.h"
 void* sub_07e05f0(Process*);
 namespace {
-Process* resumeItem(Control* c)
+// Q14: `caller` gives each caller its own copy of the body, as the originals have (0x55a080 and
+// 0x55a860 each hold it).
+template<U32 caller>
+inline Process* resumeItem(Control* c)
 {
     auto* obj = slot<Process*>(c,0x110);
     c->CreateAction(3);
@@ -593,9 +656,9 @@ I32 sub_054efc0(const void* pList, I32 kind, Unk_54efc0Entry* out, I32 maxCount)
     if (maxCount <= 0) return 0;
     auto& entries = static_cast<const List*>(pList)->entries;
     switch (kind) {
-    case 2: *out = entries[15]; return 1;
-    case 4: *out = entries[16]; return 1;
-    case 6: *out = entries[17]; return 1;
+    case 2: copyEntry(*out,entries[15]); return 1;
+    case 4: copyEntry(*out,entries[16]); return 1;
+    case 6: copyEntry(*out,entries[17]); return 1;
     case 0: case 1: break;
     default: return 0;
     }
@@ -605,7 +668,7 @@ I32 sub_054efc0(const void* pList, I32 kind, Unk_54efc0Entry* out, I32 maxCount)
         if (!at<bool>(&e,0x28) || !e.m_id) continue;
         auto* def = sub_06be9d0(e.m_id);
         if (!def || def->m_slotKind != kind) continue;
-        out[count++] = e;
+        copyEntry(out[count++],e);
         if (count >= maxCount) break;
     }
     return count;
@@ -628,12 +691,17 @@ void sub_054f220(PlayerItems::Entry* entries)
 {
     for (I32 i = 0; i < 15; ++i) {
         auto& e = entries[i];
-        auto* def = active(e) && e.m_id ? sub_06be9d0(e.m_id) : nullptr;
-        if (def && def->m_slotKind == 0 && U32(e.m_slot) < 2) continue;
-        if (def && def->m_slotKind == 1 && (e.m_slot & ~1) == 2)
-            e.m_slot -= 2;
-        else
-            e.m_slot = -1;
+        I32 kept = -1;
+        if (active(e) && e.m_id) {
+            I32 slot = e.m_slot;
+            if (auto* def = sub_06be9d0(e.m_id)) {
+                switch (def->m_slotKind) {
+                case 0: kept = U32(slot) < 2 ? slot : -1; break;
+                case 1: kept = (slot & ~1) == 2 ? slot - 2 : -1; break;
+                }
+            }
+        }
+        e.m_slot = kept;
     }
 }
 
@@ -642,9 +710,13 @@ void sub_054f2c0(PlayerItems::Entry* entries)
 {
     for (I32 i = 0; i < 15; ++i) {
         auto& e = entries[i];
-        auto* def = active(e) && e.m_id ? sub_06be9d0(e.m_id) : nullptr;
-        if (def && def->m_slotKind == 0 && U32(e.m_slot) < 2) continue;
-        e.m_slot = -1;
+        I32 kept = -1;
+        if (active(e) && e.m_id) {
+            I32 slot = e.m_slot;
+            auto* def = sub_06be9d0(e.m_id);
+            if (def && def->m_slotKind == 0) kept = U32(slot) < 2 ? slot : -1;
+        }
+        e.m_slot = kept;
     }
 }
 
@@ -678,9 +750,11 @@ bool sub_054f350(U32 playerIndex, I32 ammo, I32 capacity, U32 id, I32* cost, I32
 I32 sub_054f530(U32 index)
 {
     if (index < 2) return 0;
-    if (index < 4) return 1;
-    if (index == 4) return 2;
-    return index == 7 ? 4 : -1;
+    // Q14: the pair 2, 3 is tested with one mask, as in the original.
+    if ((index & ~1u) == 2) return 1;
+    else if (index == 4) return 2;
+    else if (index == 7) return 4;
+    return -1;
 }
 
 // @func 0x00054f570
@@ -721,6 +795,9 @@ void sub_054f5f0(PlayerItems::Control* c)
     }
 }
 
+// Handle whose constructor clears both words one by one [V 0x54f8c0].
+struct EmptyHandle : Unk_ProcessHandle { EmptyHandle() { m_pRec = nullptr; m_id = 0; } };
+
 // @func 0x00054f810
 void sub_054f810(PlayerItems::Control* c, Character* p, const void* config)
 {
@@ -728,9 +805,14 @@ void sub_054f810(PlayerItems::Control* c, Character* p, const void* config)
     at<U32>(c,0x208) = at<U32>(config,0x370);
     slot<void>(c,0x40);
     auto* count = (const I32*)LookupPointer(sub_049e590(c->m_pOwner) ? 0x9d3ec934 : 0x3f4828d3);
-    if (count && *count > 0) {
+    if (!count) {
+        slot<void>(c,0x38,p,config);
+        return;
+    }
+    const I64 n = *count;
+    if (n > 0) {
         at<U32>(c,0x1e0) = 0;
-        at<Unk_ProcessHandle*>(c,0x1d8) = new Unk_ProcessHandle[*count]();
+        at<Unk_ProcessHandle*>(c,0x1d8) = new EmptyHandle[n];
     }
     slot<void>(c,0x38,p,config);
 }
@@ -821,11 +903,11 @@ void sub_05500a0(PlayerItems::Control* c)
 void sub_0550280(PlayerItems::Control* c, U64 value, U32 mode)
 {
     for (I32 i=0; i<7; ++i)
-        if (auto* obj = item(c,i)) static_cast<NdGameObject*>(obj)->vf_298(value,mode);
+        if (auto* obj = item(c,i)) vfn<void(Process*,U64,U32)>(obj,0x298)(obj,value,mode);
     if (at<Unk_ProcessHandle*>(c,0x1d8)) {
-        for (U32 i=0; i<at<U32>(c,0x1e0); ++i) {
+        for (U64 i=0; i<at<U32>(c,0x1e0); ++i) {
             if (auto* obj = resolve(at<Unk_ProcessHandle*>(c,0x1d8)[i]))
-                static_cast<NdGameObject*>(obj)->vf_298(value,mode);
+                vfn<void(Process*,U64,U32)>(obj,0x298)(obj,value,mode);
         }
     }
 }
@@ -865,7 +947,8 @@ bool sub_0550550(PlayerItems::Control* c, I32 index, bool fast)
     RECON_ASSERT(index!=-2,"weapon != DC::kWeaponSlotSwitchingWeapons",PLAYER_ITEM_FILE,"SwitchToWeapon",0x87d);
     at<I32>(c,0x144) = playerFrame(c);
     if (current==index || !slot<bool>(c,0x448,index)) return false;
-    bool prior = slot<Process*>(c,0x110) && slot<bool>(c,0x370,slot<Process*>(c,0x110));
+    bool prior = slot<Process*>(c,0x110) &&
+                 vfn<bool(Control*,Process*)>(c,0x370)(c,slot<Process*>(c,0x110));
     if (c->sub_07f4f20(1,false)) sub_055c080(c);
     auto* seq = sub_049dc80(c->m_pOwner);
     auto* next = static_cast<ProcessWeaponBase*>(item(c,index));
@@ -1100,10 +1183,16 @@ void sub_0552310(PlayerItems::Control* c, I32 mode)
         vfn<void(Control*,I32,I32)>(c,0x70)(c,at<I32>(c,0x1fc),mode);
 }
 
+struct SlotPair { I32 current, next; };   // +0x128, +0x12c; names INFERRED
+static inline bool usesNextSlot(PlayerItems::Control* c, SlotPair slots)   // passed by value: read as one qword [V 0x552359]
+{
+    return slots.current==-2 && slots.next!=-1 && item(c,slots.next);
+}
+
 // @func 0x000552350
 I32 sub_0552350(PlayerItems::Control* c)
 {
-    if (at<I32>(c,0x128)==-2 && at<I32>(c,0x12c)!=-1 && item(c,at<I32>(c,0x12c)))
+    if (usesNextSlot(c,at<SlotPair>(c,0x128)))
         return at<I32>(c,0x12c);
     return at<I32>(c,0x128);
 }
@@ -1211,7 +1300,7 @@ bool sub_0552790(PlayerItems::Control* c, U32 id)
 // @func 0x000552870
 Process* sub_0552870(PlayerItems::Control* c, I32 index)
 {
-    return U32(index)<=8 ? resolve(handle(c,index)) : nullptr;
+    return U32(index)<=8 ? Unk_ProcessFromHandle(handle(c,index)) : nullptr;
 }
 
 // @func 0x000552910
@@ -1276,17 +1365,41 @@ void sub_0552b30(PlayerItems::Control* c, I32 index)
     }
 }
 
+// Slots 0, 5 and 6, and 1 when asked for (masks 0x63 and 0x61 [V 0x552c0f 0x552c33]).
+template<bool withSecond>
+static inline bool isSideSlot(I32 index)
+{
+    bool result = false;
+    switch (index) {
+    case 0: case 5: case 6: result = true; break;
+    case 1: result = withSecond; break;
+    }
+    return result;
+}
+
 // @func 0x000552bc0
 bool sub_0552bc0(PlayerItems::Control* c, const I32* first, const I32* second, bool includeSecond)
 {
-    auto* a = item(c,*first);
-    auto* b = item(c,*second);
-    U32 x = *first, y = *second;
-    U32 mask = includeSecond ? 0x63 : 0x61;
-    if (x > 6 || y > 6) return false;
-    if (mask & (1u<<x)) return (mask & (1u<<y)) != 0;
-    if ((x&~1u)!=2 || (y&~1u)!=2) return false;
-    return (!a || sub_06c11b0(a)!=13) && (!b || sub_06c11b0(b)!=13);
+    auto* a = vfn<Process*(Control*,I32)>(c,0x108)(c,*first);
+    auto* b = vfn<Process*(Control*,I32)>(c,0x108)(c,*second);
+    if (includeSecond) {
+        switch (*first) {
+        case 0: case 1: case 5: case 6: return isSideSlot<true>(*second);
+        case 2: case 3:
+            if (*second!=2 && *second!=3) return false;
+            if (a && sub_06c11b0(a)==13) return false;
+            return !b || sub_06c11b0(b)!=13;
+        }
+        return false;
+    }
+    switch (*first) {
+    case 0: case 5: case 6: return isSideSlot<false>(*second);
+    case 2: case 3:
+        if (*second!=2 && *second!=3) return false;
+        if (a && sub_06c11b0(a)==13) return false;
+        return !b || sub_06c11b0(b)!=13;
+    }
+    return false;
 }
 
 // @func 0x000552ce0
@@ -1300,7 +1413,8 @@ I32 sub_0552cf0(PlayerItems::Control* c, bool firstPair)
 {
     auto* prior = sub_06be9d0(at<U32>(c,0x1f0));
     I32 best = -1, bestScore = -1;
-    for (I32 i = 0; i < (firstPair ? 2 : 4); ++i) {
+    const I32 last = firstPair ? 1 : 3;
+    for (I32 i = 0; i <= last; ++i) {
         auto* obj = static_cast<ProcessWeaponBase*>(item(c,i));
         if (!obj || !obj->sub_06c1630()) continue;
         I32 score = prior && sub_06c1220(obj)==prior->m_slotKind ? 2 : 0;
@@ -1355,7 +1469,7 @@ void sub_0553040(PlayerItems::Control* c)
 // @func 0x000553060
 void sub_0553060(PlayerItems::Control* c)
 {
-    auto* obj = static_cast<ProcessWeaponBase*>(item(c,slot<I32>(c,0x90)));
+    auto* obj = static_cast<ProcessWeaponBase*>(currentItem(c));
     if (obj && !(at<U8>(obj,0x748)&0x10) &&
         (obj->sub_06c1390() || (obj->sub_06c10b0() && obj->sub_06c14d0()))) {
         if (at<I32>(c,0x128)==-2) {
@@ -1372,16 +1486,28 @@ void sub_0553060(PlayerItems::Control* c)
 I32 sub_0553140(PlayerItems::Control* c, bool flag)
 {
     I32 i = at<I32>(c->m_pOwner,0x27a4);
-    if (i==1) return 1;
-    return cycleFrom(c,i==3 ? 2 : i==0 ? 1 : 0,flag);
+    I32 next;
+    switch (i) {
+    case 3: next = 2; break;
+    case 1: return 1;
+    case 0: next = 1; break;
+    default: next = 0; break;
+    }
+    return cycleFrom(c,next,flag);
 }
 
 // @func 0x0005531e0
 I32 sub_05531e0(PlayerItems::Control* c, bool flag)
 {
     I32 i = at<I32>(c->m_pOwner,0x27a4);
-    if (i==3) return 3;
-    return cycleFrom(c,i==1 ? 0 : i==2 ? 3 : 2,flag);
+    I32 next;
+    switch (i) {
+    case 1: next = 0; break;
+    case 3: return 3;
+    case 2: next = 3; break;
+    default: next = 2; break;
+    }
+    return cycleFrom(c,next,flag);
 }
 
 // @func 0x000553280
@@ -1468,13 +1594,13 @@ Process* sub_0553740(PlayerItems::Control* c, const PlayerItems::Entry* e, I32 i
     U32 id = e->m_id;
     auto* def = sub_06be9d0(id);
     if (!def) {
-        MsgSetThreadChannel(6);
+        sub_0c84610(6);
         sub_0c84a70("CreateWeaponProcess - no weapon-art-def for %s\n","");
         return nullptr;
     }
     auto* anim = sub_06bf180(id);
     if (!anim) {
-        MsgSetThreadChannel(6);
+        sub_0c84610(6);
         sub_0c84a70("CreateWeaponProcess - no player-weapon-art-def for %s\n","");
         return nullptr;
     }
@@ -1498,7 +1624,7 @@ Process* sub_0553740(PlayerItems::Control* c, const PlayerItems::Entry* e, I32 i
         if (id==0x6cc50261) {
             obj->ChangeParentProcess(g_1769bb0.field_f8);
             obj->sub_07d47f0(c->m_pOwner,g_115ae20.m_value);
-            obj->sub_07d47f0(c->m_pOwner,obj->sub_07d4ae0(obj->sub_06c2040()));
+            obj->sub_07d47f0(c->m_pOwner,obj->sub_07d4ae0(obj->sub_06c2040()).m_value);
             at<Locator>(obj,0x3f0) = obj->GetWeaponHolsterOffset();
             slot<void>(obj,0x668);
         }
@@ -1552,12 +1678,15 @@ void sub_0553d60(PlayerItems::Control* c)
 {
     auto* obj = slot<Process*>(c,0x110);
     I32 phase = at<I32>(c,0x138);
-    if (!obj) slot<void>(c,0x388,-1.f);
-    else if (phase==4 || phase==11) {
-        at<I32>(c,0x13c) = 3;
-        setItemBlock(c,0xc951040d);
-    } else if (phase==5) {
-        drawAction(c,obj,true);
+    if (obj) {
+        if (phase==5) {
+            drawAction<true>(c,obj);
+        } else if (phase==11 || phase==4) {
+            at<I32>(c,0x13c) = 3;
+            setItemBlock(c,0xc951040d);
+        }
+    } else {
+        slot<void>(c,0x388,-1.f);
     }
     at<bool>(c,0x1ec) = false;
     slot<void>(itemAnim(c->m_pOwner),0x60,false);
@@ -1749,16 +1878,18 @@ void sub_0555540(PlayerItems::Control* c, Process* obj)
 void sub_05556c0(PlayerItems::Control* c, PlayerItems::List* out)
 {
     __builtin_memset(out,0,sizeof(*out));
-    for (I32 i=0; i<15; ++i) out->entries[i] = at<List>(c,0x210).entries[i];
+    for (I32 i=0; i<15; ++i) copyEntry(out->entries[i],at<List>(c,0x210).entries[i]);
     sub_054f220(out->entries);
     const I32 indices[] = {4,7,6};
     for (I32 i=0; i<3; ++i) {
         auto& e = out->entries[15+i];
         auto* obj = item(c,indices[i]);
-        active(e) = obj!=nullptr;
         if (obj) {
+            active(e) = true;
             slot<void>(obj,0x6a0,&e);
             e.m_slot = indices[i];
+        } else {
+            active(e) = false;
         }
     }
 }
@@ -1926,10 +2057,10 @@ bool sub_0556120(PlayerItems::Control* c, I32 mode)
 // @func 0x000556150
 I32 sub_0556150(PlayerItems::Control* c)
 {
-    auto* obj = static_cast<ProcessWeaponBase*>(item(c,slot<I32>(c,0x90)));
+    auto* obj = static_cast<ProcessWeaponBase*>(currentItem(c));
     auto* anim = obj ? obj->sub_06c05a0() : nullptr;
-    I32 mode = at<I32>(c,0x1e4);
-    return anim && at<bool>(anim,0) ? I32(mode != 1) : mode;
+    if (anim && at<bool>(anim,0)) return I32(at<I32>(c,0x1e4) != 1);
+    return at<I32>(c,0x1e4);
 }
 
 // @func 0x0005561b0
@@ -1967,13 +2098,16 @@ bool sub_0556250(PlayerItems::Control* c)
     auto* obj = slot<Process*>(c,0x110);
     U32 kind = obj ? sub_06c11b0(obj) : 0;
     if (at<U32>(c,0x128)>U32(-3) || slot<bool>(at<void*>(c->m_pOwner,0x1098),0x38)) return false;
-    if (at<I32>(c,0x138)!=5) return false;
+    const PhasePair phases = phasePair(c);
+    if (phases.m_phase!=5) return false;
     if (playerFrame(c)<at<I32>(c,0x140)+60 &&
-        (at<I32>(c,0x13c)!=4 || (kind!=13 && !at<bool>(c,0x588)))) return false;
+        (phases.m_previous!=4 || (kind!=13 && !at<bool>(c,0x588)))) return false;
     if (slot<bool>(at<void*>(c->m_pOwner,0x1090),0x98)) return false;
     if (slot<bool>(at<void*>(c->m_pOwner,0x1090),0xc8)) {
         U32 state = sub_0a7f240(c->m_pOwner);
-        return state==0x8170e17c || state==0xd69dcc37;
+        if (state==0x8170e17c) return true;
+        if (state==0xd69dcc37) return true;
+        return false;
     }
     return obj && slot<bool>(obj,0x708);
 }
@@ -1993,8 +2127,17 @@ bool sub_0556370(PlayerItems::Control* c)
 // @func 0x0005563b0
 bool sub_05563b0(PlayerItems::Control* c)
 {
-    if (at<U32>(c,0x128) > U32(-3) || slot<bool>(c,0x2f8)) return true;
-    return at<I32>(c,0x138)==2 || at<I32>(c,0x138)==11;
+    bool busy = true;
+    if (at<U32>(c,0x128) <= U32(-3) && !slot<bool>(c,0x2f8)) {
+        switch (at<I32>(c,0x138)) {
+        case 11:
+        case 2:
+            break;
+        default:
+            busy = false;
+        }
+    }
+    return busy;
 }
 
 // @func 0x000556400
@@ -2050,8 +2193,13 @@ bool sub_0556570(PlayerItems::Control* c)
 // @func 0x000556590
 bool sub_0556590(PlayerItems::Control* c)
 {
-    I32 phase = at<I32>(c,0x138);
-    return phase < -1 || phase > 8 || (phase >= 1 && phase <= 5);
+    // Q14: a switch, lowered to the original's bitmap test.
+    switch (at<I32>(c,0x138)) {
+    case -1: case 0: case 6: case 7: case 8:
+        return false;
+    default:
+        return true;
+    }
 }
 
 // @func 0x0005565b0
@@ -2074,7 +2222,7 @@ bool sub_05565d0(PlayerItems::Control* c, Process* obj)
     }
     if (index>3 || ((!g_15f5110[0x39] || sub_037cd90()) && quantity(c,obj)<=0)) return false;
     if (auto* cam = itemCamera(screen(c)))
-        slot<void>(cam,0x288,static_cast<ProcessWeaponBase*>(obj)->sub_06c65a0());
+        vfn<void(CameraControl*,bool)>(cam,0x288)(cam,static_cast<ProcessWeaponBase*>(obj)->sub_06c65a0());
     bool changed = sub_055f6e0(c);
     at<bool>(c,0x1eb) = !changed;
     return changed;
@@ -2125,13 +2273,16 @@ void sub_05569f0(PlayerItems::Control* c)
     assign(handle(c,8),nullptr);
 }
 
+static inline bool isKind8Or9(U32 kind) { return kind==8 || kind==9; }
+static inline bool isKind6Or7(U32 kind) { return kind==6 || kind==7; }
+
 // @func 0x000556b30
 void sub_0556b30(PlayerItems::Control* c, float blend)
 {
     auto* obj = slot<Process*>(c,0x110);
     if (obj) {
         U32 kind = sub_06c11b0(obj);
-        if (kind!=8 && kind!=9 && kind!=6 && kind!=7 &&
+        if (!isKind6Or7(kind) && !isKind8Or9(kind) &&
             ((kind!=1 && kind!=4) || sub_0a7f240(c->m_pOwner)==0x12d842c0 || sub_0a7f240(c->m_pOwner)==0x48c615d8)
             && sub_0a7f240(c->m_pOwner)!=0xd69dcc37) {
             sub_05610c0(c,itemHandle(obj),blend);
@@ -2147,7 +2298,7 @@ bool sub_0556c00(PlayerItems::Control* c)
     auto* obj = slot<ProcessWeaponBase*>(c,0x110);
     if (!obj || sub_06c11b0(obj)!=3) return false;
     if (at<I32>(c,0x138)!=5 && at<I32>(c,0x138)!=3) return false;
-    if (auto* cam = itemCamera(screen(c))) slot<void>(cam,0x288,obj->sub_06c65a0());
+    if (auto* cam = itemCamera(screen(c))) vfn<void(void*,bool)>(cam,0x288)(cam,obj->sub_06c65a0());
     c->sub_07f4e80(1,true);
     c->CreateAction(12);
     auto* a = (Unk_MoveAction*)::operator new(0x48);
@@ -2182,7 +2333,7 @@ bool sub_0556eb0(PlayerItems::Control* c, Process* obj)
     auto* info = obj ? sub_06c1070(obj) : nullptr;
     if (!info) return false;
     float start = slot<float>(obj,0x720,0);
-    float elapsed = start - slot<float>(at<void*>(c->m_pOwner,0x1098),0xe8);
+    float elapsed = -(slot<float>(at<void*>(c->m_pOwner,0x1098),0xe8) - start);
     if (at<float>(info,4)>elapsed) return false;
     if (!slot<bool>(obj,0x6c8) && !at<bool>(c,0x1eb)) return false;
     if (at<I32>(c,0x128)<0 || (at<bool>(c,0x1eb) && at<I32>(c,0x138)==2)) return false;
@@ -2196,7 +2347,9 @@ bool sub_0556fb0(PlayerItems::Control* c, Process* obj)
     if (at<I32>(c,0x128)==8) return false;
     I32 count = slot<I32>(obj,0x6b8);
     if (count>=slot<I32>(obj,0x6c0)) return false;
-    return (g_15f5110[0x39] && !sub_037cd90()) || quantity(c,obj)>0;
+    if (g_15f5110[0x39] && !sub_037cd90()) return true;
+    if (quantity(c,obj)>0) return true;
+    return false;
 }
 
 // @func 0x000557050
@@ -2288,16 +2441,16 @@ void sub_05575f0(PlayerItems::Control* c)
             "Aiming","BeginHolster","BeginHolsterFast","EndHolster","HolsterForSwitch",
             "HandForSwitch","SwitchWeaponHand","PumpShotgun","WeaponIk","WeaponIkPistol"
         };
-        MsgSetThreadChannel(2);
+        sub_0c84610(2);
         sub_0c84640("Weapon State: ");
         if (U32(phase)+1<16) {
             if (phase==5) sub_0c85090(2,slot<bool>(c,0x2c8) ? 0xffffffff : 0xff0000ff);
-            MsgSetThreadChannel(2);
+            sub_0c84610(2);
             sub_0c84640("%s\n",names[phase+1]);
             if (phase==5) sub_0c85090(2,0xffffffff);
         }
         auto* obj = slot<Process*>(p,0x720);
-        MsgSetThreadChannel(2);
+        sub_0c84610(2);
         if (obj) {
             sub_06c0f30(obj);
             auto n = slot<I32>(obj,0x6b8);
@@ -2320,8 +2473,8 @@ void sub_05575f0(PlayerItems::Control* c)
     sub_04df490(p);
     if (g_15f769b) {
         auto* data = sub_09fa7b0(sub_07dcc00(p));
-        MsgSetThreadChannel(2);
-        sub_0c84640("WeaponIk: %.2f/%.2f\n",data->m_100,sub_04df450());
+        sub_0c84610(2);
+        sub_0c84640("WeaponIk: %.2f/%.2f\n",data->m_100,sub_04df450(p));
     }
     sub_055b170(c);
     if (!obj || !phase) WeaponSetWeaponOverlayBase(p,nullptr);
@@ -2411,9 +2564,9 @@ void sub_0557d40(PlayerItems::Control* c, bool hidden, bool alternate)
 // @func 0x000558690
 void sub_0558690(PlayerItems::Control* c, float blend)
 {
-    if (sub_04df450()>.0001f) {
-        sub_04df440(0.f);
-        sub_04df460(blend);
+    if (sub_04df450(c->m_pOwner)>.0001f) {
+        sub_04df440(c->m_pOwner,0.f);
+        sub_04df460(c->m_pOwner,blend);
     }
     setItemBlock(c,0x474e9a6b);
 }
@@ -2425,11 +2578,13 @@ PlayerItems::ItemAttachment sub_0558750(PlayerItems::Control* c)
     out.joint = -1;
     out.offset = Locator(_mm_setzero_ps(),_mm_setr_ps(0,0,0,1));
     out.hand = slot<I32>(c,0x2a0);
-    auto* obj = static_cast<NdAttachableObject*>(item(c,slot<I32>(c,0x90)));
+    auto* obj = static_cast<NdAttachableObject*>(currentItem(c));
     if (!obj || sub_06c1220(obj)==5) return out;
-    if (obj->field_544!=g_115ae20.m_value) {
+    // +0x544 is read as a byte [V 0x5587cf 0x5587ea].
+    const U8 jointId = at<U8>(obj,0x544);
+    if (jointId!=g_115ae20.m_value) {
         auto* system = (Unk_AttachSystem*)sub_07e05f0(c->m_pOwner);
-        out.joint = GetPointSpec(system,obj->field_544)->m_jointIndex;
+        out.joint = GetPointSpec(system,at<U8>(obj,0x544))->m_jointIndex;
     }
     I32 index = sub_07e00e0(obj,0x06c47866);
     if (index>=0) {
@@ -2450,7 +2605,7 @@ void sub_0558950(PlayerItems::Control* c)
         slot<bool>(c,0x60,true);
         return;
     }
-    if (auto* obj = item(c,slot<I32>(c,0x90))) drawAction(c,obj,false);
+    if (auto* obj = currentItem(c)) drawAction<false>(c,obj);
 }
 
 // @func 0x000558b10
@@ -2478,18 +2633,23 @@ bool sub_0558f30(PlayerItems::Control* c, U32 id, bool direct, bool flag)
     auto* obj = item(c,5);
     U32 prior = obj ? sub_06c0f30(obj) : 0;
     for (U32 i=0; i<at<U32>(g_15f5110,0x320); ++i)
-        if (at<U32>(g_15f5110,0x300+i*4)==id) return false;
+        if ((&at<U32>(g_15f5110,0x300))[i]==id) return false;
+    // Both paths end in their own copy of the selection [V 0x559079 0x5590a0].
+    auto select = [&]() {
+        if (direct) (*(void (***)(Control*,I32))c)[0x178/8](c,5);
+        else (*(bool (***)(Control*,I32,bool))c)[0x68/8](c,5,flag);
+        slot<void>(at<void*>(c->m_pOwner,0x1090),0x48);
+        at<U32>(c,0x200) = id;
+    };
     if (prior==id) {
         if (at<I32>(c,0x128)==5) return false;
+        select();
     } else {
         if (slot<I32>(bag(c),0xa8,id)<=0) return true;
         slot<void>(c,0x148,5);
         if (!giveItem(c,id)) return true;
+        select();
     }
-    if (direct) slot<void>(c,0x178,5);
-    else changeItem(c,5,flag);
-    slot<void>(at<void*>(c->m_pOwner,0x1090),0x48);
-    at<U32>(c,0x200) = id;
     return true;
 }
 
@@ -2502,12 +2662,13 @@ bool sub_0559150(PlayerItems::Control* c)
 // @func 0x000559160
 bool sub_0559160(PlayerItems::Control* c, I32 index, bool flag)
 {
-    auto* table = itemTable(index);
     // The 1-based |index| is compared with the count signed (cmp ebx,[rcx]; jle), then indexed
     // sign-extended.
     I32 n = index < 0 ? -index : index;
+    auto* table = itemTable(index);
     if (n <= 0 || !table || n > table->count) return false;
-    U32 id = table->ids[n-1];
+    --n;
+    U32 id = table->ids[n];
     if (id!=0x7cc60e5d) return slot<bool>(c,0x3e0,id,flag,false);
     changeItem(c,6,flag);
     return true;
@@ -2599,9 +2760,14 @@ void sub_0559910(PlayerItems::Control* c, const PlayerItems::List* list)
 {
     auto& dest = at<List>(c,0x210);
     dest.flags = list->flags;
-    for (I32 i=0; i<18; ++i) dest.entries[i] = list->entries[i];
+    for (I32 i=0; i<15; ++i) copyEntry(dest.entries[i],list->entries[i]);
+    copyEntry(dest.entries[15],list->entries[15]);
+    copyEntry(dest.entries[16],list->entries[16]);
+    copyEntry(dest.entries[17],list->entries[17]);
     // +0x364 is skipped by the assignment (padding before the 8-byte field).
-    __builtin_memcpy(dest.tail+4,list->tail+4,16);
+    at<U64>(&dest,0x368) = at<const U64>((void*)list,0x368);
+    at<U32>(&dest,0x370) = at<const U32>((void*)list,0x370);
+    at<U32>(&dest,0x374) = at<const U32>((void*)list,0x374);
 }
 
 // @func 0x000559a30
@@ -2665,8 +2831,11 @@ bool sub_0559d10(PlayerItems::Control* c, I32 index)
     if (at<U32>(g_15f5110,0x324) & (1u<<(index&31))) return false;
     if (Unk_NetIsNetGame()) return true;
     if (sub_0a7f180(c->m_pOwner,0x2fd87916)) return false;
-    if (index!=1 && index!=3) return true;
-    return g_151dbf8.sub_038d710(index==1 ? 0x6d3f69a5 : 0x656d9371,itemHandle(c->m_pOwner),0,nullptr)>0;
+    switch (index) {
+    case 1: return g_151dbf8.sub_038d710(0x6d3f69a5,itemHandle(c->m_pOwner),0,nullptr)>0;
+    case 3: return g_151dbf8.sub_038d710(0x656d9371,itemHandle(c->m_pOwner),0,nullptr)>0;
+    }
+    return true;
 }
 
 // @func 0x000559df0
@@ -2706,6 +2875,11 @@ void sub_0559eb0(PlayerItems::Control* c, U32 id, I32 limit)
     }
 }
 
+static inline void restoreSlot(PlayerItems::Control* c, SlotPair slots)   // read as one qword [V 0x55a0ea]
+{
+    if (slots.current==-2) at<I32>(c,0x128) = slots.next;
+}
+
 // @func 0x00055a080
 void sub_055a080(PlayerItems::Control* c)
 {
@@ -2713,10 +2887,10 @@ void sub_055a080(PlayerItems::Control* c)
     slot<void>(itemAnim(c->m_pOwner),0x20,0.f,.2f);
     c->sub_07f4f20(1,false);
     sub_049dc80(c->m_pOwner)->ClearAllActions(1);
-    if (at<I32>(c,0x128)==-2) at<I32>(c,0x128) = at<I32>(c,0x12c);
-    auto* obj = resumeItem(c);
+    restoreSlot(c,at<SlotPair>(c,0x128));
+    auto* obj = resumeItem<0x55a080>(c);
     phaseChange(c,3);
-    slot<void>(c,0x348,sub_06c1220(obj) ? .2f : .5f);
+    vfn<void(Control*,float)>(c,0x348)(c,sub_06c1220(obj)==0 ? .5f : .2f);
     setItemBlock(c,0x474e9a6b);
 }
 
@@ -2747,10 +2921,13 @@ void sub_055a2e0(PlayerItems::Control* c)
 // @func 0x00055a750
 Process* sub_055a750(PlayerItems::Control* c, U32 id)
 {
-    Entry e{};
-    e.m_id = id;
+    ItemData e;   // +0x20 is not initialised [V 0x55a75c..0x55a780]
     e.m_ammo = U32(-1);
-    at<I32>(&e,0x18) = at<I32>(&e,0x1c) = -1;
+    memset(e.m_08,0,sizeof(e.m_08));
+    e.m_18 = -1;
+    e.m_1c = -1;
+    e.m_24 = 0;
+    e.m_id = id;
     return slot<Process*>(c,0x1e8,&e,5,true);
 }
 
@@ -2775,7 +2952,7 @@ void sub_055a860(PlayerItems::Control* c, U32 value)
         if (!a) c->sub_07f4e80(1,false);
         else if (a->m_id==11) {
             seq->RemovePlayerMoveAction(a,1);
-            if (at<I32>(c,0x13c)==3) resumeItem(c);
+            if (at<I32>(c,0x13c)==3) resumeItem<0x55a860>(c);
         }
         if (at<I32>(c,0x138)!=at<I32>(c,0x13c)) {
             phaseChange(c,at<I32>(c,0x13c));
@@ -2792,7 +2969,7 @@ void sub_055a860(PlayerItems::Control* c, U32 value)
     if (attach) {
         if (!obj) return;
         obj->sub_07d47f0(c->m_pOwner,g_115ae20.m_value);
-        auto point = obj->sub_07d4ae0(handId(slot<I32>(c,0x2a0)==1));
+        auto point = obj->sub_07d4ae0(handId(slot<I32>(c,0x2a0)==1)).m_value;
         obj->sub_07d47f0(c->m_pOwner,point);
         at<Locator>(obj,0x3f0) = Locator(_mm_setzero_ps(),_mm_setr_ps(0,0,0,1));
     } else if (sub_04e0520(c->m_pOwner)!=at<U32>(c,0x1e4)) {
@@ -2855,7 +3032,7 @@ void sub_055af40(PlayerItems::Control* c, PlayerItems::Entry* e)
             dst->m_id = id;
             __builtin_memcpy(dst->pad_08,e->pad_08,12);
         } else {
-            MsgSetThreadChannel(6);
+            sub_0c84610(6);
             sub_0c84a70("Invalid weaponDefId %s\n","");
         }
         return;
@@ -2867,23 +3044,23 @@ void sub_055af40(PlayerItems::Control* c, PlayerItems::Entry* e)
     if (Unk_NetIsNetGame())
         if (auto* tracker = sub_03f4800(g_15d5d40,c->m_pOwner))
             if (I32(floorf(sub_03893c0(tracker,0x5c514121,id,0.f,nullptr)))) return;
-    Entry copy = *e;
+    ItemData copy = at<ItemData>(e,0);
     copy.m_id = id;
-    sub_055b910(c,&copy,true);
+    sub_055b910(c,reinterpret_cast<Entry*>(&copy),true);   // reads only the ItemData part
     if (e->m_slot<0) return;
     auto* def = sub_06be9d0(id);
     if (!def) {
         sub_0776d40(&g_1642b90,"Gun %s has no weapon art def\n","");
         return;
     }
-    I32 index = e->m_slot+(def->m_slotKind ? 2 : 0);
+    I32 index = e->m_slot;
+    if (def->m_slotKind) index += 2;
     if (!slot<bool>(c,0x448,index)) {
         sub_0776d40(&g_1642b90,"Gun %s assigned to locked weapon slot\n","");
         return;
     }
     if (index>=4) {
         RECON_ASSERTF(index<=3,"slot <= DC::kWeaponSlotLastGun",PLAYER_ITEM_FILE,"InitGun",0x590,"Invalid slot value for weapon %s","");
-        return;
     }
     slot<bool>(c,0x440,index,id);
 }
@@ -2980,7 +3157,7 @@ bool sub_055b910(PlayerItems::Control* c, PlayerItems::Entry* source, bool)
 {
     auto* dest = entry(c,source->m_id);
     if (!dest) {
-        MsgSetThreadChannel(6);
+        sub_0c84610(6);
         sub_0c84a70("Invalid weaponDefId %s\n","");
         return false;
     }
@@ -3045,7 +3222,7 @@ void sub_055bd00(PlayerItems::Control* c, I32 index, bool reset)
     auto* selected = slot<Process*>(c,0x110);
     if (reset) slot<void>(c,0x388,-1.f);
     slot<void>(itemAnim(c->m_pOwner),0xb8,0);
-    if (selected==obj && index!=5) {
+    if (selected && index!=5 && selected==obj) {
         at<I32>(c,0x134) = 5;
         for (I32 i=0; i<9; ++i) {
             if (i!=index && item(c,i)) {
@@ -3235,19 +3412,28 @@ void sub_055d260(Unk_MoveAction* a)
 // @func 0x00055d270
 void sub_055d270(Unk_MoveAction* a, Character* p)
 {
-    sub_055d470(a,p);
+    selectTargetItem(a,p);
     auto& h = target(a);
     if (h.m_pRec && h.m_id && h.m_pRec->m_pProcess && h.m_pRec->m_pProcess->field_8c == h.m_id) {
         U32 prior = slot<U32>(itemAnim(p),0x70);
         U32 oldMode = sub_04e0520(p);
         U32 next = sub_04df800(h.m_pRec,h.m_id,p,itemIndex(a));
         U32 newMode = slot<U32>(inventory(p),0x2a0);
-        if (!slot<bool>(inventory(p),0x2b0) && prior == next && oldMode == newMode) {
+        const bool blocked = slot<bool>(inventory(p),0x2b0);
+        // Q14: the three tests are written in the reverse of the order the original makes them.
+        if (oldMode == newMode && prior == next && !blocked) {
             slot<void>(itemAnim(p),0x10,prior,0.f,1.f);
         } else {
-            bool slow = prior==0;
-            if (prior==0x6e681313 || prior==0x20048625) slow = !slot<bool>(inventory(p),0x1f0);
-            playItem(p,next,slow ? .6f : .2f,1.f);
+            float blend;
+            if (prior==0x6e681313 || prior==0x20048625) {
+                if (slot<bool>(inventory(p),0x1f0)) blend = .2f;
+                else blend = .6f;
+            } else if (prior==0) {
+                blend = .6f;
+            } else {
+                blend = .2f;
+            }
+            playItem(p,next,blend,1.f);
         }
     }
     a->m_state = 3;
@@ -3280,7 +3466,7 @@ void sub_055d460(Unk_MoveAction* a)
 // @func 0x00055d470
 void sub_055d470(Unk_MoveAction* a, Character* p)
 {
-    if (auto* obj = resolve(target(a))) sub_04dfa60(p,obj,itemIndex(a));
+    selectTargetItem(a,p);
 }
 
 // @func 0x00055d510
@@ -3332,7 +3518,7 @@ void sub_055d670(Unk_MoveAction* a)
 // @func 0x00055d680
 void sub_055d680(Unk_MoveAction* a, Character* p)
 {
-    sub_055d470(a,p);
+    selectTargetItem(a,p);
     at<bool>(a,0x44) = false;
     at<bool>(a,0x45) = true;
     auto* obj = static_cast<ProcessWeaponBase*>(resolve(target(a)));
@@ -3364,12 +3550,13 @@ void sub_055d930(Unk_MoveAction* a, Character* p)
     if (!at<bool>(a,0x45)) {
         bool transition = at<bool>(a,0x44);
         if (transition && !quick) {
-            U32 id = slot<U32>(itemAnim(p),0x70);
-            if (t>.9f) {
-                if (id==0x26973f70) {
+            if (slot<U32>(itemAnim(p),0x70)==0x26973f70) {
+                if (t>.9f) {
                     slot<void>(itemAnim(p),0x20,0.f,.2f);
                     a->m_state = 3;
-                } else playItem(p,0x26973f70,.2f,-1.f);
+                }
+            } else if (t>.9f) {
+                playItem(p,0x26973f70,.2f,-1.f);
             }
         } else if (t>.3f && quick) {
             if (transition) {
@@ -3381,10 +3568,19 @@ void sub_055d930(Unk_MoveAction* a, Character* p)
             a->m_state = 3;
         } else {
             U32 i = itemIndex(a);
-            if (t>.9f || (t>.6f && (i<=1 || i==5 || i==6))) a->m_state = 3;
+            switch (i) {
+            case 0: case 1: case 5:
+                if (t>.6f) a->m_state = 3;
+                else if (t>.9f) a->m_state = 3;
+                break;
+            default:
+                if (t>.6f && i==6) a->m_state = 3;
+                else if (t>.9f) a->m_state = 3;
+                break;
+            }
         }
         if ((a->m_state|1)==3 && slot<U32>(itemAnim(p),0x70)==0xf248fdcc)
-            slot<void>(itemAnim(p),0x20,0.f,quick ? .1f : .2f);
+            vfn<void(void*,float,float)>(itemAnim(p),0x20)(itemAnim(p),0.f,quick ? .1f : .2f);
     }
     at<bool>(a,0x45) = false;
 }
@@ -3404,7 +3600,7 @@ void sub_055db00(Unk_MoveAction* a)
 // @func 0x00055db10
 void sub_055db10(Unk_MoveAction* a, Character* p)
 {
-    sub_055d470(a,p);
+    selectTargetItem(a,p);
     bool fast = slot<bool>(inventory(p),0x1f0);
     auto& prior = at<I32>(a,0x58);
     auto& next = at<I32>(a,0x40);
@@ -3429,17 +3625,21 @@ void sub_055db10(Unk_MoveAction* a, Character* p)
     if (!g_15f5110[0x2fc] || (next&~1)==2) at<bool>(a,0x61) = true;
 }
 
+struct HolsterFlags { U8 m_60, m_61; };   // returned by value: read as one word [V 0x55ddfb]
+static inline HolsterFlags holsterFlags(Unk_MoveAction* a) { return at<HolsterFlags>(a,0x60); }
+
 // @func 0x00055ddd0
 void sub_055ddd0(Unk_MoveAction* a, Character* p)
 {
     bool quick = slot<bool>(inventory(p),0x1f0);
     I32 frame = at<I32>(a,0x5c);
     if (frame) {
-        if (at<bool>(a,0x60)) {
+        const HolsterFlags flags = holsterFlags(a);
+        if (flags.m_60) {
             if ((quick && itemPhase(p)>=.6f) ||
                 (slot<bool>(itemAnim(p),0x18) && slot<float>(itemAnim(p),0x38)>.99f) ||
                 !slot<U32>(itemAnim(p),0x70)) a->m_state = 3;
-        } else if (at<bool>(a,0x61) ? itemPhase(p)>=.6f : frame==1) {
+        } else if (!flags.m_61 ? frame==1 : itemPhase(p)>=.6f) {
             if (auto* obj = resolve(target(a)))
                 WeaponSetWeaponOverlayDrawHolster(p,sub_06bfbf0(obj),itemIndex(a));
             playItem(p,0xc9ebffb9,.2f,-1.f);
@@ -3523,7 +3723,7 @@ void sub_055e3d0(Unk_MoveAction* a, Character* p)
     bool fast = slot<bool>(inventory(p),0x1f0);
     if (t>.8f || (fast && t>.6f)) {
         a->m_state = 3;
-        WeaponSetWeaponOverlayBase(p,resolve(at<Unk_ProcessHandle>(a,0x48)));
+        WeaponSetWeaponOverlayBase(p,Unk_ProcessFromHandle(at<Unk_ProcessHandle>(a,0x48)));
         slot<void>(inventory(p),0x1b0,itemIndex(a));
     }
     if (t>.4f)
@@ -3545,9 +3745,14 @@ void sub_055e5f0(Unk_MoveAction* a)
 // @func 0x00055e600
 void sub_055e600(Unk_MoveAction* a, Character* p)
 {
-    sub_055d470(a,p);
-    if (slot<U32>(itemAnim(p),0x70)==0x4ed990b7) slot<void>(itemAnim(p),0x58);
-    else playItem(p,0xf248fdcc,0.f,-1.f);
+    selectTargetItem(a,p);
+    if (slot<U32>(itemAnim(p),0x70)==0x4ed990b7) {
+        auto* control = itemAnim(p);
+        (*(void (***)(void*))control)[0x58/8](control);
+    } else {
+        auto* control = itemAnim(p);
+        (*(void (***)(void*,U32,float,float))control)[8/8](control,0xf248fdcc,0.f,-1.f);
+    }
 }
 
 // @func 0x00055e6e0
@@ -3571,8 +3776,8 @@ void sub_055e720(Unk_MoveAction* a)
 // @func 0x00055e730
 void sub_055e730(Unk_MoveAction* a, Character* p)
 {
-    sub_055d470(a,p);
-    WeaponSetWeaponOverlayDrawHolster(p,sub_06bfbf0(resolve(target(a))),itemIndex(a));
+    selectTargetItem(a,p);
+    WeaponSetWeaponOverlayDrawHolster(p,sub_06bfbf0(Unk_ProcessFromHandle(target(a))),itemIndex(a));
     slot<void>(itemAnim(p),0x50,.6f);
     playItem(p,0xc9ebffb9,.2f,-1.f);
 }
@@ -3620,7 +3825,7 @@ void sub_055ea10(PlayerItems::Control* c, I32 index, Process* obj)
     at<I32>(c,0x144) = playerFrame(c);
     auto& current = at<I32>(c,0x128);
     if (current!=-2) at<I32>(c,0x130) = current;
-    at<I32>(c,0x134) = current = index;
+    current = at<I32>(c,0x134) = index;
     sub_055d0f0(c,index);
     if (at<I32>(c,0x138)!=5) {
         if (!sub_0a7f180(c->m_pOwner,0xbc9990a7)) {
@@ -3637,14 +3842,20 @@ void sub_055ea10(PlayerItems::Control* c, I32 index, Process* obj)
     slot<void>(c,0x348,.2f);
     sub_04dfa60(c->m_pOwner,obj,index);
     U32 anim = sub_04df800(obj->m_pHandle,obj->field_8c,c->m_pOwner,index);
-    if (sub_0a7f180(c->m_pOwner,0xbc9990a7)) slot<void>(itemAnim(c->m_pOwner),0x50,.6f);
-    else playItem(c->m_pOwner,anim,0.f,1.f);
+    if (sub_0a7f180(c->m_pOwner,0xbc9990a7)) {
+        auto* control = itemAnim(c->m_pOwner);
+        (*(void (***)(void*,float))control)[0x50/8](control,.6f);
+    } else {
+        auto* control = itemAnim(c->m_pOwner);
+        (*(void (***)(void*,U32,float,float))control)[8/8](control,anim,0.f,1.f);
+    }
     at<I32>(c,0x12c) = index;
     if (index==5) at<U32>(c,0x200) = sub_06c0f30(obj);
     else if (U32(index)<=3) {
         at<U32>(c,0x1f0) = sub_06c0f30(obj);
         I32 selected = at<I32>(c,0x134);
-        at<I32>(c,selected<=1 ? 0x1f8 : 0x1fc) = selected;
+        if (selected<=1) at<I32>(c,0x1f8) = selected;
+        else at<I32>(c,0x1fc) = selected;
     }
     if (static_cast<ProcessWeaponBase*>(obj)->sub_06c1630())
         at<U32>(c,0x1f4) = sub_06c0f30(obj);
@@ -3707,11 +3918,23 @@ void sub_055f050(PlayerItems::Control* c, U32 id)
     }
 }
 
+static inline void enterPhase11(PlayerItems::Control* c, PhasePair phases)
+{
+    I32 phase = phases.m_phase;
+    if (phase==11) return;
+    if (phase==4) at<I32>(c,0x138) = phase = phases.m_previous;
+    if (phase==2) at<I32>(c,0x138) = phase = 3;
+    if (phase==11) return;
+    at<I32>(c,0x13c) = phase;
+    at<I32>(c,0x138) = 11;
+    at<I32>(c,0x140) = playerFrame(c);
+}
+
 // @func 0x00055f170
 void sub_055f170(PlayerItems::Control* c, I32 mode)
 {
     at<I32>(c,0x1e4) = mode;
-    auto* obj = item(c,at<I32>(c,0x128));
+    auto* obj = vfn<Process*(Control*,I32)>(c,0x108)(c,at<I32>(c,0x128));
     if (!obj) return;
     auto* current = c->sub_07f4f20(1,true);
     if (current && current->m_pOwner!=c && (current->m_state|1)!=3) {
@@ -3728,10 +3951,7 @@ void sub_055f170(PlayerItems::Control* c, I32 mode)
     at<U8>(a,0x44) = hand;
     at<bool>(a,0x45) = false;
     c->sub_07f4cd0(1,a);
-    auto& phase = at<I32>(c,0x138);
-    if (phase==4) phase = at<I32>(c,0x13c);
-    if (phase==2) phase = 3;
-    phaseChange(c,11);
+    enterPhase11(c,at<PhasePair>(c,0x138));
 }
 
 // @func 0x00055f370
@@ -3788,7 +4008,7 @@ void sub_055f530(Unk_MoveAction* a, Character* p)
     U32 joint = handId(at<U8>(a,0x44)==1);
     obj->ChangeParentProcess(g_1769bb0.field_f8);
     obj->sub_07d47f0(p,g_115ae20.m_value);
-    obj->sub_07d47f0(p,obj->sub_07d4ae0(joint));
+    obj->sub_07d47f0(p,obj->sub_07d4ae0(joint).m_value);
     at<Unk_Vec4>(obj,0x3f0) = _mm_setzero_ps();
     at<Unk_Vec4>(obj,0x400) = _mm_setr_ps(0,0,0,1);
     itemMessage(itemHandle(obj),0x75457f95);
@@ -3976,8 +4196,9 @@ void sub_05607a0(Unk_MoveAction* a, Unk_ProcessHandle h, I32 index, bool flag)
 {
     itemAction(a,h,index,vt_14bebd8);
     at<bool>(a,0x44) = flag;
-    at<bool>(a,0x45) = at<bool>(a,0x46) = false;
-    if (resolve(target(a)) && !at<bool>(a,0x44)) at<bool>(a,0x45) = true;
+    at<bool>(a,0x45) = false;
+    at<bool>(a,0x46) = false;
+    if (Unk_ProcessFromHandle(target(a)) && !at<bool>(a,0x44)) at<bool>(a,0x45) = true;
 }
 
 // @func 0x0005608d0
@@ -4030,6 +4251,9 @@ void sub_0560ca0(Unk_MoveAction* a, Character* p)
     sendTypedItemMessage<3, true>(h, 0xd6ab6417, joint);
 }
 
+struct ItemActionFlags { U8 m_44, m_45, m_46, m_47; };   // returned by value: read as one dword [V 0x560e9b]
+static inline ItemActionFlags itemActionFlags(Unk_MoveAction* a) { return at<ItemActionFlags>(a,0x44); }
+
 // @func 0x000560d50
 void sub_0560d50(Unk_MoveAction* a, Character* p)
 {
@@ -4041,10 +4265,18 @@ void sub_0560d50(Unk_MoveAction* a, Character* p)
     bool fast = slot<bool>(inventory(p),0x1f0);
     U32 kind = sub_06c11b0(obj);
     slot<void>(at<void*>(p,0x1098),0xe0);
-    float threshold = (kind|1)==3 || at<bool>(a,0x44) ? .9f : kind==13 ? (fast ? .85f : .7f) : .95f;
+    float threshold;
+    if ((kind|1)==3) {
+        threshold = .9f;
+    } else {
+        threshold = fast ? .85f : .7f;
+        if (kind!=13) threshold = .95f;
+    }
+    if (at<bool>(a,0x44)) threshold = .9f;
     if (itemPhase(p)>=threshold && !at<bool>(a,0x45)) {
         a->m_state = 3;
-        if (!at<bool>(a,0x44) && !at<bool>(a,0x46)) {
+        const ItemActionFlags flags = itemActionFlags(a);
+        if (!flags.m_44 && !flags.m_46) {
             slot<void>(at<U8*>(p,0x1080)+0x128,0xb0,0x82d4b74a,1,0,0);
             at<bool>(a,0x46) = true;
         }
@@ -4064,9 +4296,9 @@ void sub_0560f10(Unk_MoveAction* a, Character* p, const void* event)
 // @func 0x0005610c0
 void sub_05610c0(PlayerItems::Control* c, Unk_ProcessHandle h, float blend)
 {
-    if (sub_04df450() < .9999f) {
-        sub_04df440(1.f);
-        sub_04df460(blend);
+    if (sub_04df450(c->m_pOwner) < .9999f) {
+        sub_04df440(c->m_pOwner,1.f);
+        sub_04df460(c->m_pOwner,blend);
     }
     auto* seq = sub_049dc80(c->m_pOwner);
     auto* block = static_cast<Unk_ProcessHandle*>(allocateBlock(seq));
@@ -4105,9 +4337,10 @@ void sub_0561240(Unk_MoveAction* a, Character* p)
     auto& remaining = at<float>(a,0x48);
     if (auto* value = (float*)block(0x25d34c9c)) {
         float next = *value;
-        auto* time = (float*)block(0x5bc6aab7);
+        auto* time = (const U32*)block(0x5bc6aab7);
+        const U32 bits = time ? *time : 0;   // copied as a word [V 0x561292]
         goal = next;
-        remaining = time ? *time : 0.f;
+        at<U32>(a,0x48) = bits;
         remove(0x25d34c9c);
         remove(0x5bc6aab7);
     }
@@ -4118,17 +4351,20 @@ void sub_0561240(Unk_MoveAction* a, Character* p)
         }
         remove(0x474e9a6b);
     }
-    auto unit = [](float x){ return x>1 ? 1.f : x<0 ? 0.f : x; };
+    auto unit = [](float x){ float top = 1.f<x ? 1.f : x; return 0.f>top ? 0.f : top; };
     float delta = goal-blend;
-    blend = unit(blend+delta*unit(GetProcessDeltaTime()/remaining));
+    const float step = delta*unit(GetProcessDeltaTime()/remaining);
+    blend = unit(blend+step);
     remaining -= GetProcessDeltaTime();
     if (remaining<0.f) remaining = 0.f;
     if (auto* h = (Unk_ProcessHandle*)block(0xc4527b24)) {
-        target(a).m_pRec = h->m_pRec;
-        target(a).m_id = h->m_id;
+        auto* rec = h->m_pRec;
+        const U32 handleId = h->m_id;
+        target(a).m_pRec = rec;
+        target(a).m_id = handleId;
         remove(0xc4527b24);
     }
-    if (!resolve(target(a))) {
+    if (!Unk_ProcessFromHandle(target(a))) {
         a->m_state = 3;
         return;
     }
@@ -4138,8 +4374,9 @@ void sub_0561240(Unk_MoveAction* a, Character* p)
         return;
     }
     U32 id = slot<U32>(inventory(p),0x2a0);
+    auto* ik = &at<Unk_ArmIk>(a,0x50);
     float time = slot<float>(p,0x1a0);
-    sub_0a09980(&at<Unk_ArmIk>(a,0x50),at<void*>(sub_07dcc00(p),0x18),id,0,time,weight);
+    sub_0a09980(ik,at<void*>(sub_07dcc00(p),0x18),id,0,time,weight);
 }
 
 // @func 0x0005614b0

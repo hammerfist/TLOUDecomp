@@ -15,7 +15,7 @@ void sub_0067fa0(void* p)
     m.field16570=0;
     m.observer=vt_0147ba08+2;
     m.field16578=0;
-    memset(p,0,0x16524);
+    for (U32 i=0;i<0x16524;++i) ((U8*)p)[i]=0;   // INFERRED loop: the memset is not a tail call
 }
 
 // @func 0x00068010
@@ -89,7 +89,12 @@ I32 GetTreasureDataForHud(void* p,U32 id,Pickup* out,bool silent)
 void sub_00683a0(void* p) { clear(state(p),sub_0626d10()); }
 
 // @func 0x00068450
-void sub_0068450(void* p) { memset(p,0,0x16470); }
+// The memset is not a tail call: it was formed from a clearing loop (INFERRED: element type unknown;
+// a direct memset call would be emitted as a tail jump).
+void sub_0068450(void* p)
+{
+    for (U32 i=0;i<0x16470;++i) ((U8*)p)[i]=0;
+}
 
 // @func 0x00068470
 void sub_0068470(void* p,U32 key)

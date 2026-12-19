@@ -59,9 +59,9 @@ static inline RigidBody* RootBody365(PushObject* p)
         return NULL;
     const U32 index = sub_091e340(pBody, kRootJoint);
     Unk_RigidBodyData* pData = pBody->m_pBodies;
-    if (index != 0xffffffffu)
-        pData += index;
-    return pData->AsBody();
+    if (index == 0xffffffffu)
+        return pData->AsBody();
+    return pData[index].AsBody();
 }
 
 // @func 0x002e12a0
@@ -145,11 +145,11 @@ void PushObject::sub_02e1500()
     if (!g_15f5110[0x262] || (m_flags & 0x40000000))
         return;
     auto* hk = Entity(RootBody365(this));
-    __m128 center = Field<__m128>(hk, 0x1f0);
-    Field<__m128>(this, 0xcf0) = center;
+    __m128 pos = Field<__m128>(hk, 0x1f0);
+    Field<__m128>(this, 0xcf0) = pos;
     if (!(m_flags & 0x10000000))
-        center += _mm_setr_ps(0.f, Field<float>(this, 0xc4c), 0.f, 0.f);
-    center = _mm_blend_ps(center, _mm_setzero_ps(), 8);
+        pos += _mm_setr_ps(0.f, Field<float>(this, 0xc4c), 0.f, Field<float>(this, 0xc4c));
+    __m128 center = _mm_blend_ps(pos, _mm_setzero_ps(), 8);
     sub_0f6b270(hk, &center);
     m_flags |= 0x40000000;
 }
@@ -179,11 +179,14 @@ static inline void ResetComposite365(Unk_CompositeBodyData* body)
 void PushObject::sub_02e1650(bool enable)
 {
     auto* body = (Unk_CompositeBodyData*)field_210;
+    const bool netGame = g_15dee08[0x32] != 0;
     if (enable) {
-        if (g_15dee08[0x32] || Field<U32>(body, 0x50) == 2)
+        if (netGame || Field<U32>(body, 0x50) == 2)
             sub_091c500(body, 3);
-    } else if (body && g_15dee08[0x32]) {
-        ResetComposite365(body);
+    } else {
+        const bool localGame = !netGame;
+        if (body && !localGame)
+            ResetComposite365(body);
     }
 }
 
@@ -266,17 +269,20 @@ void PushObject::sub_02e1b10()
 {
     if (field_4a8 != 2)
         return;
+    // Q14: the two flags are cleared on either side of the other stores, as the original's load and store show.
+    m_flags &= ~0x40u;
     field_4a8 = 0;
     field_6b0 = -1.f;
     Field<float>(this, 0x6b4) = -1.f;
     Field<float>(this, 0x6b8) = -2.f;
-    m_flags &= ~0xc0u;
+    m_flags &= ~0x80u;
     Field<__m128>(this, 0x6d0) = _mm_setzero_ps();
     auto* hk = Entity(RootBody365(this));
     if (auto* def = sub_02da720()) {
-        float speed = Field<float>(def, 0x3c);
-        if (speed > 0.f)
+        if (Field<float>(def, 0x3c) > 0.f) {
+            float speed = Field<float>(def, 0x3c);
             sub_0e34c00(&Field<U8>(hk, 0x21a), &speed);
+        }
     }
 }
 
@@ -345,7 +351,11 @@ float PushObject::sub_02e2270(float t, const float* p0, const float* p1, const f
 {
     const float s = 1.0f - t;
     const float s2 = s * s;
-    return s * s2 * p0[1] + s2 * 3.0f * t * p1[1] + t * t * (s * 3.0f) * p2[1] + t * t * t * p3[1];
+    const float s3 = s * s2;
+    const float b1 = s2 * 3.0f * t;
+    const float b2 = s * 3.0f;
+    const float t2 = t * t;
+    return s3 * p0[1] + b1 * p1[1] + t2 * b2 * p2[1] + t2 * t * p3[1];
 }
 
 // @func 0x002e22d0
@@ -355,7 +365,10 @@ float PushObject::sub_02e22d0(float t, const float* p)
 {
     const float s = 1.0f - t;
     const float s2 = s * s;
-    return s * s2 * p[1] + s2 * 3.0f * t * p[3] + t * t * (s * 3.0f) * p[5] + t * t * t * p[7];
+    const float a = s * s2 * p[1];
+    const float b = s2 * 3.0f * t * p[3];
+    const float c = s * 3.0f * (t * t) * p[5];
+    return a + b + c + t * t * t * p[7];
 }
 
 template<class Fn> static inline Fn Slot365(void* p, U32 offset)
@@ -384,8 +397,11 @@ float PushObject::sub_02e2330(I32 mode, bool reverse, float t)
     auto* curves = sub_02de450();
     if (mode == 1)
         return sub_02e22d0(t, Field<const float*>(curves, 8));
-    if (mode == 2)
-        return sub_02e22d0(t, Field<const float*>(curves, reverse ? 0x10 : 0x18));
+    if (mode == 2) {
+        if (reverse)
+            return sub_02e22d0(t, Field<const float*>(curves, 0x10));
+        return sub_02e22d0(t, Field<const float*>(curves, 0x18));
+    }
     return 0.f;
 }
 
@@ -655,7 +671,8 @@ Unk_Vec4 PushObject::sub_02e40f0(const Unk_Vec4* pA, const Unk_Vec4* pB, const U
 {
     const __m128 d = _mm_sub_ps(pA->m, pB->m);
     const __m128 c = pC->m;
-    const __m128 t = _mm_sub_ps(_mm_mul_ps(c, _mm_permute_ps(d, 9)), _mm_mul_ps(d, _mm_permute_ps(c, 9)));
+    const __m128 n = _mm_mul_ps(d, _mm_permute_ps(c, 9));
+    const __m128 t = _mm_sub_ps(_mm_mul_ps(c, _mm_permute_ps(d, 9)), n);
     return Unk_Vec4(_mm_permute_ps(t, 9));
 }
 
@@ -890,11 +907,13 @@ void PushObject::sub_02e63c0()
 void PushObject::sub_02e66f0()
 {
     if (m_flags & 0x10000) {
+        // Q14: the two flags are cleared on either side of the other stores, as the original's load and store show.
         field_700 = _mm_setzero_ps();
         field_710 = _mm_setzero_ps();
+        m_flags &= ~0x10000u;
         field_6fc = 0;
         field_720 = 0;
-        m_flags &= ~0x30000u;
+        m_flags &= ~0x20000u;
         field_724 = 0;
     }
     sub_02dd900();

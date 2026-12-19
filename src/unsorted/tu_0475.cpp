@@ -9,6 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/process.h"          // Unk_Event, g_17697c0
 #include "unk/game-object.h"      // Character, state registration, sub_07dcc00
 #include "unk/anim-layer.h"       // sub_09fa7b0
@@ -57,7 +58,7 @@ static inline U32 Unk_TauntAnimId(Character* pPlayer)
 
 // The word before the state record; cleared by the static initialiser and not used in this TU.
 // UNRESOLVED role.
-U32 g_15e1840;
+static Unk_StaticWord g_15e1840(0);
 Unk_StateRecord g_15e1848;
 
 // @func 0x00489f90
@@ -203,7 +204,7 @@ void Unk_14b8740::vf_38()
     }
     CreateAction(0);
     void* pMem = operator new(sizeof(Unk_CommonAction));
-    Unk_14b8da8* pUpdate = new Unk_14b8da8(0xeadb6903, NULL, false, false, 0.2f, 0.2f, 0.0f);
+    Unk_14b8da8* pUpdate = new Unk_14b8da8(0xeadb6903, NULL, 0.2f, 0.2f, 0.0f, false, false);
     Unk_14b9018* pMove = new Unk_14b9018;
     pMove->m_08 = true;
     sub_07f4cd0(0, new (pMem) Unk_CommonAction(pMove, new Unk_14b8cc0(0xeadb6903), pUpdate));
@@ -238,7 +239,6 @@ static struct Unk_Init475
 {
     Unk_Init475()
     {
-        g_15e1840 = 0;
         sub_001b9a0(&g_15e1848, "Player", "Taunt", Unk_PlayerTaunt::StateFactory, StringToStringId("Taunt", true), 6);
     }
 } s_init475;

@@ -25,6 +25,9 @@ struct Blend313 {
         } else value=target;
     }
 };
+// Result of starting a gesture, one byte returned by value (never extended to 32 bits) [V 0x278268].
+// Bit 0: started; 4: a gesture of higher priority plays.
+struct Status313 { U8 m_bits; };
 using Lookup313=Unk_GestureDefHolder* (*)(void*,I32);
 struct Gesture313 {
     void** vt;
@@ -40,16 +43,18 @@ struct Gesture313 {
     Unk_SsAction action;
     Blend313 first,second;
     U32 layerId(bool additive) {
-        return sub_0be8750(sub_0be8610(0xa8616ceb,additive?"additive-":"partial-",true),index,true);
+        const U32 base=index;   // read before the name is hashed [V 0x278404]
+        return sub_0be8750(sub_0be8610(0xa8616ceb,additive?"additive-":"partial-",true),base,true);
     }
     void finish() {
         if (at<U8>(this,0x114)&2) sub_076ec60(&action);
     }
     void bind(Params313* params) {
-        finish();
+        Unk_SsAction* bound=&action;
+        if (at<U8>(this,0x114)&2) sub_076ec60(bound);
         if (params && params->group) {
             auto h=sub_07747a0(params->group);
-            sub_076ea40(&action,h.m_pRec,h.m_id,params->index);
+            sub_076ea40(bound,h.m_pRec,h.m_id,params->index);
         }
     }
 };
@@ -138,9 +143,9 @@ float sub_02783e0(Gesture313* p,void* control) {
     if (!vf<U32>(p,0x60)) return -1;
     auto def=sub_027ec80(p->id);
     if (!def) return -1;
-    auto layer=sub_09fabc0(control,p->layerId(def->m_entries[0].m_animA==0x298449e7));
-    auto inst=layer?sub_09fbd30(layer):nullptr;
-    return inst?inst->sub_09e2e50():-1;
+    if (auto layer=sub_09fabc0(control,p->layerId(def->m_entries[0].m_animA==0x298449e7)))
+        if (auto inst=sub_09fbd30(layer)) return inst->sub_09e2e50();
+    return -1;
 }
 
 // @func 0x00278480
@@ -191,10 +196,11 @@ bool sub_0278fe0(Gesture313* p,void* control,bool instant,Params313* args) {
 }
 
 // @func 0x00278350
-bool sub_0278350(Gesture313* p,void* control,Params313* args) {return sub_0278fe0(p,control,false,args);}
+// The result of sub_0278fe0 is not used (a plain jump, not the constant it always returns) [V 0x278358].
+void sub_0278350(Gesture313* p,void* control,Params313* args) {sub_0278fe0(p,control,false,args);}
 
 // @func 0x00278360
-bool sub_0278360(Gesture313* p,void* control) {return sub_0278fe0(p,control,true,nullptr);}
+void sub_0278360(Gesture313* p,void* control) {sub_0278fe0(p,control,true,nullptr);}
 static bool room313(const Unk_AnimStateLayer* layer) {
     auto mask=at<U64>((void*)layer,0x4d0);
     auto free=(mask+1)&~mask;
@@ -231,24 +237,25 @@ void sub_02793e0(Gesture313* p,void* control,float phase) {
         if (id!=0x298449e7) if (auto layer=sub_09fa100(control,p->layerId(additive)))
             if (auto inst=sub_09fbd50(layer)) sub_09e2e60(inst,phase);
     };
+    const U32 additiveAnim=def->m_entries[0].m_animB;   // read before the calls [V 0x279419]
     set(false,def->m_entries[0].m_animA);
-    set(true,def->m_entries[0].m_animB);
+    set(true,additiveAnim);
 }
 
 
 // @func 0x00278930 sym=_Z11sub_0278930P10Gesture313jP9Params313Pv
-U8 sub_0278930(Gesture313* p,U32 id,Params313* params,void* control) {
+Status313 sub_0278930(Gesture313* p,U32 id,Params313* params,void* control) {
     auto partial=sub_09fa100(control,p->layerId(false));
     auto additive=sub_09fa100(control,p->layerId(true));
     I32 priority=params?params->priority:3;
-    if (!room313(partial) || !room313(additive)) return 0;
-    if (p->id && p->args.priority>priority) return 4;
+    if (!room313(partial) || !room313(additive)) return {0};
+    if (p->id && p->args.priority>priority) return {4};
     auto track=p->track;
     track.m_track.Set(id);
     track=sub_027ecc0(track.m_track,control);
-    if (!track.m_20) return 0;
+    if (!track.m_20) return {0};
     auto def=sub_027ec80(track.m_20);
-    if (!def) return 0;
+    if (!def) return {0};
     p->track=track;
     p->id=track.m_20;
     auto& args=p->args;
@@ -288,25 +295,38 @@ U8 sub_0278930(Gesture313* p,U32 id,Params313* params,void* control) {
     p->second.target=at<U8>((void*)def,0x95)?1:0;
     p->second.remaining=args.fadeIn;
     sub_027da60(p->aim);
-    return 1;
+    return {1};
 }
 
 // @func 0x002781f0
-bool sub_02781f0(Gesture313* p,U32 id,Process* obj,void* control,Params313* params) {
-    if (!id || !(sub_0278930(p,id,params,control)&1)) return false;
-    p->bind(params);
-    sub_027d420(p->provider,obj);
-    return true;
+// Returns the status of sub_0278930 unchanged (4 when a gesture of higher priority plays) [V 0x278215].
+Status313 sub_02781f0(Gesture313* p,U32 id,Process* obj,void* control,Params313* params) {
+    Status313 status={0};
+    if (id) {
+        status=sub_0278930(p,id,params,control);
+        if (status.m_bits&1) {
+            p->bind(params);
+            sub_027d420(p->provider,obj);
+            status.m_bits=1;
+        }
+    }
+    return status;
 }
 
 // @func 0x00278280
-bool sub_0278280(Gesture313* p,U32 id,const Unk_Vec4& point,void* control,Params313* params) {
-    if (!id || !(sub_0278930(p,id,params,control)&1)) return false;
-    p->bind(params);
-    if (params && params->kind==0x6cc50261) sub_027d790(p->provider,params->target);
-    else if (params && params->kind==0x58b2d6fd) sub_027d4f0(p->provider,params->target);
-    else sub_027d3e0(p->provider,point);
-    return true;
+Status313 sub_0278280(Gesture313* p,U32 id,const Unk_Vec4& point,void* control,Params313* params) {
+    Status313 status={0};
+    if (id) {
+        status=sub_0278930(p,id,params,control);
+        if (status.m_bits&1) {
+            p->bind(params);
+            if (params && params->kind==0x6cc50261) sub_027d790(p->provider,params->target);
+            else if (params && params->kind==0x58b2d6fd) sub_027d4f0(p->provider,params->target);
+            else sub_027d3e0(p->provider,point);
+            status.m_bits=1;
+        }
+    }
+    return status;
 }
 static __m128 cycle313(__m128 v) {return _mm_shuffle_ps(v,v,9);}
 static __m128 inverse313(__m128 q,__m128 v) {

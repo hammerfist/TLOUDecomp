@@ -80,9 +80,6 @@ extern U32 g_sidVox; // [N] assert text in LookupVoxInfo at 0x1f048.
 extern U32 g_sidVoxMp; // [N] assert text in LookupVoxInfo at 0x1f088.
 const void* LookupVoxInfo(U32 id); // [N] assert function string at 0x1f056.
 void sub_001f170(void *self, U32 characterType); // [V] called from TU 16 and TU 19; second arg compared by VoxTypesMatch.
-extern uint8_t g_001566d40; // [V 0x1f358] bit 0 gates sub_001f350.
-extern Unk_HashTable<U32, void*>::Node** g_001566778; // [V 0x1f38a] bucket pointer array.
-extern int32_t g_0015667b4; // [V 0x1f37f] divisor and end-sentinel bucket index.
 U32 sub_001fa50(U32 id); // [V] hash lookup used by t1ps4/game/ai/base/ai-game-util.cpp.
 void sub_001faf0(void); // [V] called from PostRenderCameraFinalized in TU1.
 void sub_001fb80(void); // [V] called by GameInitInternal in TU1.
@@ -92,45 +89,18 @@ void sub_0020280(void); // [V] tail-calls sub_001fda0 from GameFramePostRenderUp
 void sub_00202a0(void *state); // [V] refreshes a vox lookup block used by TU11.
 void sub_001ffa0(U32 entryId, U32 characterType, U32 mode); // [V] type is compared by VoxTypesMatch.
 extern uint8_t g_001567a00[]; // [V 0x1fbca] block passed to SyncVoxSfxMetadata; owner unresolved.
-extern U32 g_001566d44; // [V 0x1fdfc] pending-work count; owner unresolved.
-extern U32 g_001566d48; // [V 0x1fef2] queue/module-entry cursor; owner unresolved.
-extern uint64_t g_0015667d0[]; // [V 0x1fed7] queued module/entry pairs; owner unresolved.
 extern uint8_t g_0015184fc; // [V 0x1ffcb] byte gate for sub_001ffa0; owner unresolved.
-extern uint8_t g_001566770; // [V 0x2072f] first table init flag.
-extern uint8_t g_0015667b8; // [V 0x20749] second table init flag.
-extern uint8_t* g_001566730; // [V 0x20655] first initialized hash-table backing block.
-extern uint8_t* g_001566738; // [V 0x2065c] first table bucket-array pointer storage.
-extern uint32_t g_001566740; // [V 0x20663] first table node size.
-extern uint32_t g_001566744; // [V 0x2066d] first table node capacity.
-extern uint8_t* g_001566748; // [V 0x20677] first table node-list pointer storage.
-extern uint8_t* g_001566750; // [V 0x2068c] first table end pointer storage.
-extern uint8_t* g_001566758; // [V 0x20693] first table backing pointer storage.
-extern uint8_t* g_001566760; // [V 0x2069a] first table bucket storage pointer.
-extern uint32_t g_00156676c; // [V 0x206a1] first table bucket count.
-extern uint8_t* g_001566780; // [V 0x20775] second table bucket-array pointer storage.
-extern uint32_t g_001566788; // [V 0x2077c] second table node size.
-extern uint32_t g_00156678c; // [V 0x20786] second table node capacity.
-extern uint8_t* g_001566790; // [V 0x20790] second table node-list pointer storage.
-extern uint8_t* g_001566798; // [V 0x207a5] second table end pointer storage.
-extern uint8_t* g_0015667a0; // [V 0x207ac] second table backing pointer storage.
-extern uint8_t* g_0015667a8; // [V 0x207b3] second table bucket storage pointer.
 extern uint8_t g_0015678f0[]; // [V 0x205e4] zeroed 0x110-byte state.
-extern uint8_t* g_001566d38; // [V 0x20876] allocated vox cache memory.
-extern uint32_t g_001566d30; // [V 0x2087d] initialized to zero.
 extern uint8_t* g_0015678e0; // [V 0x208cf] registered vox observer.
 extern uint8_t* g_0015678e8; // [V 0x20925] registered script observer.
 int32_t sub_0014d30(void); // [V 0x14d30] returns the dialog manager size.
 void sub_0014d40(void); // [V 0x14d40] initializes dialog manager state.
-void sub_0014f80(void); // [V 0x14f80] clears dialog manager initialization state.
+// The three below receive the dialog manager (g_1565d90) and do not read it
+// [V 0x20b06, 0x23b99, 0x23ba1].
+void sub_0014f80(void *); // [V 0x14f80] clears dialog manager initialization state.
+uint32_t sub_0017bd0(void *); // [V 0x17bd0] dword at 0x1565ea4
+uint32_t sub_0017be0(void *); // [V 0x17be0] dword at 0x1565ea8
 void sub_00209c0(void *metadata); // [V 0x209c0] updates VOX metadata.
-extern uint8_t g_001566d5f; // [V 0x20c0c] task-graph scan result byte.
-extern uint8_t g_001566d60; // [V 0x20c9a] task-graph scan result byte.
-extern uint8_t g_001566d61; // [V 0x20c54] task-graph scan result byte.
-extern uint8_t g_001566d62; // [V 0x20cd4] task-graph scan result byte.
-extern uint8_t g_001566d63; // [V 0x20d15] task-graph scan result byte.
-extern uint8_t g_001566d64; // [V 0x20d54] task-graph scan result byte.
-extern uint8_t g_001566d65; // [V 0x20d8d] task-graph scan result byte.
-extern uint8_t g_001566e00; // [V 0x20d93] byte cleared after task-graph scans.
 void VoxScriptObserver(void *self); // [V 0x2d450] initializes the VOX script observer.
 extern U32* g_0015678b8; // [V 0x1efa7] lazily cached module id array.
 extern int32_t g_0015678c0; // [V 0x1efcc] signed array count.
@@ -280,7 +250,8 @@ extern uint8_t g_001567820[];                        // [V] request allocator lo
 
 // TU 10 static initialization and type registration [V].
 extern int32_t g_001565d40;
-extern uint8_t g_001565d50[16];
+struct Unk_SpeakerFactIds { uint32_t m_id[4]; };       // [V] compared one id at a time (0x15180, 0x151b0).
+extern Unk_SpeakerFactIds g_001565d50;
 extern uint8_t g_001565d60[16];
 extern uint8_t g_001565d70[16];
 extern uint8_t g_001565d80[16];
@@ -336,7 +307,6 @@ void sub_0016fc0(void* pMgr, U32 id, const FactDictionary* pFacts, const Convers
 void sub_0024350(void* request);
 
 // TU 16 vox.cpp: opaque state returned at 0x22040; callers read byte +0x11. [V]
-extern uint8_t g_001566d4c[];
 uint8_t* sub_0022040(void); // returns &g_001566d4c [V 0x22040]
 // TU 16 locked synchronization wrapper forwards its input low byte [V 0x220b0].
 void sub_00220d0(uint8_t mode);
@@ -352,7 +322,6 @@ bool sub_0022310(Process* process, void* pData);
 // TU 16 vox.cpp: state passed to sub_0c6f940 by sub_0020290; raw type remains opaque here.
 extern uint8_t g_001566c18[];
 void sub_0020290(void); // seeds g_001566c18 with zero [V 0x20290]
-extern uint32_t g_001566d58; // [V 0x23130] dword returned to sub_064a4b0
 uint32_t sub_0023130(void); // returns g_001566d58 [V]
 
 // TU 16 VoxManager::Active state record, initialized by sub_001b9a0 [N/V]
@@ -366,8 +335,8 @@ void sub_0020db0(void);                      // 0x20db0 vox.cpp: tail call of Cl
 void sub_00150e0(void* pMgr, uint32_t mode); // 0x150e0 dialog-manager.cpp (same prototype as the definition)
 // Appended by opus-night for TU 318 (tu_0318.cpp) [V abi: edi, esi in; the second argument is 0 at
 // both call sites; return value not used].
-void sub_0022a80(uint32_t id, uint32_t a2);   // 0x22a80 vox.cpp
-void sub_0022b60(uint32_t id, uint32_t a2);   // 0x22b60 vox.cpp
+void sub_0022a80(uint32_t id, bool a2);   // 0x22a80 vox.cpp; byte flag [V 0x22af2]
+void sub_0022b60(uint32_t id, bool a2);   // 0x22b60 vox.cpp; byte flag [V 0x22bc2]
 // Appended by opus-fin-1: vtable of the 0x30-byte script observer VoxInitialize registers
 // (lea 0x1474ad0; add 0x10 at 0x208f2), 2-slot header before the address point.
 extern void* vt_01474ad0[];

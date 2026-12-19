@@ -1,6 +1,7 @@
 // TU 130, 0x010d460..0x010d9ad, 9 functions. No source path string. Module from neighboring behaviors.
 // BehaviorCoverShoot [N] type registration, vtable 0x1481978 [V]. Member roles inferred.
 // Reconstructed by pending3.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 using namespace Unk_BehaviorCtrl;
 
@@ -11,10 +12,9 @@ class BehaviorCoverShoot : public Behavior
 public:
     struct Params {
         Params();
-        U32 m_typeId;
+        Unk_BehaviorId m_typeId;
         U8 field_04,field_05;
-        U8 low : 4;
-        U8 high : 4;
+        Unk_ShootFlagsB flagsB;
     };
     explicit BehaviorCoverShoot(const void* raw);
     ~BehaviorCoverShoot() override;
@@ -29,7 +29,7 @@ static_assert(sizeof(BehaviorCoverShoot)==0x40,"registered size");
 
 
 // @func 0x0010d460 sym=_ZN18BehaviorCoverShoot6ParamsC2Ev
-BehaviorCoverShoot::Params::Params() : m_typeId(kTypeId),field_04(1),field_05(1),low(12) {}
+BehaviorCoverShoot::Params::Params() : m_typeId(kTypeId),field_04(1),field_05(1) {}
 
 
 // @func 0x0010d480
@@ -99,17 +99,16 @@ BehaviorCoverShoot::~BehaviorCoverShoot() {}
 // Compiler-generated deleting destructor.
 
 
-U32 g_1576ab8[4];
+static Unk_StaticWord g_1576ab8(0);
+static Unk_StaticWord g_1576abc(150);
+static Unk_StaticWord g_1576ac0(300);
+static Unk_StaticWord g_1576ac4(300);
 Unk_TypeRecord g_1576ac8;
 
 
 // @func 0x0010d910 sym=_GLOBAL__sub_I_tu_0130.cpp
 static struct Unk_Init130 {
     Unk_Init130() {
-        g_1576ab8[0]=0;
-        g_1576ab8[1]=150;
-        g_1576ab8[2]=300;
-        g_1576ab8[3]=300;
         const char* name="BehaviorCoverShoot";
         U32 type=StringToStringId(name,true);
         sub_0beb8e0(&g_1576ac8,(void*)name,type,(Unk_TypeCreateFn)BehaviorCoverShoot::TypeFactory,

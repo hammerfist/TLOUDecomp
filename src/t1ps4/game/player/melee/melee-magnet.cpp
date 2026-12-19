@@ -160,10 +160,11 @@ bool sub_05aef90(NpcSemaphore* self, Process* npc)
 void sub_05af0a0(Unk_05af120* list, I64 delta, uintptr_t lo, uintptr_t hi)
 {
     const U32 count = list->count;
-    for (U32 i = 0; i < count; ++i) {
-        if (list->data[i])
-            sub_05aede0(list->data[i], delta, lo, hi);
-        relocate(list->data[i], delta, lo, hi);
+    for (size_t i = 0; i < count; ++i) {
+        auto** data = list->data;
+        if (data[i])
+            sub_05aede0(data[i], delta, lo, hi);
+        relocate(data[i], delta, lo, hi);
     }
     relocate(list->data, delta, lo, hi);
 }
@@ -436,9 +437,9 @@ bool sub_05b29f0(Unk_05afd30* self, void* target)
 // @func 0x005b2bb0
 bool sub_05b2bb0(Unk_05afd30* self, U32 id, Process* npc)
 {
+    // [V 0x5b2bf4] The acquisition result is returned; false only without a semaphore.
     if (auto* semaphore = sub_05af120(&self->semaphores, id))
-        sub_05aee00(semaphore, npc);
-    // [V] The caller-facing result is cleared even on acquisition.
+        return sub_05aee00(semaphore, npc);
     return false;
 }
 
@@ -500,7 +501,7 @@ void sub_05b2fb0(Unk_05b2fb0* request, Process* npc)
 // TU 576 additions by player10. [V] Quick-return methods each comprise
 // a single ret or a mov/xor followed by ret. No receiver accesses.
 // @func 0x005ae270
-bool sub_05ae270() { return true; }
+bool sub_05ae270(void*, Process*) { return true; }
 
 // @func 0x005ae6c0
 bool sub_05ae6c0() { return false; }

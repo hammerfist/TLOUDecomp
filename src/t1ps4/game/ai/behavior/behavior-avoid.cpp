@@ -593,12 +593,20 @@ void BehaviorAvoid::vf_58(Unk_Npc* pNpc)
     sub_086a760(Unk_NpcNavChar(pNpc));
 }
 
+// Failed or completed.  The status is read once into a local: the original tests the whole dword
+// ((s & 2) | 1) == 3 instead of a byte bit test [V 0x125b39, 0x1261c9].
+static inline bool Unk_BehaviorEnded(const Behavior* pBehavior)
+{
+    U32 status = pBehavior->m_status;
+    return status == Behavior::kStatusFailed || status == Behavior::kStatusCompleted;
+}
+
 // @func 0x00125b30
 // Update unless failed or completed: complete when field_150 is set, else apply a pending state
 // switch and update the current state.
 void BehaviorAvoid::vf_60(Unk_Npc* pNpc)
 {
-    if (m_status == kStatusFailed || m_status == kStatusCompleted)
+    if (Unk_BehaviorEnded(this))
         return;
     if (field_150) {
         sub_010dae0();
@@ -699,7 +707,7 @@ bool BehaviorAvoid::sub_0125ce0(Unk_Npc* pNpc)
         }
         Behavior* pChild = m_pChildBehavior;
         if (pChild && sub_0bebb00(pChild->field_18, 0xba209099) &&
-            !(pChild->m_status == kStatusFailed || pChild->m_status == kStatusCompleted)) {
+            !Unk_BehaviorEnded(pChild)) {
             ((BehaviorMoveTo*)pChild)->sub_010c9c0(pNpc, &move.m_pos, move.field_4c);
             return true;
         }
@@ -791,7 +799,7 @@ bool BehaviorAvoid::Move::vf_30()
     if (!pSelf->sub_0125ce0(pSelf->m_pNpc)) {
         Behavior* pChild = pSelf->m_pChildBehavior;
         if (!pChild || !sub_0bebb00(pChild->field_18, 0xba209099) ||
-            pChild->m_status == kStatusFailed || pChild->m_status == kStatusCompleted)
+            Unk_BehaviorEnded(pChild))
             pSelf->m_fsm.SetupNextState(&g_1577e50, NULL, 0);
     }
     return true;

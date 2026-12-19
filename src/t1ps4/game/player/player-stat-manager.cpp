@@ -32,10 +32,27 @@ struct StatTable {
     U32 field_10;
 };
 
+// [V 0x4f7b70] Count at +8, then 8-byte records keyed by their first dword.
+struct BitRecord {
+    U32 id;
+    U32 field_04;
+};
+struct BitList {
+    U32 field_00;
+    U32 field_04;
+    I32 count;
+    BitRecord records[1];
+};
+
 inline Unk_PlayerStatManager* manager(void* stats)
 {
     return static_cast<Unk_PlayerStatManager*>(stats);
 }
+
+// [V 0x4f4911] The type is stored before the value, and only the low dword of the value is written.
+struct IntValue : Unk_BoxedValue {
+    explicit IntValue(I32 v) { m_type = 2; *reinterpret_cast<I32*>(&m_value) = v; }
+};
 } // namespace
 
 I32 sub_04f4820(void*, StringId32);
@@ -235,10 +252,7 @@ void sub_04f48b0(void* stats, I32 index)
     if (!entry.m_pStat || !(entry.m_pStat->m_flags & 0x20000))
         return;
     if (auto* dict = GetDictionary(g_1643645, 0x27e5a0d9)) {
-        Unk_BoxedValue value;
-        *reinterpret_cast<I32*>(&value.m_value) = entry.value;
-        value.m_type = 2;
-        FactEntry fact(entry.m_pStat->id, value);
+        FactEntry fact(entry.m_pStat->id, IntValue(entry.value));
         sub_0007480(dict, &fact);
     }
 }
@@ -508,7 +522,7 @@ void sub_04f6490(void* stats, bool increment)
 }
 
 // @func 0x004f6550
-void SetStatBit(void* stats, U8 bit, StringId32 id)
+void SetStatBit(void* stats, U32 bit, StringId32 id)
 {
     if (!manager(stats)->field_00 && g_15dee08[0x32])
         return;
@@ -722,11 +736,11 @@ void UpdatePerDeathPublishStats(void*, Unk_PublishStats* dest, const Unk_Publish
 // @func 0x004f7b70
 U32* sub_04f7b70(U32* table, U32 id)
 {
-    const I32 count = I32(table[2]);
-    for (I32 i = 0; i < count; ++i) {
-        U32* record = table + 3 + 2 * size_t(i);
-        if (*record == id)
-            return record;
+    auto* list = reinterpret_cast<BitList*>(table);
+    BitRecord* record = list->records;
+    for (I64 i = 0; i < list->count; ++i, ++record) {
+        if (record->id == id)
+            return &record->id;
     }
     return nullptr;
 }
@@ -1027,7 +1041,7 @@ bool sub_04f9970(void* object, U32 id, void* context)
         return true;
     auto* visit = static_cast<StatVisit*>(context);
     ++visit->count;
-    if (object != visit->node->m_pDef || id != visit->node->m_kind)
+    if (static_cast<decltype(visit->node->m_pDef)>(object) != visit->node->m_pDef || id != visit->node->m_kind)
         return true;
     visit->found = true;
     return false;

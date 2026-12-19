@@ -1,5 +1,6 @@
 // TU 129, 0x010cdb0..0x010d45b, 24 functions. No source path, grouped by adjacent AI behaviors.
 // Reconstructed by pending3. BehaviorPerch [N], vt 0x1481848 [V]. Field roles inferred.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 #include "unk/ai-controller.h"
 using namespace Unk_BehaviorCtrl;
@@ -185,14 +186,14 @@ BehaviorPerch::Shooting::~Shooting() {}
 // Compiler-generated deleting destructor
 
 Unk_TypeRecord g_15769f8;
-U32 g_15769e8[4];
+static Unk_StaticWord g_15769e8(0);
+static Unk_StaticWord g_15769ec(150);
+static Unk_StaticWord g_15769f0(300);
+static Unk_StaticWord g_15769f4(300);
 
 // @func 0x0010d380 sym=_GLOBAL__sub_I_tu_0129.cpp
 static struct Unk_Init129 {
     Unk_Init129() {
-        g_15769e8[0]=0;
-        g_15769e8[1]=150;
-        g_15769e8[2]=g_15769e8[3]=300;
         const char* name="BehaviorPerch";
         U32 type=StringToStringId(name,true);
         sub_0beb8e0(&g_15769f8,(void*)name,type,(Unk_TypeCreateFn)BehaviorPerch::TypeFactory,

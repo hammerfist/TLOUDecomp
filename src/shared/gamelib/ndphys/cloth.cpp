@@ -283,8 +283,10 @@ static inline void CopyClothSettings(void* cloth)
     if (!cloth) return;
     void* src=ClothAt<void*>(cloth,0x150);
     if (!src) return;
-    U64 a=ClothAt<U64>(src,0x18),b=ClothAt<U64>(src,0x20);
+    U64 a=ClothAt<U64>(src,0x18);
     ClothAt<U32>(g_16e18f0,0x5c)=(U32)a;
+    // Q14: +0x20 is read after the first store, in the original's load order.
+    U64 b=ClothAt<U64>(src,0x20);
     ClothAt<U32>(g_16e18f0,0x80)=(U32)b;
     ClothAt<U32>(g_16e18f0,0x78)=(U32)(a>>32);
     ClothAt<U32>(g_16e18f0,0xb4)=ClothAt<U32>(src,0x14);

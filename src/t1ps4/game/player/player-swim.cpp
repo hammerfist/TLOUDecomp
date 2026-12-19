@@ -1,12 +1,13 @@
 // t1ps4/src/game/player/player-swim.cpp (TU471). Reconstructed by player5.
 // [N] Path from AttachCarryObject assertion at 0x47f198.
+#include "unk/static-init.h"
 #include "unk/player-swim.h"
 #include <string.h>
 #include <math.h>
 
 #define SWIM_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-swim.cpp"
 
-uint32_t g_15e0100;
+static Unk_StaticWord g_15e0100(0);
 Unk_StateRecord g_15e0f58;
 
 namespace {
@@ -373,7 +374,8 @@ bool sub_047dfa0(Swim* s, float value)
     if (!wet(s))
         return false;
     float d = depth(s);
-    return d > (value >= 100.0f ? threshold() : value);
+    const float standard = threshold();
+    return d > (!(100.0f <= value) ? value : standard);
 }
 
 // @func 0x0047e010
@@ -409,7 +411,11 @@ bool sub_047e110(Swim* s)
 // @func 0x0047e150
 bool sub_047e150(Swim* s)
 {
-    return wet(s) && at<bool>(s, 0xb93) && depth(s) > -0.35f && at<float>(s, 0xbb4) < 1.5f;
+    if (!wet(s) || !at<bool>(s, 0xb93))
+        return false;
+    const bool deep = depth(s) > -0.35f;
+    const bool slow = at<float>(s, 0xbb4) < 1.5f;
+    return deep && slow;
 }
 
 // @func 0x0047e1c0
@@ -978,7 +984,6 @@ namespace {
 struct RegisterSwim {
     RegisterSwim()
     {
-        g_15e0100 = 0;
         sub_001b9a0(&g_15e0f58, "Player", "Swim", sub_0478a20, StringToStringId("Swim", true), 5);
     }
 };
@@ -1039,12 +1044,12 @@ void sub_0478ee0() { notifyPlayers<0x06f1f982>(); }
 void SetInitialVelocity(void* obj, Character* p)
 {
     __m128 v = at<Vec>(p, 0x1e90).m;
-    __m128 sq = UnkV_Dot3(v, v);
+    __m128 sq = UnkV_Dot3P(v, v);   // Q14: swapped-pair add order of the dot products.
     if (sq[0] > 400.0f)
         v = UnkV_NormalizeOr(v, sq, _mm_setzero_ps()) * _mm_set1_ps(20);
     const auto* params = slot<const void*>(at<Swim*>(p, 0x1138), 0x1a0);
-    v[1] = sub_0866810(&at<Unk_PointCurve>(params, 4), v[1]);
-    RECON_ASSERT(UnkV_Dot3(v, v)[0] < 1e14f, "LengthSqr(v) < Sqr(1e7f)", SWIM_FILE,
+    v = _mm_blend_ps(v, _mm_set1_ps(sub_0866810(&at<Unk_PointCurve>(params, 4), v[1])), 2);
+    RECON_ASSERT(UnkV_Dot3P(v, v)[0] < 1e14f, "LengthSqr(v) < Sqr(1e7f)", SWIM_FILE,
                  "SetInitialVelocity", 0x351);
     at<Vec>(obj, 0x30) = v;
     at<Vec>(obj, 0x40) = _mm_setzero_ps();
@@ -1179,7 +1184,7 @@ void sub_0483550(void* p)
 }
 
 static inline Swim* controller(void* p) { return at<Swim*>(p, 0x1138); }
-static inline Unk_PlayerJoypad* joypad(Character* p) { return &at<Unk_PlayerJoypad>(p, 0x1cb0); }
+static inline Unk_PlayerJoypad* joypad(void* p) { return (Unk_PlayerJoypad*)((uint8_t*)p + 0x1cb0); }
 
 // @func 0x0047b130
 void Unk_14b7ad0::Enter()
@@ -1681,7 +1686,7 @@ void sub_047fb60(Swim* s)
 void sub_0481f90(Swim* s, uint32_t, const BoundFrame* frame)
 {
     if (auto* layer = sub_09fa100(sub_07dcc00(player(s)), 0x751015f8))
-        sub_09c6e90(reinterpret_cast<AnimLayer*>(layer), 1, 0.4f);
+        sub_09c6e90(reinterpret_cast<AnimLayer*>(layer), 0.4f, 1);
     s->move.sub_07f4e80(0, true);
     s->move.CreateAction(2);
     void* memory = ::operator new(0x58);

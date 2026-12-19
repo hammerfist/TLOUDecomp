@@ -16,10 +16,10 @@ void sub_0403a30(void* p)
     for (int i=0;i<3;i++) {
         u.level[i]=-1;
         u.purchases[i]=0;
-        u.ammo[i]=0;
     }
     u.repeat=0;
     u.currency=0;
+    u.ammo[0]=u.ammo[1]=u.ammo[2]=0;
 }
 
 // @func 0x00402b90
@@ -60,14 +60,16 @@ void* sub_04034a0(void* p,U32 id)
 {
     if (!id) return nullptr;   // id is tested before p is read (0x4034a2)
     auto map=manager(p).map;
-    return map ? (void*)sub_0bc4820(map,id) : nullptr;
+    const U64 booster=map ? sub_0bc4820(map,id) : 0;
+    return booster ? (void*)booster : nullptr;
 }
 
 // @func 0x004034c0
 I32 sub_04034c0(void*,U32 screen,void* booster)
 {
     if (booster) {
-        for (I32 i=at<I32>(booster,8)-1;i>=0;--i)
+        U32 i=at<U32>(booster,8);       // counted down unsigned, sign bit tested (dec; js)
+        while ((I32)--i>=0)
             if (sub_0406250(g_15dd3b0,screen,at<U32>(booster,0),i)) return i;
     }
     return -1;
@@ -103,7 +105,7 @@ bool sub_0403710(void*)
 {
     if (!Unk_NetIsNetGame() || !at<I32>(g_15d5d40,0x57a8)) return false;
     auto info=sub_03ee260(g_15d5d40);
-    return !(info && at<U8>(info,0x51)) && sub_03fb6c0();
+    return !(info && at<U8>(info,0x51)) && sub_03fb6c0(g_15d5d40);
 }
 
 // @func 0x00403760
@@ -184,7 +186,7 @@ void sub_0403a60(void* p,U32 screen,U32 amount)
 }
 
 // @func 0x00403a70
-bool sub_0403a70(void*) { return Unk_NetIsNetGame(); }
+bool sub_0403a70(void*) { return at<bool>(g_15dee08,0x32); }
 
 static void* presetItem(U32 screen,I32 field)
 {

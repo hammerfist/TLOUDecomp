@@ -27,10 +27,10 @@ bool sub_06e0150(const Unk_Vec4& a,const Unk_Vec4& b,const Unk_Vec4& threshold) 
 
 // @func 0x006e0250
 bool sub_06e0250(const Unk_Cylinder& c,const Unk_Vec4* bounds) {
-    auto r=_mm_setr_ps(c.radius,c.halfHeight,c.radius,c.halfHeight);
-    auto lo=_mm_cmple_ps(bounds[0].m,_mm_add_ps(c.center.m,r));
-    auto hi=_mm_cmple_ps(_mm_sub_ps(c.center.m,r),bounds[1].m);
-    return (_mm_movemask_ps(_mm_and_ps(lo,hi))&7)==7;
+    const __m128 center=c.center.m, low=bounds[0].m;
+    const __m128 r=_mm_setr_ps(c.radius,c.halfHeight,c.radius,c.halfHeight);
+    if ((_mm_movemask_ps(_mm_cmple_ps(low,_mm_add_ps(center,r)))&7)!=7) return false;
+    return (_mm_movemask_ps(_mm_cmple_ps(_mm_sub_ps(center,r),bounds[1].m))&7)==7;
 }
 static bool planes706(__m128 direction,const Unk_Vec4* planes,const Unk_Vec4& limit) {
     auto distance=[&](int i) {

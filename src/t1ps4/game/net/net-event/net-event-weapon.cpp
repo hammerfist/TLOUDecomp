@@ -56,7 +56,11 @@ void NetEventEmitProjectileBullet(void* event,void*,void* data,const void* hint)
 void sub_04297a0(void* event,Unk_BitStream* stream)
 {
     stream->sub_0bff920(&at<bool>(event,0x110));
-    at<U32>(event,0x100) = stream->sub_0bfe560(at<bool>(event,0x110) ? 13 : 32);
+    // Q14: one call per branch (the original keeps a branch diamond, not a select)
+    if (at<bool>(event,0x110))
+        at<U32>(event,0x100) = stream->sub_0bfe560(13);
+    else
+        at<U32>(event,0x100) = stream->sub_0bfe560(32);
     stream->sub_0c008c0(&at<Unk_PosRot>(event,0xe0));
     at<U32>(event,0x104) = stream->sub_0bfe560(7);
     bool present;
@@ -81,7 +85,11 @@ void sub_04297a0(void* event,Unk_BitStream* stream)
 void sub_04298b0(void* event,Unk_BitStream* stream)
 {
     stream->sub_0bfe6b0(at<bool>(event,0x110));
-    stream->sub_0bfe4b0(at<U32>(event,0x100),at<bool>(event,0x110) ? 13 : 32,true);
+    // Q14: one call per branch (the original keeps a branch diamond, not a select)
+    if (at<bool>(event,0x110))
+        stream->sub_0bfe4b0(at<U32>(event,0x100),13,true);
+    else
+        stream->sub_0bfe4b0(at<U32>(event,0x100),32,true);
     stream->sub_0bffb90(&at<Unk_PosRot>(event,0xe0));
     stream->sub_0bfe4b0(at<U32>(event,0x104),7,true);
     bool present = at<U32>(event,0x10c)!=U32(-1);
@@ -585,7 +593,9 @@ void sub_042bdb0(void* event)
 {
     header(event,vt_14b3e30+2,0xb,true);
     at<bool>(event,0x14) = false;
-    clear(event,0x18,12);
+    at<U32>(event,0x18) = 0;
+    at<U32>(event,0x1c) = 0;
+    at<U32>(event,0x20) = 0;
     clear(event,0x30,16);
     identity(event,0x40);
     clear(event,0x54,104);
@@ -1727,7 +1737,7 @@ void sub_0430f90(void* event)
 // @func 0x00430fd0
 void sub_0430fd0(void* event,Process* obj,U8 a,U8 b)
 {
-    sub_0430f90(event);
+    header(event,vt_14b40f0+2,0x6e,true);
     at<U32>(event,0x14) = objectId(obj);
     at<U8>(event,0x18) = a;
     at<U8>(event,0x19) = b;
@@ -1884,7 +1894,7 @@ void sub_0431840(void* event,Unk_BitStream* stream)
 void sub_0431880(void* event,Unk_NetEventConnection*)
 {
     if (auto* t = sub_03f1850(g_15d5d40,at<U32>(event,0x14)))
-        sub_0389ff0(t,at<U8>(event,0x18),at<U8>(event,0x19));
+        sub_0389ff0(t,at<U8>(event,0x18),at<int8_t>(event,0x19));
 }
 
 // @func 0x004318c0

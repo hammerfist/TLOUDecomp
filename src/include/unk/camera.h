@@ -135,10 +135,11 @@ struct Unk_CameraStartInfo
 
     Unk_CameraStartInfo()              // inlined into the static initialiser [V 0x743b0b]
         : m_kind(0), m_spawnerId(0), m_dcSettingsId(0), m_fov(g_115de80), field_10(-1.0f),
-          field_14(-1.0f), field_18(false), field_19(false), field_50(false)
+          field_14(-1.0f), field_18(false), field_19(false)
     {
         m_hTarget.m_pRec = NULL;
         m_hTarget.m_id = 0;
+        field_50 = false;
     }
 };
 
@@ -243,7 +244,7 @@ public:
     virtual bool vf_1f0() { return false; }                            // +0x1f0 0x2869e0; bool: only al is tested (Flicker 0x609fd7; render-50, was I32)
     virtual float vf_1f8() { return field_134; }                       // +0x1f8 0x2869f0
     virtual bool vf_200() { return false; }                            // +0x200 0x2871c0; bool: the CameraControlFollow override 0x286a00 returns al = 1 (o55-gply-23, was I32)
-    virtual I32  vf_208() { return 0; }                                // +0x208 0x286a10 return type UNRESOLVED
+    virtual bool vf_208() { return false; }                            // +0x208 0x286a10; bool: the CameraLookAround override 0x28b840 returns al = its bool (was I32)
     virtual bool vf_210();                                             // +0x210 0x743230 target lost [I]
     virtual bool vf_218() { return true; }                             // +0x218 0x286a20
     virtual I32  vf_220() { return 0; }                                // +0x220 0x286a30 return type UNRESOLVED
@@ -440,6 +441,24 @@ extern Unk_CameraConfig         g_162d230;   // "kCameraFixedOverride" (priority
 // ===========================================================================
 struct Unk_9f99e0_Entry;
 
+// 32-bit tick / id members with their own assignment: the array-element copies in sub_074f570
+// copy each of them separately from the plain members around them [V 0x74f69c, 0x74f7c5].
+struct Unk_CameraShakeU32
+{
+    U32 m_value;
+    Unk_CameraShakeU32() {}
+    Unk_CameraShakeU32(U32 v) : m_value(v) {}
+    Unk_CameraShakeU32& operator=(const Unk_CameraShakeU32& o) { m_value = o.m_value; return *this; }
+    operator U32() const { return m_value; }
+};
+struct Unk_CameraShakeTicks
+{
+    I32 m_value;
+    Unk_CameraShakeTicks(I32 v) : m_value(v) {}
+    Unk_CameraShakeTicks& operator=(const Unk_CameraShakeTicks& o) { m_value = o.m_value; return *this; }
+    operator I32() const { return m_value; }
+};
+
 // Procedural shake (vtable 0x14d9d60, 6 slots).  Constructor inlined into the static
 // initialiser 0x751ca0 [V: +0x08 / +0x0c cleared].
 class Unk_14d9d60
@@ -453,8 +472,8 @@ public:
     virtual bool    vf_20();                                          // 0x750d50 false
     virtual void    vf_28(Unk_ProcessFrames duration, float freq, float amplitude);   // 0x750d60 start
 
-    I32   m_startTime;   // +0x08 [V] clock tick at start
-    I32   m_duration;    // +0x0c [V] ticks
+    Unk_CameraShakeTicks m_startTime;   // +0x08 [V] clock tick at start
+    Unk_CameraShakeTicks m_duration;    // +0x0c [V] ticks
     float m_phase[3];    // +0x10 [V] random phases 0..2pi
     float m_freq;        // +0x1c [V]
     float m_amplitude;   // +0x20 [V]
@@ -481,19 +500,19 @@ public:
     Locator sub_07518f0() const;   // 0x7518f0 same at phase 0
     void    sub_0751c00();         // 0x751c00 advance the phase
 
-    StringId32 m_id;          // +0x08 [V] lookup key of the callers
-    StringId32 m_animId;      // +0x0c [V]
-    StringId32 m_nameId;      // +0x10 [V] collected by GetArrayOfNameIds [N]
-    U32        field_14;      // +0x14 [V] first sub_09d7100 argument (art-group item +0x50)
-    U32        field_18;      // +0x18 [V] second sub_09d7100 argument (art-group item +0x28 -> +4)
+    Unk_CameraShakeU32 m_id;      // +0x08 [V] lookup key of the callers
+    Unk_CameraShakeU32 m_animId;  // +0x0c [V]
+    Unk_CameraShakeU32 m_nameId;  // +0x10 [V] collected by GetArrayOfNameIds [N]
+    Unk_CameraShakeU32 field_14;  // +0x14 [V] first sub_09d7100 argument (art-group item +0x50)
+    Unk_CameraShakeU32 field_18;  // +0x18 [V] second sub_09d7100 argument (art-group item +0x28 -> +4)
     float      m_phase;       // +0x1c [V] 0..1
     float      m_speed;       // +0x20 [V] phase rate factor
     float      m_blend;       // +0x24 [V]
     bool       field_28;      // +0x28 [V] removable by sub_074fbc0
-    I32        m_startTime;   // +0x2c [V]
-    I32        m_endTime;     // +0x30 [V]
-    I32        m_fadeIn;      // +0x34 [V] ticks
-    I32        m_fadeOut;     // +0x38 [V] ticks
+    Unk_CameraShakeTicks m_startTime;   // +0x2c [V]
+    Unk_CameraShakeTicks m_endTime;     // +0x30 [V]
+    Unk_CameraShakeTicks m_fadeIn;      // +0x34 [V] ticks
+    Unk_CameraShakeTicks m_fadeOut;     // +0x38 [V] ticks
     float      m_vel;         // +0x3c [V] spring velocity of m_value
     float      m_value;       // +0x40 [V] spring value, follows m_target
     float      m_target;      // +0x44 [V]
@@ -535,15 +554,6 @@ struct Unk_074fdc0Params
     float      field_10;   // lower end of the input range
 };
 
-extern Unk_14d9d60 g_1637be0[2][5];
-extern StringId32  g_1637d70;          // rumble settings id 0x1673844e
-extern Unk_14d9d60 g_1637d80[2][5];
-extern Unk_14d9da0 g_1637f10[2][50];
-extern StringId32  g_1639e50;          // rumble settings id 0xb6f7f708
-extern Unk_1639e60 g_1639e60[2];
-extern I32         g_163a198[2];       // count of g_1637d80
-extern I32         g_163a1a0[2];       // count of g_1637be0
-extern I32         g_163a1a8[2];       // count of g_1637f10
 extern U8          g_162d0aa;          // 'Allow Manual Camera Shake' debug flag (owner TU UNRESOLVED)
 extern float       g_153be28[4];       // curve coefficients (entry 5 of the table at g_153bdd8)
 

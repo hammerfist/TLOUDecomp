@@ -208,10 +208,15 @@ float sub_07cd2a0(ProcessPhysRope* self)
 // Nearest point on the rope to the degenerate query segment (p, p).
 Unk_Vec4 sub_07cd3d0(ProcessPhysRope* self, const Unk_Vec4* p)
 {
-    Unk_FeatureSeg query;
-    __builtin_memcpy(&query.m_p0, p, 12);
-    query.m_p1 = query.m_p0;
     float tmp;
+    Unk_FeatureSeg query;
+    const __m128 v = p->m;
+    query.m_p0.x = v[0];
+    query.m_p0.y = v[1];
+    query.m_p0.z = v[2];
+    query.m_p1.x = v[0];
+    query.m_p1.y = v[1];
+    query.m_p1.z = v[2];
     return sub_0953670((const Unk_Rope2*)self->m_rope, &query, &tmp);
 }
 
@@ -784,6 +789,9 @@ Unk_Vec4 sub_07cd2f0(const ProcessPhysRope* self, float maxDist)
 // @func 0x007cd520
 ProcessPhysRope::~ProcessPhysRope()
 {
+    // INFERRED: something here compiled to nothing (the original still stores its own vtable first).
+    // Q14: the body is not empty for that reason.
+    ;
 }
 // @func 0x007cd540 sym=_ZN15ProcessPhysRopeD0Ev
 // (deleting destructor: operator delete)
@@ -838,7 +846,7 @@ I32 ProcessPhysRope::vf_60(Unk_ProcessSpawnInfo* pInfo)
     field_630 = 1;
     field_634 = 0;
 
-    const char off = 0;
+    const bool off = false;
     const U8 animationOnly = pInfo->vf_08(0x277c0715, &off);
     const U8 asleep = pInfo->vf_08(0x46e5c205, &off);
     UNK_AT(U8, this, 0x5a2) = pInfo->vf_08(0x0c96ce4a, &off);

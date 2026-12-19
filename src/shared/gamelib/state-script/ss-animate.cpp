@@ -349,14 +349,9 @@ const char* SsAnimate::sub_075d7e0()
 void* SsAnimate::sub_075d840()
 {
     void* pAc = sub_07dcc00(GetOwner());
-    if (pAc == NULL)
-        return NULL;
-    Unk_AnimLayerEntry* e = Unk_FindLayerEntry(pAc, m_layer);
-    if (e == NULL || e->m_pLayer == NULL)
-        return NULL;
-    if (*(I32*)((char*)e->m_pLayer + 8) != 2)
-        return NULL;
-    return e->m_pLayer;
+    if (pAc)
+        return sub_09fa100(pAc, m_layer);
+    return NULL;
 }
 
 // @func 0x0075d880
@@ -374,7 +369,7 @@ float SsAnimate::sub_075d8a0()
         if (pLayer) {
             void* pInst = sub_09fbd50(pLayer);
             if (pInst)
-                return *(float*)((char*)pInst + 0x158);
+                return sub_09e2e50(pInst);
         }
     }
     return 1.0f;
@@ -411,19 +406,9 @@ float SsAnimate::sub_075d990()
     if (pAc) {
         void* pLayer = sub_09fa100(pAc, m_layer);
         if (pLayer) {
-            char* pInst = (char*)sub_09fbd50(pLayer);
-            if (pInst) {
-                char* pClip = (char*)sub_09d7100(*(U32*)(pInst + 0x10c), *(U32*)(pInst + 0x110),
-                                                 *(U32*)(pInst + 0x108), 1);
-                if (pClip == NULL)
-                    return 0.0f;
-                char* pInfo = *(char**)(pClip + 0x28);
-                float phase = sub_09e2e50(pInst);
-                float r = -1.0f;
-                if (pInfo && 0.0f <= phase)
-                    r = *(float*)(pInfo + 0x2c) * 30.0f * *(float*)(pInfo + 0x28) * phase;
-                return r;
-            }
+            void* pInst = sub_09fbd50(pLayer);
+            if (pInst)
+                return sub_09b6bb0(pInst);
         }
     }
     return 1.0f;
@@ -436,7 +421,7 @@ I32 SsAnimate::sub_075d9f0()
     if (pAc) {
         void* pLayer = sub_09fa100(pAc, m_layer);
         if (pLayer)
-            return *(I32*)((char*)pLayer + 0x24);
+            return sub_09c6e20(pLayer);
     }
     return -1;
 }
@@ -476,10 +461,10 @@ bool SsAnimate::sub_075daa0()
                     phase = sub_09e2e50(pInst);
             }
         }
-        bool before = phase < pb->m_endPhase;
-        if (pb->m_speed < 0.0f)
-            before = 1.0f - pb->m_endPhase < phase;
-        if (!before)
+        const float speed = pb->m_speed;
+        const bool before = pb->m_endPhase > phase;
+        const bool beforeBackward = phase > 1.0f - pb->m_endPhase;
+        if (!(speed >= 0.0f ? before : beforeBackward))
             return false;
     }
     return (m_flags & 1) == 0;
@@ -509,11 +494,13 @@ bool SsAnimate::sub_075db90()
                     phase = sub_09e2e50(pInst);
             }
         }
-        if (pb->m_speed <= 0.0f) {
-            if (pb->m_speed < 0.0f && phase <= (1.0f - pb->m_endPhase) + pb->field_10)
+        const float speed = pb->m_speed;
+        if (speed > 0.0f) {
+            if (!(pb->m_endPhase - pb->m_step > phase))
                 return false;
-        } else if (pb->m_endPhase - pb->field_10 <= phase) {
-            return false;
+        } else if (speed < 0.0f) {
+            if (!(phase > (1.0f - pb->m_endPhase) + pb->m_step))
+                return false;
         }
     }
     return (m_flags & 1) == 0;
@@ -524,20 +511,17 @@ bool SsAnimate::sub_075db90()
 // one-shot variant).  Unknown layers assert and use the base-layer states.
 StringId32 SsAnimate::HookGetPluggableStateId(const Unk_SsAnimateRequest&, bool looping)
 {
-    StringId32 once, loop;
     switch (m_layer) {
-    case 0x892ac1:  loop = 0x4b65ef5a; once = 0x892ac1;  break;
-    case 0x4483776: loop = 0x504de222; once = 0x4483776; break;
-    case 0x90b11af: loop = 0x7d35f5aa; once = 0x90b11af; break;
-    case 0xdca0c18: loop = 0x661df8d2; once = 0xdca0c18; break;
+    case 0x892ac1:  return looping ? 0x4b65ef5a : 0x892ac1;
+    case 0x4483776: return looping ? 0x504de222 : 0x4483776;
+    case 0x90b11af: return looping ? 0x7d35f5aa : 0x90b11af;
+    case 0xdca0c18: return looping ? 0x661df8d2 : 0xdca0c18;
     default:
         RECON_ASSERT_FAIL("false", SS_ANIMATE_FILE, "HookGetPluggableStateId", "", 0x1b4);
         // fall through (base layer states)
     case 0x7339d08c:
-        loop = 0xefbd0734; once = 0x75354064;
-        break;
+        return looping ? 0xefbd0734 : 0x75354064;
     }
-    return looping ? loop : once;
 }
 
 // @func 0x0075dd30
@@ -1052,7 +1036,7 @@ struct Unk_CameraAnimUpdate
     U32  m_pid;                     // +0x08
     U32  pad_0c;
     U32  m_layerIndex;              // +0x10 layer +0x20
-    U32  field_14;
+    U32  m_step;
     U32  field_18;
     U32  field_1c;
     U8   field_20;
@@ -1079,7 +1063,7 @@ void SsAnimate::SendCameraUpdate()
         u.m_pRec = pOwner->m_pHandle;
         u.m_pid = pOwner->field_8c;
         u.m_layerIndex = pLayer ? *(U32*)(pLayer + 0x20) : 0;
-        u.field_14 = *(U32*)(pFade + 0x164);
+        u.m_step = *(U32*)(pFade + 0x164);
         u.field_20 = (m_request.m_flags >> 14) & 1;
         u.field_18 = 0;
         u.field_1c = 1;

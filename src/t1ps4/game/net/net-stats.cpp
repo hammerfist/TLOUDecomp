@@ -32,7 +32,9 @@ float sub_03cb4f0(void* p) { return now()-at<float>(p,4); }
 I32 sub_03cb5a0(float value)
 {
     I32 n=(I32)(powf(value/50.0f,0.6f)*50.0f);
-    return n<1 ? 1 : n>50 ? 50 : n;
+    // Q14: clamped from below first, then from above, the order of the original's two cmovs.
+    n=n<1 ? 1 : n;
+    return n>50 ? 50 : n;
 }
 
 // @func 0x003cb5e0
@@ -872,7 +874,7 @@ void sub_03cd170(Unk_NetPlayerTracker* t,U32 index,I32 amount)
 {
     if (sub_03f0420(g_15d5d40)) {
         auto* p=(U8*)g_15c1f80+at<U32>(t,0x1e4)*0xf170ull;
-        at<U32>(sub_03a6f50(p),8+4ull*index)+=amount;
+        ((U32*)((U8*)sub_03a6f50(p)+8))[index]+=amount;
     }
 }
 

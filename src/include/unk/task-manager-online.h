@@ -110,7 +110,7 @@ bool sub_03ec850(void*);
 void sub_03d7a50(const U32*);
 I32 sub_09a28e0(const I32*);
 bool sub_03fb270();
-U32 sub_03fb690();
+U32 sub_03fb690(void* pMgr);
 bool sub_03e3420(void*,void*,int);
 void sub_03e3440();
 void sub_03ee6c0(void*);
@@ -221,7 +221,7 @@ void sub_03b7560();
 void sub_03ee860(void*,Process*);
 Process* sub_03f4a80(void*,U32);
 U32 sub_03fb280(void*);
-U32 sub_03f3420();
+U32 sub_03f3420(void* pMgr);
 void sub_03c6c00();
 
 #include "unk/game-trophy.h"

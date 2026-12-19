@@ -21,11 +21,11 @@ inline Vec vector(float x,float y,float z,float w=0.f) { return _mm_setr_ps(x,y,
 // 0x4cd3c5, 0x4cd4b2 and 0x4cda48 resolve the handle again on assignment.
 inline void rebindEdge(Unk_FeatureEdgeRef& to, const Unk_FeatureEdgeRef& from)
 {
-    new (&to) Unk_FeatureEdgeRef(from.m_handle.ToBody(),from.m_pSrcEdge);
+    to.sub_06eba20(from.m_handle.ToBody(),from.m_pSrcEdge);
 }
 inline void setHit(Unk_LedgeCandidate& to, const Unk_LedgeCandidate& from)
 {
-    new (&to.edge) Unk_FeatureEdgeRef(from.edge.m_handle.ToBody(),from.edge.m_pSrcEdge);
+    to.edge.sub_06eba20(from.edge.m_handle.ToBody(),from.edge.m_pSrcEdge);
     to.point = from.point;
 }
 }

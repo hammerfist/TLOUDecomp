@@ -249,9 +249,9 @@ Unk_14b8d38::Unk_14b8d38()
     m_pUpdate = NULL;
 }
 
-// @func 0x00497bf0 sym=_ZN11Unk_14b8da8C2EjPK10BoundFramebbfff
-Unk_14b8da8::Unk_14b8da8(uint32_t stateId, const BoundFrame* pApRef, bool b1c, bool b1d, float fadeIn, float f14,
-                         float f18)
+// @func 0x00497bf0 sym=_ZN11Unk_14b8da8C2EjPK10BoundFramefffbb
+Unk_14b8da8::Unk_14b8da8(uint32_t stateId, const BoundFrame* pApRef, float fadeIn, float f14, float f18,
+                         bool b1c, bool b1d)
     : m_stateId(stateId), m_layerId(0x7339d08c), m_10(fadeIn), m_14(f14), m_18(f18), m_1c(b1c), m_1d(b1d),
       m_instanceId(g_1156a40), m_hasApRef(pApRef != NULL), m_mode(0)
 {
@@ -259,9 +259,9 @@ Unk_14b8da8::Unk_14b8da8(uint32_t stateId, const BoundFrame* pApRef, bool b1c, b
         m_apRef = *pApRef;
 }
 
-// @func 0x00497c80 sym=_ZN11Unk_14b8da8C2EjjPK10BoundFramebbfff
-Unk_14b8da8::Unk_14b8da8(uint32_t stateId, uint32_t layerId, const BoundFrame* pApRef, bool b1c, bool b1d,
-                         float fadeIn, float f14, float f18)
+// @func 0x00497c80 sym=_ZN11Unk_14b8da8C2EjjPK10BoundFramefffbb
+Unk_14b8da8::Unk_14b8da8(uint32_t stateId, uint32_t layerId, const BoundFrame* pApRef, float fadeIn, float f14,
+                         float f18, bool b1c, bool b1d)
     : m_stateId(stateId), m_layerId(layerId), m_10(fadeIn), m_14(f14), m_18(f18), m_1c(b1c), m_1d(b1d),
       m_instanceId(g_1156a40), m_hasApRef(pApRef != NULL), m_mode(0)
 {
@@ -905,11 +905,9 @@ void* PlayerUpdateRequestAliasUntilTaken::vf_40()
 
 // The base destructor is declared out of line in unk/gamelib-player.h; the original inlines an
 // empty one here and in Unk_14b8d38.
-// @func 0x0049a690 sym=_ZN16Unk_CommonActionD2Ev
+// Inline in unk/game-player.h; emitted here with the vtable.
+// @func 0x0049a690 sym=_ZN16Unk_CommonActionD1Ev
 // @func 0x0049a6a0 sym=_ZN16Unk_CommonActionD0Ev
-Unk_CommonAction::~Unk_CommonAction()
-{
-}
 
 // @func 0x0049a6b0
 void Unk_14b9320::vf_00(Character*)

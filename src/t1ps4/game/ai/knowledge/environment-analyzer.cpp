@@ -156,9 +156,9 @@ void Unk_EnvAnalyzerGrid::Update(void* p)
 }
 
 // @func 0x00217eb0
-// Opens and closes a scoped temp allocator, nothing else (caller sub_01d8ec0).
-// UNRESOLVED: parameters (none are read).
-void sub_0217eb0()
+// Opens and closes a scoped temp allocator, nothing else.  Neither argument is read; the only
+// caller, sub_01d8ec0, passes the analyzer and its character [V 0x1d8f62].
+void sub_0217eb0(Unk_EnvAnalyzer*, Character*)
 {
     ScopedTempAllocator alloc("", 0, "");
 }

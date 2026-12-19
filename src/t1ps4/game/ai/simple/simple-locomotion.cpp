@@ -155,10 +155,11 @@ float sub_00e5f90(void* p,U32 id)
 // @func 0x000e6020
 U32 sub_00e6020(void* p)
 {
+    // Q14: the case order reproduces the original compare chain; the cases are exclusive.
     switch(stateId(p)){
-    case 0x9eaa6b0f:return 0x229993e;
     case 0xab2104b9:return 0x41c84248;
     case 0xe1939f43:return 0xb7ad9b2;
+    case 0x9eaa6b0f:return 0x229993e;
     case 0x8d4d694e:return 0xbe5169ed;
     case 0x9553c7eb:return 0xb5efbdc1;
     default:return 0;
@@ -337,7 +338,7 @@ void sub_00e9be0(void* p,U32 id,const BoundFrame* frame,bool flag,float phase)
     sub_09fa7a0(anim);
     sub_09fad80(anim);
     sub_0107320((Process*)n,id,0,0,flag);
-    action(p).sub_09c80f0(anim,0x9c690f1c,frame,false,false,phase,.25f,.25f,2,2,0);
+    action(p).sub_09c80f0(anim,0x9c690f1c,phase,frame,false,false,.25f,.25f,2,2,0);
 }
 
 // @func 0x000e9ca0
@@ -406,7 +407,7 @@ void sub_00ea3c0(State* s)
 {
     auto p=s->m_pSelf;
     at<I32>(p,0x178)=-1;
-    if(!(at<U8>(p,0x184)&16)) sub_00e5e40(p,0,false);
+    if(at<U8>(p,0x184)&16) sub_00e5e40(p,0,false);
 }
 
 // @func 0x000ea3f0
@@ -669,8 +670,8 @@ void sub_00ea940(State* s,U32 id,I32 overlay,I32 mode)
     if(mode==1)if(auto inst=sub_09fbd50(sub_09fa100(anim,0x7339d08c)))phase=inst->sub_09e2e50();
     sub_00e7270(p,-1);
     float blend=sub_00e5f90(p,id);
-    action(p).sub_09c80f0(anim,(mode==1 || mode==2)?0xdeeb2dce:0x5d2424dc,
-                        &at<BoundFrame>(n,0xd0),false,false,phase,blend,blend,0,2,0);
+    action(p).sub_09c80f0(anim,(mode==1 || mode==2)?0xdeeb2dce:0x5d2424dc,phase,
+                        &at<BoundFrame>(n,0xd0),false,false,blend,blend,0,2,0);
 }
 
 static void layer114(void* anim,Unk_AnimTrack& track,bool secondary)
@@ -830,7 +831,7 @@ struct Motion114 {
     explicit Motion114(void* self):p(self),npc(owner(p)),anim(sub_07dcc00((NdGameObject*)npc)){}
     void play(U32 id,float phase,float a,float b,U32 finish)
     {
-        action(p).sub_09c80f0(anim,id,&at<BoundFrame>(npc,0xd0),false,false,phase,a,b,finish,2,0);
+        action(p).sub_09c80f0(anim,id,phase,&at<BoundFrame>(npc,0xd0),false,false,a,b,finish,2,0);
     }
     bool change(void* blends,int i,U32 finish)
     {

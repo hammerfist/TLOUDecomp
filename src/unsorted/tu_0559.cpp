@@ -21,7 +21,6 @@ void sub_01ab380(void*,Character*);
 Unk_Tracked559 sub_01ab3e0(void*,Character*);
 void sub_054de30(void*,Unk_NavCharacter*);
 Locator sub_074a020(I32);
-U8 FindAttachPoint(NdGameObject*,StringId32);
 float sub_1085fb0(float,I32,I32);
 const void* LookupPointer(U32);
 extern U8* const g_1512a18;

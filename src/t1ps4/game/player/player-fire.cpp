@@ -456,7 +456,7 @@ void Unk_FireLayers::PushFireAnim(bool dry, void* pAnimControl, Character* pPlay
 
 inline void Unk_FireLayers::FadeFire(int index, void* pAnimControl, float time)
 {
-    sub_09c6e90(sub_09fa9e0(pAnimControl, m_fireLayer[index]), 1, time);
+    sub_09c6e90(sub_09fa9e0(pAnimControl, m_fireLayer[index]), time, 1);
     sub_09fb590(pAnimControl, m_fireLayer[index], 0x7e);
     m_phase = 1.0f;
 }
@@ -505,7 +505,7 @@ void Unk_FireLayers::sub_04d28a0(void* pAnimControl, Character* pPlayer)
                     Unk_AnimStateInstance* pInst = sub_09fbd50(pLayer);
                     const float phase = pInst != NULL ? pInst->sub_09e2e50() : 0.0f;
                     if (phase == 1.0f && sub_09c6e50(pLayer) > 0.0f) {
-                        sub_09c6e90(pLayer, 1, 0.2f);
+                        sub_09c6e90(pLayer, 0.2f, 1);
                         sub_09fb590(pAnimControl, m_grenLayer[i], 0x7f);
                     } else {
                         m_phase = m_phase < phase ? m_phase : phase;
@@ -539,7 +539,7 @@ void Unk_FireLayers::sub_04d28a0(void* pAnimControl, Character* pPlayer)
                     Unk_AnimStateInstance* pInst = sub_09fbd50(pLayer);
                     const float phase = pInst != NULL ? pInst->sub_09e2e50() : 0.0f;
                     if (phase == 1.0f && sub_09c6e50(pLayer) > 0.0f) {
-                        sub_09c6e90(pLayer, 1, 0.2f);
+                        sub_09c6e90(pLayer, 0.2f, 1);
                         sub_09fb590(pAnimControl, m_grenLayer[i], 0x7f);
                     } else {
                         m_phase = m_phase < phase ? m_phase : phase;
@@ -566,7 +566,7 @@ void Unk_FireLayers::sub_04d2c90(void* pAnimControl, float time)
         if (m_grenUsed[i]) {
             Unk_AnimStateLayer* pLayer = sub_09fa100(pAnimControl, m_grenLayer[i]);
             if (pLayer != NULL) {
-                sub_09c6e90(pLayer, 1, time);
+                sub_09c6e90(pLayer, time, 1);
                 sub_09fb590(pAnimControl, m_grenLayer[i], 0x7f);
             }
         }
@@ -864,9 +864,11 @@ void Unk_14bb338::vf_88()
 {
     if (Weapon() == NULL)
         return;
-    const U32 value = 0;
-    const I32 duration = 0x78;
-    sub_0bca830(0x4fe0b510, (U32*)(g_15f5110 + 0x228), &value, 0xc8, &duration, 1.0f);
+    struct { U32 value; U32 unk; } value;      // 8-byte slots; the second words are never
+    struct { I32 value; U32 unk; } duration;   // written [V 0x4d3a82]
+    value.value = 0;
+    duration.value = 0x78;
+    sub_0bca830(0x4fe0b510, (U32*)(g_15f5110 + 0x228), &value.value, 0xc8, &duration.value, 1.0f);
     m_layers.PushFireAnim(false, sub_07dcc00(m_pOwner), m_pOwner);
     Character* pOwner = m_pOwner;
     pOwner->field_5b0 = pOwner->field_b0->m_frame;

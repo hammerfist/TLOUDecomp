@@ -68,7 +68,7 @@ extern "C" int snprintf(char*,size_t,const char*,...);
 void setRegion238(Unk_Zone*,Unk_Region*) __asm__("_ZN8Unk_Zone11sub_0860260EP10Unk_Region");
 Unk_SearchRegion* sub_01e65c0(Group*,U32);
 I32 sub_023d8f0(Unk_SearchGraph*,NavPolyHandle);
-void sub_023db50(Unk_SearchGraph*,I32,Unk_AiFrame);
+void sub_023db50(Unk_SearchGraph*,I32,const Unk_AiFrame&);
 Unk_Vec4 sub_02399e0(const Unk_SearchNode*);
 bool sub_0239750(Unk_Zone*,const Unk_Vec4*,float);
 void sub_01fc170(Group*);

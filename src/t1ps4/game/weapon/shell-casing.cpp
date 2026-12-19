@@ -156,6 +156,14 @@ ShellCasingNonPhys::~ShellCasingNonPhys()
 {
 }
 
+// "GetTranslation()" [N assert text]: the world position of a bound frame, read through a call so
+// that both reads below share one stack slot for the locator, as in the image [V 0x699b78].
+// Q14: the helper exists for that slot sharing; the reads are unchanged.
+static inline __m128 GetTranslation(BoundFrame& frame)
+{
+    return frame.GetLocatorWs().m_pos.m;
+}
+
 // @func 0x006999e0
 // Init [N]: spawn data -> id, velocity; asserts on the spawn root and the resulting position;
 // lifetime stamp and linger roll; impact-sound setup from the player; level attachment.
@@ -171,7 +179,7 @@ I32 ShellCasingNonPhys::vf_60(Unk_ProcessSpawnInfo* pInfo)
 
     const I32 result = NdDrawableObject::vf_60(pInfo);
 
-    if (!Unk_IsFinite3(m_boundFrame.GetLocatorWs().m_pos.m))
+    if (!Unk_IsFinite3(GetTranslation(m_boundFrame)))
         RECON_ASSERT_FAIL("IsFinite(GetTranslation())", SHELL_CASING_FILE, "Init", "", 0x32);
 
     m_spawnFrame = g_156a480->field_a0;
@@ -184,7 +192,7 @@ I32 ShellCasingNonPhys::vf_60(Unk_ProcessSpawnInfo* pInfo)
         // UNRESOLVED: player member +0x2468 (Character does not declare it); read without a NULL
         // check on the second GetPlayer call, as in the original.
         m_surface = *(const U64*)((const U8*)GetPlayer(0) + 0x2468);
-        m_groundY = _mm_cvtss_f32(UnkV_Splat1(sub_04ab0c0(0)->m_boundFrame.GetLocatorWs().m_pos.m));
+        m_groundY = _mm_cvtss_f32(UnkV_Splat1(GetTranslation(sub_04ab0c0(0)->m_boundFrame)));
     }
     m_kickScale = pSpawn->m_kickScale;
 

@@ -41,6 +41,10 @@ struct State {
     U32 preset;
 };
 struct Snapshot { U64 owned[4]; I32 selected[5]; };
+// The first four indices are copied as two pairs: each pair is loaded as one qword and stored as
+// two dwords [V 0x33979..0x33992, 0x34290..0x342b0].  INFERRED: a two-dword type passed by value.
+struct Pair { I32 a,b; };
+inline void copyPair(I32* out,Pair pair) { out[0]=pair.a; out[1]=pair.b; }
 static_assert(sizeof(Item)==0x28 && sizeof(Group)==24 && sizeof(State)==0x50,"extras layouts");
 inline List* catalog() { return (List*)LookupPointer(0x855a9c58); }
 inline State& state(void* ptr) { return *(State*)ptr; }
@@ -67,14 +71,21 @@ void sub_0033920(void* ptr)
 Snapshot sub_0033970(void* ptr)
 {
     Snapshot result;
-    __builtin_memcpy(&result,state(ptr).owned,52);
+    const State& s=state(ptr);
+    memcpy(result.owned,s.owned,sizeof result.owned);
+    copyPair(result.selected,*(const Pair*)s.selected);
+    copyPair(result.selected+2,*(const Pair*)(s.selected+2));
+    result.selected[4]=s.selected[4];
     return result;
 }
 
 // @func 0x00034290
 void sub_0034290(const U32* data)
 {
-    __builtin_memcpy(&g_156aad0.m_08,data+10,20);
+    auto* out=(I32*)&g_156aad0.m_08;
+    copyPair(out,*(const Pair*)(data+10));
+    copyPair(out+2,*(const Pair*)(data+12));
+    out[4]=data[14];
 }
 
 // @func 0x00033e00

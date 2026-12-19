@@ -87,15 +87,15 @@ void sub_0a28a30(Unk_172e1b0* out,I64 value) {
 
 // @func 0x00a28ae0
 void sub_0a28ae0(Item* it) {
-    memset((U8*)it+0x28,0,0x24);
     it->m_data=0;
+    at<void*>(it,0x78)=nullptr;
+    memset((U8*)it+0x28,0,0x24);
     at<U32>(it,0x58)=0xffc8c8c8;
     at<U32>(it,0x5c)=0xff00ffff;
     at<U32>(it,0x60)=0xffb0ffb0;
     node(it)->m_cfgFlags=0;
     at<void*>(it,0x68)=nullptr;
     node(it)->m_shortcutKey=0;
-    at<void*>(it,0x78)=nullptr;
 }
 
 // @func 0x00a28a80
@@ -150,7 +150,12 @@ U8* sub_0a28d60(Item* it) {
 void sub_0a28d00(Item* it) {
     if (node(it)->m_cfgFlags&1) return;
     if (U8* host=sub_0a28d60(it)) call<void>(host,0x20);
-    for (Node* p=node(it);p && !(p->m_cfgFlags&1);p=p->m_pParent) p->m_cfgFlags|=1;
+    Node* p=node(it);
+    do {
+        if (p->m_cfgFlags&1) break;
+        p->m_cfgFlags|=1;
+        p=p->m_pParent;
+    } while (p);
 }
 
 // @func 0x00a28d90
@@ -214,7 +219,7 @@ void sub_0a28ff0(Item* p) { at<int>(p,0x44)=0; }
 
 // @func 0x00a29000
 void sub_0a29000(Item* p,Unk_TextLinePrinter* printer) {
-    const float color[]={1,1,0,1};
+    float color[]={1,1,0,1};
     sub_01e2580(printer,*(const Unk_DebugColor*)color,sub_0a28cd0(p));
 }
 
@@ -239,7 +244,9 @@ void* Unk_14ec2d8::vf_10(int index) {
     if (index<0) return nullptr;
     void* a=at<void*>(this,40);
     if (a && --index==0) return a;
-    return index==1?at<void*>(this,48):nullptr;
+    void* b=at<void*>(this,48);
+    if (b && --index==0) return b;
+    return nullptr;
 }
 // Shared base and item destructor slots. Distinct emitted bodies in the executable.
 
@@ -423,7 +430,7 @@ void sub_0a294b0(Item* it,void* ctx,U32 x,U32 y) {
 // @func 0x00a29510
 void sub_0a29510(Item* it) {
     sub_0a28ae0(it);
-    init(it,vt_14eba78,0,0);
+    initVtLast(it,vt_14eba78,0,0);
 }
 
 // Node box at +0x40, copied whole (one 8-byte load) where the original reads it by value.
@@ -510,7 +517,7 @@ bool sub_0a298a0(Item* it,I32 msg) {
 }
 
 // @func 0x00a29930
-void sub_0a29930(Item* it,const char* name,Callback cb,U64 data,U64 arg) {
+void sub_0a29930(Item* it,const char* name,Callback cb,U64 data,U32 arg) {
     Component(it,name);
     // init() written out: the data word is stored after the item fields (0xa2997c).
     at<int>(it,0x80)=0;
@@ -552,8 +559,10 @@ void sub_0a29a30(Item* it,const char* prefix) {
 
 // @func 0x00a29b20
 void sub_0a29b20(Item* it,Unk_TextLinePrinter* printer) {
-    bool value=at<bool>(it,0x98);
-    const float color[]={value?0.f:1.f,value?1.f:0.f,0,1};
+    float red,green;
+    if (at<bool>(it,0x98)) { red=0; green=1; }
+    else { red=1; green=0; }
+    float color[]={red,green,0,1};
     sub_01e2580(printer,*(const Unk_DebugColor*)color,sub_0a28cd0(it));
 }
 
@@ -565,7 +574,7 @@ void sub_0a29b90(Item* it,const char* name,bool* value) {
 }
 
 // @func 0x00a29c00
-void sub_0a29c00(Item* it,const char* name,Callback cb,U64 data,U64 arg) {
+void sub_0a29c00(Item* it,const char* name,Callback cb,U64 data,U32 arg) {
     sub_0a29930(it,name,cb,data,arg);
     at<void**>(it,0)=vt_14ebc58+2;
     at<bool>(it,0x99)=false;
@@ -722,7 +731,9 @@ void sub_0a2a6a0(U8* host,Item* it) {
 
 // @func 0x00a2aa70
 U8* sub_0a2aa70(U8* host) {
-    return at<U8*>(host,0x98)=(U8*)g_1524a70.field_18+(g_1743030?0xb40:0x830);
+    U8* pad=(U8*)g_1524a70.field_18;
+    if (g_1743030) return at<U8*>(host,0x98)=pad+0xb40;
+    return at<U8*>(host,0x98)=pad+0x830;
 }
 
 // @func 0x00a2aab0
@@ -853,7 +864,7 @@ void sub_0a2ad90(Item* it,int kind,const char* name,int digits,const char* fmt) 
 
 // @func 0x00a2ae00
 void sub_0a2ae00(Item* it,const char* name,Callback cb,I32 digits,const char* fmt,I32* addr,U32 arg) {
-    sub_0a2ad90(it,2,name,digits,fmt?fmt:"%d");
+    sub_0a2ad90(it,2,name,digits,fmt);
     at<void**>(it,0)=vt_14ebe38+2;
     at<Callback>(it,0x98)=cb;
     memset((U8*)it+0xa0,0,16);
@@ -862,6 +873,7 @@ void sub_0a2ae00(Item* it,const char* name,Callback cb,I32 digits,const char* fm
     sub_0a2ac90(&at<Ramp1158<int>>(it,0xb8));
     it->m_data=U64(addr);
     at<U32>(it,0x48)=arg;
+    if (!fmt) at<const char*>(it,0x90)="%d";
 }
 
 // @func 0x00a2aed0
@@ -910,11 +922,23 @@ void sub_0a2b0a0(Item* it,I32 a,I32 b) {
     at<int>(it,0xb0)=a<=b?a:b;
 }
 
+// Integer item as read by the clamp below (the range flag and both limits).
+struct Unk_DMenuIntItem {
+    void** m_vt;
+    U8 pad_08[0x84];
+    bool m_hasRange;   // +0x8c
+    U8 pad_8d[0x1b];
+    I32 m_min;         // +0xa8
+    I32 m_max;         // +0xac
+};
+
 // @func 0x00a2b0c0
 int sub_0a2b0c0(Item* it,int value) {
-    if (!at<bool>(it,0x8c)) return value;
-    int lo=at<int>(it,0xa8),hi=at<int>(it,0xac);
-    return value<lo?lo:value>hi?hi:value;
+    const auto* item=(const Unk_DMenuIntItem*)it;
+    if (!item->m_hasRange) return value;
+    if (item->m_min>value) return item->m_min;
+    if (item->m_max<=value) value=item->m_max;
+    return value;
 }
 
 // @func 0x00a2b0f0
@@ -937,7 +961,7 @@ void sub_0a2b200(Item* it,void* ctx,int x,int y) {
 
 // @func 0x00a2b960
 void sub_0a2b960(Item* it,const char* name,Callback cb,I32 digits,const char* fmt,float* value) {
-    sub_0a2ad90(it,1,name,digits,fmt?fmt:"%5.1f");
+    sub_0a2ad90(it,1,name,digits,fmt);
     at<void**>(it,0)=vt_14ebed8+2;
     at<Callback>(it,0x98)=cb;
     memset((U8*)it+0xa0,0,16);
@@ -945,6 +969,7 @@ void sub_0a2b960(Item* it,const char* name,Callback cb,I32 digits,const char* fm
     at<float>(it,0xb4)=10;
     sub_0a2ad10(&at<Ramp1158<float>>(it,0xb8));
     it->m_data=U64(value);
+    if (!fmt) at<const char*>(it,0x90)="%5.1f";
 }
 
 // @func 0x00a2ba30
@@ -980,8 +1005,11 @@ float sub_0a2bbd0(Item* it,I32 msg,float next) {
 // @func 0x00a2bd10
 float sub_0a2bd10(Item* it,float value) {
     if (!at<bool>(it,0x8c)) return value;
-    float lo=at<float>(it,0xa8),hi=at<float>(it,0xac);
-    return value<lo?lo:value>hi?hi:value;
+    float lo=at<float>(it,0xa8);
+    if (lo>value) return lo;
+    float hi=at<float>(it,0xac);
+    if (value>hi) return hi;
+    return value;
 }
 
 // @func 0x00a2bc70
@@ -995,8 +1023,9 @@ void sub_0a2bc70(Item* it,float a,float b) {
 
 // @func 0x00a2bce0
 void sub_0a2bce0(Item* it,float a,float b) {
-    at<float>(it,0xb0)=a>b?b:a;
-    at<float>(it,0xb4)=a>b?a:b;
+    if (a>=b) { float t=a; a=b; b=t; }
+    at<float>(it,0xb4)=b;
+    at<float>(it,0xb0)=a;
 }
 
 // @func 0x00a2bd50
@@ -1115,7 +1144,7 @@ void sub_0a2c730(Item* it,const char* prefix) {
 
 
 // @func 0x00a2c830
-void sub_0a2c830(Item* it,const char* name,Callback cb,U64 data,U64 flag) {
+void sub_0a2c830(Item* it,const char* name,Callback cb,U64 data,U32 flag) {
     Component(it,name);
     initVtLast(it,vt_14ebf78,5,data);
     at<Callback>(it,0x90)=cb;
@@ -1158,12 +1187,13 @@ void sub_0a2c9b0(Item* it,const char* prefix) {
 void sub_0a2ca40(Item* it,const char* name,Callback cb,const char* param) {
     sub_0a2c830(it,name,cb,0,0);
     at<void**>(it,0)=vt_14ec018+2;
+    char* copy=nullptr;
     if (param) {
         int n=strlen(param)+1;
-        char* copy=new char[n];
+        copy=new char[n];
         memcpy(copy,param,n);
-        it->m_data=U64(copy);
     }
+    it->m_data=U64(copy);
 }
 struct MenuAllocator {
     Unk_AllocContext ctx;
@@ -1186,9 +1216,13 @@ void sub_0a2cb90(Item* it) { sub_0a2cb10(it); operator delete(it); }
 
 // @func 0x00a2cc10
 void sub_0a2cc10(Item* it,const char* name,Callback cb,U64 data,I32 arg) {
-    sub_0a2c830(it,name,cb,data,0);
-    at<void**>(it,0)=vt_14ec0b8+2;
-    at<int>(it,0x88)=0;
+    // The function item's constructor written out: kind 0 is stored with the base fields [V 0xa2cc3d].
+    Component(it,name);
+    initVtLast(it,vt_14ec0b8,0,data);
+    at<Callback>(it,0x90)=cb;
+    at<int>(it,0x98)=0;
+    at<bool>(it,0x9c)=false;
+    at<U8>(it,0x9d)=0;
     at<int>(it,0x48)=arg;
     at<int>(it,0x80)=1;
 }
@@ -1328,7 +1362,7 @@ void sub_0a2d7a0(Item* it,const char* prefix) {
     char path[256];
     toolPath(it,path,prefix);
     at<Callback>(it,0x90)(it,3);
-    if (it->m_pSubMenu) call<void>(it->m_pSubMenu,0x48,prefix?(const char*)path:nullptr);
+    call<void>(it->m_pSubMenu,0x48,prefix?(const char*)path:nullptr);   // not tested for null [V 0xa2d808]
 }
 
 // @func 0x00a2d830
@@ -1359,7 +1393,7 @@ void sub_0a2d8a0(Item* it) {
 #include <strings.h>
 
 // @func 0x00a2d900
-void sub_0a2d900(Menu* m,const char* name,U64 a,U64 b) {
+void sub_0a2d900(Menu* m,const char* name,U32 a,U32 b) {
     Component(item(m),name);
     at<void**>(m,0)=vt_14ec1f8+2;
     at<int>(m,0x80)=0;
@@ -1429,11 +1463,17 @@ void sub_0a2dd20(Menu* m,Item* it,Item* after) {
 // @func 0x00a2db80
 void sub_0a2db80(Menu* m,Item* it) {
     Item* prev=nullptr;
-    for (Item* p=first(m);p;p=nextItem(p)) {
+    Item* p=first(m);
+    for (;p;p=nextItem(p)) {
         if (!node(p)->m_name || strcasecmp(node(it)->m_name,node(p)->m_name)<0) break;
         prev=p;
     }
-    sub_0a2dd20(m,it,prev);
+    // Linked in place between `prev` and the item the search stopped at [V 0xa2dbd8..0xa2dbf7].
+    if (prev) nextItem(prev)=it;
+    else first(m)=it;
+    nextItem(it)=p;
+    at<Menu*>(it,0x30)=m;
+    sub_0a2dc50(m,it);
 }
 
 // @func 0x00a2dc80
@@ -1450,8 +1490,14 @@ void sub_0a2dc80(Menu* m,Item* it) {
 // (0xa2dce4/0xa2dcea, then 0xa2dced): appending the current tail again leaves the list
 // unchanged instead of making the item point at itself.
 void sub_0a2dcc0(Menu* m,Item* it) {
-    Item* tail=nullptr;
-    for (Item* p=first(m);p;p=nextItem(p)) tail=p;
+    Item* tail;
+    Item* p=nullptr;
+    Item** link=&first(m);
+    do {
+        tail=p;
+        p=*link;
+        link=&nextItem(p);
+    } while (p);
     if (tail) nextItem(tail)=it;
     else first(m)=it;
     nextItem(it)=nullptr;
@@ -1571,7 +1617,8 @@ int sub_0a2e5c0(Menu* m,Item* target) {
     return -1;
 }
 // The index type follows each caller: int in the step loops (jge), U32 in sub_0a2f2a0 (jae).
-template<typename T> static bool selectIndex(Menu* m,T index) {
+// Q14: the index is taken by reference so the bound test keeps the order `index < first row`.
+template<typename T> static bool selectIndex(Menu* m,const T& index) {
     at<int>(m,0x80)=index;
     if (index<at<int>(m,0xa0)) at<int>(m,0xa0)=index;
     at<bool>(m,0x88)=true;
@@ -1627,7 +1674,7 @@ Menu* sub_0a2f410(Menu* m) {
 
 
 // @func 0x00a2f440
-void sub_0a2f440(void* host,const char* name,U64 mode,U64 flags) {
+void sub_0a2f440(void* host,const char* name,U32 mode,U32 flags) {
     Component(item(host),name);
     at<void**>(host,0)=vt_14ec268+2;
     at<int>(host,0x80)=flags;
@@ -1669,10 +1716,27 @@ void sub_0a2f5e0(void* owner,Menu* menu) {
 }
 
 // @func 0x00a2f670
-Menu* sub_0a2f670(U8* host) { return popMenu(host,false); }
+Menu* sub_0a2f670(U8* host) {
+    // The root menu is not tested for null [V 0xa2f683].
+    Menu* p=rootMenu(host);
+    while (Menu* next=nextMenu(p)) p=next;
+    return p;
+}
 
 // @func 0x00a2f6a0
-void sub_0a2f6a0(U8* host) { popMenu(host,true); }
+void sub_0a2f6a0(U8* host) {
+    Menu* last=rootMenu(host);
+    if (!last) return;
+    Menu* next=nextMenu(last);
+    if (!next) return;
+    Menu* parent;
+    do {
+        parent=last;
+        last=next;
+        next=nextMenu(last);
+    } while (next);
+    if (parent) { call<void>(last,0x18,1); nextMenu(parent)=nullptr; }
+}
 
 // @func 0x00a2f6f0
 void sub_0a2f6f0(U8* host,int msg) {

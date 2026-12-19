@@ -20,6 +20,7 @@ bool sub_0bebb00(const Unk_TypeRecord*,U32);
 Process* sub_05d53b0(Process*);
 namespace {
 struct Probe {
+    Probe(): table(g_147ba58+2) {}
     void* const* table;
     BoundFrame saved;
     Unk_ProcessHandle camera,owner;
@@ -52,7 +53,6 @@ void assign(Unk_ProcessHandle& h,Process* p)
 void sub_006a340(void* storage,Process* owner,U32 screen)
 {
     auto s=new(storage) Probe;
-    s->table=g_147ba58+2;
     assign(s->camera,nullptr);
     assign(s->owner,nullptr);
     sub_0936f00(s->job());

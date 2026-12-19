@@ -239,7 +239,7 @@ I32 sub_023da20(Graph* graph,NavPolyHandle handle)
 
 
 // @func 0x0023db50
-void sub_023db50(Graph* graph,I32 index,Unk_AiFrame time)
+void sub_023db50(Graph* graph,I32 index,const Unk_AiFrame& time)
 {
     auto& node=writable(graph,index);
     node.m_lastVisitTime=time.m_value;

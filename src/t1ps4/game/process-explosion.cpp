@@ -66,24 +66,33 @@ void sub_0051a40()
 Unk_Vec4 sub_004ea80(const Unk_Vec4* pos,const Unk_Vec4* direction,const BoundFrame*)
 {
     auto d=direction->m;
-    auto v=d*d;
-    float sq=v[0]+v[1]+v[2];
-    return pos->m+(sq>1.e-30f?d*_mm_set1_ps(.1f/sqrtf(sq)):_mm_setzero_ps());
+    return UnkV_NormalizeOr(d,UnkV_Dot3P(d,d),_mm_setzero_ps())*_mm_set1_ps(.1f)+pos->m;
 }
 
 // @func 0x0004f2f0
 const float* sub_004f2f0(const void* cfg,Process*,const void* prop,bool alternate)
 {
     U32 key=at59<U32>(prop,8);
-    int slot=key==0xcde4b742?16:key==0x2d591c30?8:key==0x977a1f3d?0:24;
-    return at59<const float*>(cfg,(alternate?0x40:0x20)+slot);
+    if (alternate) {
+        if (key==0xcde4b742) return at59<const float*>(cfg,0x50);
+        if (key==0x977a1f3d) return at59<const float*>(cfg,0x40);
+        if (key==0x2d591c30) return at59<const float*>(cfg,0x48);
+        return at59<const float*>(cfg,0x58);
+    }
+    if (key==0xcde4b742) return at59<const float*>(cfg,0x30);
+    if (key==0x977a1f3d) return at59<const float*>(cfg,0x20);
+    if (key==0x2d591c30) return at59<const float*>(cfg,0x28);
+    return at59<const float*>(cfg,0x38);
 }
 
 // @func 0x00050410
 float sub_0050410(const float* radii,float scale)
 {
     float radius=radii[0]*scale;
-    for (int i=1;i<5;i++) if (radii[i]>0) radius=__builtin_fmaxf(radius,radii[i]*scale);
+    for (int i=1;i<5;i++) if (radii[i]>0) {
+        float r=radii[i]*scale;
+        radius=radius>r?radius:r;
+    }
     return radius;
 }
 
@@ -244,16 +253,17 @@ void ProcessExplosion::Active::Enter()
 // @func 0x00050480
 Target59* sub_0050480(ProcessExplosion* s,Process* target)
 {
-    for (U32 i=0;i<s->count;i++) if (resolve59(s->targets[i].handle)==target) return &s->targets[i];
-    if (s->count>=128) {
-        sub_0c84610(6);
-        sub_0c84a70("Overflow - too many objects damaged in explosion\n");
-        return nullptr;
+    for (U32 i=0;i<s->count;i++) if (Unk_ProcessFromHandle(s->targets[i].handle)==target) return &s->targets[i];
+    if (s->count<=127) {
+        auto* item=&s->targets[s->count];
+        s->count++;
+        item->handle=handle59(target);
+        memset(item->data,0,0x33);
+        return item;
     }
-    auto* item=&s->targets[s->count++];
-    item->handle=handle59(target);
-    memset(item->data,0,0x33);
-    return item;
+    sub_0c84610(6);
+    sub_0c84a70("Overflow - too many objects damaged in explosion\n");
+    return nullptr;
 }
 
 

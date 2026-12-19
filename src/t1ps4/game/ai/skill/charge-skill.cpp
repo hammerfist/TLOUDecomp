@@ -14,6 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/process.h"          // Process, Clock, Unk_ProcessFromHandle
 #include "unk/bound-frame.h"      // BoundFrame, Locator, UnkQ_InvRotate
@@ -367,12 +368,10 @@ void Unk_ChargeState::MoveTo()
 
 // Static data (0x1587f40): four integers set by the initialiser [V]; no readers in this TU (the
 // same values as close-in-skill.cpp's g_15883e0).  Type UNRESOLVED.
-struct Unk_ChargeTimes
-{
-    I32 a, b, c, d;
-    Unk_ChargeTimes(I32 a_, I32 b_, I32 c_, I32 d_) : a(a_), b(b_), c(c_), d(d_) {}
-};
-static Unk_ChargeTimes g_1587f40(0, 150, 300, 300);
+static Unk_StaticWord g_1587f40(0);
+static Unk_StaticWord g_1587f44(150);
+static Unk_StaticWord g_1587f48(300);
+static Unk_StaticWord g_1587f4c(300);
 Unk_SkillStateDesc g_1587f50(CreateChargeState, "Charge", 3);
 
 // @func 0x00263710 sym=_GLOBAL__sub_I_charge_skill.cpp

@@ -183,8 +183,7 @@ void sub_05fc8d0(Base* p, Character* player, PlayerMoveSequencer* seq)
 {
     probes(p) = sub_05a97b0();
     p->Base::vf_10(player, seq);
-    at<int>(p, 0x1b0) = 0;
-    at<int>(p, 0x1b4) = 0;
+    at<uint64_t>(p, 0x1b0) = 0;
     sub_05c1c90(addr(p, 0x1bc));
     sub_05af3d0((Unk_05afd30*)addr(p, 0x720), (Process*)player);
 }
@@ -704,9 +703,9 @@ static inline void refresh(void* queue, Character* player)
 void sub_05ffd40(void* p)
 {
     auto* c = owner(p);
-    bool active = sub_05ae270();
-    auto& flags = at<uint8_t>(c, 0x5f0);
-    flags = (flags & ~4) | (active << 2);
+    bool active = sub_05ae270(addr(p, 0x708), (Process*)c);
+    struct Flags { uint8_t bits01 : 2; uint8_t bit2 : 1; uint8_t rest : 5; };
+    at<Flags>(c, 0x5f0).bit2 = active;
     refresh(addr(p, 0x2c0), owner(p));
 }
 
@@ -1184,9 +1183,12 @@ void sub_05fe570(void* p, Process* a)
     auto* instance = sub_09fbd30(layer);
     if (!(at<uint8_t>(instance, 0xfb) & 0x40)) return;
     at<const void*>(p, 0x9a0) = sub_05d4110(a);
-    at<Handle>(p, 0x9a8) = handle((Process*)owner(p));
-    at<uint32_t>(p, 0x9b8) = layer ? at<uint32_t>(layer, 0x20) : 0;
-    at<uint32_t>(p, 0x9bc) = instance ? instance->m_164 : 0;
+    const Handle h = handle((Process*)owner(p));
+    const uint32_t layerId = layer ? at<uint32_t>(layer, 0x20) : 0;
+    const uint32_t instanceId = instance ? instance->m_164 : 0;
+    at<Handle>(p, 0x9a8) = h;
+    at<uint32_t>(p, 0x9b8) = layerId;
+    at<uint32_t>(p, 0x9bc) = instanceId;
     at<bool>(p, 0x9c0) = false;
     at<int>(p, 0x9c4) = 1;
     at<bool>(p, 0x9c8) = true;

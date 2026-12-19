@@ -54,7 +54,7 @@ bool sub_0062a30();
 void sub_04f9930();
 void sub_00d8a60(Unk_BodyManager*);
 Character* GetPlayer(I32);
-bool sub_04ab7a0(U32);
+U32 sub_04ab7a0(U32); // 0x4ab7a0 returns 0/1 in eax (callers use the full register)
 void sub_0becb40(void**,void*);
 Unk_TaskNodeDef* sub_0832f40(Unk_TaskGraph*,Unk_TaskVisitFn,void*,bool);
 #include "unk/sce-net.h"

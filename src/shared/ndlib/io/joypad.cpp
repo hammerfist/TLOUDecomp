@@ -236,32 +236,40 @@ float sub_0a44670(const Unk_Joypad *pad, uint32_t axis)
 {
     const Unk_StickCalib &c = g_1742fb0[pad->m_port][axis];
     float v = pad->m_raw[axis] - c.m_center;
+    float deadZone = c.m_deadZone;
+    float scale = c.m_scale;
     if (v > 0.0f) {
-        float m = v - c.m_deadZone;
+        float m = v - deadZone;
         m = (0.0f > m) ? 0.0f : m;
-        float r = c.m_scale * m;
+        float r = scale * m;
         return (1.0f < r) ? 1.0f : r;
     }
-    float m = v + c.m_deadZone;
+    float m = v + deadZone;
     m = (0.0f < m) ? 0.0f : m;
-    float r = c.m_scale * m;
+    float r = scale * m;
     return (-1.0f > r) ? -1.0f : r;
+}
+
+static inline void Unk_CalibrateAxis(Unk_StickCalib *out, const float *raw, float deadZone)
+{
+    out->m_center = *raw;
+    out->m_deadZone = deadZone;
+    float range = 0.95f - fabsf(out->m_center) - out->m_deadZone;
+    if (range <= 0.0f) {    // a NaN range keeps the centre (jb at 0xa44716)
+        range = 0.95f - out->m_deadZone;
+        out->m_center = 0.0f;
+    }
+    out->m_scale = 1.0f / range;
 }
 
 static inline void Unk_Calibrate(Unk_StickCalib *out, const float *raw, float deadZone)
 {
     float dz = (deadZone > 0.0f) ? deadZone : 0.0f;
     dz = (dz < 0.75f) ? dz : 0.75f;
-    for (int i = 0; i < 4; i++) {
-        out[i].m_center = raw[i];
-        out[i].m_deadZone = dz;
-        float range = 0.95f - fabsf(raw[i]) - dz;
-        if (!(0.0f < range)) {
-            range = 0.95f - dz;
-            out[i].m_center = 0.0f;
-        }
-        out[i].m_scale = 1.0f / range;
-    }
+    Unk_CalibrateAxis(&out[0], &raw[0], dz);
+    Unk_CalibrateAxis(&out[1], &raw[1], dz);
+    Unk_CalibrateAxis(&out[2], &raw[2], dz);
+    Unk_CalibrateAxis(&out[3], &raw[3], dz);
 }
 
 // @func 0x00a446e0
@@ -313,23 +321,36 @@ void sub_0a44aa0(Unk_Joypad *pad, bool value, uint32_t priority)
     sub_0bca420(kSuspendSetting, &pad->m_suspended, (const uint8_t *)&value, priority, &duration, 1.0f);
 }
 
-static inline bool Unk_StickTest(const Unk_Joypad *pad, const Unk_JoypadCommand *cmd)
+// Body of sub_0a457c0; the original inlines it in both stick tests with the range [0.2, 1].
+static inline void Unk_ScaledStick(const Unk_Joypad *pad, Unk_JoypadVec2 *out, int32_t stick, float deadZone, float maxValue)
 {
-    const float *v = (cmd->m_stick == 0) ? pad->m_left : pad->m_right;
-    float x = v[0], y = v[1];
-    float len = sqrtf(x * x + y * y);
-    float nx = 0.0f, ny = 0.0f;
-    if (len > 0.2f) {
-        float r = 1.0f / sqrtf(x * x + y * y);
-        nx = x * r;
-        ny = y * r;
+    const float *sticks[2] = { pad->m_left, pad->m_right };
+    const Unk_JoypadVec2 *v = (const Unk_JoypadVec2 *)sticks[stick];
+    float len = sqrtf(v->x * v->x + v->y * v->y);
+    *out = *v;
+    float thr = (0.1f > deadZone) ? 0.1f : deadZone;
+    if (len > thr) {
+        float r = 1.0f / sqrtf(out->x * out->x + out->y * out->y);
+        out->x = out->x * r;
+        out->y = out->y * r;
+    } else {
+        out->x = 0.0f;
+        out->y = 0.0f;
     }
-    float t = (len + -0.2f) / 0.8f;
+    float t = (len - deadZone) / (maxValue - deadZone);
     t = (t > 0.0f) ? t : 0.0f;
     t = (t < 1.0f) ? t : 1.0f;
     t = t + (1.0f - t) * 0.0f;    // INFERRED: an inlined lerp with a zero start
-    float ox = t * nx, oy = t * ny;
-    return oy * oy + ox * ox > cmd->m_stickThreshold * cmd->m_stickThreshold;
+    out->x = t * out->x;
+    out->y = t * out->y;
+}
+
+static inline bool Unk_StickTest(const Unk_Joypad *pad, const Unk_JoypadCommand *cmd)
+{
+    Unk_JoypadVec2 o;
+    Unk_ScaledStick(pad, &o, cmd->m_stick, 0.2f, 1.0f);
+    float xx = o.x * o.x;
+    return o.y * o.y + xx > cmd->m_stickThreshold * cmd->m_stickThreshold;
 }
 
 static inline Unk_JoypadAttachment *Unk_FindAttachment(const Unk_Joypad *pad, uint32_t id)
@@ -350,7 +371,8 @@ static inline bool Unk_AttachmentTest(const Unk_Joypad *pad, const Unk_JoypadCom
     if (a == NULL)
         return false;
     float now = Unk_ClockNow(pad->m_clockIndex);
-    return cmd->m_attachmentTime > now - a->vf_18();
+    float elapsed = now - a->vf_18();
+    return cmd->m_attachmentTime > elapsed;
 }
 
 // @func 0x00a44b40
@@ -557,30 +579,7 @@ bool sub_0a456c0(Unk_Joypad *pad, uint32_t cmdId)
 // (zero below max(0.1, deadZone)).  Used by joypad-stick-pressed-towards?.
 void sub_0a457c0(const Unk_Joypad *pad, Unk_JoypadVec2 *out, int32_t stick, float deadZone, float maxValue)
 {
-    const float *v = (stick == 0) ? pad->m_left : pad->m_right;
-    float x = v[0], y = v[1];
-    out->x = x;
-    out->y = y;
-    float len = sqrtf(x * x + y * y);
-    float thr = (0.1f > deadZone) ? 0.1f : deadZone;
-    float nx, ny;
-    if (len > thr) {
-        float r = 1.0f / sqrtf(x * x + y * y);
-        nx = x * r;
-        ny = y * r;
-        out->x = nx;
-        out->y = ny;
-    } else {
-        nx = ny = 0.0f;
-        out->x = 0.0f;
-        out->y = 0.0f;
-    }
-    float t = (len - deadZone) / (maxValue - deadZone);
-    t = (t > 0.0f) ? t : 0.0f;
-    t = (t < 1.0f) ? t : 1.0f;
-    t = t + (1.0f - t) * 0.0f;
-    out->x = t * nx;
-    out->y = t * ny;
+    Unk_ScaledStick(pad, out, stick, deadZone, maxValue);
 }
 
 // @func 0x00a458a0
@@ -609,17 +608,18 @@ void sub_0a45930(Unk_Joypad *pad, uint32_t cmdId)
 // Undo sub_0a45930: held buttons of the command get a fresh press time.
 void sub_0a45be0(Unk_Joypad *pad, uint32_t cmdId)
 {
-    int32_t frame = Unk_GetClock(pad->m_clockIndex)->m_frame;
+    float frame = (float)Unk_GetClock(pad->m_clockIndex)->m_frame;
     const Unk_JoypadCommand *cmd = sub_0a44e30(pad, cmdId);
     if (cmd == NULL || cmd->m_buttons == NULL)
         return;
     const Unk_JoypadButtonReqList *list = cmd->m_buttons;
-    float now = (float)frame / 300.0f;
+    float now = frame / 300.0f;
     for (int i = 0; i < list->m_count; i++) {
         uint64_t m = list->m_items[i].m_mask;
         if ((pad->m_buttons & m) && (pad->m_disabled & m)) {
-            for (int b = 0; b < kNumTimedButtons; b++)
-                if (m & (1ull << b))
+            uint64_t bit = 1;
+            for (int b = 0; b < kNumTimedButtons; b++, bit <<= 1)
+                if (bit & m)
                     pad->m_pressTime[b] = now;
         }
         pad->m_disabled &= ~m;
@@ -651,16 +651,16 @@ void sub_0a45d10(Unk_Joypad *pad, uint32_t cmdId)
         return;
     const Unk_JoypadButtonReqList *list = cmd->m_buttons;
     for (int i = 0; i < list->m_count; i++) {
-        uint64_t m = list->m_items[i].m_mask;
-        switch (list->m_items[i].m_type) {
+        const auto &item = list->m_items[i];
+        switch (item.m_type) {
         case 2:
-            pad->m_buttons |= m;
+            pad->m_buttons |= item.m_mask;
             // fall through
         case 4:
-            pad->m_pressed |= m;
+            pad->m_pressed |= item.m_mask;
             // fall through
         case 8:
-            pad->m_released |= m;
+            pad->m_released |= item.m_mask;
             break;
         default:
             break;
@@ -671,8 +671,7 @@ void sub_0a45d10(Unk_Joypad *pad, uint32_t cmdId)
 // @func 0x00a45da0
 void sub_0a45da0(Unk_Joypad *pad, Unk_JoypadVec2 v)
 {
-    pad->m_left[0] = v.x;
-    pad->m_left[1] = v.y;
+    memcpy(pad->m_left, &v, sizeof(v));   // one 8-byte store [V 0xa45da0]
 }
 
 // @func 0x00a45db0
@@ -712,7 +711,7 @@ void sub_0a45fb0(Unk_JoypadDisableList *list, uint32_t nameId, int32_t mode,
 // @func 0x00a46110
 // joypad-disable-commands-timed: each id gets a slot (its live slot, else the
 // last expired one) disabled for `seconds`.
-void sub_0a46110(Unk_Joypad *pad, int32_t unused, const uint32_t *ids, int32_t count, float seconds)
+void sub_0a46110(Unk_Joypad *pad, float seconds, int32_t unused, const uint32_t *ids, int32_t count)
 {
     (void)unused;
     for (int n = 0; n < count; n++) {
@@ -726,8 +725,9 @@ void sub_0a46110(Unk_Joypad *pad, int32_t unused, const uint32_t *ids, int32_t c
                 slot = i;
         }
         if (slot >= 0) {
-            pad->m_timed[slot].m_id = ids[n];
-            sub_0a75080(&pad->m_timed[slot].m_until, seconds);
+            auto *pTimed = &pad->m_timed[slot];
+            pTimed->m_id = ids[n];
+            sub_0a75080(&pTimed->m_until, seconds);
         }
     }
 }
@@ -1011,7 +1011,7 @@ float sub_0a47260(float value, float deadZone, float maxValue)
 }
 
 // @func 0x00a47290
-void sub_0a47290(void)
+void sub_0a47290(Unk_Joypad *pad)
 {
 }
 

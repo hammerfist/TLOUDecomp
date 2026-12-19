@@ -14,11 +14,12 @@ typedef uint64_t U64;
 // @func 0x00a6cdd0 sym=_ZL11sub_0a6cdd0PKcibS0_z
 ND_TU_STATIC_HELPERS(sub_0a6cd10, sub_0a6cdd0)
 
-// @func 0x00a6cef0 sym=_ZN17Unk_HkGroupFilterC1Ev
+// @func 0x00a6cef0 sym=_ZN17Unk_HkGroupFilterC2Ev
 Unk_HkGroupFilter::Unk_HkGroupFilter()
 {
     m_type = 2;
-    memset(field_48, 0xff, sizeof(field_48));
+    for (size_t i = 0; i < sizeof(field_48) / sizeof(field_48[0]); ++i)
+        field_48[i] = ~0ull;
 }
 
 // The deleting variants use Unk_HkReferencedObject::operator delete (size at +8).

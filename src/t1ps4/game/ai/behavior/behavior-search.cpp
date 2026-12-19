@@ -20,6 +20,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/process.h"
 #include "unk/simd-vec.h"
@@ -217,7 +218,7 @@ BehaviorSearch::Params::Params()
       field_58(0xffffffff), field_60(_mm_setzero_ps()), field_70(-1.0f)
 {
     m_lookAim = Unk_LookAimMode_1494ef8();
-    field_50 = 0.04565112292766571f;
+    field_50 = 0x3d3afcac;
 }
 
 // @func 0x001155a0 sym=_ZN14BehaviorSearch11TypeFactoryEPvS0_
@@ -850,12 +851,10 @@ bool BehaviorSearch::SolveTrafficJam::vf_30()
 
 // Static data (0x1577438): the same four integers as in other AI TUs (a header-level object,
 // INFERRED); no readers here.
-struct Unk_AiTimes
-{
-    I32 a, b, c, d;
-    Unk_AiTimes(I32 a_, I32 b_, I32 c_, I32 d_) : a(a_), b(b_), c(c_), d(d_) {}
-};
-Unk_AiTimes g_1577438(0, 150, 300, 300);
+static Unk_StaticWord g_1577438(0);
+static Unk_StaticWord g_157743c(150);
+static Unk_StaticWord g_1577440(300);
+static Unk_StaticWord g_1577444(300);
 
 Unk_FsmStateDesc g_15774d8;
 Unk_FsmStateDesc g_15774f0;

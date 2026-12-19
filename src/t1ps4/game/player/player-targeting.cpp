@@ -1567,9 +1567,7 @@ bool Unk_TargetManager::sub_04b9020() const
 {
     const float* pTimes = (const float*)LookupPointer(0xe550ae4b);
     Unk_ProcessFromHandle(m_4378.m_pRec, m_4378.m_id);   // result unused [V 0x4b903a..0x4b90a6]
-    if (!m_4392 || !m_4390)
-        return false;
-    return pTimes[1] > (float)(sub_0a74fc0()->m_frame - m_4388) / 300.0f;
+    return m_4392 && m_4390 && (float)(sub_0a74fc0()->m_frame - m_4388) / 300.0f < pTimes[1];
 }
 
 // @func 0x004b90f0
@@ -1577,9 +1575,7 @@ bool Unk_TargetManager::sub_04b90f0() const
 {
     const float* pTimes = (const float*)LookupPointer(0xe550ae4b);
     Unk_ProcessFromHandle(m_4378.m_pRec, m_4378.m_id);   // result unused
-    if (!m_4391 || !m_4390)
-        return false;
-    return pTimes[1] > (float)(sub_0a74fc0()->m_frame - m_4388) / 300.0f;
+    return m_4391 && m_4390 && (float)(sub_0a74fc0()->m_frame - m_4388) / 300.0f < pTimes[1];
 }
 
 // @func 0x004b91c0
@@ -1587,9 +1583,7 @@ bool Unk_TargetManager::sub_04b91c0() const
 {
     const float* pTimes = (const float*)LookupPointer(0xe550ae4b);
     Unk_ProcessFromHandle(m_4378.m_pRec, m_4378.m_id);   // result unused
-    if (!m_4390)
-        return false;
-    return pTimes[0] > (float)(sub_0a74fc0()->m_frame - m_4388) / 300.0f;
+    return m_4390 && (float)(sub_0a74fc0()->m_frame - m_4388) / 300.0f < pTimes[0];
 }
 
 // @func 0x004b9290

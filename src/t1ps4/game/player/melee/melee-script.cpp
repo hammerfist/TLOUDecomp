@@ -1,4 +1,5 @@
 // TU 593. [V] addresses from the supplied ELF. Helpers inferred by player9.
+#define UNK_HASHTABLE_H_FILE "../../shared/src\\corelib/containers/hashtable.h"
 #include "unk/melee-script.h"
 
 namespace {
@@ -70,8 +71,9 @@ Unk_ScriptValue sub_05edea0(int argc, Unk_ScriptValue* argv, const void* self)
     auto* list = static_cast<const List*>(LookupPointer(0x4a3f21bb));
     for (I32 i = 0; i < list->count; ++i) {
         if (list->data[i].id == id) {
-            auto* values = static_cast<const I32*>(sub_03a6f50(g_15c1f80));
-            return Unk_SV(values[0x79c + i + 2]);
+            const U32 index = U32(i) + 0x79c;
+            auto* values = static_cast<const I32*>(sub_03a6f50(g_15c1f80)) + 2;
+            return Unk_SV(values[index]);
         }
     }
     return Unk_SV(0);
@@ -543,7 +545,7 @@ void sub_05f1d60(Unk_15f8ba0* self, U32, U32 id, U32, void* symbol, U64 definiti
         entry.state = it.node->value.state;
         table.Erase(it);
     }
-    sub_05f21d0(&table, id, entry, 0);
+    table.Insert(id, entry, 0);
     notify(self->field_80);
     notify(self->field_78);
 }
@@ -588,27 +590,24 @@ void sub_05f2040(Unk_15f8ba0* self, U32 key, Unk_ScriptObserverArg)
 // @func 0x005f20a0
 void sub_05f20a0(Unk_15f8ba0* self)
 {
-    const Unk_AllocContext context = {0x3d};
+    Unk_AllocContext context = {0x3d};
     PushAllocator(&context, "", 0, "");
     self->table.Init(1190, "", 0, "");
     PopAllocator();
 }
 
-// @func 0x005f21d0
-Unk_05ee770::Iter sub_05f21d0(Unk_05ee770* table, U32 key, const Unk_05edfa0& entry, I32 mode)
-{
-    return table->Insert(key, entry, mode);
-}
+// @func 0x005f21d0 sym=_ZN13Unk_HashTableIj11Unk_05edfa0E6InsertEjRKS0_i
+template Unk_05ee770::Iter Unk_05ee770::Insert(U32 key, const Unk_05edfa0& value, I32 mode);
 
 // @func 0x005f2360
 void sub_05f2360(const Unk_05eed90* def, Unk_05f2970* names, Unk_05f27e0* visited)
 {
     if (!def || visited->Find(def).node != visited->EndNode())
         return;
-    sub_05f27e0(visited, def, def->field_00, 0);
+    visited->Insert(def, def->field_00, 0);
     auto record = [names](U32 id) {
         if (id && names->Find(id).node == names->EndNode())
-            sub_05f2970(names, id, "", 0);
+            names->Insert(id, "", 0);
     };
     for (auto* clip : def->clips) {
         if (clip) {
@@ -626,17 +625,11 @@ void sub_05f2360(const Unk_05eed90* def, Unk_05f2970* names, Unk_05f27e0* visite
     }
 }
 
-// @func 0x005f27e0
-Unk_05f27e0::Iter sub_05f27e0(Unk_05f27e0* table, const Unk_05eed90* key, const U32& value, I32 mode)
-{
-    return table->Insert(key, value, mode);
-}
+// @func 0x005f27e0 sym=_ZN13Unk_HashTableIPK11Unk_05eed90jE6InsertES2_RKji
+template Unk_05f27e0::Iter Unk_05f27e0::Insert(const Unk_05eed90* key, const U32& value, I32 mode);
 
-// @func 0x005f2970
-Unk_05f2970::Iter sub_05f2970(Unk_05f2970* table, U32 key, const char* const& value, I32 mode)
-{
-    return table->Insert(key, value, mode);
-}
+// @func 0x005f2970 sym=_ZN13Unk_HashTableIjPKcE6InsertEjRKS1_i
+template Unk_05f2970::Iter Unk_05f2970::Insert(U32 key, const char* const& value, I32 mode);
 
 // @func 0x005f2af0
 void sub_05f2af0(void* self, FILE* file, const Unk_05edfa0* entry, Unk_05ef670* list)
@@ -644,10 +637,10 @@ void sub_05f2af0(void* self, FILE* file, const Unk_05edfa0* entry, Unk_05ef670* 
     const auto* edges = entry->definition->edges;
     if (!edges)
         return;
-    for (U32 i = 0; i < edges->count; ++i) {
-        const auto* edge = edges->data[i];
-        if (!sub_05ee7f0(reinterpret_cast<const U32*>(edge), 0x811ec3e6))
+    for (auto* it = edges->data; it != edges->data + edges->count; ++it) {
+        if (!sub_05ee7f0(reinterpret_cast<const U32*>(*it), 0x811ec3e6))
             continue;
+        const auto* edge = *it;
         const char* style = sub_05f2db0(self, edge);
         if (edge->links)
             sub_05f2ed0(self, file, "", entry->definition, edge->links, style ? style : "", list);
@@ -691,17 +684,40 @@ const char* sub_05f2db0(void*, const Unk_05f2db0* edge)
     }
 }
 
+// Q14: stand-in for the edge printer, which emits nothing in this build; sub_05f2af0 still passes it
+// every argument [V 0x5f2b77..0x5f2bb3].
+inline void printEdge593(void*, FILE*, const Unk_05eed90*, const void*, const char*, Unk_05ef670*) {}
+
 // @func 0x005f2ed0
-void sub_05f2ed0(void*, FILE*, const char* text, const Unk_05eed90*, const Unk_05f0b40* links, const char*, Unk_05ef670*)
+void sub_05f2ed0(void* self, FILE* file, const char* text, const Unk_05eed90* def, const Unk_05f0b40* links,
+                 const char* style, Unk_05ef670* list)
 {
     // [V] The retail path scans the string for resolved IDs but emits no edge.
-    visitLinks(links, [text](const U32* id) {
-        if (LookupPointerOrDefault(*id, nullptr)) {
+    visitLinks(links, [&](const U32* id) {
+        if (const void* target = LookupPointerOrDefault(*id, nullptr)) {
             const char* p = text;
             while (*p)
                 ++p;
+            printEdge593(self, file, def, target, style, list);
         }
     });
+}
+
+// Q14: inline with the owner as first argument, as the members they stand for: the callers still
+// pass their owner on [V 0x5f3088].
+inline void addObject593(void*, Unk_05f2fe0* table, const void* key, U32 type, U32 bytes)
+{
+    if (key && table->Find(key).node == table->EndNode()) {
+        Unk_05f3a30 entry = {type, bytes};
+        table->Insert(key, entry, 0);
+    }
+}
+inline void addLinks593(void*, Unk_05f2fe0* table, const Unk_05f0b40* links)
+{
+    if (links && table->Find(links).node == table->EndNode()) {
+        Unk_05f3a30 entry = {0x072c408f, 64 + links->ids->count * 4 + links->children->count * 8};
+        table->Insert(links, entry, 0);
+    }
 }
 
 // @func 0x005f2fe0
@@ -709,16 +725,21 @@ void sub_05f2fe0(void* self, Unk_05f2fe0* table, const Unk_05eed90* def)
 {
     if (!def || table->Find(def).node != table->EndNode())
         return;
-    sub_05f3a30(table, def, {0xce09f833, 0xa0}, 0);
+    Unk_05f3a30 entry = {0xce09f833, 0xa0};
+    table->Insert(def, entry, 0);
     for (auto* clip : def->clips)
         sub_05f3250(self, table, clip);
     auto* data = def->field_38;
-    if (data && table->Find(data).node == table->EndNode())
-        sub_05f3a30(table, data, {0x2854db14, U32(data->size)}, 0);
+    if (data && table->Find(data).node == table->EndNode()) {
+        Unk_05f3a30 dataEntry = {0x2854db14, U32(data->size)};
+        table->Insert(data, dataEntry, 0);
+    }
     sub_05f3370(self, table, def->edges);
     auto* extra = def->field_90;
-    if (extra && table->Find(extra).node == table->EndNode())
-        sub_05f3a30(table, extra, {0xce09f833, *extra * 12 + 0x18}, 0);
+    if (extra && table->Find(extra).node == table->EndNode()) {
+        Unk_05f3a30 extraEntry = {0xce09f833, *extra * 12 + 0x18};
+        table->Insert(extra, extraEntry, 0);
+    }
 }
 
 // @func 0x005f31e0
@@ -729,27 +750,20 @@ I32 CompareSizeNodes(const Unk_05f31e0* a, const Unk_05f31e0* b)
 }
 
 // @func 0x005f3250
-void sub_05f3250(void*, Unk_05f2fe0* table, const Unk_05f3250* clip)
+void sub_05f3250(void* self, Unk_05f2fe0* table, const Unk_05f3250* clip)
 {
     if (!clip || table->Find(clip).node != table->EndNode())
         return;
-    sub_05f3a30(table, clip, {0x3d386b6f, 0x30}, 0);
-    auto* extra = clip->field_10;
-    if (extra && table->Find(extra).node == table->EndNode())
-        sub_05f3a30(table, extra, {0xa680bd10, 8}, 0);
+    Unk_05f3a30 entry = {0x3d386b6f, 0x30};
+    table->Insert(clip, entry, 0);
+    addObject593(self, table, clip->field_10, 0xa680bd10, 8);
 }
 
-// @func 0x005f3a30
-Unk_05f2fe0::Iter sub_05f3a30(Unk_05f2fe0* table, const void* key, const Unk_05f3a30& value, I32 mode)
-{
-    return table->Insert(key, value, mode);
-}
+// @func 0x005f3a30 sym=_ZN13Unk_HashTableIPKv11Unk_05f3a30E6InsertES1_RKS2_i
+template Unk_05f2fe0::Iter Unk_05f2fe0::Insert(const void* key, const Unk_05f3a30& value, I32 mode);
 
-// @func 0x005f3ed0
-Unk_05f3ed0::Iter sub_05f3ed0(Unk_05f3ed0* table, U32 key, const Unk_05f3a30& value, I32 mode)
-{
-    return table->Insert(key, value, mode);
-}
+// @func 0x005f3ed0 sym=_ZN13Unk_HashTableIj11Unk_05f3a30E6InsertEjRKS0_i
+template Unk_05f3ed0::Iter Unk_05f3ed0::Insert(U32 key, const Unk_05f3a30& value, I32 mode);
 
 // @func 0x005f4430
 void sub_05f4430()
@@ -831,21 +845,8 @@ bool sub_05eee10(const Unk_05f3250* a, const Unk_05f3250* b, Unk_05ef350* list)
     return false;
 }
 
-namespace {
-void addObject593(Unk_05f2fe0* table, const void* key, U32 type, U32 bytes)
-{
-    if (key && table->Find(key).node == table->EndNode())
-        sub_05f3a30(table, key, {type, bytes}, 0);
-}
-void addLinks593(Unk_05f2fe0* table, const Unk_05f0b40* links)
-{
-    if (links && table->Find(links).node == table->EndNode())
-        sub_05f3a30(table, links, {0x072c408f, 64 + links->ids->count * 4 + links->children->count * 8}, 0);
-}
-}
-
 // @func 0x005f3bc0
-void sub_05f3bc0(void*, Unk_05f2fe0* table, const Unk_05f2db0* edge)
+void sub_05f3bc0(void* self, Unk_05f2fe0* table, const Unk_05f2db0* edge)
 {
     if (!edge || table->Find(edge).node != table->EndNode()) return;
     struct Names { I32 pad, count; const U32* keys; const char** values; };
@@ -857,18 +858,19 @@ void sub_05f3bc0(void*, Unk_05f2fe0* table, const Unk_05f2db0* edge)
             break;
         }
     }
-    sub_05f3a30(table, edge, {type, 0x4c}, 0);
-    addObject593(table, read593<const void*>(edge, 0x28), 0xa680bd10, 8);
-    addObject593(table, read593<const void*>(edge, 0x30), 0xa680bd10, 8);
-    addObject593(table, read593<const void*>(edge, 0), 0xa680bd10, 8);
-    addLinks593(table, edge->links);
+    Unk_05f3a30 entry = {type, 0x4c};
+    table->Insert(edge, entry, 0);
+    addObject593(self, table, read593<const void*>(edge, 0x28), 0xa680bd10, 8);
+    addObject593(self, table, read593<const void*>(edge, 0x30), 0xa680bd10, 8);
+    addObject593(self, table, read593<const void*>(edge, 0), 0xa680bd10, 8);
+    addLinks593(self, table, edge->links);
 }
 
 // @func 0x005f3370
 void sub_05f3370(void* self, Unk_05f2fe0* table, const Unk_05f3370* list)
 {
     if (!list || table->Find(list).node != table->EndNode()) return;
-    sub_05f3a30(table, list, {0x2ba38e79, 16 + list->count * 8}, 0);
+    table->Insert(list, {0x2ba38e79, 16 + list->count * 8}, 0);
     for (U32 i = 0; i < list->count; ++i) {
         auto edge = list->data[i];
         U32 type = read593<U32>(edge, -4);
@@ -877,20 +879,20 @@ void sub_05f3370(void* self, Unk_05f2fe0* table, const Unk_05f3370* list)
             sub_05f3bc0(self, table, edge);
             break;
         case 0xf73e7692: {
-            sub_05f3a30(table, edge, {type, 0x34}, 0);
+            table->Insert(edge, {type, 0x34}, 0);
             auto ids = read593<const Unk_05f0b40::Ids*>(edge, 0x10);
-            if (ids) addObject593(table, ids, 0x072c408f, 32 + 4 * ids->count);
+            if (ids) addObject593(self, table, ids, 0x072c408f, 32 + 4 * ids->count);
             auto bytes = read593<const Unk_05f18e0*>(edge, 0x20);
-            if (bytes) addObject593(table, bytes, 0x98ee9683, bytes->size);
+            if (bytes) addObject593(self, table, bytes, 0x98ee9683, bytes->size);
             break;
         }
         case 0x303de816: case 0x74bb012d: case 0xb2a07891: case 0xa5029a97:
-            sub_05f3a30(table, edge, {type, type == 0x303de816 || type == 0xb2a07891 ? 0x2cu : 0x34u}, 0);
-            addObject593(table, read593<const void*>(edge, 0), 0xa680bd10, 8);
-            if (type == 0xb2a07891 || type == 0xa5029a97) addLinks593(table, edge->links);
+            table->Insert(edge, {type, type == 0x303de816 || type == 0xb2a07891 ? 0x2cu : 0x34u}, 0);
+            addObject593(self, table, read593<const void*>(edge, 0), 0xa680bd10, 8);
+            if (type == 0xb2a07891 || type == 0xa5029a97) addLinks593(self, table, edge->links);
             if (type == 0xa5029a97) {
                 auto bytes = read593<const Unk_05f18e0*>(edge, 0x28);
-                if (bytes) addObject593(table, bytes, 0x98ee9683, bytes->size);
+                if (bytes) addObject593(self, table, bytes, 0x98ee9683, bytes->size);
             }
             break;
         default: RECON_ASSERT(false, "false", MELEE_SCRIPT_FILE, "AddMeleeEventList", 0x73d);
@@ -969,7 +971,7 @@ void sub_05f0e20(void* self, Unk_05ee770* table)
     for (auto it = objects.Begin(); it.node != objects.EndNode(); Unk_05f2fe0::Advance(it)) {
         auto value = it.node->value;
         auto found = totals.Find(value.type);
-        if (found.node == totals.EndNode()) sub_05f3ed0(&totals, value.type, {value.size, 1}, 0);
+        if (found.node == totals.EndNode()) totals.Insert(value.type, {value.size, 1}, 0);
         else {
             found.node->value.type += value.size;
             ++found.node->value.size;
@@ -1021,7 +1023,7 @@ bool sub_05ef980(void*, U32 command)
             auto& item = aliases->entries[i];
             if (item.skip || names.Find(aliases->keys[i]).node == names.EndNode()) continue;
             if (item.id && names.Find(item.id).node == names.EndNode())
-                sub_05f2970(&names, item.id, "", 0);
+                names.Insert(item.id, "", 0);
         }
     }
 

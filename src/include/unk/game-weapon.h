@@ -338,7 +338,7 @@ public:
     Unk_Vec4 sub_06798b0(Unk_Vec4 rot);                          // 0x6798b0 m_700 rotated
     Unk_ProcessFrames sub_067a0b0();                             // 0x67a0b0 clock frames since spawn (sret)
     U32      GetExplosionSettingsId();                           // 0x67a0e0 [N]
-    const void* sub_067a270();                                   // 0x67a270 LookupPointer of it, or NULL
+    const struct Unk_ExplosionSettings* sub_067a270();           // 0x67a270 LookupPointer of it, or NULL
     void     AddToProjectileLimit();                             // 0x67a2d0 [N]
     U32      FindFreeProjectileLimitSlot();                      // 0x67a360 [N]
     void     RemoveFromProjectileLimit();                        // 0x67a6a0 [N]
@@ -693,12 +693,7 @@ struct Unk_WeaponItemInfo              // 0x28 bytes
     U32 m_24;          // +0x24 [V 0x6c702a] 0 (OnInteract only)
 };
 
-// Script pointers (static initialiser 0x6c79a0): weapon definitions and the gameplay maps.
-extern U32               g_1610340;   // [V] 0; not referenced otherwise
-extern Unk_ScriptPointer g_1610348;   // DC hash table 0x61d589d9
-extern Unk_ScriptPointer g_1610360;   // DC map 0xb4ca46a6 (single player)
-extern Unk_ScriptPointer g_1610378;   // DC map 0x50cf921f (network games)
-extern Unk_ScriptPointer g_1610390;   // DC map 0x8921b9b7 (network games with sub_03eb200)
+// The script pointers g_1610348..g_1610390 are local to process-weapon-base.cpp.
 extern U8                g_16103a8;   // [V 0x6c2bd8] debug switch
 extern Unk_TypeRecord    g_16103b0;   // type record "ProcessWeaponBase" (parent NdAttachableObject)
 extern Unk_StateRecord   g_1610440, g_1610460, g_1610480, g_16104a0;   // Active, Dropped, NetDropped, BrokenBase
@@ -731,7 +726,7 @@ public:
     virtual void vf_340();                                       // +0x340 0x6c3e50 PostAnimUpdate_Async [N]
     virtual void vf_350();                                       // +0x350 0x6c3b20
     virtual bool vf_480(U64) { return true; }                    // +0x480 0x51e0d0 (inline, TU 528; sets al only)
-    virtual U32  vf_660();                                       // +0x660 0x6c22e0 ammo left and not broken (sets al: bool [I])
+    virtual bool vf_660();                                       // +0x660 0x6c22e0 ammo left and not broken (sets al: bool [V])
     virtual void vf_670();                                       // +0x670 0x6c36b0 go to "Dropped"
     virtual void vf_678();                                       // +0x678 0x6c3700 go to "NetDropped"
     virtual void vf_690(U64 pOk, U64 pOut);                      // +0x690 0x6c6760 (U8*, Unk_Vec4*) joint 0xb5afab6e of the last holder
@@ -902,7 +897,7 @@ class Unk_14d4db0 : public Unk_GameInteractControl
 public:
     virtual ~Unk_14d4db0() {}                                                      // 0x6c78b0 / 0x6c78c0
     virtual I32    vf_08(const void* pSelf, Unk_ProcessHandleRec* pRec, U32 id);   // 0x6c6830 DetermineAvailability [N]
-    virtual void   vf_10(Process* pSelf, Process* pWho, bool a);                   // 0x6c6f40 OnInteract [N]
+    virtual void   vf_10(Process* pSelf, Process* pWho, const Unk_InteractAnimArgs* pArgs);                   // 0x6c6f40 OnInteract [N]
     virtual void   vf_20(Process* pSelf) { vf_00(pSelf); }                         // 0x695580 (inline, emitted in TU 667)
     virtual void   vf_28(Process* pSelf, Process* pWho, bool a, bool b);           // 0x6c6d60 RequestInteract [N]
     virtual void   vf_30(Process* pSelf, Process* pWho, U32 c);                    // 0x6c75c0 RequestNetInteract [N]
@@ -940,7 +935,7 @@ const char*                  sub_06c40d0(U32 type);          // 0x6c40d0 name of
 struct Unk_WeaponUpgradeDef;   // defined below by play-8
 const Unk_WeaponUpgradeDef*  sub_06c6700(U32 id);            // 0x6c6700 0x18-byte entry of the DC list 0x90b47563
 // Upgrade data by weapon id and upgrade levels.
-I32   sub_06c40f0(const Unk_WeaponUpgradeData* pData, I32 level, U32 id, I32 type);   // 0x6c40f0 level clamped to the count (id not read)
+signed char sub_06c40f0(const Unk_WeaponUpgradeData* pData, signed char level, U32 id, I32 type);   // 0x6c40f0 level clamped to the count (id not read)
 U32   sub_06c4160(U32 id, I32 type, signed char level);                               // 0x6c4160 level m_00
 const void* sub_06c4230(U32 id, const Unk_WeaponUpgrades* pUp, I32 type);             // 0x6c4230 level m_pData
 float sub_06c4310(U32 id, const Unk_WeaponUpgrades* pUp, I32 type, float def);        // 0x6c4310 level m_08

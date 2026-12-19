@@ -208,8 +208,8 @@ void* sub_0395610(void*, U32 id)
 // @func 0x00395680
 void sub_0395680(void*)
 {
-    // The only remaining effect of the loop is the repeated profile lookup.
-    for (I32 i=0; i<population(); ++i) {}
+    // The only remaining effect is the repeated profile lookup: the counts are not used.
+    counts();
 }
 
 // @func 0x003956d0
@@ -404,11 +404,11 @@ void sub_0397500(void* mgr, int index, const char** text)
 // @func 0x003975d0
 void sub_03975d0(void* mgr, I32 ordinal, const char** text)
 {
-    I32 n = at<I32>(g_15c1f80,0xb00);
-    for (I32 i=0; i<n; ++i) {
-        if ((at<U64>(mgr,0x78+8*(i>>6))>>(i&63))&1) {
+    I64 n = at<I32>(g_15c1f80,0xb00);
+    for (I64 i=0; i<n; ++i) {
+        if (((&at<U64>(mgr,0x78))[U64(i)>>6]>>(i&63))&1) {
             if (!ordinal)
-                return sub_0397500(mgr,i,text);
+                return sub_0397500(mgr,I32(i),text);
             --ordinal;
         }
     }

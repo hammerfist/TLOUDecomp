@@ -1,6 +1,7 @@
 // TU 142, 0x01129a0..0x0112dbf, 9 functions. No source path string. Module from neighboring behaviors.
 // BehaviorInvestigate [N] type registration, vtable 0x1482190 [V]. Member roles inferred.
 // Reconstructed by pending3.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 using namespace Unk_BehaviorCtrl;
 
@@ -52,7 +53,7 @@ void BehaviorInvestigate::vf_50(Unk_Npc* n)
     done=false;
     Behavior::vf_50(n);
     sub_08691d0((Character*)n,"",0,"");
-    action.sub_09c80f0(anim(n),0x55dd5b63,nullptr,false,false,0,.4f,.4f,1,2,0);
+    action.sub_09c80f0(anim(n),0x55dd5b63,0,nullptr,false,false,.4f,.4f,1,2,0);
 }
 
 
@@ -86,14 +87,13 @@ BehaviorInvestigate::~BehaviorInvestigate() {}
 // Compiler-generated deleting destructor.
 
 
-U32 g_1577258[1];
+static Unk_StaticWord g_1577258(0);
 Unk_TypeRecord g_1577260;
 
 
 // @func 0x00112d40 sym=_GLOBAL__sub_I_tu_0142.cpp
 static struct Unk_Init142 {
     Unk_Init142() {
-        g_1577258[0]=0;
 
         const char* name="BehaviorInvestigate";
         U32 type=StringToStringId(name,true);

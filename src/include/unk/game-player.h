@@ -176,7 +176,7 @@ void      sub_04fa0a0();                                                    // p
 void      sub_04fa0f0(Process* pOwner, Unk_Vec4 pos, uint32_t slot, bool b38, bool b39, bool b40,
                       float f, const char* pEffect, Unk_Vec4 color);       // spawn a Flashlight
 Process*  sub_04fa250(void* pAttachData, Unk_Vec4 pos, uint32_t slot, bool b38, bool b40);
-void      sub_04fa340(Process* pOwner, float fov);                          // light fov of the owner's flashlight
+void      sub_04fa340(Process* pOwner, float fov, float unused);                          // light fov of the owner's flashlight
 void      sub_04fa4a0(Process* pOwner, bool on, NdGameObject* pSoundObj);   // switch on / off
 void      sub_04fa7e0(Process* pOwner);                                     // kill the owner's flashlight
 void      FlashlightFaceForward(Process* pProc, bool faceForward);          // 0x4fa950
@@ -869,9 +869,10 @@ bool    sub_04df260(Character* pPlayer);                          // 0x4df260
 float   sub_04df280(Character* pPlayer);                          // 0x4df280
 void    sub_04df380(Character* pPlayer);                          // 0x4df380
 void    sub_04df420(Character* pPlayer);                          // 0x4df420
-void    sub_04df440(float f);                                     // 0x4df440
-float   sub_04df450();                                            // 0x4df450
-void    sub_04df460(float f);                                     // 0x4df460
+// The callers pass the player first; the three bodies ignore it [V 0x5586a3 0x5610dd 0x48761b].
+void    sub_04df440(Character* pPlayer, float f);                 // 0x4df440
+float   sub_04df450(Character* pPlayer);                          // 0x4df450
+void    sub_04df460(Character* pPlayer, float f);                 // 0x4df460
 float   sub_04df470(Character* pPlayer);                          // 0x4df470
 void    sub_04df490(Character* pPlayer);                          // 0x4df490
 float   sub_04df6c0(Unk_ProcessHandleRec* pWeaponRec, uint32_t weaponId, Character* pPlayer);   // 0x4df6c0 handle {rec, id} [V esi 32-bit]
@@ -1804,15 +1805,11 @@ class Unk_CommonAction : public Unk_MoveAction
 {
 public:
     Unk_CommonAction(Unk_CommonMove* pMove, Unk_CommonFinishCondition* pFinish, Unk_CommonUpdate* pUpdate)
-        : m_pMove(pMove), m_pFinishCondition(pFinish), m_pUpdate(pUpdate)   // inline at every user
+        : Unk_MoveAction(kLinkLast), m_pMove(pMove), m_pFinishCondition(pFinish), m_pUpdate(pUpdate)   // inline at every user
     {
-        m_state  = 0;
-        m_id     = -1;
-        m_flags  = 0;
-        m_pOwner = NULL;
         ValidatePointers();
     }
-    virtual ~Unk_CommonAction();                                          // 0x49a690 / 0x49a6a0
+    virtual ~Unk_CommonAction() {}                                        // 0x49a690 / 0x49a6a0; inline [V 0x447b50]
     virtual void vf_10(void* pOwner);                                     // 0x49a220
     virtual void vf_18(void* pOwner);                                     // 0x49a390
     virtual void vf_28(void* pOwner);                                     // 0x49a3e0
@@ -1921,10 +1918,10 @@ public:
 class Unk_14b8da8 : public Unk_CommonUpdate
 {
 public:
-    Unk_14b8da8(uint32_t stateId, const BoundFrame* pApRef, bool b1c, bool b1d, float fadeIn, float f14,
-                float f18);                                                      // 0x497bf0
-    Unk_14b8da8(uint32_t stateId, uint32_t layerId, const BoundFrame* pApRef, bool b1c, bool b1d,
-                float fadeIn, float f14, float f18);                             // 0x497c80
+    Unk_14b8da8(uint32_t stateId, const BoundFrame* pApRef, float fadeIn, float f14, float f18,
+                bool b1c, bool b1d);                                             // 0x497bf0
+    Unk_14b8da8(uint32_t stateId, uint32_t layerId, const BoundFrame* pApRef, float fadeIn, float f14,
+                float f18, bool b1c, bool b1d);                                  // 0x497c80
     virtual void vf_00(Character* pPlayer);                                      // 0x497d10
 
     uint32_t   m_stateId;      // +0x08
@@ -1944,9 +1941,9 @@ static_assert(sizeof(Unk_14b8da8) == 0xa0, "Unk_14b8da8 size");
 class Unk_14b91e0 : public Unk_14b8da8
 {
 public:
-    Unk_14b91e0(uint32_t stateId, uint32_t layerId, const BoundFrame* pApRef, bool b1c, bool b1d, float fadeIn,
-                float f14, float f18, float f94)
-        : Unk_14b8da8(stateId, layerId, pApRef, b1c, b1d, fadeIn, f14, f18), m_94(f94) {}
+    Unk_14b91e0(uint32_t stateId, uint32_t layerId, const BoundFrame* pApRef, float fadeIn, float f14,
+                float f18, bool b1c, bool b1d, float f94)
+        : Unk_14b8da8(stateId, layerId, pApRef, fadeIn, f14, f18, b1c, b1d), m_94(f94) {}
     virtual void vf_00(Character* pPlayer);          // 0x497e90
     float m_94;                                      // +0x94 [V] layer fade target
 };
@@ -2330,8 +2327,8 @@ public:
     virtual U32  vf_260();                                       // +0x260 0x46ac80 look id
     // +0x268 0x46ace0: overrides vf_268, whose U32 placeholder result cannot carry the pointer (proposal).
     struct Unk_Look* CreateCustomLook();                         // +0x268 0x46ace0 [N assert function name]
-    virtual U64  vf_288();                                       // +0x288 0x46c6e0
-    virtual void vf_298(U64 a1, U64 a2);                         // +0x298 0x46ee70
+    virtual void vf_288();                                       // +0x288 0x46c6e0
+    virtual void vf_298(U64 a1, U32 a2);                         // +0x298 0x46ee70
     virtual void vf_2f8(U64 a1);                                 // +0x2f8 0x46a760
     virtual void vf_340();                                       // +0x340 0x469750
     virtual void vf_378(U64 a1);                                 // +0x378 0x46abe0 'SetupAttachSystem' [N]
@@ -2340,10 +2337,10 @@ public:
     virtual U32  vf_4e8();                                       // +0x4e8 0x46ef20
     virtual U32  vf_4f0();                                       // +0x4f0 0x3ae120 (TU 408) 3
     virtual U32  vf_4f8(U64 a1);                                 // +0x4f8 0x46bab0
-    virtual U64  vf_500();                                       // +0x500 0x46cf10
+    virtual void vf_500();                                       // +0x500 0x46cf10
     virtual U64  vf_5c0(U64 a1);                                 // +0x5c0 0x46c720
     virtual U32  vf_5e0(U64 a1, U64 a2);                         // +0x5e0 0x468ee0 'InitializeDrawControl' [N]
-    virtual void vf_610(U64 a1);                                 // +0x610 0x468fd0
+    virtual void vf_610(U32 a1);                                 // +0x610 0x468fd0
     virtual U32  vf_668() = 0;                                   // +0x668 pure again
     // +0x6c0 0x46a710: overrides vf_6c0, declared void in Character; the real result is a bool (proposal).
     bool sub_046a710();                                          // +0x6c0 0x46a710 dead [I]

@@ -346,7 +346,10 @@ void sub_02f01b0(void* p,float value) {
 // @func 0x002f01d0
 void sub_02f01d0(void* p,void* clock,float rate,float low,float high) {
     auto& slider=*(Slider370*)p;
-    slider.target=clamp370(slider.target+rate*at<float>(clock,24),low,high);
+    // Clamped with packed min / max of splats [V 0x2f01d5..0x2f01f0].
+    __m128 hi=_mm_set1_ps(high),lo=_mm_set1_ps(low);
+    __m128 value=_mm_set1_ps(slider.target+rate*at<float>(clock,24));
+    slider.target=_mm_cvtss_f32(_mm_max_ps(_mm_min_ps(value,hi),lo));
 }
 static void smooth370(Slider370& s,float dt,float target,float speed) {
     float x=dt*speed;
@@ -450,23 +453,29 @@ void sub_02f0bb0(void* p) {
     auto& h=at<Unk_ProcessHandle>(p,0xf0);
     if (h.m_pRec && h.m_id && h.m_pRec->m_pProcess && h.m_pRec->m_pProcess->field_8c==h.m_id) return;
     Unk_CameraStartInfo info;
-    info.m_kind=0x5ffffffd;
     at<float>(&info,0x54)=-1;
     at<U8>(&info,0x58)=1;
+    info.m_kind=0x5ffffffd;
     auto mgr=sub_0748060(0);
     auto cfg=at<const Unk_CameraConfig*>(p,0xe8);
     Unk_CameraBlend blend;
     auto cam=(Process*)sub_0749c20(mgr,&cfg,&blend,&info);
-    h.m_pRec=cam?cam->m_pHandle:nullptr;
-    h.m_id=cam?cam->field_8c:0;
+    // Q14: build the handle in a local, then copy it into the slot [V 0x2f0c6f..0x2f0c8a].
+    Unk_ProcessHandle camHandle;
+    camHandle.m_pRec=cam?cam->m_pHandle:nullptr;
+    camHandle.m_id=cam?cam->field_8c:0;
+    h=camHandle;
 }
 
 // @func 0x002f0ca0
 void sub_02f0ca0(void* p) {
     auto h=at<Unk_ProcessHandle>(p,0xf0);
     if (auto cam=Unk_ProcessFromHandle(h.m_pRec,h.m_id)) {
-        Unk_CameraBlend blend;
-        vf<void>(cam,0x1c8,&blend,2);
+        // Only the time word is written [V 0x2f0d2d], after the slot is loaded.
+        auto setBlend=(*(void(***)(void*,const Unk_ProcessFrames*,int))cam)[0x1c8/8];
+        Unk_ProcessFrames time;
+        time.m_value=0;
+        setBlend(cam,&time,2);
     }
 }
 
@@ -777,6 +786,7 @@ bool sub_02f5930(Unk_FsmState* s) {
     return true;
 }
 struct Table370 { I32 count; U32* data; };
+struct Pair370 { U32 id,value; };   // entry of the table at +0xa0
 
 // @func 0x002f2390
 void sub_02f2390(void* p,void* cfg) {
@@ -793,9 +803,9 @@ void sub_02f2410(void* p,void* cfg) {
     at<float>(p,0x144)=0;
     auto& entries=at<Table370*>(cfg,0xa0);
     if (entries) for (I32 i=0;i<entries->count;++i) {
-        auto item=entries->data+2*i;
-        if (sub_0835a50(g_164a780,item[0])) {
-            at<U32>(p,0x144)=item[1];
+        const auto& item=((const Pair370*)entries->data)[i];
+        if (sub_0835a50(g_164a780,item.id)) {
+            at<U32>(p,0x144)=item.value;
             break;
         }
     }
@@ -806,8 +816,8 @@ void sub_02f24a0(void* p) {
     if (!at<U8>(p,0x1f8)) return;
     auto pad=pad370();
     Axis370 axis(pad);
-    int d=cycle370(pad);
-    if (d) at<U8>(p,0x1f9)=d<0;
+    if (pressed370(pad,0x8bb01e6f)) at<U8>(p,0x1f9)=1;
+    else if (pressed370(pad,0x2ac6eb47)) at<U8>(p,0x1f9)=0;
     if (fabsf(axis.x)>.5f) at<U8>(p,0x1f9)=axis.x<0;
 }
 
@@ -1185,7 +1195,7 @@ void sub_02f2000(void* p,I32 mode) {
         const U32 commands[]={0xb420e516,0xabd6b2bd,0xa6688eab,0x101cfcef,0x2b833c32,0x3de433b4,0xc8e948bc,0x697d6393,
             0x2ebf443d,0x994b1606,0xc6bcf05f,0x90e7b79c,0x17becf2,0x59c6a3da,0x52ce592b,0xffd20ef3,
             0x3860f127,0x6b383328,0x870c4603,0x715e51e6,0x5472dbe5,0xb2beed83};
-        sub_0a46110((Unk_Joypad*)((U8*)g_1524a70.field_18+0xe50),0,commands,22,.2f);
+        sub_0a46110((Unk_Joypad*)((U8*)g_1524a70.field_18+0xe50),.2f,0,commands,22);
     }
     g_181a770[0x408]=0;
 }

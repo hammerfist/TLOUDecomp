@@ -587,14 +587,12 @@ void sub_0c51fd0(Unk_T1459RippleGrid* p, Unk_GfxContext* pCtx, void* const* ppCb
 void sub_0c520b0(Unk_T1459RippleGrid* p, Unk_GfxContext* pCtx, void* const* ppCb, int32_t mode)
 {
     sub_0b30860(pCtx);
-    void* pShader;
-    if (mode == 1)
-        pShader = T1459_Shader(0x200);
-    else if (mode == 2)
-        pShader = T1459_Shader(0x208);
+    if (mode == 2)
+        sub_0b327b0(pCtx, T1459_Shader(0x208));
+    else if (mode == 1)
+        sub_0b327b0(pCtx, T1459_Shader(0x200));
     else
-        pShader = T1459_Shader(0x1f8);
-    sub_0b327b0(pCtx, pShader);
+        sub_0b327b0(pCtx, T1459_Shader(0x1f8));
     sub_0b31df0(pCtx, 0, 1, ppCb);
     void* views[2] = { T1459_View(p->m_a0), T1459_View(p->m_80) };
     sub_0b32210(pCtx, 0, 2, views);

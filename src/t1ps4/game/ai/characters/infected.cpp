@@ -961,7 +961,10 @@ using namespace Infected165;
 // @func 0x001352f0
 bool sub_01352f0(Unk_Npc* n)
 {
-    return at<I32>(n,0x44f8)!=none||tick(n)<at<I32>(n,0x44f4);
+    // Q14: both tests are evaluated and or-ed, without a branch (0x135301..0x135310).
+    I32 now=tick(n);
+    bool deadline=at<I32>(n,0x44f8)!=none;
+    return now<at<I32>(n,0x44f4)||deadline;
 }
 
 

@@ -859,7 +859,7 @@ void ProcessWeapon::vf_78(Unk_Event* pEvent)
         if (pEvent->m_numParams > 0)
         {
             const U32 id = sub_0bed100((const BoxedValue*)&pEvent->m_params[0], 0);
-            const U8 slot = sub_07d4ae0(id);
+            const U8 slot = sub_07d4ae0(id).m_value;
             sub_07d47f0((NdGameObject*)Unk_HolderOf(this), slot);
         }
         m_attachIndex = 0xff;
@@ -882,7 +882,7 @@ void ProcessWeapon::vf_78(Unk_Event* pEvent)
         const U32 id = sub_07d5f30();
         if (id)
         {
-            const U8 slot = sub_07d4ae0(id);
+            const U8 slot = sub_07d4ae0(id).m_value;
             sub_07d47f0((NdGameObject*)Unk_HolderOf(this), slot);
         }
         break;
@@ -1420,8 +1420,9 @@ I32 sub_06825c0(U32 id) {
     auto def=(const Unk_FaGameplayDef*)sub_06bf260(id);
     if (!def || !def->m_ammoId) return -1;
     I32 n=RollAmmoDropTable(def->m_80,id);
+    const U32 ammo=def->m_ammoId;
     auto h=Unk_NetGame() ? Unk_ProcessHandle{} : sub_04aac00(0);
-    return RestrictAmmoCount(n,def->m_ammoId,h.m_pRec,h.m_id);
+    return RestrictAmmoCount(n,ammo,h.m_pRec,h.m_id);
 }
 
 // @func 0x00682630
@@ -1531,8 +1532,10 @@ void ProcessWeapon::Dropped::Enter() {
     ProcessWeaponBase::Dropped::Enter();
     auto w=(ProcessWeapon*)m_pOwner;
     for (auto& ref:w->m_particles) Unk_KillParticle(ref,false);
-    Unk_KillParticle(w->m_flame,true);
+    sub_08ce0a0(g_16970f0, &w->m_flame, true);
     sub_0a7f5c0(w->m_hFlameProcess.m_pRec,w->m_hFlameProcess.m_id);
+    w->m_flame.m_p = NULL;
+    w->m_flame.m_gen = 0;
 }
 
 // @func 0x00685a10

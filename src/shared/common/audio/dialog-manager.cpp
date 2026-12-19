@@ -156,7 +156,7 @@ int32_t sub_00148e0(DelayedDialogRequest *self, Unk_ProcessSpawnInfo *spawnInfo)
 void sub_0014710(uint8_t *self) {
     memset(self + 8, 0, 0x10);
     *reinterpret_cast<uint32_t *>(self + 0x18) = 0x58749ac4;
-    *reinterpret_cast<const char **>(self + 0x20) = g_00108afa0;
+    *reinterpret_cast<const char **>(self + 0x20) = "";
     *reinterpret_cast<uint32_t *>(self + 0x28) = 0;
     *reinterpret_cast<void **>(self) = vt_01474148 + 2;
 }
@@ -165,11 +165,12 @@ void sub_0014b10(Process *self, intptr_t delta, uintptr_t lo, uintptr_t hi) {
     char **member = reinterpret_cast<char **>(reinterpret_cast<uint8_t *>(self) + 0xf8);
     char *low = reinterpret_cast<char *>(lo);
     char *high = reinterpret_cast<char *>(hi);
-    if (*member != nullptr) {
-        char **nested = reinterpret_cast<char **>(*member);
-        char *p = *nested;
-        if (p < high && p >= low && p)
-            *nested = p + delta;
+    // Q14: the object pointer is read once into a local, so the range tests keep their order.
+    char **nested = reinterpret_cast<char **>(*member);
+    if (nested != nullptr) {
+        char *inner = *nested;
+        if (inner < high && inner >= low && inner)
+            *nested = inner + delta;
     }
 
     char *p = *member;
@@ -223,13 +224,13 @@ void RequestNextDialog(void *, const ConversationHandle *conversation, void *arg
 }
 
 // @func 0x00017bd0
-uint32_t sub_0017bd0(void) {
+uint32_t sub_0017bd0(void *) {
     return *reinterpret_cast<const uint32_t *>(
         reinterpret_cast<const uint8_t *>(&g_001565d98) + 0x10c);
 }
 
 // @func 0x00017be0
-uint32_t sub_0017be0(void) {
+uint32_t sub_0017be0(void *) {
     return *reinterpret_cast<const uint32_t *>(
         reinterpret_cast<const uint8_t *>(&g_001565d98) + 0x110);
 }
@@ -390,7 +391,7 @@ void sub_0014d40(void) {
         *reinterpret_cast<void **>(manager + 0x78) = observer;
         memset(observer + 8, 0, 0x10);
         *reinterpret_cast<uint32_t *>(observer + 0x18) = 0x58749ac4;
-        *reinterpret_cast<const char **>(observer + 0x20) = g_00108afa0;
+        *reinterpret_cast<const char **>(observer + 0x20) = "";
         *reinterpret_cast<uint32_t *>(observer + 0x28) = 0;
         *reinterpret_cast<void **>(observer) = vt_01474148 + 2;
         sub_0bba720(reinterpret_cast<Unk_ScriptObserver *>(observer));
@@ -410,7 +411,7 @@ void sub_0014d40(void) {
         Unk_Allocator *allocator = reinterpret_cast<Unk_Allocator *>(allocatorStorage);
         sub_0c7e9d0(allocator, nullptr);
         sub_0c7ec20(allocator, memory, allocationSize);
-        PushAllocator(allocator, g_00108afa0, 0, g_00108afa0);
+        PushAllocator(allocator, "", 0, "");
 
         // INFERRED: 0x400-byte error buffer spans to the allocator local; no bound is passed.
         char errorBuffer[0x400];
@@ -440,7 +441,7 @@ void sub_0014f30(void) {
 }
 
 // @func 0x00014f90
-bool sub_0014f90(void) {
+bool sub_0014f90(void*) {
     return g_001565d98.field_106;
 }
 
@@ -460,16 +461,17 @@ bool sub_0014fb0(void *, uint32_t settingId) {
 }
 
 // @func 0x00015020
-bool sub_0015020(void *, uint8_t slot) {
-    if (slot > 0xf)
+// The index arrives as a one-byte class: the function zero-extends sil itself [V 0x15020].
+bool sub_0015020(void *, Unk_FactionArg slot) {
+    if (slot.m_index > 0xf)
         return true;
-    return reinterpret_cast<const uint8_t *>(&g_001565d98)[0x119 + static_cast<size_t>(slot) * 2] == 0;
+    return reinterpret_cast<const uint8_t *>(&g_001565d98)[0x119 + static_cast<size_t>(slot.m_index) * 2] == 0;
 }
 
 // @func 0x00015040
-void sub_0015040(void *, uint8_t slot, bool enabled) {
-    if (slot <= 0xf)
-        reinterpret_cast<uint8_t *>(&g_001565d98)[0x119 + static_cast<size_t>(slot) * 2] =
+void sub_0015040(void *, Unk_FactionArg slot, bool enabled) {
+    if (slot.m_index <= 0xf)
+        reinterpret_cast<uint8_t *>(&g_001565d98)[0x119 + static_cast<size_t>(slot.m_index) * 2] =
             static_cast<uint8_t>(enabled) ^ 1;
 }
 
@@ -513,14 +515,17 @@ bool sub_0015160(Process *process, void *) {
 
 // @func 0x00015180
 bool sub_0015180(void *, uint32_t id) {
-    const auto *ids = reinterpret_cast<const uint32_t *>(g_001565d50);
+    const auto *ids = g_001565d50.m_id;
     return (ids[0] == id) | (ids[1] == id) | (ids[2] == id) | (ids[3] == id);
 }
 
 // @func 0x000151b0
 bool sub_00151b0(void *, uint32_t id) {
-    const auto *ids = reinterpret_cast<const uint32_t *>(g_001565d50);
-    return (ids[1] == id) | (ids[2] == id) | (ids[3] == id);
+    const auto *ids = g_001565d50.m_id;
+    bool found = ids[1] == id;   // Q14: one store per test keeps the order of the three tests
+    found |= ids[2] == id;
+    found |= ids[3] == id;
+    return found;
 }
 
 // @func 0x000151d0
@@ -561,7 +566,7 @@ uint32_t sub_0015240(void *self, const Unk_Conversation *params, const uint32_t 
     if (key == 0)
         return 1;
 
-    const auto *knownIds = reinterpret_cast<const uint32_t *>(g_001565d50);
+    const auto *knownIds = g_001565d50.m_id;
     const uint32_t candidateId = params->field_04.m_value;
     uint32_t matchedSlot = 0;
     while (matchedSlot < 4 && knownIds[matchedSlot] != candidateId)
@@ -742,7 +747,7 @@ int32_t sub_0014d30(void) {
 }
 
 // @func 0x00014f80
-void sub_0014f80(void) {
+void sub_0014f80(void *) {
     g_001565d98.field_106 = 0;
 }
 
@@ -811,14 +816,11 @@ void sub_0016820(void *, bool enabled, const uint8_t *context) {
     if (!enabled)
         return;
 
-    const int32_t count = g_001565d98.field_100;
-    if (count <= 0)
-        return;
-
     const uint32_t key = *reinterpret_cast<const uint32_t *>(context + 0x30);
     const uint32_t frame = *reinterpret_cast<const uint32_t *>(
         reinterpret_cast<const uint8_t *>(g_1524a70.field_18) + 0x58);
-    for (int32_t i = 0; i < count; ++i) {
+    // Q14: the count is read again on every pass.
+    for (int32_t i = 0; i < g_001565d98.field_100; ++i) {
         const uintptr_t tableAddress = static_cast<uintptr_t>(g_001565d98.field_80[i]) + 8;
         auto *entry = static_cast<uint8_t *>(sub_0bbdbf0(
             reinterpret_cast<const Unk_DcHashTable *>(tableAddress), key));
@@ -914,7 +916,7 @@ void RequestDialog(void *manager, uint32_t flags, int32_t numSpeakers,
     // The context released on failure is the stack-passed context (r12 = [rbp+0x10] at 0x17147).
     void *releaseContext = context;
     {
-        ScopedTempAllocator temp(g_00108afa0, 0, g_00108afa0);
+        ScopedTempAllocator temp("", 0, "");
 
         RECON_ASSERTF(numSpeakers > 0, "numSpeakers > 0",
                       "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/dialog-manager.cpp",
@@ -934,7 +936,7 @@ void RequestDialog(void *manager, uint32_t flags, int32_t numSpeakers,
             for (int32_t i = 0; i < numSpeakers; ++i) {
                 FactEntry entry;
                 Unk_BoxedValue speakerValue;
-                entry.m_key = *reinterpret_cast<const uint32_t *>(g_001565d50 + i * sizeof(uint32_t));
+                entry.m_key = g_001565d50.m_id[i];
                 *reinterpret_cast<uint32_t *>(&speakerValue) = speakerIds[i];
                 speakerValue.m_type = 3;
                 sub_0becd80(Unk_AsBoxed(&entry.m_value), Unk_AsBoxed(&speakerValue));
@@ -955,20 +957,20 @@ void sub_0016fc0(void *, uint32_t flags, const FactDictionary *facts,
                   const ConversationHandle *conversation, void *context) {
     void *releaseContext = context;
     {
-        ScopedTempAllocator temp(g_00108afa0, 0, g_00108afa0);
-        const auto *firstSpeaker = sub_077c4c0(g_1643645, *reinterpret_cast<const uint32_t *>(g_001565d50),
+        ScopedTempAllocator temp("", 0, "");
+        const auto *firstSpeaker = sub_077c4c0(g_1643645, g_001565d50.m_id[0],
                                                facts);
         if (firstSpeaker == nullptr) {
             sub_0776d40(&g_1642b90,
                         "Dialog request '%s': no 'speaker found in context facts dict\n",
-                        g_00108afa0);
+                        "");
         } else {
             if (sub_077c4c0(g_1643645,
-                            *reinterpret_cast<const uint32_t *>(g_001565d50 + 4), facts) != nullptr &&
+                            g_001565d50.m_id[1], facts) != nullptr &&
                 sub_077c4c0(g_1643645,
-                            *reinterpret_cast<const uint32_t *>(g_001565d50 + 8), facts) != nullptr) {
+                            g_001565d50.m_id[2], facts) != nullptr) {
                 (void)sub_077c4c0(g_1643645,
-                                  *reinterpret_cast<const uint32_t *>(g_001565d50 + 12), facts);
+                                  g_001565d50.m_id[3], facts);
             }
             RequestDialogInternal(nullptr, flags, facts, conversation, context);
             releaseContext = nullptr;
@@ -983,8 +985,10 @@ void sub_0016fc0(void *, uint32_t flags, const FactDictionary *facts,
 void sub_0017270(void *, uint32_t flags, const uint8_t *speaker,
                  const FactDictionary *facts, const ConversationHandle *conversation,
                  void *context) {
-    const uint32_t speakerId = *reinterpret_cast<const uint32_t *>(speaker + 0xa8);
-    RequestDialog(const_cast<FactDictionary *>(facts), flags, 1, &speakerId, facts,
+    // Q14: a one-member class, not a scalar: the id sits in an 8-aligned slot [V 0x17288].
+    struct SpeakerId { uint32_t m_id; };
+    const SpeakerId speakerId = {*reinterpret_cast<const uint32_t *>(speaker + 0xa8)};
+    RequestDialog(const_cast<FactDictionary *>(facts), flags, 1, &speakerId.m_id, facts,
                   conversation, context);
 }
 
@@ -1004,12 +1008,14 @@ void sub_00172f0(void *manager, uint32_t flags, const Process *firstSpeaker,
                  const Process *secondSpeaker, const Process *thirdSpeaker,
                  const FactDictionary *facts, const ConversationHandle *conversation,
                  void *context) {
-    const uint32_t speakerIds[3] = {
+    // Q14: the array is wrapped in a class, for its 8-aligned slot [V 0x1732b].
+    struct SpeakerIds { uint32_t m_ids[3]; };
+    const SpeakerIds speakerIds = {{
         *reinterpret_cast<const uint32_t *>(reinterpret_cast<const uint8_t *>(firstSpeaker) + 0xa8),
         *reinterpret_cast<const uint32_t *>(reinterpret_cast<const uint8_t *>(secondSpeaker) + 0xa8),
         *reinterpret_cast<const uint32_t *>(reinterpret_cast<const uint8_t *>(thirdSpeaker) + 0xa8),
-    };
-    RequestDialog(manager, flags, 3, speakerIds, facts, conversation, context);
+    }};
+    RequestDialog(manager, flags, 3, speakerIds.m_ids, facts, conversation, context);
 }
 
 // @func 0x00017340
@@ -1144,14 +1150,18 @@ Unk_Vec4 sub_0018200(const uint8_t *self, StringId32 key, const Unk_Vec4 *def) {
     return *def;
 }
 
+// Entity-db table of an owner (+0x68); read again for every call [V 0x18277, 0x182f5, 0x1833e].
+static inline const Unk_EntityDbTable *OwnerDbTable(const uint8_t *owner) {
+    return *reinterpret_cast<const Unk_EntityDbTable *const *>(owner + 0x68);
+}
+
 // @func 0x00018250
 uint32_t sub_0018250(const uint8_t *self, StringId32 key) {
     const uint8_t *owner = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
     uint32_t count = 0;
     if (owner != nullptr) {
-        const auto *table = *reinterpret_cast<const Unk_EntityDbTable *const *>(owner + 0x68);
-        Unk_EntityDbRecord *record = sub_079eae0(table, key);
-        while (record != sub_079eb30(table) && record->m_key == key) {
+        Unk_EntityDbRecord *record = sub_079eae0(OwnerDbTable(owner), key);
+        while (record != sub_079eb30(OwnerDbTable(owner)) && record->m_key == key) {
             ++count;
             record = reinterpret_cast<Unk_EntityDbRecord *>(
                 reinterpret_cast<uint8_t *>(record) + sizeof(Unk_EntityDbRecord));
@@ -1166,20 +1176,17 @@ int32_t sub_00182c0(const uint8_t *self, StringId32 key, StringId32 *out,
     const uint8_t *owner = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
     int32_t count = 0;
     if (owner != nullptr) {
-        const auto *table = *reinterpret_cast<const Unk_EntityDbTable *const *>(owner + 0x68);
-        Unk_EntityDbRecord *record = sub_079eae0(table, key);
-        if (record != sub_079eb30(table)) {
-            do {
-                if (record->m_key != key)
-                    break;
-                if (record->m_pValue != nullptr) {
-                    const StringId32 value = sub_079eba0(record->m_pValue, def);
-                    if (count < maxCount && *def != value)
-                        out[count++] = value;
-                }
-                record = reinterpret_cast<Unk_EntityDbRecord *>(
-                    reinterpret_cast<uint8_t *>(record) + sizeof(Unk_EntityDbRecord));
-            } while (record != sub_079eb30(table));
+        for (Unk_EntityDbRecord *record = sub_079eae0(OwnerDbTable(owner), key);
+             record != sub_079eb30(OwnerDbTable(owner));
+             record = reinterpret_cast<Unk_EntityDbRecord *>(
+                 reinterpret_cast<uint8_t *>(record) + sizeof(Unk_EntityDbRecord))) {
+            if (record->m_key != key)
+                break;
+            if (record->m_pValue != nullptr) {
+                const StringId32 value = sub_079eba0(record->m_pValue, def);
+                if (count < maxCount && *def != value)
+                    out[count++] = value;
+            }
         }
     }
     return count;
@@ -1203,7 +1210,7 @@ void *DelayedDialogRequest::$TypeFactory(void *, void *existing) {
 // @func 0x00018370
 int sub_0018370(void) {
     g_001565d40 = 0;
-    memcpy(g_001565d50, g_00108af60, 0x10);
+    memcpy(&g_001565d50, g_00108af60, 0x10);
     memcpy(g_001565d60, g_00108af70, 0x10);
     memcpy(g_001565d70, g_00108af80, 0x10);
     memcpy(g_001565d80, g_00108af90, 0x10);
@@ -1245,7 +1252,7 @@ static const char kDialogSource[] =
 template<class T> static T& at10(const void* p,U32 offset) {
     return *reinterpret_cast<T*>((U8*)p + offset);
 }
-static U32 speakerKey10(U32 i) { return at10<U32>(g_001565d50,4*i); }
+static U32 speakerKey10(U32 i) { return g_001565d50.m_id[i]; }
 static bool valid10(const ConversationHandle& h) {
     return h.m_pRecord && h.m_id && at10<U32>(h.m_pRecord,4)==h.m_id;
 }
@@ -1313,15 +1320,19 @@ void sub_00179e0(void*,Process* speaker,void* info) {
     if (!tag) return;
     U32 dialog=sub_09d4640(tag);
     if (!dialog) return;
-    if (auto* overrideTag=sub_0a0c330(at10<void*>(info,8),0xb01c028e)) {
+    // Q14: the named speaker is a result variable, replaced only when found [V 0x17a43..0x17a6c].
+    auto* overrideTag=sub_0a0c330(at10<void*>(info,8),0xb01c028e);
+    decltype(sub_07eaa10(0)) named=nullptr;
+    if (overrideTag) {
         U32 id=sub_09d4640(overrideTag);
-        if (id && id!=0xffb75566)
-            if (auto* obj=sub_07eaa10(id)) speaker=obj;
+        if (id!=0xffb75566 && id) named=sub_07eaa10(id);
     }
+    if (named) speaker=named;
     RECON_ASSERTF(speaker,"pSpeaker",kDialogSource,"HandleTriggeredEffect",0x6a3,
                   "DialogManager: dialog-effect '%s' triggered with no speaker","");
-    U32 id=at10<U32>(speaker,0xa8);
-    RequestDialog(nullptr,dialog,1,&id,nullptr,&g_16207d0,nullptr);
+    // INFERRED: a 4-byte class object, from its own 8-aligned stack slot [V 0x17afa].
+    struct SpeakerId { U32 m_value; } id={at10<U32>(speaker,0xa8)};
+    RequestDialog(nullptr,dialog,1,&id.m_value,nullptr,&g_16207d0,nullptr);
 }
 
 static bool regionFact10(FactDictionary* dict,U32 key,U32 count,const U32* ids) {

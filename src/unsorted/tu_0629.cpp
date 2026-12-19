@@ -279,7 +279,9 @@ static void releaseTexture(Process* p) {
 // @func 0x0064da60
 I32 sub_064da60(Process* p,void* info) {
     p->m_flags&=~0x20000u;
-    sub_0bc8260(150,{p->m_pHandle,p->field_8c},1,1,3.402823466e38f);
+    Unk_ProcessHandle h={};
+    if (p) h={p->m_pHandle,p->field_8c};   // the image tests p here, after the flag store [V 0x64da78]
+    sub_0bc8260(150,h,1,1,3.402823466e38f);
     at<void*>(p,0xf8)=nullptr;
     return sub_0654080(p,info);
 }
@@ -294,8 +296,9 @@ void sub_064dac0(Process* p) {
 void sub_064db10(Process* p) {
     releaseTexture(p);
     p->Process::vf_158();
-    I32 frames=600;
-    sub_0bc8410(0,150,&frames,1,1.f);
+    Unk_ProcessFrames frames;  // Q14: as in sub_064f270, a frame-count object
+    frames.m_value=600;
+    sub_0bc8410(0,150,&frames.m_value,1,1.f);
 }
 
 // @func 0x0064db70
@@ -434,9 +437,10 @@ void Unk_WaitForBootLoad629::Enter() { frame=0; }
 // @func 0x0064e220
 void Unk_WaitForBootLoad629::Update() { vf<void>(m_pOwner,0x210); }
 static void want629(const char* name) {
+    auto mgr=g_1524a70.field_40;   // read before the constructor [V 0x64e292]
     WantLoadInfo request(name);
     request.m_flags|=3;
-    sub_0794650(g_1524a70.field_40,&request);
+    sub_0794650(mgr,&request);
 }
 
 // @func 0x0064e260
@@ -660,11 +664,12 @@ void sub_064f050(Process* p,Unk_Event* event) { sub_0838a40(p,event); }
 
 // @func 0x0064f060
 void sub_064f060(Process* p) {
-    switch (eval629(p,0)) {
-    case 0x17ee2ac8: vf<void>(p,0x180); break;
-    case 0x2061c32f: vf<void>(p,0x188); break;
-    case 0x7af354b4: sub_0a7f2f0(p,"error"); break;
-    }
+    // Q14: tests written in the reverse of the image's compare order (0x17ee2ac8, 0x7af354b4,
+    // 0x2061c32f); the ids are distinct, so the order does not change behaviour.
+    U32 r=eval629(p,0);
+    if (r==0x2061c32f) vf<void>(p,0x188);
+    else if (r==0x7af354b4) sub_0a7f2f0(p,"error");
+    else if (r==0x17ee2ac8) vf<void>(p,0x180);
     sub_0655e00(p);
 }
 
@@ -677,8 +682,11 @@ void sub_064f230(Process* p) {
 // @func 0x0064f270
 void sub_064f270(Process* p) {
     sub_0655e00(p);
-    I32 frames=at<I32>(p,0xf8);
-    if (sub_0a7ddf0(p,&frames)) {
+    // Q14: the frame count is a Unk_ProcessFrames object (its own 8-aligned slot in the image);
+    // the callee is declared with its I32.
+    Unk_ProcessFrames frames;
+    frames.m_value=at<I32>(p,0xf8);
+    if (sub_0a7ddf0(p,&frames.m_value)) {
         if (node(p)->m_pInfo->field_08&2) vf<void>(p,0x180);
         else vf<void>(p,0x188);
     }

@@ -32,7 +32,7 @@ struct Settings {
 const Settings* settings() {return (const Settings*)LookupPointer(0x70ef29a0);}
 void decrement(float& t,float delta)
 {
-    if(t>0.f) {t-=delta; if(t<0.f) t=0;}
+    if(t>0.f) {const float left=t-delta; t=0.f>left?0.f:left;}
 }
 }
 
@@ -287,11 +287,17 @@ void sub_0072f20(Difficulty* d,U32 task)
 bool Unk_15198f8::sub_0073190()
 {
     auto cfg=settings();
-    if(!cfg) return allowed;
+    if(!cfg) return allowed!=0;
     I32 times=0;
     sub_04f4990(g_15eed78,&times,0x0aee329a);
-    if(times>=cfg->limit || !allowed) return false;
-    return now()-m_24>I32((crafted?cfg->after:cfg->before)*60*300);
+    if(times<cfg->limit) {
+        if(allowed) {
+            if(!crafted && now()-m_24>I32(cfg->before*60*300)) return true;
+            if(crafted && now()-m_24>I32(cfg->after*60*300)) return true;
+        }
+        return false;
+    }
+    return false;
 }
 
 // @func 0x00073280

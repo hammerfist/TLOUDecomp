@@ -259,12 +259,8 @@ Locator sub_08a1d20(const Unk_PlatformControl* self)
 {
     Locator loc(_mm_setzero_ps(), _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f));
     if (Process* p = FromHandle(self->m_hOwner)) {
-        // INFERRED: slot +0x418 returns a Locator pointer here; game-object.h declares
-        // NdGameObject::vf_418 as U32 vf_418(U64), so the slot is called directly (PROPOSAL:
-        // fix that declaration).
-        typedef const Locator* (*Unk_LocatorFn)(Process*, U64);
-        const Unk_LocatorFn fn = (Unk_LocatorFn)(*(void***)p)[0x418 / 8];
-        if (const Locator* pLoc = fn(p, 0))
+        // INFERRED: the locator is the first member of the rigid body.
+        if (const Locator* pLoc = (const Locator*)((NdGameObject*)p)->vf_418(0))
             loc = *pLoc;
     }
     return loc;

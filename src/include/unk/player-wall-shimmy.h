@@ -12,11 +12,15 @@ struct Unk_ShimmyPath {
     Unk_Vec4 normal;
     I32 index;
     bool flags[5];
-    explicit Unk_ShimmyPath(Unk_CatmullRom* spline = NULL) : index(-1)
+    explicit Unk_ShimmyPath(Unk_CatmullRom* spline = NULL)
     {
         sub_078b000(&handle, spline);
-        flags[0] = flags[3] = true;
-        flags[1] = flags[4] = false;
+        index = -1;   // after the handle is built [V 0x455897]
+        // Q14: flags set one by one in this order.
+        flags[0] = true;
+        flags[1] = false;
+        flags[3] = true;
+        flags[4] = false;
     }
 };
 static_assert(sizeof(Unk_ShimmyPath) == 0x30, "path");

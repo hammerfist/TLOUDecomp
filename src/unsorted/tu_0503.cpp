@@ -1,5 +1,6 @@
 // TU 503, 0x4d7360..0x4d7cd0, 22 functions. No source path.
 // Between PlayerSnapshot and player-death.cpp. [N] Player / FrontEnd at 0x4d7ccb.
+#include "unk/static-init.h"
 #include "unk/player-front-end.h"
 
 struct Unk_14bb4a0 : MoveActionController
@@ -77,7 +78,7 @@ void Unk_14bb4a0::vf_30()
 inline void Unk_14bb4a0::appendFrame(uint32_t id, const BoundFrame& frame, float fade, float phase)
 {
     void* mem = operator new(sizeof(Unk_14b9260));
-    auto* update = new Unk_14b8d98(id, &frame, false, false, fade, fade, phase);
+    auto* update = new Unk_14b8d98(id, &frame, fade, fade, phase, false, false);
     auto* action = new (mem) Unk_14b9260(new Unk_14b9008);
     action->m_pUpdate = update;
     action->ValidatePointers();
@@ -213,14 +214,13 @@ void Unk_14bb528::Update()
     sub_054ca70(this);
 }
 
-uint32_t g_15eab40;
+static Unk_StaticWord g_15eab40(0);
 Unk_StateRecord g_15eab48;
 // @func 0x004d7c80 sym=_GLOBAL__sub_I_tu_0503.cpp
 static struct Init503
 {
     Init503()
     {
-        g_15eab40 = 0;
         sub_001b9a0(&g_15eab48, "Player", "FrontEnd", sub_04d73a0,
                     StringToStringId("FrontEnd", true), 6);
     }

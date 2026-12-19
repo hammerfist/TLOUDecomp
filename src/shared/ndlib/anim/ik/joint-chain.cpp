@@ -1183,7 +1183,8 @@ Unk_JointChain_14eb760::~Unk_JointChain_14eb760()
 // arguments (copied into a stack array), forwarded to slot 14.
 bool Unk_JointChain_14eb760::vf_68(Process* pObj, uint32_t rootJoint, int count, ...)
 {
-    uint32_t endJoints[count];
+    // Q14: 16 spare bytes, then rounded up to 16 [V 0xa1a122..0xa1a14e].
+    uint32_t* endJoints = (uint32_t*)(((uintptr_t)__builtin_alloca(count * sizeof(uint32_t) + 0x10) + 0xf) & ~(uintptr_t)0xf);
     va_list args;
     va_start(args, count);
     for (int i = 0; i < count; i++)

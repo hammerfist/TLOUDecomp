@@ -13,9 +13,10 @@ Unk_StateRecord g_1568ec0;
 #include "unk/ndlib-io.h"
 #include "unk/startup.h"
 #include "unk/render.h"
-Unk_TypeRecord g_1568da0;
-U32 g_1568d98;
-bool g_1568d9c;
+// Only this TU touches these (direct rip-relative access in the image).
+static Unk_TypeRecord g_1568da0;
+static U32 g_1568d98;
+static bool g_1568d9c;
 extern U8 g_181a770[],g_1590222,g_1565b20;
 extern Unk_CameraConfig g_162d1a0;
 extern void* vt_1476468[];
@@ -132,14 +133,18 @@ void ProcessMenuCamera::Active::Enter()
     g_1568d9c=false;
 }
 
+static inline Unk_ProcessFrames Unk_ZeroFrames()
+{
+    Unk_ProcessFrames frames;
+    frames.m_value=0;
+    return frames;
+}
+
 // @func 0x0003e840
 void ProcessMenuCamera::Active::Exit()
 {
-    if (auto c=(CameraControl*)Unk_ProcessFromHandle(camera.m_pRec,camera.m_id)) {
-        Unk_ProcessFrames frames;
-        frames.m_value=0;
-        c->vf_1c8(frames,2);
-    }
+    if (auto c=(CameraControl*)Unk_ProcessFromHandle(camera.m_pRec,camera.m_id))
+        c->vf_1c8(Unk_ZeroFrames(),2);   // Q14: frames built as an argument temporary (stored after the vtable load)
     g_1568d9c=true;
 }
 

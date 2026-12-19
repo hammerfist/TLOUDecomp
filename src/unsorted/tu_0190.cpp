@@ -88,7 +88,7 @@ void Unk_1492db0::UpdateStatus()
     auto npc=sub_0095ba0(Unk_NavCharProcess(GetCharacter()));
     if (!npc) return;
     if (auto layer=flashlightLayer(npc))
-        if (g_157dc29) sub_09c6e90((AnimLayer*)layer,1,.2f);
+        if (g_157dc29) sub_09c6e90((AnimLayer*)layer,.2f,1);
     if (state!=1 && state!=2) return;
     if (gesture) {
         auto owner=sub_0095ba0(Unk_NavCharProcess(GetCharacter()));
@@ -198,7 +198,7 @@ bool Unk_1492db0::transition(Character* npc,void* settings,bool draw)
     U32 layerAnim=draw ? at<U32>(settings,0xac) : 0;
     if (!draw || layerAnim) {
         if (auto layer=flashlightLayer(npc)) {
-            if (g_157dc29) sub_09c6e90((AnimLayer*)layer,1,.2f);
+            if (g_157dc29) sub_09c6e90((AnimLayer*)layer,.2f,1);
             else {
                 if (draw) {
                     Unk_AnimSimplePlayParams params;

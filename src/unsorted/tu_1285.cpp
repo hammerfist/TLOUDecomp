@@ -237,7 +237,7 @@ void sub_0aefe60(const Unk_Rect_14d7f10* pRect, Unk_WindowContext* ctx, uint32_t
 {
     va_list args;
     va_start(args, d);
-    sub_0bad000(ctx, a, b, fmt, args, (float)pRect->field_10 + x, (float)pRect->field_08 + y, c, d);
+    sub_0bad000(ctx, (float)pRect->field_10 + x, (float)pRect->field_08 + y, c, d, a, b, fmt, args);
     va_end(args);
 }
 
@@ -316,8 +316,11 @@ struct Unk_T1285Mouse {
 
 // @func 0x00aeffc0
 Unk_T1285Container::Unk_T1285Container()
-    : m_children(), m_count(0), m_captured(-1), m_side(1)
 {
+    m_count = 0;
+    m_captured = -1;
+    m_side = 1;
+    memset(m_children, 0, sizeof m_children);
 }
 
 // Hit test shared by the forwarding slots: visible child whose rect holds p (edges inclusive).

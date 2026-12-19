@@ -1207,9 +1207,10 @@ const char* Unk_Jm14f2f78::OnReturn(Unk_JmParser* parser)
     if (parser == &m_18) {
         int32_t n = (int32_t)m_18.m_28;
         int32_t vtxIdx = m_78 / 2;
-        m_80[vtxIdx].m_numWeights = n;
+        auto& weights = m_80[vtxIdx];   // m_80 is read once for these two stores [V 0xc2e147]
+        weights.m_numWeights = n;
         if (n == 0) {
-            m_80[vtxIdx].m_08 = NULL;
+            weights.m_08 = NULL;
         } else {
             m_80[vtxIdx].m_08 = new uint16_t[n];
             for (int32_t i = 0; i < n; i++)
@@ -2530,12 +2531,13 @@ Unk_Jm_c31790::Unk_Jm_c31790(Unk_JmGeoCounts* counts, Unk_GeometryDesc* desc)
 // Default flags: kCastsShadows and kCastsLocalShadows.
 const char* Unk_Jm_c31790::StructBegin()
 {
+    // Q14: counters cleared before the memset, m_1020 first (the original store order).
+    m_1020 = 0;
+    m_1018 = 0;
+    m_101c = 0;
     memset(&m_f90, 0, sizeof(m_f90) + sizeof(m_1008));
     m_1008[2] = true;
     m_1008[6] = true;
-    m_1018 = 0;
-    m_101c = 0;
-    m_1020 = 0;
     return NULL;
 }
 

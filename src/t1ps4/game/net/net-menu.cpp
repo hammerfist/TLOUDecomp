@@ -23,6 +23,10 @@
 #include "unk/menu-data.h"
 #include "unk/ndlib-io.h"
 #include "unk/state-script.h"
+// File-local: only this TU touches them, always addressed directly (mov [rip+g]).
+static int g_15dd560,g_15dd918,g_15dd9a0,g_15dd9a4,g_15dd9a8,g_15dd9b8,g_15dd9bc,g_15dd9c0,g_15dd9c4,g_15dd9c8,g_15dd9cc,g_15dd9d0,g_15dd9d8,g_15dd9dc,g_15dd9e0;
+static float g_15dd5a4;
+static bool g_15dd9d4;
 
 // @func 0x0040ee00
 void sub_040ee00(const int32_t* result)
@@ -393,7 +397,8 @@ void sub_040a570(Unk_NetMenuEvent* e)
     }
 }
 
-extern int g_15dd910, g_15dd9ec, g_15dd7d4, g_15dd7d0, g_151f838;
+extern int g_15dd9ec, g_151f838;
+static int g_15dd910, g_15dd7d4, g_15dd7d0;
 extern uint32_t g_15ddb10[8], g_15ddb30;
 extern Unk_NpId g_15c31a0, g_15c31f4, g_15c3218;
 extern uint8_t g_151dc18;
@@ -1844,7 +1849,7 @@ void sub_0410780(const int32_t* result)
     }
 }
 
-extern int g_15dd610;
+static int g_15dd610;
 extern uint64_t g_15c31c8;
 void* sub_0c0d270(void* list, const Unk_NpId* id);
 int sub_0c0d410(void* list, const Unk_NpId* id);

@@ -18,7 +18,7 @@ void* sub_03f2a10(void*, void*);
 void sub_0414650(void*, uint32_t);
 void sub_0414680(void*);
 void sub_0414810(void*);
-void sub_0415820(void*, uint32_t, uint32_t);
+void sub_0415820(void*, uint32_t, bool);   // [V] low byte stored as is, 0x415893
 void sub_04e0ab0(void*, Character*, const Unk_Vec4*, float);
 
 #include "unk/ndphys.h"

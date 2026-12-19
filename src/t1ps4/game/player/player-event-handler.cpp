@@ -47,7 +47,7 @@
 #define PLAYER_EVENT_HANDLER_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-event-handler.cpp"
 
 #define UNK_VCALL(R, obj, off, ...) \
-    ((R(*)(void*, ##__VA_ARGS__))((*(void***)(obj))[(off) / 8]))
+    ((*(R (***)(void*, ##__VA_ARGS__))(obj))[(off) / 8])
 #define UNK_AT(T, p, off) (*(T*)((U8*)(p) + (off)))
 
 // One fact of a dictionary set through map-array Set (same idiom as faction.cpp).

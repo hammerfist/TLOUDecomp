@@ -13,13 +13,19 @@ ND_TU_STATIC_HELPERS(sub_09acf50,sub_09ad010)
 // @func 0x009ad130
 void sub_09ad130(Unk_BlockCipher* p,uint32_t* left,uint32_t* right)
 {
-    Unk_Feistel::transform(p,left,right,0,1);
+    // The 64-bit round index is the loop counter (cmp rax, 0x10).
+    for (int64_t i=0;i<16;++i)
+        Unk_Feistel::round(p,left,right,i);
+    Unk_Feistel::finish(p,left,right,16,17);
 }
 
 // @func 0x009ad1b0
 void sub_09ad1b0(Unk_BlockCipher* p,uint32_t* left,uint32_t* right)
 {
-    Unk_Feistel::transform(p,left,right,17,-1);
+    // The 64-bit round index is the loop counter, counting down (cmp rax, 1; jg).
+    for (int64_t i=17;i>1;--i)
+        Unk_Feistel::round(p,left,right,i);
+    Unk_Feistel::finish(p,left,right,1,0);
 }
 
 // The caller in net-drm.cpp discards the status returned in eax.

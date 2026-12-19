@@ -18,7 +18,7 @@ void sub_0381680(Unk_NetPlayerTracker*);
 void sub_03e71a0();
 U8* sub_03f4b10(void*);
 void sub_03ff880(void*);
-const U8* sub_03f9400();
+const U8* sub_03f9400(void* mgr);
 bool sub_03fdb10(Process*,void*);
 void sub_03ecc20();
 namespace Unk_Mgr {

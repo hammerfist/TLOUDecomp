@@ -3,20 +3,6 @@
 #include "unk/tu_0420.h"
 using namespace Unk_CustomMenu;
 
-// Q14: Reset the texture fields in order, then copy tint and alpha together for the final paired store.
-static inline void plainIcon(Row* r, I32 kind)
-{
-    r->kind = kind;
-    r->texture = nullptr;
-    r->param = 0;
-    r->tableLo = r->tableHi = 0;
-    r->texIndex = ~0u;
-    r->extra = 0;
-    struct IconStyle { U32 tint; float alpha; };
-    const IconStyle style{~0u, 1.0f};
-    __builtin_memcpy(reinterpret_cast<U8*>(r) + __builtin_offsetof(Row, tint), &style, sizeof(style));
-}
-
 // @func 0x003e3480
 const char* sub_03e3480(U32 id)
 {
@@ -251,7 +237,7 @@ void sub_03e4540(Row* r)
     } else if (part && part->m_tintId) {
         I32 index=d.tint[category()];
         auto palette=colors(part->m_tintId);
-        if (palette && index<palette->m_count) r->tint=palette->m_items[index].rgb();
+        if (palette && index<palette->m_count) r->tint.color=palette->m_items[index].rgb();
     }
 }
 
@@ -270,7 +256,7 @@ void sub_03e4820(Row* r)
     I32 count=palette->m_count;
     switch (r->op) {
     case 2: if (!r->label) r->text=""; break;
-    case 4: if (!r->icon) icon(r,30,nullptr,palette->m_items[r->index].rgb()); break;
+    case 4: if (!r->icon) icon(r,30,nullptr,Tint{palette->m_items[r->index].rgb(),1}); break;
     case 5: r->index=g_15d1a30; break;
     case 6: r->index=count-1LL; break;
     case 9: sub_03e8410(p); break;
@@ -369,7 +355,7 @@ void sub_03e5010(Row* r)
     case 4:
         if (!r->icon) {
             image(r,sub_037f450(p,r->index));
-            r->tint=sub_037f4f0(p,r->index)|0xff000000;
+            r->tint.color=sub_037f4f0(p,r->index)|0xff000000;
         }
         break;
     case 5: r->index=layerIndex(); break;
@@ -418,7 +404,7 @@ void sub_03e52c0(Row* r)
     case 4:
         if (!r->icon) {
             image(r,sub_037f5d0(p,i,r->index));
-            r->tint=sub_037ff70(p)|0xff000000;
+            r->tint.color=sub_037ff70(p)|0xff000000;
         }
         if (U32(r->icon)==0xbb36238e) showLock(r,shape(r->index),slot);
         break;
@@ -454,7 +440,7 @@ void sub_03e5670(Row* r)
 {
     if (r->op==4 && r->icon==0x7782c9f4) {
         image(r,sub_037f450(g_1598730,layerIndex()));
-        r->tint=sub_037ff70(g_1598730)|0xff000000;
+        r->tint.color=sub_037ff70(g_1598730)|0xff000000;
     }
 }
 
@@ -469,7 +455,7 @@ void sub_03e56f0(Row* r)
         if (!r->icon) {
             icon(r,30);
             U32 rgb=sub_037fff0(p,U8(r->index));
-            r->tint=0xff000000|(rgb<<16)|(rgb&0xff00)|U8(rgb>>16);
+            r->tint.color=0xff000000|(rgb<<16)|(rgb&0xff00)|U8(rgb>>16);
         }
         break;
     case 5: r->index=g_151dc2c; break;
@@ -547,8 +533,8 @@ void sub_03e5b20(Row* r)
     auto& layer=Unk_Emblem::selected(g_1598730);
     if (r->op==9 && !layer.image && !layer.color) layer.color=7;
     if (r->op==4) {
-        plainIcon(r, 30);
-        r->tint=sub_037ff70(g_1598730)|0xff000000;
+        icon(r, 30);
+        r->tint.color=sub_037ff70(g_1598730)|0xff000000;
     }
 }
 
@@ -647,7 +633,7 @@ void sub_03e5d50(Row* r)
 void sub_03e6440(Row* r)
 {
     if (r->op==4 && r->icon==0x3ba253e5 && sub_0406fa0(g_15dd3b0,screen(),5,-1,-1))
-        plainIcon(r, 50);
+        icon(r, 50);
 }
 
 // @func 0x003e64c0
@@ -676,5 +662,5 @@ void sub_03e6570(Row* r)
 void sub_03e6600(Row* r)
 {
     if (r->op==4 && r->icon==0x3ba253e5 && sub_0406fa0(g_15dd3b0,screen(),3,2,-1))
-        plainIcon(r, 50);
+        icon(r, 50);
 }

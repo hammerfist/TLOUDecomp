@@ -166,7 +166,8 @@ Unk_Vec4 Unk_CoverEdge::sub_050f7a0() const
 // @func 0x0050f850
 Unk_Vec4 Unk_CoverEdge::sub_050f850(Unk_Vec4 p)
 {
-    m_ref.AsEdgePoint()->sub_06ed370(p);
+    Unk_Vec4 point(p);   // the original passes a copy [V 0x50f85b]
+    m_ref.AsEdgePoint()->sub_06ed370(point);
     return m_ref.m_point;
 }
 
@@ -226,7 +227,8 @@ float sub_0510af0(const Unk_Vec4& from, const Unk_Vec4& dir)
 // reversed cover normal.
 float sub_0510d10(Unk_Vec4 p, Unk_CoverRef ref)
 {
-    ref.AsEdgePoint()->sub_06ed370(p);
+    Unk_Vec4 near(p);    // the original passes a copy [V 0x510d19]
+    ref.AsEdgePoint()->sub_06ed370(near);
     Unk_Vec4 point = ref.m_point;
     Unk_Vec4 back = _mm_sub_ps(_mm_setzero_ps(), sub_00e2590(&ref).m);
     return sub_0510af0(point, back);

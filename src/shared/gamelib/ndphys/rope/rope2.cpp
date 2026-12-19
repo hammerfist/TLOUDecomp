@@ -446,8 +446,9 @@ void sub_094ea40(Unk_Rope2* r)
 void sub_094ef40(Unk_Rope2* r)
 {
     // [V 0x94ef80] Inclusive upper bound here and at 0x94eff0.
+    const uint8_t* flags = r->flags;   // loaded once [V 0x94ef40]
     for (uint32_t i = 0; i <= r->count; ++i)
-        if (!(r->flags[i] & 1)) r->previous[i] = r->positions[i];
+        if (!(flags[i] & 1)) r->previous[i] = r->positions[i];
 }
 
 // @func 0x0094ef90
@@ -459,8 +460,9 @@ void sub_094ef90(Unk_Rope2* r)
 // @func 0x0094efb0
 void sub_094efb0(Unk_Rope2* r)
 {
+    const uint8_t* flags = r->flags;
     for (uint32_t i = 0; i <= r->count; ++i)
-        if (r->flags[i] & 1) r->previous[i] = r->positions[i];
+        if (flags[i] & 1) r->previous[i] = r->positions[i];
 }
 
 // @func 0x0094f000

@@ -48,10 +48,13 @@ inline Unk_JumpAuxList* auxList(Unk_JumpController* c) { return &at<Unk_JumpAuxL
 // @func 0x0059bb20
 bool sub_059bb20(Unk_FeatureEdgeRef* edge, float angle)
 {
-    if (!(edge->GetFlags() & 2))
-        return false;
-    Unk_Vec4 normal = edge->GetWallNormal(_mm_setr_ps(0, 1, 0, 0));
-    return sub_05627a0(&at<Unk_Vec4>(edge, 0x20), &normal, NULL, angle);
+    bool result = (edge->GetFlags() & 2) != 0;
+    if (result) {
+        const Unk_Vec4* pos = &at<Unk_Vec4>(edge, 0x20);
+        Unk_Vec4 normal = edge->GetWallNormal(_mm_setr_ps(0, 1, 0, 0));
+        result = sub_05627a0(pos, &normal, NULL, angle);
+    }
+    return result;
 }
 
 // @func 0x0059bb90
@@ -222,7 +225,7 @@ bool sub_059ca70(const Unk_Vec4& from, const Unk_Vec4& to, float scale)
 {
     __m128 d = _mm_sub_ps(to.m, from.m);
     __m128 flat = _mm_blend_ps(d, _mm_setzero_ps(), 2);
-    __m128 x = UnkV_SafeSqrt(UnkV_Dot3(flat, flat));
+    __m128 x = UnkV_SafeSqrt(UnkV_Dot3P(flat, flat));
     __m128 k = _mm_set1_ps(scale);
     __m128 square = _mm_mul_ps(x, _mm_mul_ps(_mm_mul_ps(k, _mm_set1_ps(-0.2f)), x));
     __m128 linear = _mm_mul_ps(_mm_mul_ps(k, _mm_set1_ps(1.1f)), x);
@@ -303,7 +306,9 @@ void sub_059cc80(Unk_JumpList* list)
 // @func 0x0059cde0
 void sub_059cde0(Unk_PlayerJumpFactory factory)
 {
-    g_15f7900[g_15f7b00++] = factory;
+    // Q14: store before the increment, as the original orders them
+    g_15f7900[g_15f7b00] = factory;
+    g_15f7b00++;
 }
 
 // @func 0x0059ce00
@@ -402,7 +407,9 @@ void sub_059d3b0(Unk_JumpAuxList* list)
 // @func 0x0059d400
 void sub_059d400(Unk_JumpAuxFactory factory)
 {
-    g_15f7b10[g_15f7c10++] = factory;
+    // Q14: store before the increment, as the original orders them
+    g_15f7b10[g_15f7c10] = factory;
+    g_15f7c10++;
 }
 
 // @func 0x0059d420
@@ -1009,18 +1016,14 @@ void sub_05a00f0(Unk_JumpController* ctrl, const Unk_FeatureEdgeRef* edge, const
 {
     Unk_FeatureEdgeRef* dst = &at<Unk_FeatureEdgeRef>(ctrl, 0x1888);
     RigidBody* body = edge->m_handle.ToBody();
-    new (dst) Unk_FeatureEdgeRef(body, edge->m_pSrcEdge);
+    dst->sub_06eba20(body, edge->m_pSrcEdge);
     at<Unk_Vec4>(ctrl, 0x18a0) = pos;
 }
 
 // @func 0x005a0140
-Unk_FeatureEdgeRef* sub_05a0140(Unk_FeatureEdgeRef* out, Unk_JumpController* ctrl)
+Unk_FeatureEdgeRef sub_05a0140(Unk_JumpController* ctrl)
 {
-    // Copied member by member (edge pointer, then the 16-byte handle), not as one 24-byte block.
-    const Unk_FeatureEdgeRef& src = at<Unk_FeatureEdgeRef>(ctrl, 0x1888);
-    out->m_pSrcEdge = src.m_pSrcEdge;
-    out->m_handle = src.m_handle;
-    return out;
+    return at<Unk_FeatureEdgeRef>(ctrl, 0x1888);   // copy constructor: edge pointer, then the 16-byte handle
 }
 
 // @func 0x005a0160
@@ -1156,7 +1159,7 @@ inline float laneY(__m128 v) { return _mm_cvtss_f32(UnkV_Splat1(v)); }
 inline __m128 flat(__m128 v) { return _mm_blend_ps(v, _mm_setzero_ps(), 2); }
 inline __m128 normalizedXZ(__m128 v)
 {
-    __m128 n = UnkV_Dot3(v, v);
+    __m128 n = UnkV_Dot3P(v, v);
     return _mm_blendv_ps(_mm_setr_ps(0, 0, 1, 0), _mm_mul_ps(v, UnkV_RsqrtNR(n)),
                          _mm_cmplt_ps(_mm_set1_ps(1e-30f), n));
 }
@@ -1686,7 +1689,7 @@ inline void bindJumpEdge(Character* p, bool notify)
     auto ref = sub_044cfd0(p);
     auto* edge = &ref;
     slot<void>(jumpController(p), 0xf8, edge, &loc);
-    new (&at<Unk_FeatureEdgeRef>(p, 0x24f0)) Unk_FeatureEdgeRef(edge->m_handle.ToBody(), edge->m_pSrcEdge);
+    at<Unk_FeatureEdgeRef>(p, 0x24f0).sub_06eba20(edge->m_handle.ToBody(), edge->m_pSrcEdge);
     RigidBody* body = edge->m_handle.ToBody();
     if (body && !sub_0a6c2d0(body))
         body = NULL;

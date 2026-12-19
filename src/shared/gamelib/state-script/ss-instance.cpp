@@ -123,6 +123,29 @@ static inline Clock* Unk_SsClock(const SsInstance* self)
     return (self->m_flags & 0x10) ? (Clock*)(base + 0x240) : (Clock*)(base + 0x48);
 }
 
+// The flag word is tested and changed one byte at a time.  [V 0x764cd7, 0x76499d, 0x769753]
+struct Unk_SsFlagBits
+{
+    U8 m_bit0      : 1;
+    U8 m_stopped   : 1;   // 0x02 [I] no state change or contextual offer
+    U8 m_bit2      : 1;
+    U8 m_bit3      : 1;   // 0x08
+    U8 m_bNetClock : 1;   // 0x10 'm_bUseNetClock' [N]
+    U8 m_bit5      : 1;   // 0x20
+    U8 m_bit6      : 1;   // 0x40
+    U8 m_bit7      : 1;   // 0x80
+};
+static inline Unk_SsFlagBits& Unk_SsFlags(SsInstance* self) { return *(Unk_SsFlagBits*)&self->m_flags; }
+
+// The two clocks as members (0x764cd0, 0x764d20 select between their addresses).
+struct Unk_SsClockPair
+{
+    U8    pad_00[0x48];
+    Clock m_gameClock;                    // +0x48
+    U8    pad_90[0x240 - 0x48 - sizeof(Clock)];
+    Clock m_netClock;                     // +0x240
+};
+
 // Owner process through the handle (inlined everywhere).  INFERRED helper.
 static inline Process* Unk_SsOwner(const SsInstance* self)
 {
@@ -218,9 +241,9 @@ SsInstance::~SsInstance()
 Process* sub_07635b0(SsInstance* self)
 {
     Process* p = Unk_SsOwner(self);
-    if (p == NULL)
-        return NULL;
-    return sub_0bebb00(p->field_38, 0xc013a7cd) ? p : NULL;
+    if (p != NULL && !sub_0bebb00(p->field_38, 0xc013a7cd))
+        p = NULL;
+    return p;
 }
 
 // @func 0x00763650
@@ -740,11 +763,7 @@ void sub_076f050(const Unk_SsStateDef* st, SsInstance* pInst);      // state-scr
 // and its start frame, runs the enter handlers.  Prints an error for an unknown state.
 bool sub_0764980(SsInstance* self, StringId32 stateId, bool force)
 {
-    if (stateId == 0x29ba234b)
-        return false;
-    if (self->m_flags & 2)
-        return false;
-    if (self->m_stateId == stateId && !force)
+    if (stateId == 0x29ba234b || Unk_SsFlags(self).m_stopped || (self->m_stateId == stateId && !force))
         return false;
     sub_0777140(&g_1642b90);
     StateScript* s = Unk_SsScript(self);
@@ -809,28 +828,24 @@ SsInstance* sub_0764c10(Process* p)
 // game clock since the instance started).  '$script::frame-range'.
 float sub_0764cd0(SsInstance* self)
 {
-    const I32* pStart = (const I32*)(*(U8**)((U8*)&g_1524a70 + 0x10) + 0x34);
-    const Clock* c = (const Clock*)((U8*)g_1524a70.field_18 + 0x240);
-    if (!(self->m_flags & 0x10)) {
-        c = (const Clock*)((U8*)g_1524a70.field_18 + 0x48);
-        pStart = (const I32*)&self->field_40;
-    }
-    return (float)(c->m_frame - *pStart) / 300.0f;
+    const U8 net = *(const U8*)&self->m_flags & 0x10;
+    const I32& start = net == 0 ? *(const I32*)&self->field_40 : *(const I32*)(*(U8**)((U8*)&g_1524a70 + 0x10) + 0x34);
+    const Unk_SsClockPair* pClocks = (const Unk_SsClockPair*)g_1524a70.field_18;
+    const Clock& c = net != 0 ? pClocks->m_netClock : pClocks->m_gameClock;
+    return (float)(c.m_frame - start) / 300.0f;
 }
 
 // @func 0x00764d20
 // Same, asserting the net clock ('m_bUseNetClock' [N]).
 float GetNetTimeSeconds(SsInstance* self)
 {
-    if (!(self->m_flags & 0x10))
+    if (!Unk_SsFlags(self).m_bNetClock)
         RECON_ASSERT_FAIL("m_bUseNetClock", s_file, "GetNetTimeSeconds", "", 0x267);
-    const I32* pStart = (const I32*)(*(U8**)((U8*)&g_1524a70 + 0x10) + 0x34);
-    const Clock* c = (const Clock*)((U8*)g_1524a70.field_18 + 0x240);
-    if (!(self->m_flags & 0x10)) {
-        c = (const Clock*)((U8*)g_1524a70.field_18 + 0x48);
-        pStart = (const I32*)&self->field_40;
-    }
-    return (float)(c->m_frame - *pStart) / 300.0f;
+    const U8 net = *(const U8*)&self->m_flags & 0x10;
+    const I32& start = net == 0 ? *(const I32*)&self->field_40 : *(const I32*)(*(U8**)((U8*)&g_1524a70 + 0x10) + 0x34);
+    const Unk_SsClockPair* pClocks = (const Unk_SsClockPair*)g_1524a70.field_18;
+    const Clock& c = net != 0 ? pClocks->m_netClock : pClocks->m_gameClock;
+    return (float)(c.m_frame - start) / 300.0f;
 }
 
 // @func 0x00764dc0
@@ -839,21 +854,25 @@ float GetNetTimeSeconds(SsInstance* self)
 const Unk_SsVarDecl* sub_0764dc0(SsInstance* self, StringId32 name, I32 mode)
 {
     StateScript* s = Unk_SsScript(self);
-    if (s == NULL || s->m_pVars == NULL)
+    if (s == NULL)
         return NULL;
     const Unk_SsVarTable* t = s->m_pVars;
-    for (U32 i = 0; i < t->m_count; ++i) {
-        const Unk_SsVarDecl* e = &t->m_entries[i];
-        if (e->m_name == name) {
-            if (mode == 2)
-                return e;
-            if (mode == 1) {
-                if (e->m_flags & 1)
-                    return e;
-            } else if (mode == 0 && !(e->m_flags & 1)) {
-                return e;
+    if (t == NULL)
+        return NULL;
+    U32 n = t->m_count;
+    for (U32 i = 0; i < n; ++i) {
+        if (t->m_entries[i].m_name == name) {
+            const Unk_SsVarDecl* e = &t->m_entries[i];
+            if (mode != 2) {
+                const U32 flags = e->m_flags;
+                if (mode == 1) {
+                    if (!(flags & 1))
+                        e = NULL;
+                } else if (mode != 0 || (flags & 1)) {
+                    e = NULL;
+                }
             }
-            return NULL;
+            return e;
         }
     }
     return NULL;
@@ -869,9 +888,9 @@ bool sub_0764e80(SsInstance* self, StringId32 key)
     if (self->m_pRegion && sub_0806410(self->m_pRegion, key))
         return true;
     const Unk_SsVarDecl* e = Unk_SsFindVar(self, key);
-    if (e == NULL || (e->m_flags & 1) || e->m_pDefault == NULL)
-        return false;
-    return true;
+    if (e != NULL && !(U16)(e->m_flags & 1) && e->m_pDefault != NULL)
+        return true;
+    return false;
 }
 
 SsInstance* sub_0764fe0(StringId32 userId);
@@ -884,9 +903,11 @@ bool sub_0764f70(StringId32 objectId, StringId32 key)
     if (inst)
         return sub_0764e80(inst, key);
     if (objectId != 0xffb75566 && objectId != 0) {
-        if (EntitySpawner* sp = sub_07a0730(g_1524a70.field_48, objectId))
-            if (sub_079ea80(sp->m_pProps, key))
+        if (EntitySpawner* sp = sub_07a0730(g_1524a70.field_48, objectId)) {
+            const bool found = sub_079ea80(sp->m_pProps, key) != NULL;
+            if (found)
                 return true;
+        }
     }
     return false;
 }
@@ -914,19 +935,28 @@ static inline const Unk_EntityDbValue* Unk_SsSpawnerTag(SsInstance* self, String
 // INFERRED: tag as string id: spawner (type 5 / 0xd), region, script symbol constant.
 bool sub_07650d0(SsInstance* self, StringId32 key, StringId32* pOut)
 {
-    StringId32 v;
-    const Unk_EntityDbValue* t = Unk_SsSpawnerTag(self, key);
-    if (t && (t->m_type | 8) == 0xd) {
-        StringId32 def = 0;
-        v = sub_079eba0(t, &def);
-    } else if (self->m_pRegion == NULL || !sub_0805ff0(self->m_pRegion, key, &v)) {
-        const Unk_SsVarDecl* e = Unk_SsFindVar(self, key);
-        if (e == NULL || (e->m_flags & 1) || e->m_type != kSsTypeSymbol || e->m_pDefault == NULL)
-            return false;
-        v = *(const StringId32*)e->m_pDefault;
+    if (self->m_pSpawner) {
+        const Unk_EntityDbValue* t = sub_079ea80(self->m_pSpawner->m_pProps, key);
+        if (t && (t->m_type == 5 || t->m_type == 0xd)) {
+            union { StringId32 m_id; U64 m_raw; } def;   // Q14: both ids live in 8-byte slots [V 0x76510d]
+            def.m_id = 0;
+            *pOut = sub_079eba0(t, &def.m_id);
+            return true;
+        }
     }
-    *pOut = v;
-    return true;
+    if (self->m_pRegion) {
+        union { StringId32 m_id; U64 m_raw; } v;
+        if (sub_0805ff0(self->m_pRegion, key, &v.m_id)) {
+            *pOut = v.m_id;
+            return true;
+        }
+    }
+    const Unk_SsVarDecl* e = Unk_SsFindVar(self, key);
+    if (e && !(e->m_flags & 1) && e->m_type == kSsTypeSymbol && e->m_pDefault) {
+        *pOut = *(const StringId32*)e->m_pDefault;
+        return true;
+    }
+    return false;
 }
 
 // @func 0x00765210
@@ -945,8 +975,9 @@ bool sub_0765210(StringId32 objectId, StringId32 key, StringId32* pOut)
     // Q14: zero-extended read; (type | 8) == 0xd is false for any negative type either way.
     if (t == NULL || ((U16)t->m_type | 8) != 0xd)
         return false;
-    StringId32 def = 0;
-    *pOut = sub_079eba0(t, &def);
+    union { StringId32 m_id; U64 m_raw; } def;   // Q14: the default lives in an 8-byte slot [V 0x76527d]
+    def.m_id = 0;
+    *pOut = sub_079eba0(t, &def.m_id);
     return true;
 }
 
@@ -954,17 +985,21 @@ bool sub_0765210(StringId32 objectId, StringId32 key, StringId32* pOut)
 // INFERRED: tag as string: spawner (type 5), region.
 bool sub_07652b0(SsInstance* self, StringId32 key, const char** pOut)
 {
-    const Unk_EntityDbValue* t = Unk_SsSpawnerTag(self, key);
-    if (t && t->m_type == 5) {
-        const char* def = NULL;
-        *pOut = sub_079ebd0(t, &def);
+    const char* def;   // Q14: both strings keep their own slot [V 0x7652e9, 0x76530c]
+    const char* v;
+    if (self->m_pSpawner) {
+        const Unk_EntityDbValue* t = sub_079ea80(self->m_pSpawner->m_pProps, key);
+        if (t && t->m_type == 5) {
+            def = NULL;
+            *pOut = sub_079ebd0(t, &def);
+            return true;
+        }
+    }
+    if (self->m_pRegion && sub_08081c0(self->m_pRegion, key, &v)) {
+        *pOut = v;
         return true;
     }
-    const char* v;
-    if (self->m_pRegion == NULL || !sub_08081c0(self->m_pRegion, key, &v))
-        return false;
-    *pOut = v;
-    return true;
+    return false;
 }
 
 // @func 0x00765340
@@ -972,30 +1007,19 @@ bool sub_07652b0(SsInstance* self, StringId32 key, const char** pOut)
 bool sub_0765340(StringId32 objectId, StringId32 key, const char** pOut)
 {
     SsInstance* inst = sub_0764fe0(objectId);
-    const Unk_EntityDbValue* t;
-    const char* v;
-    if (inst == NULL) {
-        if (objectId == 0xffb75566 || objectId == 0)
-            return false;
-        EntitySpawner* sp = sub_07a0730(g_1524a70.field_48, objectId);
-        if (sp == NULL)
-            return false;
-        t = sub_079ea80(sp->m_pProps, key);
-        if (t == NULL || t->m_type != 5)
-            return false;
-    } else {
-        t = Unk_SsSpawnerTag(inst, key);
-        if (t == NULL || t->m_type != 5) {
-            if (inst->m_pRegion == NULL || !sub_08081c0(inst->m_pRegion, key, &v))
-                return false;
-            *pOut = v;
-            return true;
+    if (inst)
+        return sub_07652b0(inst, key, pOut);
+    if (objectId != 0xffb75566 && objectId != 0) {
+        if (EntitySpawner* sp = sub_07a0730(g_1524a70.field_48, objectId)) {
+            const Unk_EntityDbValue* t = sub_079ea80(sp->m_pProps, key);
+            if (t && t->m_type == 5) {
+                const char* def = NULL;
+                *pOut = sub_079ebd0(t, &def);
+                return true;
+            }
         }
     }
-    const char* def = NULL;
-    v = sub_079ebd0(t, &def);
-    *pOut = v;
-    return true;
+    return false;
 }
 
 // @func 0x00765430
@@ -1098,7 +1122,8 @@ bool sub_0765820(SsInstance* self, StringId32 key, bool* pOut)
 {
     I32 i = 0;
     float f = 0.0f;
-    StringId32 sym = 0;
+    union { StringId32 m_id; U64 m_raw; } sym;   // Q14: the symbol lives in an 8-byte slot [V 0x76588b]
+    sym.m_id = 0;
     if (sub_0765640(self, key, &i)) {
         *pOut = i != 0;
         return true;
@@ -1107,9 +1132,9 @@ bool sub_0765820(SsInstance* self, StringId32 key, bool* pOut)
         *pOut = f != 0.0f;
         return true;
     }
-    if (!sub_07650d0(self, key, &sym))
+    if (!sub_07650d0(self, key, &sym.m_id))
         return false;
-    *pOut = Unk_SsSymbolIsTrue(sym);
+    *pOut = Unk_SsSymbolIsTrue(sym.m_id);
     return true;
 }
 
@@ -1328,8 +1353,9 @@ static inline void Unk_SsEraseSlot(SsInstance* self, U32 i)
 {
     U32 n = self->m_numSlots;
     if (i < n) {
-        if (n != i + 1)
-            memmove(&self->m_slots[i], &self->m_slots[i + 1], (U64)(n - (i + 1)) * sizeof(Unk_SsInstSlot));
+        U32 tail = n - i - 1;
+        if (tail != 0)
+            memmove(&self->m_slots[i], &self->m_slots[i + 1], (U64)tail * sizeof(Unk_SsInstSlot));
         self->m_numSlots = n - 1;
     }
 }
@@ -1654,7 +1680,7 @@ bool AddWatchInt(SsInstance* pInst, StringId32 name, I32 value, const Unk_SsSign
             return true;
         }
     }
-    if (n > 7)
+    if (n >= 8)
         return false;
     Unk_SsFillSlot(&pInst->m_slots[n], kSsSlotVarEquals, name, (U32)value, pSignal);
     pInst->m_numSlots = n + 1;
@@ -1705,10 +1731,7 @@ const Unk_SsStateDef* sub_0768060(SsInstance* self, StringId32 stateId, const St
         if (pScript == NULL)
             return NULL;
     }
-    for (U32 i = 0; i < (U32)(I32)pScript->m_stateCount; ++i)
-        if (pScript->m_states[(I32)i].m_stateId == stateId)
-            return &pScript->m_states[(I32)i];
-    return NULL;
+    return sub_076f650((StateScript*)pScript, stateId);
 }
 
 bool sub_076f750(const StateScript* s, StringId32 eventId);   // state-script.cpp: some state handles the event (kind 2) [I]
@@ -1818,7 +1841,7 @@ void sub_0768600(SsInstance* self, bool value, I32 index)
 }
 
 void sub_0768820(SsInstance* self);
-bool sub_0768760(SsInstance* self);
+void sub_0768760(SsInstance* self);
 void sub_07692f0(SsInstance* self, const Unk_SsTrackGroupDef* pDef, bool spawnProcess, Unk_Event* pEvent);
 void sub_076f270(const Unk_SsStateDef* st, SsInstance* pInst);   // state-script.cpp: per-frame handlers [I]
 void sub_0777130(Unk_SsManager* pMgr);                           // ss-manager.cpp: ++field_48 [I]
@@ -1832,7 +1855,9 @@ void sub_0768630(SsInstance* self)
 {
     StateScript* s = Unk_SsScript(self);
     bool bad = s ? !sub_076f580(s) : true;
-    *(U8*)&self->m_flags = (U8)((*(U8*)&self->m_flags & 0xf9) | (bad << 1));
+    Unk_SsFlagBits& flags = Unk_SsFlags(self);
+    flags.m_stopped = bad;
+    flags.m_bit2 = false;
     if (bad)
         return;
     if (self->m_stateId == 0) {
@@ -1841,9 +1866,8 @@ void sub_0768630(SsInstance* self)
             return;
     }
     sub_0768820(self);
-    if (StateScript* s2 = Unk_SsScript(self))
-        if (const Unk_SsStateDef* st = sub_076f650(s2, self->m_stateId))
-            sub_076f270(st, self);
+    if (const Unk_SsStateDef* st = sub_0768060(self, self->m_stateId, NULL))
+        sub_076f270(st, self);
     if (StateScript* s3 = Unk_SsScript(self))
         if (const Unk_SsStateDef* any = sub_076f650(s3, 0x29ba234b))
             sub_076f270(any, self);
@@ -1855,28 +1879,28 @@ StringId32 sub_0768e60(SsInstance* self);
 // @func 0x00768760
 // INFERRED: go to the initial state once the required objects exist (0x768ef0) and
 // flag 0x40 is clear.  'GoToInitialScriptState' calls it.
-bool sub_0768760(SsInstance* self)
+void sub_0768760(SsInstance* self)
 {
     StateScript* s = Unk_SsScript(self);
     if (s == NULL)
-        return false;
+        return;
     StringId32 initial = s->m_initialStateId;
     if (initial == 0) {
         U32 n = (U32)(I32)s->m_stateCount;
         if (n == 0)
-            return false;
+            return;
         U32 i = 0;
-        while (i < n && s->m_states[i].m_stateId == 0x29ba234b)
-            ++i;
+        while (s->m_states[i].m_stateId == 0x29ba234b)
+            if (++i >= n)
+                break;
         if (i == n)
-            return false;
+            return;
         initial = s->m_states[i].m_stateId;
         if (initial == 0)
-            return false;
+            return;
     }
-    if (!sub_0768ef0(self) || (self->m_flags & 0x40))
-        return false;
-    return sub_0764980(self, initial, false);
+    if (sub_0768ef0(self) && !Unk_SsFlags(self).m_bit6)
+        sub_0764980(self, initial, false);
 }
 
 // @func 0x00768820
@@ -1920,10 +1944,13 @@ StringId32 sub_0768e60(SsInstance* self)
     if (s->m_initialStateId != 0)
         return s->m_initialStateId;
     U32 n = (U32)(I32)s->m_stateCount;
+    if (n == 0)
+        return 0;
     U32 i = 0;
-    while (i < n && s->m_states[i].m_stateId == 0x29ba234b)
-        ++i;
-    return i != n ? s->m_states[i].m_stateId : 0;
+    while (s->m_states[i].m_stateId == 0x29ba234b)
+        if (++i >= n)
+            break;
+    return i == n ? 0 : s->m_states[i].m_stateId;
 }
 
 const U8* sub_079f760(const Unk_LevelMgr* pMgr, StringId32 id);   // level object by id (I16 type at +0) [I]
@@ -1999,7 +2026,7 @@ void KillAllTrackGroups(SsInstance* self)
 // @func 0x007691d0
 // INFERRED: the script was reloaded: refresh the script pointer, then re-enter the
 // current state when the new script still has it, else the initial state (forced go).
-bool sub_07691d0(SsInstance* self, const StateScript* pNewScript)
+void sub_07691d0(SsInstance* self, const StateScript* pNewScript)
 {
     Unk_ScriptPointer p;
     p.m_ptr = NULL;
@@ -2007,7 +2034,10 @@ bool sub_07691d0(SsInstance* self, const StateScript* pNewScript)
     p.m_id = self->field_20;
     p.m_pInfo = NULL;
     sub_002e8f0(&p);
-    self->m_script = p;
+    self->m_script.m_ptr = p.m_ptr;
+    self->m_script.m_id = p.m_id;
+    self->m_script.m_pInfo = p.m_pInfo;
+    self->m_script.m_loadCount = p.m_loadCount;
     StringId32 cur = self->m_stateId;
     StringId32 st = sub_0768e60(self);
     for (U32 i = 0; i < (U32)(I32)pNewScript->m_stateCount; ++i) {
@@ -2016,7 +2046,7 @@ bool sub_07691d0(SsInstance* self, const StateScript* pNewScript)
             break;
         }
     }
-    return sub_0764980(self, st, true);
+    sub_0764980(self, st, true);
 }
 
 // sub_0774e30 returns the spawned process in rax in the original (ss-track-group.cpp
@@ -2114,11 +2144,13 @@ void sub_0769700(SsInstance* self, StringId32 id)
 // INFERRED: '$script::offer-contextual-process' / 'force-contextual-entity': kind 2.
 void sub_0769750(SsInstance* self, StringId32 id, bool flag8, bool flag20)
 {
-    if (self->m_flags & 2)
+    Unk_SsFlagBits& flags = Unk_SsFlags(self);
+    if (flags.m_stopped)
         return;
     self->m_contextKind = 2;
     self->m_contextId = id;
-    *(U8*)&self->m_flags = (U8)((flag8 << 3) | (flag20 << 5) | (*(U8*)&self->m_flags & 0xd7));
+    flags.m_bit5 = flag20;
+    flags.m_bit3 = flag8;
     sub_0777230(&g_1642b90, self);
     sub_08445a0(Unk_SsContextTable(), 0x3441f739, 4);
 }
@@ -2162,11 +2194,14 @@ void sub_0769820(SsInstance* pInst, Unk_SsGroupInstance* pGroup)
 {
     StateScript* s = Unk_SsScript(pInst);
     const Unk_SsHandlerDef* h = sub_07749a0(pGroup);
-    if (h == NULL || s == NULL || h->m_kind != 0)
+    if (h == NULL || s == NULL)
         return;
-    if (!sub_076f5e0(s) && (s->m_pOptions == NULL || !(s->m_pOptions->m_flags & 0x40)))
-        return;
-    sub_0764670(pInst);
+    switch (h->m_kind) {
+    case 0:
+        if (sub_076f5e0(s) || (s->m_pOptions && (s->m_pOptions->m_flags & 0x40)))
+            sub_0764670(pInst);
+        break;
+    }
 }
 
 // ---------------------------------------------------------------------------

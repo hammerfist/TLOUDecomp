@@ -106,7 +106,8 @@ inline __m128 forward(__m128 q)
 // [V] The look-at methods assert out-of-range priorities then use entry zero.
 inline void* lookAt(Unk_NavCharacter* p, U32 priority)
 {
-    U8* entry = field<U8*>(p, 0x620) + (priority < 2 ? priority * 0x70 : 0);
+    struct Entry { U8 raw[0x70]; };   // stride [V 0x86ad78]
+    U8* entry = field<Entry*>(p, 0x620)[priority > 1 ? 0 : priority].raw;
     field<void*>(entry, 0x28) = nullptr;
     field<U32>(entry, 0x30) = 0;
     entry[0x38] = g_115ae20.m_value;
@@ -397,7 +398,7 @@ void MoveToActionPack(Character* p, const Unk_ActionPack* pack, const Unk_NavMov
 void sub_0869c30(Unk_NavCharacter* p, U32 id, const Unk_NavMoveParams* params);
 void sub_0869e40(Unk_NavCharacter* p, Unk_ActionPack* pack);
 void sub_0869e60(Unk_NavCharacter* p, Unk_ActionPack* pack, U8 mode, bool force);
-void sub_086a100(Unk_NavCharacter* p, U8 value);
+void sub_086a100(Unk_NavCharacter* p, bool value);
 void sub_086a120(Unk_NavCharacter* p, U8 value);
 void sub_086a140(Unk_NavCharacter* p, const U32* v);
 void* sub_086a160(Unk_NavCharacter* p);
@@ -482,9 +483,9 @@ void sub_0871cf0(Unk_NavCharacter* p);
 bool sub_0871d90(const Unk_NavCharacter* p);
 bool sub_0871de0(Character* p);
 bool sub_0871e10(const Unk_NavCharacter* p);
-void sub_0871e20(Unk_NavCharacter* p, U8 value);
+void sub_0871e20(Unk_NavCharacter* p, bool value);
 bool sub_0871e40(const Unk_NavCharacter* p);
-void sub_0871e50(Unk_NavCharacter* p, U8 value);
+void sub_0871e50(Unk_NavCharacter* p, bool value);
 bool sub_0871e70(const Unk_NavCharacter* p);
 float sub_0871e80(const Unk_NavCharacter* p);
 void sub_0871e90(Unk_NavCharacter* p, float value);

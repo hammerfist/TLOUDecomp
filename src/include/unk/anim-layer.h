@@ -9,6 +9,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 // Growing array of 32-bit command words.  A command starts with a header word
 // (u16 opcode, u16 length in words).
@@ -1527,6 +1528,27 @@ struct Unk_AnimFadeParams
         m_c9_4 = 0;
         m_c9_8 = 0;
     }
+
+    // [V 0x4c7dd3 0x521a58] Player callers: the times and m_c8 are stored first; the flag word is
+    // read before the matrix stores and written after them.
+    Unk_AnimFadeParams(float a0, float a4, float a8, uint8_t c8)
+        : m_a0(a0), m_a4(a4), m_a8(a8), m_ac(0), m_c8(c8)
+    {
+        m_mode = 0;
+        m_c9_2 = 0;
+        m_c9_3 = 0;
+        m_c9_4 = 0;
+        m_hasApRef = 0;
+        m_c9_8 = 0;
+        m_b0[0] = 0;
+        m_b0[1] = 0;
+        m_c0 = 0;
+        m_60.row[0].m = _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f);
+        m_60.row[1].m = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
+        m_60.row[2].m = _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f);
+        m_60.row[3].m = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
+        m_c9_9 = 0;
+    }
 };
 
 // Play parameters of sub_09e1050 (anim-simple-layer.cpp).  0x90 bytes [V local 0x9c82d0];
@@ -1595,8 +1617,9 @@ public:
     void     sub_09c7ff0(void* pAnimControl, uint32_t name, const Unk_AnimFadeParams* pParams,
                          uint32_t finishCondition);                                         // 0x9c7ff0
     void     sub_09c80b0(Unk_AnimStateLayer* pLayer);                                       // 0x9c80b0
-    void     sub_09c80f0(void* pAnimControl, uint32_t name, const BoundFrame* pApRef, bool b2, bool b3,
-                         float f0, float f1, float f2, uint32_t finishCondition, uint8_t c8,
+    // f0 comes right after the name: callers set edx, xmm0, then ecx, r8, r9 [V 0x111c50, 0x112bb0].
+    void     sub_09c80f0(void* pAnimControl, uint32_t name, float f0, const BoundFrame* pApRef, bool b2,
+                         bool b3, float f1, float f2, uint32_t finishCondition, uint8_t c8,
                          uint8_t mode);                                                     // 0x9c80f0
     bool     FadeToAnim(void* pAnimControl, uint32_t name, uint8_t a00, bool a15, bool a17,
                         float f04, float f08);                                              // 0x9c82d0 [N]
@@ -2723,9 +2746,21 @@ struct Unk_AnimTrack
     Unk_AnimTrack()
     {
         c = 0;
-        a = 0;
-        b = 0;
+        memset(&a, 0, 8);   // a and b in one store [V 0x49af3a]
         Clear();
+    }
+    // The ids are read as two qwords and stored as four dwords [V 0x49b61a..0x49b634].
+    Unk_AnimTrack& operator=(const Unk_AnimTrack& other)
+    {
+        uint64_t ab, cd;
+        memcpy(&ab, &other.a, 8);
+        a = (uint32_t)ab;
+        b = (uint32_t)(ab >> 32);
+        memcpy(&cd, &other.c, 8);
+        c = (uint32_t)cd;
+        d = (uint32_t)(cd >> 32);
+        memcpy(&m_10, &other.m_10, 16);   // one 16-byte block [V 0x49b638 0x52178f]
+        return *this;
     }
     void Clear();                                    // 0x9bb010 (TU 1072) zeroes 32 bytes
 
@@ -3076,7 +3111,7 @@ Unk_9fa7b0_Data* sub_09fa7b0(void* pAnimControl);   // 0x9fa7b0
 AnimLayer* sub_09f9460(void* pAnimControl, uint32_t layerId, uint32_t kind, uint32_t a4);   // 0x9f9460
 // TU 1078 (AnimLayer): fade out over `time` (sub_09f5120(layer, mode, 0, time)) and set m_3d;
 // clear m_3d.  [V 0x9c6e90, 0x9c6ed0]
-void sub_09c6e90(AnimLayer* pLayer, uint8_t mode, float time);   // 0x9c6e90
+void sub_09c6e90(AnimLayer* pLayer, float time, uint8_t mode);   // 0x9c6e90
 void sub_09c6ed0(AnimLayer* pLayer);                             // 0x9c6ed0
 // TU 1111: m_fade = m_2c = clamp(f, 0, 1); m_30 = m_34 = 0.  [V 0x9f5190]
 void sub_09f5190(AnimLayer* pLayer, float f);                    // 0x9f5190
@@ -3089,7 +3124,7 @@ void sub_0a180d0(Unk_JointChain* pChain, bool flag);
 // 0x9f9540: creates layer layerId; edx is passed through untouched (blend mode [I]: 2 for the
 // 'pAddLayer', 1 for the 'pPartLayer' of player-flame.cpp), ecx a priority [I].  [V abi]
 AnimLayer* sub_09f9540(void* pAnimControl, uint32_t layerId, uint32_t blendMode, uint32_t priority);   // 0x9f9540
-// 0x9fb640: fades layer layerId out (sub_09c6e90(layer, mode, time)) when it exists and is active;
+// 0x9fb640: fades layer layerId out (sub_09c6e90(layer, time, mode)) when it exists and is active;
 // true when it did.  [V 0x9fb640]
 bool sub_09fb640(void* pAnimControl, uint32_t layerId, uint8_t mode, float time);   // 0x9fb640
 // anim-simple-layer.cpp (TU 1096): play anim pAnim on a simple layer with pParams; false when

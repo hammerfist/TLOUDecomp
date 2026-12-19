@@ -659,7 +659,7 @@ void Unk_LensFlareMgr::vf_08(const Unk_Vec4f *pPos, const Unk_LensFlareColor *pC
     Unk_c6acc0_out info;
     Unk_LensFlareUpdateState *pState;
     if (sub_0c6acc0(&info))
-        pState = (info.field_38 & 0x40) ? m_updateState : m_10;
+        pState = (info.m_flags & 0x40) ? m_updateState : m_10;
     else
         pState = m_10;
     if (pState->m_counts.m_count == 0x40) {

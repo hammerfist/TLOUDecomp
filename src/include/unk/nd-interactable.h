@@ -81,13 +81,15 @@ struct Unk_InteractRadii      // output of vf_50  [V]
     float m_c;   // definition +0x20, or 0
 };
 
+struct Unk_InteractAnimArgs;   // third argument of vf_10 (OnInteract), unk/game-interactable.h; NULL from interact-with
+
 class NdInteractControl
 {
 public:
     NdInteractControl();                                             // 0x7ada70
     virtual void     vf_00(Process* pObj);                           // +0x00 0x7ae370 per-frame selection / focus edges
     virtual I32      vf_08(const void* a, Unk_ProcessHandleRec* pRec, U32 id);   // +0x08 0x7b0040 -1; GetAvailability forwards its arguments [I]
-    virtual void     vf_10(Process* pObj, Process* pWho, bool a);     // +0x10 0x7ad6a0 empty (interact-with passes obj, who, false)
+    virtual void     vf_10(Process* pObj, Process* pWho, const Unk_InteractAnimArgs* pArgs);     // +0x10 0x7ad6a0 empty (interact-with passes obj, who, NULL)
     virtual void     vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);   // +0x18 0x7ae340 relocate
     virtual void     vf_20(Process* pObj);                           // +0x20 0x7ae360 empty (npc-interactable forwards pObj to vf_00)
     virtual void     vf_28(Process* pObj, Process* pWho, bool a, bool b);  // +0x28 0x7ad5f0 empty (request-interact)
@@ -200,7 +202,7 @@ class Unk_NpcInteractControl : public Unk_GameInteractControl
 public:
     virtual ~Unk_NpcInteractControl();
     virtual I32    vf_08(const void* a, Unk_ProcessHandleRec* pRec, U32 id);
-    virtual void   vf_10(Process* pObj, Process* pWho, bool a);
+    virtual void   vf_10(Process* pObj, Process* pWho, const Unk_InteractAnimArgs* pArgs);
     virtual void   vf_20(Process* pObj);
     virtual void   vf_28(Process* pObj, Process* pWho, bool a, bool b);
     virtual __m128 vf_58(const void* a, const void* b);

@@ -237,7 +237,7 @@ I32 SimpleAttachable::vf_60(Unk_ProcessSpawnInfo* info)
     scale=0;
     if(sub_07dcc00(this) && vf_698() &&
        StringToStringId(option<const char*>(info,0x28,0x4312cee3,""),true)!=0x541e5d5d) {
-        auto flag=[info](U32 key,char def=0) {return info->vf_08(key,&def);};
+        auto flag=[info](U32 key,bool def=false) {return info->vf_08(key,&def);};
         alignas(16) U8 config[0x80]={};
         at<float>(config,0x50)=1;
         at<float>(config,0x54)=-1;

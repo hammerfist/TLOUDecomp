@@ -21,7 +21,7 @@ I32 sub_03a7200();
 Unk_NetLoadoutItem* sub_038acf0(void*,I32);
 Unk_NetPlayerTracker* sub_03ecb60(void*,I32);
 bool sub_0381160(I32);
-bool sub_03fb6c0();
+bool sub_03fb6c0(void* mgr);
 void sub_04379a0(U32,int16_t,int8_t,U32);
 
 namespace Unk_Booster {

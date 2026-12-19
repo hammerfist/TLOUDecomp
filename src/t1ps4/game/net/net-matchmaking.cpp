@@ -97,7 +97,7 @@ void sub_03c17d0(U64 sessionId)
 // @func 0x003c1860
 bool sub_03c1860()
 {
-    return g_15c3822;
+    return at<bool>(&g_15c3822,0);
 }
 
 // @func 0x003c1870
@@ -155,7 +155,7 @@ void sub_03c1a00()
         cancel(20);
     if (g_1a92110.sub_0c0a7b0())
         cancel(12);
-    U32 id = sub_03fb690();
+    U32 id = sub_03fb690(g_15d5d40);
     if (!sub_03e3420(g_15d1a00,nullptr,id) ||
         (sub_0411e40(&g_1520050) && !sub_03e3420(g_15d1a00,(void*)1,id)) || sub_03bbf70(0x1e))
         cancel(14);
@@ -741,8 +741,13 @@ void sub_03c4fb0()
 {
     if (sub_03c7c40(true) || !sub_0794e60(g_1524a70.field_40,1))
         return;
-    if (sub_09a0b70(&g_151dc30) ? expired() : Unk_MatchSession1af4()!=0)
-        sub_03c7e00(false);
+    if (sub_09a0b70(&g_151dc30)) {
+        if (!expired())
+            return;
+    } else if (!Unk_MatchSession1af4()) {
+        return;
+    }
+    sub_03c7e00(false);
 }
 
 // @func 0x003c5080
@@ -826,8 +831,9 @@ void sub_03c5720(I32 choice)
     g_15c3818 = 1;
     sub_03ec570(g_15d5d40,(I16)choice,nullptr,g_151dc30.sub_09a0910());
     I32 now = frame();
-    I32 deadline = now + I32(sub_03c14c0()*300.0f);
-    sub_04184c0(g_15dee08,&deadline);
+    // Q14: the deadline sits in its own 8-aligned slot: a one-member object, not a scalar.
+    struct { I32 m_value; } deadline = {now + I32(sub_03c14c0()*300.0f)};
+    sub_04184c0(g_15dee08,&deadline.m_value);
     sub_0418460(g_15dee08,4);
     Selection msg;
     msg.id = sessionId();
@@ -870,12 +876,12 @@ bool sub_03c59a0()
     I32 n = at<I32>(g_15dee08,0x4c8);
     if (n>0) {
         U32 count = g_151c030.sub_09a0910();
-        if (count < sub_03fbf10()) {
+        if (count < sub_03fbf10(g_15d5d40)) {
             sub_03c2af0(1);
             sub_0309890(g_158d680,0xfee114d9,0xc6467f2d,0xa61a5e3f,0,0,0xe1e040aa);
             return false;
         }
-    } else if (!n && at<U8>(&g_151c030,0x1b2c)) {
+    } else if (!n && at<bool>(&g_151c030,0x1b2c)) {
         sub_03c2af0(1);
         return false;
     }
@@ -886,7 +892,7 @@ bool sub_03c59a0()
 bool sub_03c5a70()
 {
     U32 count = g_151c030.sub_09a0910();
-    if (count==sub_03f3420())
+    if (count==sub_03f3420(g_15d5d40))
         return true;
     if (!g_15dee08[0x4c4])
         return false;
@@ -908,7 +914,7 @@ bool sub_03c5a70()
 // @func 0x003c5bc0
 I32 sub_03c5bc0()
 {
-    if (!sub_03fbed0() || !description() || at<I32>(description(),0x60)<0)
+    if (!sub_03fbed0(g_15d5d40) || !description() || at<I32>(description(),0x60)<0)
         return 0;
     return at<I32>(description(),0x60);
 }
@@ -929,7 +935,7 @@ void sub_03c5c40()
     sub_03d0a70(g_15c3b60);
     void* mgr = g_16f12d8;
     auto create = slot<I32(*)(void*,Unk_NetSession*,U32,U32,I32,bool,U32,I32)>(mgr,0x30);
-    U32 size = sub_03f3420();
+    U32 size = sub_03f3420(g_15d5d40);
     I32 result = create(mgr,&g_151dc30,size,0,score,flag,g_151c030.sub_09a1d20(),limit);
     if (result<0 || sub_03bbf70(0x1f)) {
         createFailed(result);
@@ -985,7 +991,7 @@ void sub_03c61e0()
 void sub_03c62c0()
 {
     at<U64>(g_15dee08,0x160) = g_151dc30.field_18;
-    sub_038c8e0(&g_15c2b44,sub_03f3420());
+    sub_038c8e0(&g_15c2b44,sub_03f3420(g_15d5d40));
     sub_037c5b0();
     at<U64>(g_15dee08,0x160) = g_151dc30.field_18;
     auto* host = g_151dc30.sub_09a0120();
@@ -1089,8 +1095,8 @@ void sub_03c6840(Vote* v)
         return;
     closeMenu();
     I32 now = frame();
-    I32 deadline = now + I32(sub_03c1490()*300.0f);
-    sub_04184c0(g_15dee08,&deadline);
+    struct { I32 value; } deadline = { now + I32(sub_03c1490()*300.0f) };   // Q14: one-member struct, for its stack slot
+    sub_04184c0(g_15dee08,&deadline.value);
     sub_0418460(g_15dee08,2);
     sub_03c8300(&g_15c34f8);
     VoteMessage msg;
@@ -1104,7 +1110,7 @@ void sub_03c6840(Vote* v)
 // @func 0x003c6a30
 bool sub_03c6a30(I32 count)
 {
-    if ((U32)count>=sub_03fbef0())
+    if ((U32)count>=sub_03fbef0(g_15d5d40))
         return true;
     I32 limit = at<I32>(g_151f734,0x68);
     return limit && limit<=count;
@@ -1130,7 +1136,7 @@ void sub_03c6c00()
     if (!sub_09a0b70(&g_151dc30))
         return;
     U32 count = g_151dc30.sub_09a0910();
-    U32 limit = sub_03f3420();
+    U32 limit = sub_03f3420(g_15d5d40);
     bool started = g_15c3818;
     if (count<limit && !started && at<U8>(&g_151dc30,0x1a9d) && sub_03c16d0()) {
         logTime();
@@ -1178,7 +1184,7 @@ bool sub_03c6e90()
                 continue;
         }
         U32 players = room->players;
-        if (players==sub_03f3420() || g_1524840->vf_80((const Unk_NpId*)room->host))
+        if (players==sub_03f3420(g_15d5d40) || g_1524840->vf_80((const Unk_NpId*)room->host))
             continue;
         if (score>best || g_151dc24==-1) {
             g_151dc24 = i;
@@ -1370,8 +1376,9 @@ void sub_03c7af0(Vote* v)
     v->flags[0] = 1;
     v->flags[1] = 0;
     v->flags[2] = 0;
-    I32 deadline = at<I32>(v,0x1c)+1500;
-    sub_04184c0(g_15dee08,&deadline);
+    // Q14: the deadline sits in its own 8-aligned slot: a one-member object, not a scalar.
+    struct { I32 m_value; } deadline = {at<I32>(v,0x1c)+1500};
+    sub_04184c0(g_15dee08,&deadline.m_value);
     sub_0418460(g_15dee08,3);
     sub_03c8300(&g_15c34f8);
     sub_0371600(g_15965c0);
@@ -1538,7 +1545,7 @@ I32 sub_03c83b0(Vote* v,U32 total)
         return v->choices[0];
     if (v->counts[1]>half)
         return v->choices[1];
-    if (v->counts[1]==half && v->counts[0]==half && v->counts[0]+v->counts[1]==total)
+    if (v->counts[1]==half && v->counts[0]==half && v->counts[1]+v->counts[0]==total)
         return v->choices[sub_0c6f800()&1];
     return -1;
 }
@@ -1572,10 +1579,14 @@ I32 sub_03c8490(const Entry* a, const Entry* b)
 // @func 0x003c84c0
 I32 sub_03c84c0(const Entry* a, const Entry* b)
 {
-    if (a->field_28!=b->field_28)
-        return a->field_28>b->field_28 ? -1 : 1;
-    if (a->field_20!=b->field_20)
-        return a->field_20>b->field_20 ? -1 : 1;
+    if (a->field_28>b->field_28)
+        return -1;
+    if (a->field_28<b->field_28)
+        return 1;
+    if (a->field_20>b->field_20)
+        return -1;
+    if (a->field_20<b->field_20)
+        return 1;
     return a<b ? -1 : 1;
 }
 

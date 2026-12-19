@@ -22,6 +22,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/static-init.h"
 #include "unk/assert.h"
 #include "unk/process.h"
 #include "unk/ndlib-util.h"         // sub_0becb40, sub_0c810b0, type records
@@ -45,7 +46,7 @@ inline void* operator new(size_t, void* p) noexcept { return p; }
 
 #define PROCESS_PICKUP_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/interactable/process-pickup.cpp"
 
-U32             g_158b9c0;   // UNRESOLVED: zeroed by the static initialiser
+static Unk_StaticWord g_158b9c0(0);   // UNRESOLVED: zeroed by the static initialiser
 Unk_TypeRecord  g_158b9c8;   // type record "ProcessPickup"
 bool            g_158ba58;   // pickups highlighted (sub_02d82f0) [I role]
 Unk_StateRecord g_158ba60;   // ProcessPickup "Active", priority 6
@@ -426,7 +427,11 @@ void sub_02d82f0(bool on)
 {
     if (on == g_158ba58)
         return;
-    sub_0a7a750(&g_1769bb0, g_1769bb0.field_c0, g_158ba58 ? sub_02d8350 : sub_02d8390, NULL);
+    // Q14: one call per branch; the compiler merges them after the argument is chosen.
+    if (g_158ba58)
+        sub_0a7a750(&g_1769bb0, g_1769bb0.field_c0, sub_02d8350, NULL);
+    else
+        sub_0a7a750(&g_1769bb0, g_1769bb0.field_c0, sub_02d8390, NULL);
     g_158ba58 = on;
 }
 
@@ -584,7 +589,9 @@ bool ProcessPickup::PickedUp::sub_02d8890()
     const __m128 playerPos = Unk_PositionWs((BoundFrame&)pSnap->m_boundFrame);
     const __m128 d = _mm_sub_ps(Unk_PositionWs(pSelf->m_boundFrame), playerPos);
     const float distSq = _mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(d, d)));   // Q14: swapped-pair add order
-    return !(pSelf->field_418 * pSelf->field_418 > distSq);
+    if (pSelf->field_418 * pSelf->field_418 > distSq)
+        return false;
+    return true;
 }
 
 // @func 0x002d8950
@@ -820,13 +827,7 @@ void Unk_PickupInteractControl::vf_60(const void* a, const void* b, bool c, bool
         return;
     }
     const Process* pWho = (const Process*)b;
-    Unk_ProcessHandleRec* pRec = NULL;
-    U32 id = 0;
-    if (pWho) {
-        pRec = pWho->m_pHandle;
-        id = pWho->field_8c;
-    }
-    vf_b8(pSelf, b, d, vf_08(a, pRec, id), c);
+    vf_b8(pSelf, b, d, vf_08(a, pWho ? pWho->m_pHandle : NULL, pWho ? pWho->field_8c : 0), c);
 }
 
 // @func 0x002d94b0
@@ -867,12 +868,12 @@ void Unk_PickupInteractControl::vf_28(Process* pObj, Process* pWho, bool a, bool
 
 // @func 0x002d96c0
 // Name: OnInteract [string-evidence: assert function name].
-void Unk_PickupInteractControl::vf_10(Process* pObj, Process* pWho, bool a)
+void Unk_PickupInteractControl::vf_10(Process* pObj, Process* pWho, const Unk_InteractAnimArgs* pArgs)
 {
     ProcessPickup* pSelf = sub_02d7990(pObj);
     RECON_ASSERT(pSelf, "pSelf", PROCESS_PICKUP_FILE, "OnInteract", 0x2ed);
     if (sub_02d8fe0(pSelf)) {
-        Unk_GameInteractControl::vf_10(pObj, pWho, a);
+        Unk_GameInteractControl::vf_10(pObj, pWho, pArgs);
         return;
     }
     pSelf->field_425 |= 1;
@@ -987,7 +988,6 @@ ProcessPickup::Reveal::~Reveal()
 // "PickedUp" (6), "SnapToGround" (4), "Reveal" (5).
 static void RegisterTypes()
 {
-    g_158b9c0 = 0;
     static const char kName[] = "ProcessPickup";
     StringId32 id = StringToStringId(kName, true);
     sub_0beb8e0(&g_158b9c8, (void*)kName, id, ProcessPickup_Factory, 0x10000,

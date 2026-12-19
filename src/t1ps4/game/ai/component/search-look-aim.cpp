@@ -166,8 +166,10 @@ Unk_BuddyLookAimResult sub_01bfbf0(void* s,Character* p)
 {
     Unk_BuddyLookAimResult result;
     if (at<U8>(s,0x40)) {
+        const Locator eye=eyeTransform(p);
         result.m_valid=true;
-        result.field_10=result.field_20=eyeTransform(p).m_pos.m+at<Unk_Vec4>(s,0x180).m;
+        result.field_10=eye.m_pos.m+at<Unk_Vec4>(s,0x180).m;
+        result.field_20=result.field_10;
         result.field_34=sub_01c2f70(s);
     }
     return result;
@@ -400,7 +402,8 @@ void sub_01c1840(void* s)
 {
     for (U32 i=0;i<9;++i) at<U32>(s,0x1c0+i*32)=0;
     at<U32>(s,0x160)=0;
-    at<Unk_Vec4>(s,0x370)=at<Unk_Vec4>(s,0x3b0)=_mm_setzero_ps();
+    at<Unk_Vec4>(s,0x370)=_mm_setzero_ps();
+    at<Unk_Vec4>(s,0x3b0)=_mm_setzero_ps();
     memset((U8*)s+0x34c,0,24);
     resetCorridor(s);
     at<I32>(s,0x170)=0;
@@ -834,9 +837,11 @@ void sub_01c3620(void* s,Character* p)
 // @func 0x001c4180
 void sub_01c4180(void* s,Character* p)
 {
-    Unk_Vec4 point;
-    if (sub_00c2c50((Unk_Npc*)p) && sub_01c66e0(s,p,&at<U16>(s,0x380),&point))
-        SetDesiredLookAtPointWs((U8*)s+0x170,point);
+    if (sub_00c2c50((Unk_Npc*)p)) {
+        Unk_Vec4 point=_mm_setzero_ps();   // cleared before the call [V 0x1c41a2]
+        if (sub_01c66e0(s,p,&at<U16>(s,0x380),&point))
+            SetDesiredLookAtPointWs((U8*)s+0x170,point);
+    }
 }
 
 // @func 0x001c2100

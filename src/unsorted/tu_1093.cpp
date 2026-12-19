@@ -227,10 +227,12 @@ void sub_09d9d60(Entry* anim,Phase* ctx,float weight)
     sub_0a0cac0(effects,!ctx->m_1a,anim->field_24&1,ctx->m_18,ctx->m_19,ctx->m_pOut,
                 span*ctx->m_10,span*ctx->m_14,span);
     uint32_t count=*(uint32_t*)((uint8_t*)ctx->m_pOut+12);
-    for (uint32_t i=count;i>before;) {
-        void* item=sub_0a0ccd0(ctx->m_pOut,--i);
-        auto* tag=sub_0a0c330(*(void**)((uint8_t*)item+8),0x1b033815);
-        if (tag && sub_09d4630(tag)>weight) sub_0a0cc60((Unk_Tu1126Array*)ctx->m_pOut,i);
+    if (count>before) {
+        for (int32_t i=(int32_t)count-1;i>=(int32_t)before;--i) {
+            void* item=sub_0a0ccd0(ctx->m_pOut,i);
+            auto* tag=sub_0a0c330(*(void**)((uint8_t*)item+8),0x1b033815);
+            if (tag && sub_09d4630(tag)>weight) sub_0a0cc60((Unk_Tu1126Array*)ctx->m_pOut,i);
+        }
     }
 }
 
@@ -417,10 +419,12 @@ uint32_t sub_09d9580(Snap* s,const Desc* d,Build* ctx,Output* out)
         sub_0bedc00(msg,"");
         sub_0c84610(6);
         sub_0c84a70(msg,"");
+        index=~0u;
         return ~0u;
     }
     node->vf_50(s,d,ctx,out);
-    return ctx->m_pOverlay ? sub_09da1b0(s,index,ctx,out,fromName(node->key.m_name)) : index;
+    if (ctx->m_pOverlay) index=sub_09da1b0(s,index,ctx,out,fromName(node->key.m_name));
+    return index;
 }
 
 // @func 0x009daa70

@@ -84,6 +84,9 @@ struct Unk_NpcSpawnInfo8e0
     U8       pad_31[0xf];
 };
 
+// Index of a faction, returned by value as one byte (never extended to 32 bits) [V 0x1a788d].
+struct Unk_FactionIndex { U8 m_value; };
+
 class NpcSpawnInfo
 {
 public:
@@ -173,7 +176,7 @@ public:
     Unk_NpcSpawnInfo8e0 field_8e0[4];
 
     NpcSpawnInfo& operator=(const NpcSpawnInfo& o);
-    U8   sub_01a7820(Unk_ProcessSpawnInfo* pSpawn);
+    Unk_FactionIndex sub_01a7820(Unk_ProcessSpawnInfo* pSpawn);
     const Unk_AiArchetype* sub_01a78a0();
     void Setup(Unk_SpawnInfo_14ed1f0* pSpawn);
     void sub_01a8770(StringId32 skill, StringId32 skill2);
@@ -246,14 +249,15 @@ static inline const char* Unk_SpawnString(Unk_ProcessSpawnInfo* p, StringId32 ke
 // @func 0x001a7820
 // Faction index of the NPC: the spawn info's property 0x38b89420 when it names a known
 // faction, else the archetype's faction (0xff when none).  Callers sub_00969d0, sub_00d43f0.
-U8 NpcSpawnInfo::sub_01a7820(Unk_ProcessSpawnInfo* pSpawn)
+Unk_FactionIndex NpcSpawnInfo::sub_01a7820(Unk_ProcessSpawnInfo* pSpawn)
 {
     U8 faction = 0xff;
     const Unk_AiArchetype* pArch = Unk_LookupArchetype(m_archetype);
     if (pArch != NULL && pArch->m_faction != 0)
         faction = g_1645f10.sub_07ce710(pArch->m_faction);
     U8 own = g_1645f10.sub_07ce710(Unk_SpawnSid(pSpawn, 0x38b89420));
-    return own != 0xff ? own : faction;
+    const Unk_FactionIndex result = { own != 0xff ? own : faction };
+    return result;
 }
 
 // @func 0x001a78a0

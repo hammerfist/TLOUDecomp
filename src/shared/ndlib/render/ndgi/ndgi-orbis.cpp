@@ -136,14 +136,14 @@ struct Ndgi_VertexShader         // [V 0xb2a9b0]
     Ndgi_GnmShader* m_shader;    // +0x00
     void*           m_08;        // +0x08 freed with allocation context 0x2f
     uint8_t         pad_10[4];
-    uint32_t        m_allocContext;   // +0x14 context the code was allocated with
+    Unk_AllocContext m_allocContext;   // +0x14 context the code was allocated with
     uint8_t         m_18[1];     // +0x18 [V sub_0b2aa80 returns its address] (size UNRESOLVED)
 };
 
 struct Ndgi_PixelShader          // [V 0xb2aee0]
 {
     Ndgi_GnmShader* m_shader;    // +0x00
-    uint32_t        m_allocContext;   // +0x08
+    Unk_AllocContext m_allocContext;   // +0x08
     bool            m_0c;        // +0x0c shadow shader without bit 0x40 [V 0xb2b040 returns it as bool]
     uint8_t         m_0d[1];     // +0x0d [V sub_0b2af80 returns its address] (size UNRESOLVED)
 };
@@ -731,8 +731,8 @@ void sub_0b28dd0(void* p, Unk_GfxContext* pCtx)
     const uint64_t freeBit = ~bits & (bits + 1);   // lowest clear bit
     uint64_t freeCallbackIndex = ~0ULL;
     if (freeBit)
-        freeCallbackIndex = 63 - __builtin_clzll(freeBit);
-    RECON_ASSERTF(freeCallbackIndex != ~0ULL, "freeCallbackIndex != ~0ULL", "", "Add", 0x582,
+        freeCallbackIndex = 63 - (uint64_t)__builtin_clzll(freeBit);
+    RECON_ASSERTF(freeCallbackIndex != ~0ULL, "freeCallbackIndex != ~0ULL", NDGI_FILE, "Add", 0x582,
                   "Too many command buffers with callback submitted!");
     (&self->m_180)[freeCallbackIndex >> 6] |= (uint64_t)1 << (freeCallbackIndex & 63);
     counts[freeCallbackIndex] = 0;
@@ -1392,7 +1392,8 @@ static inline void Ndgi_SetCodeAddress(Ndgi_GnmShader* h, uint64_t code)
 // Size of a Gnm vertex-type shader header [V 0xb2b0c7].
 static inline uint32_t Ndgi_VsHeaderSize(const uint8_t* h)
 {
-    return ((h[3] + h[0x24]) * 4 + h[0x25] * 2 + 0x2b) & 0xffc;
+    const uint16_t w = *(const uint16_t*)(h + 0x24);   // one 16-bit load [V 0xb2a7e7]
+    return ((h[3] + (w & 0xff)) * 4 + (w >> 8) * 2 + 0x2b) & 0xffc;
 }
 
 static const uint32_t kGraphicsScratchNum1KByteChunksPerWave = 1280;   // [N] value [V 0xb2a8e9: 0x140000]
@@ -1405,15 +1406,17 @@ static const uint32_t kGraphicsScratchNum1KByteChunksPerWave = 1280;   // [N] va
 // characters) to +0x18; then the scratch size per wave is checked and the fetch shader is built
 // in allocation context 0x2f (+0x08, modifier at +0x10).  `a` (r8) is not read.
 bool sub_0b2a760(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* pAllocCtx, const void* pData,
-                 uint64_t a, const char* name)
+                 uint64_t a, const char* name, bool b)
 {
     (void)pDevice;
     (void)a;
+    (void)b;
     Ndgi_VertexShader* vs = (Ndgi_VertexShader*)sub_0b381a0(&g_1961d20, 1);
     *ppOut = vs;
     if (!vs)
         return false;
     const uint32_t* raw = (const uint32_t*)pData;
+    Ndgi_ShaderInfo info;
     uint32_t headerSize;
     const void* header;
     const void* code;
@@ -1424,7 +1427,6 @@ bool sub_0b2a760(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* p
         codeSize = raw[2];
         code = (const uint8_t*)pData + 0x10 + headerSize;
     } else {
-        Ndgi_ShaderInfo info;
         sub_0ddce60(&info, pData);
         if (*(const int32_t*)(info.m_header + 0xc) != -1)
             return false;
@@ -1434,10 +1436,11 @@ bool sub_0b2a760(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* p
         headerSize = Ndgi_VsHeaderSize(info.m_header);
         vs = (Ndgi_VertexShader*)*ppOut;
     }
-    vs->m_allocContext = pAllocCtx->field_00;
+    vs->m_allocContext = *pAllocCtx;
     const int64_t n = (int32_t)codeSize;
-    Unk_AllocContext ctx = { pAllocCtx->field_00 };
-    void* pCode = sub_0c813a0(n > -2 ? (uint64_t)n : ~0ull, &ctx, 0x100);
+    Unk_AllocContext ctx = *pAllocCtx;
+    // Q14: the size check of a new[] with a signed count (sub_0c813a0 as operator new[]).
+    void* pCode = sub_0c813a0(n < 0 ? ~0ull : (uint64_t)n, &ctx, 0x100);
     Ndgi_GnmShader* hdr = (Ndgi_GnmShader*)AllocateOrbisMemoryBuffer(&g_1961d20, headerSize, 0x100, 1);
     memcpy(pCode, code, n);
     memcpy(hdr, header, (int32_t)headerSize);
@@ -1446,7 +1449,8 @@ bool sub_0b2a760(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* p
     Ndgi_SetCodeAddress(hdr, (uint64_t)pCode);
     const size_t len = strlen(name);
     const size_t count = len > 0x66 ? 0x67 : len;
-    memcpy(vs->m_18, name + (len > 0x66 ? len - 0x67 : 0), count);
+    const size_t offset = len > 0x66 ? len - 0x67 : 0;
+    memcpy(vs->m_18, name + offset, count);
     ((Ndgi_VertexShader*)*ppOut)->m_18[count] = 0;
     const uint32_t scratchSizePerWave = (uint32_t)*(const uint16_t*)((const uint8_t*)((Ndgi_VertexShader*)*ppOut)->m_shader + 6) << 8;
     RECON_ASSERTF(scratchSizePerWave <= kGraphicsScratchNum1KByteChunksPerWave * 1024,
@@ -1473,7 +1477,7 @@ void sub_0b2a9b0(void** ppShader)
         return;
     void* code = Ndgi_ShaderCode(vs->m_shader);
     sub_0c7cfe0("", 0, "");
-    Unk_AllocContext ctx = { ((Ndgi_VertexShader*)*ppShader)->m_allocContext };
+    Unk_AllocContext ctx = ((Ndgi_VertexShader*)*ppShader)->m_allocContext;
     sub_0c7e290(&ctx);
     if (code)
         sub_0c81070(code);
@@ -1536,6 +1540,7 @@ bool patchShaderEnableInterpolationAtSample(void** ppOut, Unk_GfxDevice* pDevice
     if (!ps)
         return false;
     const uint32_t* raw = (const uint32_t*)pData;
+    Ndgi_ShaderInfo info;
     uint32_t headerSize;
     const void* header;
     const void* code;
@@ -1546,7 +1551,6 @@ bool patchShaderEnableInterpolationAtSample(void** ppOut, Unk_GfxDevice* pDevice
         header = raw + 4;
         code = (const uint8_t*)pData + 0x10 + headerSize;
     } else {
-        Ndgi_ShaderInfo info;
         sub_0ddce60(&info, pData);
         if (*(const int32_t*)(info.m_header + 0xc) != -1)
             return false;
@@ -1556,10 +1560,11 @@ bool patchShaderEnableInterpolationAtSample(void** ppOut, Unk_GfxDevice* pDevice
         headerSize = (info.m_header[0x38] * 2 + (*(const uint32_t*)info.m_header >> 24) * 4 + 0x3f) & 0xffc;
         ps = (Ndgi_PixelShader*)*ppOut;
     }
-    ps->m_allocContext = pAllocCtx->field_00;
+    ps->m_allocContext = *pAllocCtx;
     const int64_t n = (int32_t)codeSize;
-    Unk_AllocContext ctx = { pAllocCtx->field_00 };
-    void* pCode = sub_0c813a0(n > -2 ? (uint64_t)n : ~0ull, &ctx, 0x100);
+    Unk_AllocContext ctx = *pAllocCtx;
+    // Q14: the size check of a new[] with a signed count (sub_0c813a0 as operator new[]).
+    void* pCode = sub_0c813a0(n < 0 ? ~0ull : (uint64_t)n, &ctx, 0x100);
     uint8_t* hdr = (uint8_t*)AllocateOrbisMemoryBuffer(&g_1961d20, headerSize, 0x100, 1);
     memcpy(pCode, code, n);
     memcpy(hdr, header, (int32_t)headerSize);
@@ -1617,7 +1622,7 @@ void sub_0b2aee0(void** ppShader)
         return;
     void* code = Ndgi_ShaderCode(ps->m_shader);
     sub_0c7cfe0("", 0, "");
-    Unk_AllocContext ctx = { ((Ndgi_PixelShader*)*ppShader)->m_allocContext };
+    Unk_AllocContext ctx = ((Ndgi_PixelShader*)*ppShader)->m_allocContext;
     sub_0c7e290(&ctx);
     if (code)
         sub_0c81070(code);
@@ -1658,7 +1663,7 @@ struct Ndgi_GeometryShader
 {
     Ndgi_GnmShader* m_00;            // +0x00
     Ndgi_GnmShader* m_08;            // +0x08
-    uint32_t        m_allocContext;  // +0x10
+    Unk_AllocContext m_allocContext;  // +0x10
 };
 
 // Compute shader [V 0xb2b3d0, 0xb2b630].
@@ -1666,7 +1671,7 @@ struct Ndgi_ComputeShader
 {
     uint8_t         pad_00[8];
     Ndgi_GnmShader* m_shader;        // +0x08
-    uint32_t        m_allocContext;  // +0x10
+    Unk_AllocContext m_allocContext;  // +0x10
     char            m_name[0x6c];    // +0x14 the last 0x6b characters of the name
 };
 
@@ -1745,10 +1750,15 @@ bool sub_0b2b040(void** ppShader)
 
 // @func 0x00b2b050
 // Geometry shader: copies both headers into pool memory and both code blocks into memory of
-// the caller's allocation context, and links them.
-bool sub_0b2b050(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* pAllocCtx, const void* pData)
+// the caller's allocation context, and links them.  `size`, `name` (r8 / r9) and `bFlag` (stack)
+// are not read; the only caller passes them [V 0xb3da54].
+bool sub_0b2b050(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* pAllocCtx, const void* pData,
+                 uint64_t size, const char* name, bool bFlag)
 {
     (void)pDevice;
+    (void)size;
+    (void)name;
+    (void)bFlag;
     Ndgi_GeometryShader* gs = (Ndgi_GeometryShader*)sub_0b38400(&g_1961d20, 1);
     *ppOut = gs;
     if (!gs)
@@ -1756,14 +1766,14 @@ bool sub_0b2b050(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* p
     Ndgi_ShaderInfo b;
     Ndgi_ShaderInfo a;
     sub_0ddce90(&b, &a, pData);
-    ((Ndgi_GeometryShader*)*ppOut)->m_allocContext = pAllocCtx->field_00;
-    Unk_AllocContext ctxA = { pAllocCtx->field_00 };
+    ((Ndgi_GeometryShader*)*ppOut)->m_allocContext = *pAllocCtx;
+    Unk_AllocContext ctxA = *pAllocCtx;
     void* codeA = sub_0c813a0(a.m_codeSize, &ctxA, 0x100);
     Ndgi_GnmShader* hdrA =
         (Ndgi_GnmShader*)AllocateOrbisMemoryBuffer(&g_1961d20, Ndgi_VsHeaderSize(a.m_header), 0x100, 1);
     memcpy(codeA, a.m_code, a.m_codeSize);
     memcpy(hdrA, a.m_header, Ndgi_VsHeaderSize(a.m_header));
-    Unk_AllocContext ctxB = { pAllocCtx->field_00 };
+    Unk_AllocContext ctxB = *pAllocCtx;
     void* codeB = sub_0c813a0(b.m_codeSize, &ctxB, 0x100);
     uint32_t n = *(const uint32_t*)b.m_header >> 24;
     Ndgi_GnmShader* hdrB = (Ndgi_GnmShader*)AllocateOrbisMemoryBuffer(
@@ -1788,13 +1798,13 @@ void sub_0b2b220(void** ppShader)
         return;
     void* code = Ndgi_ShaderCode(((Ndgi_GeometryShader*)*ppShader)->m_00);
     sub_0c7cfe0("", 0, "");
-    Unk_AllocContext ctx = { ((Ndgi_GeometryShader*)*ppShader)->m_allocContext };
+    Unk_AllocContext ctx = ((Ndgi_GeometryShader*)*ppShader)->m_allocContext;
     sub_0c7e290(&ctx);
     if (code)
         sub_0c81070(code);
     code = Ndgi_ShaderCode(((Ndgi_GeometryShader*)*ppShader)->m_08);
     sub_0c7cfe0("", 0, "");
-    Unk_AllocContext ctx2 = { ((Ndgi_GeometryShader*)*ppShader)->m_allocContext };
+    Unk_AllocContext ctx2 = ((Ndgi_GeometryShader*)*ppShader)->m_allocContext;
     sub_0c7e290(&ctx2);
     if (code)
         sub_0c81070(code);
@@ -1827,34 +1837,36 @@ static const uint32_t kComputeScratchNum1KByteChunksPerWave = 13;   // [N] value
 // @func 0x00b2b3d0
 // Compute shader: header into pool memory, code into the caller's allocation context, the
 // name (its last 0x6b characters), then a check of the scratch size per wave.  The assert
-// names its function 'Create'.  `a` (r8) is not read.
+// names its function 'Create'.  `a` (r8) and `b` (stack; the caller passes 0 [V 0xb3da24]) are not read.
 bool sub_0b2b3d0(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* pAllocCtx, const void* pData,
-                 uint64_t a, const char* name)
+                 uint64_t a, const char* name, bool b)
 {
     (void)pDevice;
     (void)a;
+    (void)b;
     Ndgi_ComputeShader* cs = (Ndgi_ComputeShader*)sub_0b384d0(&g_1961d20, 1);
     *ppOut = cs;
     if (!cs)
         return false;
     Ndgi_ShaderInfo info;
     sub_0ddce60(&info, pData);
-    ((Ndgi_ComputeShader*)*ppOut)->m_allocContext = pAllocCtx->field_00;
-    Unk_AllocContext ctx = { pAllocCtx->field_00 };
+    ((Ndgi_ComputeShader*)*ppOut)->m_allocContext = *pAllocCtx;
+    Unk_AllocContext ctx = *pAllocCtx;
     void* code = sub_0c813a0(info.m_codeSize, &ctx, 0x100);
     Ndgi_GnmShader* hdr = (Ndgi_GnmShader*)AllocateOrbisMemoryBuffer(
         &g_1961d20,
-        (*(const uint16_t*)(info.m_header + 0x24) & 0xfc) + (*(const uint32_t*)info.m_header >> 24) * 4 + 0x28,
+        (*(const uint32_t*)info.m_header >> 24) * 4 + (*(const uint16_t*)(info.m_header + 0x24) & 0xfc) + 0x28,
         0x100, 1);
     memcpy(code, info.m_code, info.m_codeSize);
     memcpy(hdr, info.m_header,
-           (*(const uint16_t*)(info.m_header + 0x24) & 0xfc) + (*(const uint32_t*)info.m_header >> 24) * 4 + 0x28);
+           (*(const uint32_t*)info.m_header >> 24) * 4 + (*(const uint16_t*)(info.m_header + 0x24) & 0xfc) + 0x28);
     cs = (Ndgi_ComputeShader*)*ppOut;
     cs->m_shader = hdr;
     Ndgi_SetCodeAddress(hdr, (uint64_t)code);
     const size_t len = strlen(name);
     const size_t count = len > 0x6a ? 0x6b : len;
-    memcpy(cs->m_name, name + (len > 0x6a ? len - 0x6b : 0), count);
+    const size_t offset = len > 0x6a ? len - 0x6b : 0;
+    memcpy(cs->m_name, name + offset, count);
     ((Ndgi_ComputeShader*)*ppOut)->m_name[count] = 0;
     const uint64_t scratchSizePerWave =
         (uint64_t)*(const uint16_t*)((const uint8_t*)((Ndgi_ComputeShader*)*ppOut)->m_shader + 6) << 8;
@@ -1891,7 +1903,7 @@ void sub_0b2b630(void** ppShader)
         return;
     void* code = Ndgi_ShaderCode(((Ndgi_ComputeShader*)*ppShader)->m_shader);
     sub_0c7cfe0("", 0, "");
-    Unk_AllocContext ctx = { ((Ndgi_ComputeShader*)*ppShader)->m_allocContext };
+    Unk_AllocContext ctx = ((Ndgi_ComputeShader*)*ppShader)->m_allocContext;
     sub_0c7e290(&ctx);
     if (code)
         sub_0c81070(code);
@@ -2423,6 +2435,9 @@ void sub_0b2cb30(void** ppCompute, uint64_t dst, uint64_t src, uint32_t dwords, 
     sub_0b2c6d0(ppCompute, dst, src, dwords, b);
 }
 
+// Gnm data format as a class object: its 4 bytes take an 8-aligned stack slot [V 0xb2cba8].
+struct Ndgi_DataFormat { uint32_t m_asInt; };
+
 // @func 0x00b2cb40
 // GPU copy between two depth targets (Gnm objects; which is source is UNRESOLVED): the depth
 // data for the smaller mip count, then the +0x24 surfaces when both have one, then the
@@ -2439,8 +2454,8 @@ void sub_0b2cb40(void** ppCompute, void** ppA, void** ppB)
     ++levels;
     const uint64_t dst = (uint64_t)sub_0de1460(a) << 8;
     const uint64_t src = (uint64_t)sub_0de11a0(b) << 8;
-    uint32_t format = sub_0ddf410(a[0] & 3);
-    const uint32_t bits = sub_0ddf5d0(&format);
+    Ndgi_DataFormat format = { sub_0ddf410(a[0] & 3) };
+    const uint32_t bits = sub_0ddf5d0(&format.m_asInt);
     const uint32_t size = ((((a[7] << 6) & 0xfffffc0) + 0x40) * bits << ((((const uint8_t*)a)[0] >> 2) & 3)) * levels;
     sub_0b2c6d0(ppCompute, dst, src, size >> 2, false);
     const uint64_t b24 = b[9];
@@ -2761,9 +2776,9 @@ struct Ndgi_CmdBufferPair
     uint8_t       pad_79[7];
 };
 
-static inline uint8_t* Ndgi_AllocRange(Ndgi_CmdRange* r, uint32_t size)
+static inline uint8_t* Ndgi_AllocRange(Ndgi_CmdRange* r, uint32_t size, Unk_AllocContext& ctx)
 {
-    Unk_AllocContext ctx = { 0x32 };
+    ctx.field_00 = 0x32;
     uint8_t* p = (uint8_t*)sub_0c812c0(size, &ctx, 0x400);
     r->m_cur = p;
     r->m_begin = p;
@@ -2779,15 +2794,18 @@ bool sub_0b2d600(void* p, uint32_t sizeA, uint32_t sizeB)
 {
     Ndgi_CmdBufferPair* self = (Ndgi_CmdBufferPair*)p;
     const uint32_t a = sizeA >> 1;
-    const uint32_t b = sizeB >> 1;
-    if (!Ndgi_AllocRange(&self->m_draw0, a))
+    uint32_t b;
+    // One context object per allocation, each with its own stack slot [V 0xb2d615..0xb2d6a6].
+    Unk_AllocContext ctxDraw0, ctxConst0, ctxDraw1, ctxConst1;
+    if (!Ndgi_AllocRange(&self->m_draw0, a, ctxDraw0))
         goto noDraw;
-    if (!Ndgi_AllocRange(&self->m_const0, a))
+    if (!Ndgi_AllocRange(&self->m_const0, a, ctxConst0))
         goto noConst;
     self->m_38 = 0;
-    if (!Ndgi_AllocRange(&self->m_draw1, b))
+    b = sizeB >> 1;   // [V 0xb2d66f]
+    if (!Ndgi_AllocRange(&self->m_draw1, b, ctxDraw1))
         goto noDraw;
-    if (!Ndgi_AllocRange(&self->m_const1, b))
+    if (!Ndgi_AllocRange(&self->m_const1, b, ctxConst1))
         goto noConst;
     self->m_78 = 0;
     return true;

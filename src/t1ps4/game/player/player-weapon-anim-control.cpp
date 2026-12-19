@@ -45,18 +45,6 @@ static inline void SetLayer4e8(Unk_AnimStateLayer* pLayer)
     *((uint8_t*)pLayer + 0x4e8) = 1;
 }
 
-// Fade parameters with m_a0..m_a8, m_c8 and the flag bits m_hasApRef / m_c9_9 clear (the
-// constructor clears the rest; one AND with 0xfc00 [V 0x49b096]).
-static inline void InitFade(Unk_AnimFadeParams& params, float a0, float a4, float a8, uint8_t c8)
-{
-    params.m_a0 = a0;
-    params.m_a4 = a4;
-    params.m_a8 = a8;
-    params.m_c8 = c8;
-    params.m_hasApRef = 0;
-    params.m_c9_9 = 0;
-}
-
 // @func 0x0049aef0
 Unk_14b94e0* sub_049aef0()
 {
@@ -107,8 +95,7 @@ void Unk_14b9410::FadeToState(uint32_t state, float blend, float addBlend)
             SetLayer4e8(pLayer);
             sub_09f5120(pLayer, 1.0f, blend, 1);
             const uint32_t parState = pDef->m_parState;
-            Unk_AnimFadeParams params;
-            InitFade(params, 0.0f, blend, blend, 3);
+            Unk_AnimFadeParams params(0.0f, blend, blend, 3);
             m_instanceId = sub_09cd0d0(pLayer, parState, &params);
         } else {
             AnimLayer* pParLayer = sub_09f9fe0(m_pAnimControl, 0x1a4a5fda, pDef->m_parState, 1, 2);
@@ -121,14 +108,13 @@ void Unk_14b9410::FadeToState(uint32_t state, float blend, float addBlend)
         Unk_AnimStateLayer* pLayerE2 = sub_09fa100(m_pAnimControl, 0xe2b990b9);
         if (noLayerE2) {
             if (pLayerE2)
-                sub_09c6e90(pLayerE2, 1, blend);
+                sub_09c6e90(pLayerE2, blend, 1);
         } else if (pLayerE2) {
             sub_09c6ed0(pLayerE2);
             SetLayer4e8(pLayerE2);
             sub_09f5120(pLayerE2, 1.0f, blend, 1);
             const uint32_t parState = pDef->m_parState;
-            Unk_AnimFadeParams params;
-            InitFade(params, 0.0f, blend, blend, 3);
+            Unk_AnimFadeParams params(0.0f, blend, blend, 3);
             m_instanceId = sub_09cd0d0(pLayerE2, parState, &params);
         } else {
             AnimLayer* pParLayer = sub_09f9fe0(m_pAnimControl, 0xe2b990b9, pDef->m_parState, 1, 0x13a);
@@ -142,7 +128,7 @@ void Unk_14b9410::FadeToState(uint32_t state, float blend, float addBlend)
     Unk_AnimStateLayer* pAdd = sub_09fa100(m_pAnimControl, 0x9352ee46);
     if (addState == 0) {
         if (pAdd)
-            sub_09c6e90(pAdd, 1, blend);
+            sub_09c6e90(pAdd, blend, 1);
         return;
     }
 
@@ -152,8 +138,7 @@ void Unk_14b9410::FadeToState(uint32_t state, float blend, float addBlend)
         SetLayer4e8(pAdd);
         sub_09f5120(pAdd, 1.0f, time, 1);
         const uint32_t s = pDef->m_addState;
-        Unk_AnimFadeParams params;
-        InitFade(params, 0.0f, time, time, 3);
+        Unk_AnimFadeParams params(0.0f, time, time, 3);
         sub_09cd0d0(pAdd, s, &params);
     } else {
         AnimLayer* pAddLayer = sub_09f9fe0(m_pAnimControl, 0x9352ee46, pDef->m_addState, 2, 0x139);
@@ -275,7 +260,7 @@ void Unk_14b9410::vf_48(float time)
 static inline void FadeOutLayer(Unk_AnimStateLayer* pLayer, float time)
 {
     if (sub_09c6e50(pLayer) != 0.0f || !(time >= pLayer->vf_10()))
-        sub_09c6e90(pLayer, 3, time);
+        sub_09c6e90(pLayer, time, 3);
 }
 
 // @func 0x0049ba10
@@ -402,22 +387,19 @@ void Unk_14b9410::vf_98(float time)
     if (pLayerE2 && sub_09fbd50(pLayerE2)) {
         const uint32_t state = sub_09cd890(pLayerE2);
         const float phase = sub_09fbd50(pLayerE2)->sub_09e2e50();
-        Unk_AnimFadeParams params;
-        InitFade(params, phase, time, time, 1);
+        Unk_AnimFadeParams params(phase, time, time, 1);
         sub_09cd0d0(pLayerE2, state, &params);
     }
     if (pLayer1A) {
         const uint32_t state = sub_09cd890(pLayer1A);
         const float phase = sub_09fbd50(pLayer1A)->sub_09e2e50();
-        Unk_AnimFadeParams params;
-        InitFade(params, phase, time, time, 1);
+        Unk_AnimFadeParams params(phase, time, time, 1);
         sub_09cd0d0(pLayer1A, state, &params);
     }
     if (pLayer93) {
         const uint32_t state = sub_09cd890(pLayer93);
         const float phase = sub_09fbd50(pLayer93)->sub_09e2e50();
-        Unk_AnimFadeParams params;
-        InitFade(params, phase, time, time, 1);
+        Unk_AnimFadeParams params(phase, time, time, 1);
         sub_09cd0d0(pLayer93, state, &params);
     }
 }
@@ -444,8 +426,7 @@ void Unk_14b9410::SetHolstered(uint32_t a)
     sub_09f5120(pLayer, 1.0f, 0.1f, 1);
     if (sub_09cd890(pLayer) == 0xb7613027)
         return;
-    Unk_AnimFadeParams params;
-    InitFade(params, 0.0f, 0.1f, 0.1f, 2);
+    Unk_AnimFadeParams params(0.0f, 0.1f, 0.1f, 2);
     m_instanceId = sub_09cd0d0(pLayer, 0xb7613027, &params);
 }
 

@@ -4,9 +4,8 @@
 #include "unk/startup.h"
 
 extern float g_15c2b34;
-extern I32 g_15c2b30,g_15c2b3c,g_15c2b40,g_15c23d8,g_151dc1c;
-extern U32 g_15c23dc;
-extern U8 g_15c23e0,g_15c23e1,g_15c2df0,g_15c2e40;
+extern I32 g_15c2b30,g_15c2b3c,g_15c2b40,g_151dc1c;
+extern U8 g_15c2df0,g_15c2e40;
 extern U8 g_156aed8[],g_15c24d0[],g_1512a58[];
 extern struct Unk_TextDb g_1a892c0;
 extern struct Unk_NetReservations g_15c2b44;
@@ -55,10 +54,10 @@ struct ThreadDesc {
 struct Unk_FlowThread { U64 data[2]; };
 Unk_FlowThread CreateThread(Unk_Flow::ThreadDesc*,void*(*)(void*),void*);
 
-extern U8 g_15c3822,g_15c2449,g_151dc18,g_15c2b39,g_15d1a18,g_15c2460;
+extern U8 g_15c3822,g_151dc18,g_15c2b39,g_15d1a18;
 extern U8 g_164a780[],g_1a926a8[],g_15c31a0[];
 extern char g_15c3218[];
-extern U32 g_15c319c,g_15c245c,g_15c2458;
+extern U32 g_15c319c;
 void sub_03bbcc0(void*,I32);
 void sub_006ee60(void*,I32);
 void sub_03be920();
@@ -104,7 +103,7 @@ void sub_0c84640(const char*,...);
 void sub_0ac4b90(void*,I32,I32);
 void sub_0ac4d90(void*);
 void sub_09aa170(void*,void*);
-extern U8 g_15c2618[],g_16477d0[],g_15c23f4,g_15c23f5,g_151c024;
+extern U8 g_15c2618[],g_16477d0[],g_151c024;
 extern void* g_1590218;
 bool sub_0809cf0(void*);
 bool sub_080ad00(void*);
@@ -125,7 +124,7 @@ void sub_0c82720(Unk_FlowThread*);
 bool sub_0c82090(void*);
 void sub_03182f0(void*,U32,U32);
 void sub_030fa70(void*,void*,I32);
-extern U8 g_15c31d0[],g_15c34f8[],g_15c31f4[],g_16786d0[],g_15c2484;
+extern U8 g_15c31d0[],g_15c34f8[],g_15c31f4[],g_16786d0[];
 namespace Unk_Matchmaking { struct Entry; struct Group; }
 Unk_Matchmaking::Entry* sub_03c8410(Unk_Matchmaking::Group*,const char*);
 void sub_0394d90(void*,I32);
@@ -136,7 +135,7 @@ bool sub_0c0e5f0(void*);
 bool sub_0c0e3c0(void*,bool);
 bool sub_0410770();
 void sub_09a98a0(void*);
-extern U32 g_15c23d0,g_15c23d4,g_15c2a98,g_15c3180[],g_15c2490[];
+extern U32 g_15c2a98,g_15c3180[],g_15c2490[];
 extern Unk_BitStream g_15c2e20;
 namespace Unk_Flow {
 inline void promptOnce(U32 mask,U32 id)
@@ -146,14 +145,6 @@ inline void promptOnce(U32 mask,U32 id)
         at<U32>(sub_03a6f50(g_15c1f80),0x808) = flags|mask;
         sub_0309890(g_158d680,id,0xc6467f2d,0,0,0,0);
     }
-}
-inline void startDialogThread(const char* name,void*(*worker)(void*))
-{
-    ThreadDesc desc = {0x10000,0x2bb,-1,0,{}};
-    __builtin_strcpy(desc.name,name);
-    g_15c2449 = 1;
-    auto thread = CreateThread(&desc,worker,nullptr);
-    sub_0c82720(&thread);
 }
 inline bool socialBusy()
 {
@@ -166,7 +157,7 @@ inline void toggleMute(void* conn)
 }
 }
 
-extern U8 g_15c3370,g_15c2613,g_15d1a01,g_15d1a02,g_15c23f6,g_15c323c,g_15c323d;
+extern U8 g_15c3370,g_15c2613,g_15d1a01,g_15d1a02,g_15c323c,g_15c323d;
 extern char g_15c3380[];
 extern I32 g_1590210,g_15d1a04,g_15d1a08,g_15d1a0c,g_15d1a10,g_15d1a14;
 bool sub_0418010(void*);
@@ -206,8 +197,7 @@ struct alignas(16) Options {
 }
 
 extern struct Unk_TrophyMgr g_15686f0;
-extern U8 g_15c2418,g_15c2448;
-extern I32 g_159b680,g_15c2408;
+extern I32 g_159b680;
 void sub_03bdb70(U32);
 void sub_03bdca0(U32);
 void sub_03bdce0(U32,bool*);
@@ -263,7 +253,6 @@ inline void showFriend(U8* entry,I32 limit)
 }
 
 #define NET_FLOW_PATH "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/net/flow.cpp"
-extern float g_15c23e4,g_15c23e8;
 extern U8 g_16f77e0[];
 void* sub_00fad40(Unk_ScriptPointer*);
 Unk_ProductConfig* sub_09b0ed0(Unk_GameIface*) __asm__("_ZN14Unk_NdGameInfo11sub_09b0ed0Ev");
@@ -327,7 +316,7 @@ inline I32 sendPacket(U8* data,U32 size,const Unk_NetAddress* dest)
 extern Unk_Flow::ClockSample g_15c2ab0[];
 
 extern U8 g_15c2a91,g_15c2a92;
-extern float g_15c2a94,g_151dc14,g_15c23f0;
+extern float g_15c2a94,g_151dc14;
 extern Unk_NetUpdateHandler* g_1598288[];
 extern I64 g_15982d8;
 void sub_0a74b70(void*,U32*,I32);
@@ -475,7 +464,7 @@ inline bool disconnected(Unk_NetSessionMember* member)
 #include "unk/corelib-memory.h"
 extern U8 g_16f12f8[];
 extern char g_15c2510[],g_15c2590[];
-void sub_0022be0(void*,I32);
+void sub_0022be0(const char*,bool);   // vox.cpp; byte flag [V test sil, sil at 0x22bee]
 struct Unk_DMenu;
 void sub_04013f0(Unk_DMenu*);
 void* sub_0a5c960(const void*,U32);

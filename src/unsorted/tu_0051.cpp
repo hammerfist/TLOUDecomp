@@ -85,7 +85,7 @@ U32 SimpleVoxActorAttachable::vf_508() { return 0; }
 U64 NdAttachableObject::vf_658() { return (U64)field_510; }
 
 // @func 0x00043f90
-U32 NdAttachableObject::vf_660() { return 1; }
+bool NdAttachableObject::vf_660() { return true; }
 
 // @func 0x00043fa0
 void NdAttachableObject::vf_690(U64 p,U64) { *(U8*)p=0; }

@@ -380,7 +380,7 @@ public:
     int  sub_080b1a0();                                // 0x080b1a0
     int  sub_080b1c0(uint32_t mask=~0u);                                // 0x080b1c0
     int  sub_080b1e0(uint32_t mask);                   // 0x080b1e0
-    bool sub_080b200();                                // 0x080b200
+    bool sub_080b200(uint32_t mask);                   // 0x080b200 (story mask, unused by the body)
     void sub_080b210(int32_t dataId);                  // 0x080b210
     int  sub_080b880();                                // 0x080b880
     SaveBuffer** sub_080b890();                        // 0x080b890

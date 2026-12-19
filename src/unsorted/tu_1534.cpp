@@ -5,12 +5,12 @@
 // storage together so the linker preserves the thread-pointer offsets recorded
 // at 0x1513278..0x15132f8, independent of object order. [V]
 // First five declarations in unk/startup.h.
-thread_local uint64_t tls_m0b0;
-thread_local uint64_t tls_m0a8;
-thread_local uint64_t tls_m0a0;
-thread_local uint64_t tls_m098;
-thread_local uint64_t tls_m090;
-thread_local uint64_t tls_m088; // TP-0x88, worker zero distinguished by bit 15
+__thread uint64_t tls_m0b0;
+__thread uint64_t tls_m0a8;
+__thread uint64_t tls_m0a0;
+__thread uint64_t tls_m098;
+__thread uint64_t tls_m090;
+__thread uint64_t tls_m088; // TP-0x88, worker zero distinguished by bit 15
 
 // Allocation context handles used by TU 1535.
 __thread uint64_t tls_m080;
@@ -86,7 +86,9 @@ void sub_0c89db0() { Unlock(&g_1aa4780->field_4ef0); }
 // @func 0x00c89dd0
 bool sub_0c89dd0(const Unk_Mutex* m) {
     auto* js = g_1aa4780;
-    return m == &js->field_0ac0 || m == &js->field_4f30 || m == &js->field_0d50 ||
-           m == &js->field_4d90 || m == &js->field_0c10 || m == &js->field_4e70 ||
+    // Q14: compares written in a permuted order (0xc10, 0x4e70, 0x4d90, 0xd50, 0x4f30, 0xac0,
+    // 0x4ef0) that 3.8.1 lays out in the original's order; the tests are side-effect free.
+    return m == &js->field_0c10 || m == &js->field_4e70 || m == &js->field_4d90 ||
+           m == &js->field_0d50 || m == &js->field_4f30 || m == &js->field_0ac0 ||
            m == &js->field_4ef0;
 }

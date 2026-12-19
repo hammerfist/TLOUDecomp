@@ -135,12 +135,32 @@ static inline bool Unk_InfoGetBool(Unk_ProcessSpawnInfo* p, StringId32 key, cons
     return ((Fn)(*(void***)p)[1])(p, key, pDef);
 }
 
-static inline void Unk_RespondBool(Unk_Event* pEvent, bool b)
+// A boxed bool: only the low byte of the value and the type are set; the other bytes are copied
+// unset [V 0x2be7d3].
+struct Unk_BoxedBool : Unk_BoxedValue
 {
-    Unk_BoxedValue v;
-    *(bool*)&v.m_value = b;
-    v.m_type = 1;
-    pEvent->m_response = v;
+    explicit Unk_BoxedBool(bool b)
+    {
+        *(bool*)&m_value = b;
+        m_type = 1;
+    }
+};
+
+// The same with the sender's world locator as the parameter.
+static inline void Unk_SendLocatorEvent(NdGameObject* pSender, StringId32 msg, const Process* pTarget)
+{
+    Locator loc = pSender->m_boundFrame.GetLocatorWs();
+    Unk_ProcessHandleRec* pSenderRec = pSender ? pSender->m_pHandle : NULL;
+    const U32 senderId = pSender ? pSender->field_8c : 0;
+    Unk_ProcessHandleRec* pTargetRec = pTarget ? pTarget->m_pHandle : NULL;
+    const U32 targetId = pTarget ? pTarget->field_8c : 0;
+    Unk_BoxedValue p0, p1, p2, p3, ret;
+    p0.m_type = 0xc;
+    sub_0becb40((void**)&p0.m_value, &loc);
+    p1.m_type = 0; p1.m_value = 0;
+    p2.m_type = 0; p2.m_value = 0;
+    p3.m_type = 0; p3.m_value = 0;
+    sub_0a71ca0(&ret, pSenderRec, senderId, msg, pTargetRec, targetId, &p0, &p1, &p2, &p3);
 }
 
 static inline const Unk_CapOpenDef* Unk_GetOpenDef(const Unk_ActionPack* pAp, Process* pWho)
@@ -182,10 +202,13 @@ void Unk_OpenableRegion::sub_02bc980(OpenableObject* pObj)
 // @func 0x002bcb80
 void Unk_OpenableRegion::sub_02bcb80()
 {
-    __m128 d = _mm_sub_ps(m_pos.m, field_10.m);
+    const __m128 pos = m_pos.m;
+    const __m128 center = field_10.m;
+    const __m128 dir = _mm_xor_ps(m_dir.m, _mm_set1_ps(-0.0f));
+    __m128 d = _mm_sub_ps(pos, center);
     d = _mm_add_ps(d, d);
-    m_pos.m = _mm_blend_ps(_mm_sub_ps(field_10.m, d), m_pos.m, 8);   // w (the radius) kept
-    m_dir.m = _mm_xor_ps(m_dir.m, _mm_set1_ps(-0.0f));
+    m_pos.m = _mm_blend_ps(_mm_sub_ps(center, d), pos, 8);   // w (the radius) kept
+    m_dir.m = dir;
 }
 
 // @func 0x002bcbc0
@@ -365,9 +388,7 @@ Unk_ActionPack* OpenableObject::sub_02bd5e0(I32 side)
     Unk_ActionPack* pAp = (Unk_ActionPack*)pSpawner->m_pLoginData;
     if (!pAp || pAp->m_type != Unk_ActionPack::kCinematicActionPack)
         return NULL;
-    if (side == 1)
-        return (Unk_ActionPack*)pAp->vf_40();
-    return pAp;
+    return side == 1 ? (Unk_ActionPack*)pAp->vf_40() : pAp;
 }
 
 // @func 0x002bd640
@@ -543,7 +564,7 @@ void OpenableObject::vf_78(Unk_Event* pEvent)
         vf_6a0(false);
         return;
     case 0x19d965c3:
-        Unk_RespondBool(pEvent, !vf_6b0());
+        pEvent->m_response = Unk_BoxedBool(!vf_6b0());
         return;
     default:
         NdSimpleObject::vf_78(pEvent);
@@ -653,7 +674,7 @@ void OpenableObject::Closed::OnEvent(Unk_Event* pEvent)
         pSelf->vf_690();
         return;
     case 0x5dae7c94:
-        Unk_RespondBool(pEvent, pSelf->vf_6a8());
+        pEvent->m_response = Unk_BoxedBool(pSelf->vf_6a8());
         return;
     default:
         Unk_ProcessStateObj::OnEvent(pEvent);
@@ -950,13 +971,12 @@ void Unk_OpenableInteractControl::vf_28(Process* pObj, Process* pWho, bool a, bo
         sub_041d1a0(pWho, pSelf->field_a8);
         return;
     }
-    Locator loc = pSelf->m_boundFrame.GetLocatorWs();
-    Unk_SendPointerEvent(pSelf, 0x4825a9f1, pWho, 0xc, &loc);
+    Unk_SendLocatorEvent(pSelf, 0x4825a9f1, pWho);
 }
 
 // @func 0x002c01f0
 // Name: OnInteract [string-evidence: assert function name].
-void Unk_OpenableInteractControl::OnInteract(Process* pObj, Process* pWho, const Unk_InteractAnimArgs* pArgs)
+void Unk_OpenableInteractControl::vf_10(Process* pObj, Process* pWho, const Unk_InteractAnimArgs* pArgs)
 {
     OpenableObject* pSelf = Unk_ToOpenable(pObj);
     RECON_ASSERT(pSelf, "pSelf", OPENABLE_FILE, "OnInteract", 0x3cf);
@@ -974,7 +994,7 @@ void Unk_OpenableInteractControl::OnInteract(Process* pObj, Process* pWho, const
         if (animId)
             pSelf->sub_02be470(pWho, animId, phase);
     } else {
-        NdInteractControl::vf_10(pObj, pWho, pArgs != NULL);   // empty; the original passes pArgs itself
+        NdInteractControl::vf_10(pObj, pWho, pArgs);   // empty
     }
 }
 

@@ -44,8 +44,13 @@ static inline Process* horseRider(void* h,U64 slot)
 static inline void horseSetRider(void* h,U64 slot,Process* obj)
 {
     auto& ref=horseRiderRef(h,slot);
-    ref.m_pRec=obj ? obj->m_pHandle : nullptr;
-    ref.m_id=obj ? obj->field_8c : 0;
+    if (obj) {
+        ref.m_pRec=obj->m_pHandle;
+        ref.m_id=obj->field_8c;
+    } else {
+        ref.m_pRec=nullptr;
+        ref.m_id=0;
+    }
 }
 static inline Unk_AnimDataSub28* horseJoints(void* data)
 {

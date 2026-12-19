@@ -224,12 +224,12 @@ void Unk_14bb2b0::sub_04d07f0(U32 mask)
     if (mask & 1) {
         Unk_AnimStateLayer* pLayer = sub_09fa100(AnimControl(), 0x84e8b7d4);
         if (pLayer)
-            sub_09c6e90(pLayer, 1, time);
+            sub_09c6e90(pLayer, time, 1);
     }
     if (mask & 2) {
         Unk_AnimStateLayer* pLayer = sub_09fa100(AnimControl(), 0x070c6823);
         if (pLayer)
-            sub_09c6e90(pLayer, 1, time);
+            sub_09c6e90(pLayer, time, 1);
     }
 }
 

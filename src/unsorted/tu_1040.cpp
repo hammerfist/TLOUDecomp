@@ -528,7 +528,8 @@ static void sub_09a7bf0(int32_t userId, int32_t state, const Unk_NpId *pNpId, vo
         Unk_NetInfo()->m_npId = npId;
         uint64_t accountId;
         sceNpGetAccountIdA(self->m_userId, &accountId);
-        Unk_NetInfo()->m_accountId = accountId;
+        auto *info = Unk_NetInfo();
+        info->m_accountId = accountId;
         g_1a92110.sub_0c08a10();
     } else {
         g_1a92110.sub_0c093c0();
@@ -548,7 +549,7 @@ struct Unk_1040Invitation {
 void Unk_1524850::sub_09a7c80(const void *pData, int32_t size)
 {
     Unk_1040Invitation inv;
-    memset((uint8_t *)&inv + size, 0, (uint32_t)size < sizeof(inv) ? sizeof(inv) - size : 0);
+    memset((uint8_t *)&inv + size, 0, (uint32_t)size > sizeof(inv) - 1 ? 0 : sizeof(inv) - size);
     memcpy(&inv, pData, size);
     if (!(inv.flags & 1)) {
         puts("No invitation ID, faking");

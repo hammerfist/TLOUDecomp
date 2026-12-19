@@ -89,10 +89,10 @@ U32 sub_012f050(Unk_Npc* n)
 void sub_012f0d0(Unk_Npc* n)
 {
     sub_00bc1a0(n);
-    if (!special162(n)) {
-        sub_04f4bd0(g_15eed78,1,0xdbfd3249,0);
-        sub_04f5690(g_15eed78,0x73908d0f,n,0,0,0);
-    }
+    if (!special162(n))
+        return;
+    sub_04f4bd0(g_15eed78,1,0xdbfd3249,0);
+    sub_04f5690(g_15eed78,0x73908d0f,n,0,0,0);
 }
 
 // @func 0x0012f130
@@ -100,8 +100,9 @@ bool sub_012f130(Unk_Npc* n,void* a,void* b,void* c,bool flag)
 {
     if (special162(n) && sub_00c81c0(slot<const Unk_ActionPack*>(n,0x850))) {
         Unk_ProcessFrames frames;
+        void* pTarget=at<void*>(at<void*>(at<void*>(n,0x610),8),8);
         frames.m_value=1500;
-        sub_01992b0(at<void*>(at<void*>(at<void*>(n,0x610),8),8),&frames);
+        sub_01992b0(pTarget,&frames);
         return true;
     }
     return sub_00a16d0(n,a,b,c,flag);
@@ -181,7 +182,7 @@ void sub_0130260(Unk_Npc* n)
     at<bool>(n,0x44c0)=bad;
     auto prefix=slot<const char*>(n,0xa80);
     if (auto o=overlays162(n))
-        o->sub_09ee180(sub_0108c90(prefix,"injured",bad?"bad":"no-change"),false);
+        o->sub_09ee180(bad?sub_0108c90(prefix,"injured","bad"):sub_0108c90(prefix,"injured","no-change"),false);
 }
 
 // @func 0x00130310
@@ -253,7 +254,9 @@ I32 sub_0131430(Unk_Npc* n,void* anim)
 U32 sub_0131780(Unk_Npc* n)
 {
     auto prefix=slot<const char*>(n,0xa80);
-    return sub_0108c90(prefix,"melee-attacks",GetWeaponAnimType((Process*)n,true)==6?"pipe":"no-change");
+    if (GetWeaponAnimType((Process*)n,true)==6)
+        return sub_0108c90(prefix,"melee-attacks","pipe");
+    return sub_0108c90(prefix,"melee-attacks","no-change");
 }
 
 // @func 0x001317d0

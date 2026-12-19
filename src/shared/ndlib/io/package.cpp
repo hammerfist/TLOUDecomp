@@ -79,6 +79,12 @@ static inline uint32_t LowestBitIndex32(uint32_t x)
     return g_11647d0[(x & (0u - x)) % 37];
 }
 
+// Index of the lowest clear bit: ~x & (x + 1) already is that one bit.  [V 0xa5ad4b]
+static inline uint32_t LowestClearBitIndex32(uint32_t x)
+{
+    return g_11647d0[(~x & (x + 1)) % 37];
+}
+
 // Length of the first run of set bits of mask (64-bit), from its two halves.
 // INFERRED helper (inlined in every copy); the shift by 32 of the original
 // (x86 masks the count) is spelled out.
@@ -88,10 +94,10 @@ static inline uint32_t FirstRunLength(uint64_t mask)
     uint32_t hi = (uint32_t)(mask >> 32);
     uint32_t start = LowestBitIndex32(lo);
     uint32_t shifted = lo >> (start & 31);
-    uint32_t run = LowestBitIndex32(~shifted & (shifted + 1));
+    uint32_t run = LowestClearBitIndex32(shifted);
     if (start + run == 32 && ((hi & 1) != 0 || run == 0)) {
         uint32_t hiShifted = hi >> (LowestBitIndex32(hi) & 31);
-        run += LowestBitIndex32(~hiShifted & (hiShifted + 1));
+        run += LowestClearBitIndex32(hiShifted);
     }
     return run;
 }

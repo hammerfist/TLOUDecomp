@@ -158,11 +158,11 @@ static inline bool IsStatusLoadedOrDataLoaded(int32_t status)
 void sub_0a50c30(void)
 {
     ScopedTempAllocator temp("", 0, "");
-    char *out = new char[0x5000];
+    char *out = (char *)operator new(0x5000);   // the plain forms, not new[] / delete[] [V 0xa50c58]
     out[0] = 0;
     GetLoadedPackagesJson(&g_1754d68, out);
     g_1754370.sub_0a4b350(out, NULL);
-    delete[] out;
+    operator delete(out);
 }
 
 // @func 0x00a50ca0
@@ -259,7 +259,8 @@ void sub_0a50e30(Unk_PackageMgr *mgr, const Unk_PackageMgrConfig *pConfig)
 // Milliseconds since startup from the TSC (installed as config field_10).
 uint32_t sub_0a510f0(void)
 {
-    return (uint32_t)(TscToSeconds(ReadTsc() - g_1b76778) * 1000.0f);
+    const uint64_t start = g_1b76778;   // read before the counter [V 0xa510f7]
+    return (uint32_t)(int32_t)(TscToSeconds(ReadTsc() - start) * 1000.0f);
 }
 
 // @func 0x00a511a0
@@ -440,15 +441,14 @@ Unk_PakPageHdr *sub_0a519e0(Unk_PackageMgr *mgr, uint32_t size, uint32_t align, 
 void ConsumeData(Unk_PackageMgr *mgr, void *pDest, uint32_t maxDestSize, uint32_t size)
 {
     RECON_ASSERT(size <= maxDestSize, "size <= maxDestSize", s_file, "ConsumeData", 0x20e);
-    const uint32_t ringSize = mgr->m_config.m_allocationGlobalPackageMgrRingBufferSize;
-    uint32_t first = ringSize - mgr->field_2bb4;
+    uint32_t first = mgr->m_config.m_allocationGlobalPackageMgrRingBufferSize - mgr->field_2bb4;
     if (size <= first)
         first = size;
     memcpy(pDest, mgr->field_2bc8 + mgr->field_2bb4, first);
     if (first != size)
         memcpy((uint8_t *)pDest + first, mgr->field_2bc8, size - first);
     mgr->field_2bac -= size;
-    mgr->field_2bb4 = (mgr->field_2bb4 + size) % ringSize;
+    mgr->field_2bb4 = (mgr->field_2bb4 + size) % mgr->m_config.m_allocationGlobalPackageMgrRingBufferSize;
 }
 
 // @func 0x00a51c80
@@ -640,10 +640,10 @@ char *sub_0a524c0(char *buf, const char *fmt, ...)
 // the package goes to LoadingPakHeader.
 void UpdatePackage_Status_OpenFile(Unk_PackageMgr *mgr)
 {
-    int err;
-    if (!FileSystem()->sub_0a495b0(mgr->field_2680->field_160, &err, NULL))
+    union { int m_code; uint64_t m_raw; } err;   // Q14: the result lives in an 8-byte slot [V 0xa52585]
+    if (!FileSystem()->sub_0a495b0(mgr->field_2680->field_160, &err.m_code, NULL))
         return;
-    if (err >= 1) {
+    if (err.m_code >= 1) {
         sub_0c84610(6);
         Unk_Package *pPackage = mgr->field_2680;
         sub_0c84a70("FAILED TO OPEN PACKAGE %s:\nPath: %s (%s)\n", pPackage->field_040, pPackage->field_0c4,
@@ -1231,7 +1231,7 @@ void UpdatePackage_Status_DoingLogin(Unk_PackageMgr *mgr)
 // Typed views of the package.cpp item callbacks (declared as Unk_PkgItemFn).
 // The login callback is called with a third argument, the page header. [V]
 typedef void *(*Unk_PkgLoginItemFn)(Unk_Package *pPackage, void *pItem, Unk_PakPageHdr *pPageHdr);
-typedef void *(*Unk_PkgLogoutItemFn)(Unk_Package *pPackage, void *pItem);
+typedef void *(*Unk_PkgLogoutItemFn)(Unk_Package *pPackage, void *pItem, Unk_PakPageHdr *pPageHdr);
 
 // ---------------------------------------------------------------------------
 // TU globals (.bss after g_packageMgr)
@@ -1286,6 +1286,15 @@ static inline Unk_PakItemTable *ItemTable(const Unk_Package *pPackage)
 // Login / logout
 // ---------------------------------------------------------------------------
 
+// The item list inside an Unk_PakItemTable (its field_20 .. field_28), addressed on its own
+// by DoLogin. [V 0xa5586f]
+struct Unk_PakItemList
+{
+    int32_t        m_count;
+    int32_t        pad_04;
+    Unk_PakItemLoc m_items[1];
+};
+
 // @func 0x00a55800
 // Logs in the next item of the package (one per call); after the last one the
 // login listeners are told and the package becomes Loaded.
@@ -1293,9 +1302,9 @@ void DoLogin(Unk_PackageMgr *mgr, Unk_Package *pPackage)
 {
     RECON_ASSERT(pPackage->m_status == kPackageStatusDoingLogin,
                  "pPackage->m_status == Package::kPackageStatusDoingLogin", s_file, "DoLogin", 0x61b);
-    Unk_PakItemTable *pTable = ItemTable(pPackage);
-    if (pPackage->field_21c < pTable->field_20) {
-        const Unk_PakItemLoc &loc = pTable->field_28[pPackage->field_21c];
+    Unk_PakItemList *pList = (Unk_PakItemList *)&ItemTable(pPackage)->field_20;
+    if (pPackage->field_21c < pList->m_count) {
+        const Unk_PakItemLoc &loc = pList->m_items[pPackage->field_21c];
         Unk_PakPageHdr *pPageHdr = pPackage->field_008[loc.m_page];
         if (pPageHdr != NULL) {
             // INFERRED: timing samples of a profiling macro whose output is compiled out.
@@ -1305,7 +1314,7 @@ void DoLogin(Unk_PackageMgr *mgr, Unk_Package *pPackage)
         }
         pPackage->field_21c++;
     }
-    if (pPackage->field_21c == pTable->field_20) {
+    if (pPackage->field_21c == pList->m_count) {
         for (Unk_PackageMgrListener *pNode = mgr->m_listeners.m_next; pNode != &mgr->m_listeners;
              pNode = pNode->m_next)
             pNode->vf_00(pPackage);
@@ -1358,7 +1367,7 @@ void DoLogout(Unk_PackageMgr *mgr, Unk_Package *pPackage)
     for (int64_t i = 0; i < pTable->field_20; i++) {
         Unk_PakPageHdr *pPageHdr = pPackage->field_008[pTable->field_28[i].m_page];
         if (pPageHdr != NULL)
-            ((Unk_PkgLogoutItemFn)g_1757b30)(pPackage, (uint8_t *)pPageHdr + pTable->field_28[i].m_offset);
+            ((Unk_PkgLogoutItemFn)g_1757b30)(pPackage, (uint8_t *)pPageHdr + pTable->field_28[i].m_offset, pPageHdr);
     }
 }
 
@@ -1799,15 +1808,12 @@ float sub_0a57630(const Unk_PackageMgr *mgr)
 // Package whose name id (field_0c0) or file name id (field_144) is nameId.
 Unk_Package *sub_0a57760(Unk_PackageMgr *mgr, uint32_t nameId)
 {
-    Unk_Package *pFound = NULL;
     for (uint64_t i = 0; i < Unk_PackageMgr::kMaxPackageSlots; i++) {
         if (mgr->m_packages[i].m_status != kPackageStatusEmpty &&
-            (mgr->m_packages[i].field_144 == nameId || mgr->m_packages[i].field_0c0 == nameId)) {
-            pFound = &mgr->m_packages[i];
-            break;
-        }
+            (mgr->m_packages[i].field_144 == nameId || mgr->m_packages[i].field_0c0 == nameId))
+            return &mgr->m_packages[i];
     }
-    return pFound;
+    return NULL;
 }
 
 // @func 0x00a577b0
@@ -1875,9 +1881,21 @@ Unk_Package *sub_0a57a50(Unk_PackageMgr *mgr, int32_t index, bool loadedOnly)
 {
     Unk_Package *pPackage = &mgr->m_packages[index];
     int32_t status = pPackage->m_status;
-    if ((uint32_t)(status - kPackageStatusLoadingHeader) < 5)
-        return loadedOnly ? NULL : pPackage;
-    return status == kPackageStatusLoaded ? pPackage : NULL;
+    switch (status) {
+    case kPackageStatusLoadingHeader:
+    case kPackageStatusLoadingHeader + 1:
+    case kPackageStatusLoadingHeader + 2:
+    case kPackageStatusLoadingHeader + 3:
+    case kPackageStatusDoingLogin:
+        if (!loadedOnly)
+            return pPackage;
+        break;
+    case kPackageStatusLoaded:
+        return pPackage;
+    default:
+        break;
+    }
+    return NULL;
 }
 
 // @func 0x00a57a80
@@ -1957,8 +1975,9 @@ Unk_Package *RequestPackage(Unk_PackageMgr *mgr, const char *name, const Unk_Pac
         bool isActor = true;
         bool isCutscene = false;
         if (pOwner != NULL) {
-            isActor = pOwner->field_00 == 2;
-            isCutscene = (pOwner->field_02 & 0x80) != 0;   // [V] read as one dword (>> 16, bit 7)
+            const Unk_PackageOwner owner = *pOwner;   // read as one dword [V 0xa57eb4]
+            isActor = owner.field_00 == 2;
+            isCutscene = (owner.field_02 & 0x80) != 0;
         }
         pPackage = PreparePackageForLoading(mgr, name, isActor, isCutscene);
         RECON_ASSERT(pPackage != NULL, "pPackage", s_file, "RequestPackage", 0xb37);
@@ -2049,9 +2068,12 @@ Unk_Package *sub_0a580e0(Unk_PackageMgr *mgr, const char *name, const Unk_Packag
 // Idle: nothing loading, queued, requested for logout or awaiting unload.
 bool sub_0a582a0(const Unk_PackageMgr *mgr)
 {
-    if (mgr->field_2680 != NULL || mgr->field_2678 > 0)
-        return false;
-    return mgr->field_1b88[0] == NULL && (int32_t)mgr->field_2bd0 <= 0;
+    if (mgr->field_2680 == NULL && mgr->field_2678 <= 0) {
+        const void *pUnload = mgr->field_1b88[0];   // both fields are always read [V 0xa582b6]
+        const int32_t numLogout = (int32_t)mgr->field_2bd0;
+        return pUnload == NULL && numLogout <= 0;
+    }
+    return false;
 }
 
 // @func 0x00a582e0
@@ -2296,10 +2318,10 @@ bool sub_0a58b20(Unk_PackageMgr *mgr, const void *page)
         const Unk_Package *pPackage = &mgr->m_packages[i];
         if (pPackage->m_status < kPackageStatusLoadingPakHeader)
             continue;
-        int32_t numPages = (int32_t)pPackage->m_currentPage;
-        if (pPackage->field_230 >= numPages)
-            numPages = pPackage->field_230;
-        for (uint64_t j = 0; j < (uint32_t)numPages; j++) {
+        const int32_t numFinal = pPackage->field_230;
+        const int32_t numCurrent = (int32_t)pPackage->m_currentPage;
+        const int32_t numPages = (numFinal > numCurrent) ? numFinal : numCurrent;
+        for (uint32_t j = 0; j < (uint32_t)numPages; j++) {
             Unk_PakPageHdr *pPageHdr = pPackage->field_008[j];
             if (pPageHdr != NULL && sub_0a500b0(&g_1754c10, pPageHdr) == page)
                 return true;
@@ -2365,7 +2387,9 @@ uint32_t sub_0a58e70(Unk_PackageMgr *mgr)
 // @func 0x00a593f0
 bool sub_0a593f0(void)
 {
-    return GameObj()[0x2e9f] != 0 && g_181a84d != 0;
+    const bool a = GameObj()[0x2e9f] != 0;   // both flags are always read [V 0xa593fa]
+    const bool b = g_181a770[0xdd] != 0;
+    return a && b;
 }
 
 // @func 0x00a59420

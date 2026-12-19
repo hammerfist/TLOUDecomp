@@ -311,7 +311,7 @@ void Unk_HitController::vf_148()
 {
     if (auto* p=GetCharacter()) {
         BoundFrame ref=at<BoundFrame>(p,0xd0);
-        aB8.sub_09c80f0(anim(p),0x215c1791,&ref,false,false,0,.2f,.2f,1,2,0);
+        aB8.sub_09c80f0(anim(p),0x215c1791,0,&ref,false,false,.2f,.2f,1,2,0);
     }
 }
 
@@ -319,7 +319,7 @@ void Unk_HitController::vf_148()
 // @func 0x0016a660
 void Unk_HitController::vf_168(const BoundFrame* ref)
 {
-    if (auto* p=GetCharacter()) aD8.sub_09c80f0(anim(p),0xfb0ce100,ref,false,false,0,.6f,.6f,2,2,0);
+    if (auto* p=GetCharacter()) aD8.sub_09c80f0(anim(p),0xfb0ce100,0,ref,false,false,.6f,.6f,2,2,0);
 }
 
 // Q14: the state id is a template argument so that each caller gets its own copy of the
@@ -383,10 +383,10 @@ bool sub_016ae40(U16 direction,U16 bits)
 {
     if (!bits || direction==bits) return true;
     switch (direction) {
-    case 0x10: return bits&0x11;
-    case 0x20: return bits&0x22;
-    case 0x40: return bits&0x44;
-    case 0x80: return bits&0x88;
+    case 0x10: return (U16)(bits&0x11)!=0;
+    case 0x20: return (U16)(bits&0x22)!=0;
+    case 0x40: return (U16)(bits&0x44)!=0;
+    case 0x80: return (U16)(bits&0x88)!=0;
     default: return false;
     }
 }
@@ -473,7 +473,7 @@ bool sub_0166200(HC* c,U32 id,const BoundFrame* ref,bool mirror,U8 kind,U32 over
     Unk_BoxedValue out,args[4]={{2,0,2},{0,0,6},{0,0,3},{}};
     sub_0a71ca0(&out,nullptr,0,0xd9cb0c6d,p?p->m_pHandle:nullptr,p?p->field_8c:0,args,args+1,args+2,args+3);
     sub_09ce110(layer,255);
-    c->a38.sub_09c80f0(ac,0x8fb0e754,ref,false,false,phase,fadeIn,fadeOut,2,2,0);
+    c->a38.sub_09c80f0(ac,0x8fb0e754,phase,ref,false,false,fadeIn,fadeOut,2,2,0);
     Unk_NavCharAnimNotify notify;
     sub_0874e10(&notify,c->a38.m_instanceId);
     notify.field_08=duration;
@@ -499,7 +499,7 @@ static float hitDuration(HC* c)
     return a>b?a:b;
 }
 
-static void hitDeath(HC* c,U32 id,const BoundFrame* ref,float duration,bool mirror,float phase=0,float speed=1)
+static inline void hitDeath(HC* c,U32 id,const BoundFrame* ref,float duration,bool mirror,float phase=0,float speed=1)
 {
     auto* p=(Process*)c->GetCharacter();
     auto* ac=anim(p);
@@ -511,7 +511,7 @@ static void hitDeath(HC* c,U32 id,const BoundFrame* ref,float duration,bool mirr
     sub_0107320(p,id,0,0,mirror);
     at<float>(info,0x180)=speed;
     sub_09ce110(layer,255);
-    c->a38.sub_09c80f0(ac,0x9c690f1c,ref,false,false,phase,.25f,.25f,2,2,0);
+    c->a38.sub_09c80f0(ac,0x9c690f1c,phase,ref,false,false,.25f,.25f,2,2,0);
 }
 
 
@@ -628,7 +628,7 @@ bool Unk_HitController::vf_128(Process* other,const Unk_Vec4& pos,const Unk_Vec4
     ref=source;
     ref.sub_0a7c0a0(sub_0c6e0b0(dir));
     flags[4]=1;
-    a98.sub_09c80f0(ac,0x4f21c69b,&ref,false,false,0,.2f,.2f,2,2,0);
+    a98.sub_09c80f0(ac,0x4f21c69b,0,&ref,false,false,.2f,.2f,2,2,0);
     return true;
 }
 
@@ -690,7 +690,8 @@ bool sub_0163b70(HC* c,void* rule)
 {
     auto* p=c->GetCharacter();
     if (!rule || !p) return true;
-    I32 time=now(p), limit=(I32)(at<float>(rule,4)*300);
+    I32 limit=(I32)(at<float>(rule,4)*300);
+    I32 time=now(p);
     U32 n=0;
     while (n<16 && time-c->timers[n]<limit) ++n;
     return n>=at<U32>(rule,0);
@@ -745,7 +746,8 @@ void sub_0167160(HC* c,U32 id,const BoundFrame* ref,bool mirror,float phase,floa
 void Unk_HitController::UpdateStatus()
 {
     auto* ac=hitAnim(this);
-    flags[0]=flags[6] && vf_108();
+    if (flags[6] && vf_108()) flags[0]=1;
+    else if (flags[0]) flags[0]=0;
     a18.Update(ac); a38.Update(ac); a58.Update(ac); a78.Update(ac);
     a98.Update(ac); aB8.Update(ac); aD8.Update(ac);
     if ((CtrlVf60() || a78.m_1c==1 || a98.m_1c==1) && !vf_d8()) start=at<I32>(sub_0a74fc0(),0x10);
@@ -759,14 +761,19 @@ void Unk_HitController::UpdateStatus()
     fade(a78,0xdc01ed50);
     if (aB8.m_1c>=2) aB8.Reset();
     auto* instance=a38.GetTransitionDestInstance(ac);
-    if (active && at<void*>(active,0x70) && instance && a38.m_1c==1) {
+    if (active && at<void*>(active,0x70) && a38.m_1c!=0 && instance && a38.m_1c==1) {
         float dt=GetProcessDeltaTime();
         float t=instance->sub_09e2e50();
         auto* range=at<float*>(active,0x70);
-        float diff=(t>=range[0] && t<=range[1]?1.f:0.f)-weight;
-        float step=dt>0?dt*2.5f:0;
-        weight+=diff>step?step:diff<-step?-step:diff;
-    } else weight=active && (at<U8>(active,0x34)&0x20)?0:1;
+        float goal=range[1]>=t && t>=range[0]?1.f:0.f;
+        float step=dt*2.5f;
+        step=step>0?step:0;
+        float diff=goal-weight;
+        weight+=diff<0?(diff>-step?diff:-step):(diff<step?diff:step);
+    } else {
+        float goal=active && (at<U8>(active,0x34)&0x20)?0:1;
+        if (weight!=goal) weight=goal;
+    }
 }
 
 
@@ -846,7 +853,7 @@ void sub_016a440(Process* p,U32 id,const BoundFrame* ref)
     auto* other=at<void*>(at<void*>(at<void*>(p,0x610),8),0x18);
     if (auto* object=slot<void*>(other,0xe0)) slot<void>(object,8);
     sub_0107320(p,id,0,0,false);
-    ctrl->a98.sub_09c80f0(anim(p),0x4f21c69b,ref,false,false,0,.2f,.2f,2,2,0);
+    ctrl->a98.sub_09c80f0(anim(p),0x4f21c69b,0,ref,false,false,.2f,.2f,2,2,0);
     ctrl->flags[4]=0;
 }
 
@@ -1028,7 +1035,7 @@ void Unk_HitController::CtrlVf38()
         slot<Unk_Vec4>(p,0x660);
         GetNavControl();
         if (!(at<U8>(p,0x5f0)&2)) return;
-        a18.sub_09c80f0(ac,0x5d2424dc,nullptr,false,false,0,.5f,.2f,0,4,0);
+        a18.sub_09c80f0(ac,0x5d2424dc,0,nullptr,false,false,.5f,.2f,0,4,0);
     } else if (sub_09cd840(layer)) {
         active=nullptr;
         a18.Reset();
@@ -1037,7 +1044,7 @@ void Unk_HitController::CtrlVf38()
         float fade=at<float>(active,0x18);
         U8 kind=at<U8>(active,0x10);
         if (kind==1) {
-            a18.sub_09c80f0(ac,0x85510166,nullptr,false,false,0,fade,fade,0,at<U8>(active,0x1c),0);
+            a18.sub_09c80f0(ac,0x85510166,0,nullptr,false,false,fade,fade,0,at<U8>(active,0x1c),0);
             Unk_NavCharAnimNotify notify;
             sub_0874e10(&notify,a18.m_instanceId);
             notify.field_08=0;
@@ -1048,8 +1055,8 @@ void Unk_HitController::CtrlVf38()
             auto* pack=kind==2?sub_0167d20(slot<Unk_ActionPack*>(p,0x850)):nullptr;
             if (pack) {
                 auto ref=sub_0197210((Unk_CoverActionPack*)pack,0);
-                a18.sub_09c80f0(ac,0xbf143cc0,&ref,false,false,0,fade,fade,0,at<U8>(active,0x1c),0);
-            } else a18.sub_09c80f0(ac,0x5d2424dc,nullptr,false,false,0,fade,fade,0,at<U8>(active,0x1c),0);
+                a18.sub_09c80f0(ac,0xbf143cc0,0,&ref,false,false,fade,fade,0,at<U8>(active,0x1c),0);
+            } else a18.sub_09c80f0(ac,0x5d2424dc,0,nullptr,false,false,fade,fade,0,at<U8>(active,0x1c),0);
         }
     }
     active=nullptr;
@@ -1167,9 +1174,10 @@ bool sub_0163d40(HC* c,HitRecord* entry,U32 index,HitQuery* query,bool mirror,Hi
 U32 sub_01654f0(HC* c,HitCandidate* items,U32 count)
 {
     if (!items || !count) return 0xffff;
-    hitAnim(c);
-    slot<U32>(c->GetCharacter(),0x2c0,0);
-    U32 all[256],special[256],n=0,m=0;
+    auto* p=c->GetCharacter();
+    anim(p);
+    slot<U32>(p,0x2c0,0);
+    U32 special[256],all[256],n=0,m=0;
     for (U32 i=0;i<count;i++) {
         if (!items[i].entry) continue;
         if (n<256) all[n++]=i;
@@ -1269,7 +1277,7 @@ bool sub_0166be0(HC* c)
     auto* ac=anim(p);
     c->mode=1;
     sub_0107320((Process*)p,at<U32>(chosen,0x13c),0,0,false);
-    c->a38.sub_09c80f0(ac,0x9c690f1c,&ref,false,false,0,c->CtrlVf60()?.3f:.1f,1,0,3,0);
+    c->a38.sub_09c80f0(ac,0x9c690f1c,0,&ref,false,false,c->CtrlVf60()?.3f:.1f,1,0,3,0);
     c->phase=1;
     return true;
 }

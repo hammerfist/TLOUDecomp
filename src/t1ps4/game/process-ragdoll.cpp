@@ -44,7 +44,7 @@ public:
     virtual U32 vf_280();
     virtual void vf_350();
     virtual void vf_378(U64);
-    virtual U64 vf_470(U64);
+    virtual void vf_470(U64);
     virtual U32 vf_4e8();
     virtual U32 vf_8c8(U64);
     virtual U64 vf_660(U64);
@@ -136,12 +136,11 @@ U32 ProcessRagdoll::vf_280() { return Field53<U8>(this, 0x650); }
 U32 ProcessRagdoll::vf_4e8() { return Field53<U32>(this, 0x614); }
 
 // @func 0x000473e0
-U64 ProcessRagdoll::vf_470(U64 out)
+void ProcessRagdoll::vf_470(U64 out)
 {
     Field53<U8>((void*)out, 0) = 0;
     const U64 defaults = 0x62dab96642c80000ull;
     __builtin_memcpy((U8*)out + 4, &defaults, sizeof(defaults));
-    return 0x62dab96642c80000ull;
 }
 
 void sub_0046bb0(ProcessRagdoll*);
@@ -211,13 +210,16 @@ bool WalkWakeRagdollsOnLine(ProcessRagdoll* self, const Unk_Vec4* work)
 // No caller in the image: every use is inlined (vf_8c8, vf_78, vf_60), the out-of-line copy is kept.
 const void* GetCharacterCollisionT1(ProcessRagdoll* self)
 {
+    const void* pCharacterCollision = NULL;
     if (self->vf_260()) {
         auto id = sub_0be8610(self->vf_260(), "-collision-settings*", true);
-        if (auto data = LookupPointerOrDefault(id, nullptr)) return data;
+        pCharacterCollision = LookupPointerOrDefault(id, nullptr);
     }
-    auto data = LookupPointer(0xa6ae26a2);
-    RECON_ASSERT(data, "pCharacterCollision != NULL", RAG_FILE, "GetCharacterCollisionT1", 0x5e6);
-    return data;
+    if (pCharacterCollision == NULL) {
+        pCharacterCollision = LookupPointer(0xa6ae26a2);
+        RECON_ASSERT(pCharacterCollision != NULL, "pCharacterCollision != NULL", RAG_FILE, "GetCharacterCollisionT1", 0x5e6);
+    }
+    return pCharacterCollision;
 }
 
 // @func 0x000488e0
@@ -1308,7 +1310,7 @@ bool Character::vf_6c0() {
 }
 
 // @func 0x000495b0
-bool Character::vf_6c8() { return (field_480&1)!=0; }
+bool Character::vf_6c8() { return (*(const U8*)&field_480&1)!=0; }   // byte load [V]
 
 // @func 0x000495c0
 bool ProcessRagdoll::vf_6d0() { return false; }
@@ -1329,10 +1331,10 @@ float Character::vf_700() { return 0.1f; }
 void* Character::vf_718() { return nullptr; }
 
 // @func 0x00049620
-U32 Character::vf_720() { return 0; }
+void* Character::vf_720() { return nullptr; }
 
 // @func 0x00049630
-U32 Character::vf_728() { return vf_720(); }
+void* Character::vf_728() { return vf_720(); }
 
 // @func 0x00049640
 U32 Character::vf_730() { return 0; }
@@ -1344,7 +1346,7 @@ U32 Character::vf_738() { return vf_730(); }
 bool Character::vf_740() { return vf_718()!=nullptr; }
 
 // @func 0x00049680
-bool Character::vf_748() { return vf_720()!=0; }
+bool Character::vf_748() { return vf_720()!=nullptr; }
 
 // @func 0x000496a0
 U32 Character::vf_750() { return 0; }

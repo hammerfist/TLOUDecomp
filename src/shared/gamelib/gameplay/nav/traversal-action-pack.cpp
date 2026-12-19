@@ -190,9 +190,7 @@ TraversalActionPack::TraversalActionPack()
 {
     // UNRESOLVED order: the image builds the mesh handle (0x8990b0 on +0x180) between +0x150
     // and the poly handle, and clears m_hUser (+0x1c0 with +0x1b8, then +0x1c8) before
-    // field_1d0; the edge reference's body handle (+0x248, +0x250) is zeroed before 0x6eba20 is
-    // called on it, as an inline default constructor would (feature.h declares 0x6eba20 as
-    // the constructor).  m_pathNodeIds and field_258 are not initialised by this constructor.
+    // field_1d0.  m_pathNodeIds and field_258 are not initialised by this constructor.
     sub_08990b0(&m_hDestMesh, NULL);
     m_hUser.m_pRec = NULL;
     m_hUser.m_id = 0;
@@ -409,10 +407,12 @@ bool TraversalActionPack::sub_0891df0() const
 bool TraversalActionPack::sub_0891e00() const
 {
     EntitySpawner* pSpawner = sub_08789d0(this);
-    if (!pSpawner)
-        return false;
-    Process* pProcess = pSpawner->GetProcess();
-    return pProcess && pProcess->field_30 == 0x06f2726d;
+    if (pSpawner) {
+        Process* pProcess = pSpawner->GetProcess();
+        if (pProcess && pProcess->field_30 == 0x06f2726d)
+            return true;
+    }
+    return false;
 }
 
 // @func 0x008922d0
@@ -1132,7 +1132,7 @@ void sub_08906a0(TraversalActionPack* pack)
         auto ref = sub_0891450(top,forward);
         if (!ref.sub_06ecd90(_mm_setr_ps(0,1,0,0),_mm_set1_ps(0.707f))) return;
         edge = ref.m_pSrcEdge;
-        down->m_edge = Unk_FeatureEdgeRef(ref.m_handle.ToBody(),edge);
+        down->m_edge.sub_06eba20(ref.m_handle.ToBody(),edge);
     }
     RECON_ASSERT(edge,"pTopEdge",TAP_FILE,"FixToCollision",0x10b);
     if (!edge) return;
@@ -1184,7 +1184,7 @@ bool sub_0891170(TraversalActionPack* pack)
         ? sub_0796fb0(spawner).GetLocatorWs() : pack->sub_0891390().GetLocatorWs();
     __m128 forward = UnkQ_Rotate(pack->m_frame.GetLocatorWs().m_rot.m,_mm_setr_ps(0,0,1,0));
     auto edge = sub_0891450(loc.m_pos,forward);
-    pack->m_edge = Unk_FeatureEdgeRef(edge.m_handle.ToBody(),edge.m_pSrcEdge);
+    pack->m_edge.sub_06eba20(edge.m_handle.ToBody(),edge.m_pSrcEdge);
     return pack->m_edge.sub_06ecd90(_mm_setr_ps(0,1,0,0),_mm_set1_ps(0.707f));
 }
 

@@ -58,7 +58,9 @@ public:
     U32 pad_1cc;
     Unk_MeleeHandle action;  // +0x1d0
     U32 field_1e0 = g_1156a40;
-    U8 field_1e4, field_1e5, field_1e6, pad_1e7;
+    U8 field_1e4, field_1e5;
+    bool field_1e6;   // returned by vf_68 with a plain byte load [V 0x5c4000]
+    U8 pad_1e7;
     I32 field_1e8;
     bool field_1ec;
     U8 pad_1ed[3];

@@ -721,7 +721,7 @@ inline V bestVertical(U8* list,int i,V end,V start,float sign) {
     auto point=end.m;
     auto candidate=point;
     for (int j=0;j<10;j++) {
-        float t=fraction(list+0xa0*(i+j),start,end,nullptr);
+        float t=fraction(list+0xa0*(I64)(i+j),start,end,nullptr);
         if (t<0) return candidate;
         if (t>best) {
             point=candidate;
@@ -835,7 +835,7 @@ void CameraControlFollow::vf_320(void*,V* a,const V*,const V* b,bool,bool,void*,
     vec(this,0x270)=vf_300();
     vec(this,0x2a0)=*a;
     vec(this,0x2b0)=*b;
-    if (g_15ea780[0x50*m_screenIndex+0x34]) {
+    if (g_15ea780[0x50*(U64)m_screenIndex+0x34]) {
         vf_2e8();
         vf_2e8();
         vf_2e8();

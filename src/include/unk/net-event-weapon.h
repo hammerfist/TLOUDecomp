@@ -150,7 +150,7 @@ inline void animation(void* event,size_t off,Process* obj,const void* hint,const
             }
 }
 }
-void sub_0389ff0(Unk_NetPlayerTracker*,U64,U8);
+void sub_0389ff0(Unk_NetPlayerTracker*,U64,int8_t);
 namespace Unk_Event453 {
 inline float distanceSquared(Unk_Vec4 a,Unk_Vec4 b)
 {

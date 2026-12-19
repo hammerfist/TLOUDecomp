@@ -112,7 +112,10 @@ bool SaveManager::IsBusy()
 {
     if (!m_pWorker)
         return false;
-    return m_slots[0].IsBusy() || m_slots[1].IsBusy() || m_slots[2].IsBusy();
+    for (int i = 0; i < 3; i++)
+        if (m_slots[i].IsBusy())
+            return true;
+    return false;
 }
 
 // @func 0x00809d40
@@ -333,9 +336,10 @@ void Unk_SaveMgrSlot::SetRequest(const Unk_SaveRequest& request)
 // @func 0x0080ace0
 bool SaveManager::sub_080ace0()
 {
-    if (m_slots[0].m_status == 2 || m_slots[1].m_status == 2)
-        return true;
-    return m_slots[2].m_status == 2;
+    for (int i = 0; i < 3; i++)
+        if (m_slots[i].m_status == 2)
+            return true;
+    return false;
 }
 
 // @func 0x0080ad00
@@ -411,7 +415,8 @@ int SaveManager::sub_080b1e0(uint32_t mask)
 }
 
 // @func 0x0080b200
-bool SaveManager::sub_080b200()
+// The story mask (1u << story id) is passed by every caller [V 0x30e68e, 0x30f06e, 0x37a31a] and not read.
+bool SaveManager::sub_080b200(uint32_t)
 {
     return m_autoSaveDataId != -1;
 }

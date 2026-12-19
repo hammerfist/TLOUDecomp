@@ -133,8 +133,11 @@ const Unk_ActionPack* sub_06daae0(const Unk_AiPostRef* p) { return pack699(p); }
 
 // @func 0x006dab00
 bool sub_06dab00(const Unk_AiPostRef* p) {
-    if(p->m_38==-1) return false;
-    return p->m_38!=1 || pack699(p)!=nullptr;
+    switch(p->m_38) {
+    case -1: return false;
+    case 1: return sub_0898540(const_cast<U32*>(&p->m_10))!=nullptr;
+    }
+    return true;
 }
 
 // @func 0x006dab30
@@ -181,8 +184,13 @@ void sub_06dac90(Unk_AiPostRef* p,const Unk_AiPostSet* set,I16 tag,I32 i,float s
 // @func 0x006dad20
 bool sub_06dad20(const Unk_AiPostRef* a,const Unk_AiPostRef* b) {
     if(a->m_38!=b->m_38) return false;
-    if(a->m_38==1) return a->m_10==b->m_10;
-    if(a->m_38!=0) return true;
-    __m128 d=_mm_loadu_ps(a->m_00.m_v)-_mm_loadu_ps(b->m_00.m_v);
-    return _mm_movemask_ps(_mm_cmple_ps(UnkV_Dot3(d,d),_mm_set1_ps(0.0001f)))==15;
+    // Q14: the original tests kind 1 first; 3.8.1 emits a small switch's tests in reverse order.
+    switch(a->m_38) {
+    case 0: {
+        __m128 d=_mm_loadu_ps(b->m_00.m_v)-_mm_loadu_ps(a->m_00.m_v);
+        return _mm_movemask_ps(_mm_cmple_ps(UnkV_Dot3P(d,d),_mm_set1_ps(0.0001f)))==15;
+    }
+    case 1: return b->m_10==a->m_10;
+    }
+    return true;
 }

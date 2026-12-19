@@ -1,6 +1,7 @@
 // Original path absent. game/ai/skill from neighbouring files and skill descriptors.
 // TU 279, 0x0250630..0x0250c0d, 25 functions. Reconstructed by pending1.
 // INFERRED private field roles and call signatures. Class names from constructor strings.
+#include "unk/static-init.h"
 #include "unk/skill-fsm.h"
 using namespace Unk_SkillDetail;
 
@@ -171,10 +172,9 @@ void Unk_1497e20::OnEnter()
 bool Unk_1497e20::Eval() { return 0; }
 
 // @func 0x00250bc0 sym=_GLOBAL__sub_I_tu_0279.cpp
-U32 g_1587998;
+static Unk_StaticWord g_1587998(0);
 static struct Unk_Init1587998 {
     Unk_Init1587998() {
-        g_1587998 = 0;
     }
 } s_init1587998;
 Unk_SkillStateDesc g_15879a0(sub_0250830,"OnFire",3);

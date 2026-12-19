@@ -6,6 +6,7 @@
 
 struct Unk_StoryId
 {
+    explicit Unk_StoryId(StringId32 id) : m_id(id) {}
     Unk_StoryId(const Unk_StoryId& o) : m_id(o.m_id) {}
     StringId32 m_id;
 };
@@ -27,14 +28,16 @@ struct Unk_ChapterGroup
 // Chapter groups of a story (0x410 bytes; built on the stack by sub_06489a0).
 struct Unk_ChapterCollector
 {
-    Unk_ChapterCollector(const Unk_StoryId& story);
+    // [V] Callers store -1 at +0x40c themselves, before the call that yields the story (0x321406).
+    Unk_ChapterCollector() : m_storyId(StringId32(-1)) {}
+    void sub_0648b50(Unk_StoryId story);
     bool Visit(void* a, U32 b);
 
     U32              m_count;          // +0x000
     U32              pad_004;
     Unk_ChapterGroup m_groups[32];     // +0x008
     I32              m_stopChapter;    // +0x408 -1
-    StringId32       m_storyId;        // +0x40c
+    Unk_StoryId      m_storyId;        // +0x40c
 };
 
 // [V] Collection used by 0x322320. Same layout as TU 850.

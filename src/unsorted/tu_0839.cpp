@@ -27,8 +27,11 @@ int sub_0968bb0(Unk_SaveSmSave*);
 void sub_080cc00(Worker*);
 static inline Unk_SaveSmLoad*& loader(Worker* w) { return at<Unk_SaveSmLoad*>(w,0x128); }
 static inline Unk_SaveSmSave*& saver(Worker* w) { return at<Unk_SaveSmSave*>(w,0x130); }
+// Slot letters of the two stories; the pointers are read at run time [V 0x80f9e2].
+const char* g_1520700 = "0123456789P";
+const char* g_1520708 = "ABCDEFGHIJP";
 static inline const char* slots(const Story& s) {
-    return s.m_value == g_1647ac4.m_value ? "ABCDEFGHIJP" : "0123456789P";
+    return *(s.m_value == g_1647ac4.m_value ? &g_1520708 : &g_1520700);
 }
 
 // @func 0x0080c340
@@ -39,11 +42,16 @@ void sub_080c340() {
 
 // @func 0x0080ca80
 SaveBuffer** sub_080ca80(Byte** data) {
-    static SaveBuffer* current = nullptr;
+    // The pointer is cleared under a guard of its own, so it has a constructor. [V 0x80caaa]
+    struct Current {
+        SaveBuffer* m_ptr;
+        Current() : m_ptr(nullptr) {}
+    };
+    static Current current;
     static SaveBuffer task(g_16473e0,0x39800,nullptr);
     task.DebugSetBuffer(*data + 0x588);
-    current = &task;
-    return &current;
+    current.m_ptr = &task;
+    return &current.m_ptr;
 }
 
 // @func 0x0080cb30
@@ -112,16 +120,17 @@ void sub_080eb90(Worker* w) {
 
 // @func 0x0080ed40
 void sub_080ed40(Worker*,int slot,const Story& s,char* dst,int size,bool backup) {
+    const char* letters=slots(s);
     snprintf(dst,size,"%s/%s/autosave/%c.%s",sub_0809680(&g_1647420),
-             (char*)&g_1647420 + 0x32c,slots(s)[slot],backup?"save-backup":"save");
+             (char*)&g_1647420 + 0x32c,letters[slot],backup?"save-backup":"save");
     dst[size-1]=0;
 }
 
 // @func 0x0080edf0
 void sub_080edf0(Worker*,const char* fmt,...) {
     if (!SaveManager::s_options.field_01) return;
-    char text[512];
     va_list ap;
+    char text[512];
     va_start(ap,fmt);
     vsnprintf(text,sizeof text,fmt,ap);
     va_end(ap);
@@ -165,7 +174,8 @@ bool sub_080f5b0(Unk_SavePayload* p) {
 // @func 0x0080f610
 char* sub_080f610(Worker* w,char* dst,size_t size,unsigned slot,const Story& story) {
     if (slot>=11) { *dst=0; return nullptr; }
-    snprintf(dst,size,"%s%c",(char*)w+0x40,slots(story)[slot]);
+    const char* letters=slots(story);
+    snprintf(dst,size,"%s%c",(char*)w+0x40,letters[(int)slot]);
     dst[size-1]=0;
     return dst;
 }

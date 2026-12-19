@@ -113,7 +113,7 @@ void sub_0acd190(Unk_FgInstanceList* pOut, Unk_FgInstanceFilter* pFilter, uint32
 // @func 0x00acd1b0
 // [N] job name.  For each index in [begin, end): records (instance, data) in the set and takes the
 // instance's MeshInstanceData snapshot (sub_0afcee0).
-void UpdateFgJob(uint64_t arg)
+static void UpdateFgJob(uint64_t arg)
 {
     Unk_UpdateFgJobArgs* a = (Unk_UpdateFgJobArgs*)arg;
     for (uint32_t i = a->m_begin; i < a->m_end; i++)
@@ -188,7 +188,7 @@ Unk_FgPreparedSet* sub_0acd210(Unk_FgInstanceList* pList)
 // @func 0x00acd3e0
 // [N] job name.  For each index in [begin, end): applies the snapshot to the instance's mesh
 // (sub_0afd010) and stores the instance in the output list.
-void PrepareForRenderFgJob(uint64_t arg)
+static void PrepareForRenderFgJob(uint64_t arg)
 {
     Unk_PrepareFgJobArgs* a = (Unk_PrepareFgJobArgs*)arg;
     for (uint32_t i = a->m_begin; i < a->m_end; i++)

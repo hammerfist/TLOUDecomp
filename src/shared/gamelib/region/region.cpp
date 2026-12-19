@@ -427,8 +427,11 @@ void sub_08062c0(Unk_RegionTagTable* t, Unk_Region* pRegion)
         Unk_ParamEntry* tag = &pRegion->m_pTags[i];
         if (tag->m_key == 0x2983e4c9 || tag->m_key == 0xada5fcbf) {
             U32 self = (*(Unk_RegionTagHandle**)&tag->m_value)->m_self;
-            t->m_handles[self] = t->m_handles[t->m_numHandles - 1];
-            t->m_handles[self].m_self = self;
+            const Unk_RegionTagHandle& from = t->m_handles[t->m_numHandles - 1];
+            Unk_RegionTagHandle& to = t->m_handles[self];
+            to.m_ref.m_regionId = from.m_ref.m_regionId;
+            memcpy(&to.m_ref.m_index, &from.m_ref.m_index, 8);   // m_index and m_self in one 8-byte copy [V 0x8063a1]
+            to.m_self = self;
             t->m_numHandles--;
         }
     }
@@ -539,24 +542,34 @@ bool sub_0806660(Unk_Region* pRegion)
     return false;
 }
 
+// A type-1 shape record seen as its node array (nodes start at +0x20, see Unk_RegionNodes).
+struct Unk_RegionNodeShape
+{
+    Unk_RegionNodeShape* m_pNext;       // +0x00
+    U8                   pad_08[8];
+    U16                  m_type;        // +0x10
+    U8                   pad_12[0xe];
+    Unk_RegionShapeNode  m_nodes[1];    // +0x20
+};
+
 // @func 0x008066b0
 // Two end nodes of a type-1 shape list: with tag 0x54dea28b nodes 5 and 4 of the first shape,
 // else node 2 of the last shape and node 0 of the first; NULL for other regions.
 void sub_08066b0(Unk_Region* pRegion, Unk_RegionShapeNode** pA, Unk_RegionShapeNode** pB)
 {
-    Unk_RegionShape* s = pRegion->m_pShapes;
+    Unk_RegionNodeShape* s = (Unk_RegionNodeShape*)pRegion->m_pShapes;
     if (s != NULL && s->m_type == 1) {
         if (sub_07a3700(0x54dea28b, pRegion->m_numTags, pRegion->m_pTags) != NULL) {
-            *pA = &Unk_RegionNodes(s)[5];
-            *pB = &Unk_RegionNodes(s)[4];
+            *pA = &s->m_nodes[5];
+            *pB = &s->m_nodes[4];
         } else {
-            *pB = &Unk_RegionNodes(s)[0];
-            Unk_RegionShape* last;
+            *pB = &s->m_nodes[0];
+            Unk_RegionNodeShape* last;
             do {
                 last = s;
                 s = s->m_pNext;
             } while (s != NULL);
-            *pA = &Unk_RegionNodes(last)[2];
+            *pA = &last->m_nodes[2];
         }
         return;
     }

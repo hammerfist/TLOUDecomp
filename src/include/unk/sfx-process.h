@@ -346,7 +346,7 @@ struct Unk_SoundPlayArgs
 bool     sub_0706c10(Unk_SoundParams* pParams, uint32_t infoId);   // 0x706c10 fill from the sfx-info DC entry
 uint32_t sub_0719040(Unk_1622210* self, Unk_SoundParams* pParams, uint32_t a2, const Unk_SoundPlayArgs* pArgs,
                      bool flag, Unk_ProcessHandle h1, Unk_ProcessHandle h2);   // 0x719040 start, returns sound handle
-uint32_t sub_0718fb0(Unk_1622210* self, uint32_t hSound, uint8_t a2, int32_t a3, int32_t a4);   // 0x718fb0 command, returns handle (0x701d76)
+uint32_t sub_0718fb0(Unk_1622210* self, uint32_t hSound, uint32_t a2, int32_t a3, int32_t a4);   // 0x718fb0 command, returns handle (0x701d76)
 void     sub_0723b60(Unk_1622210* self, uint32_t sid);   // 0x723b60 (movie-player.cpp mixer cues) [I]
 
 // arm.cpp (TU 725) and TU 733 (gamelib/audio, path-less), called by task-subnode.cpp (o55-gtask-1).
@@ -648,6 +648,7 @@ public:
     float m_factionLevels[32];    // +0x4a8 [V] cleared by sub_001bec0 / vf_18
 };
 extern Unk_1566198 g_1566198;   // [V] defined in TU 12
+extern uint8_t g_1565d90[];     // dialog manager object [I] (unk/common-audio.h)
 
 // TU 731: execute and destroy a VoxCallbackContext chain [I; 0x735fb0].
 void sub_0735fb0(void *context, uint32_t a, bool b)

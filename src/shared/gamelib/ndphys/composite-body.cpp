@@ -84,7 +84,7 @@ void sub_0919f30(JointMap939* map, I32 joint, I32 body, const __m128* transform,
         if (row.joint == 0x7fff)
             break;
         if (row.joint == joint && row.body == body) {
-            __builtin_memcpy(row.transform, transform, sizeof(row.transform));
+            for (U32 k = 0; k < 3; ++k) row.transform[k] = transform[k];   // row by row [V 0x919fee]
             return;
         }
     }
@@ -95,7 +95,7 @@ void sub_0919f30(JointMap939* map, I32 joint, I32 body, const __m128* transform,
     auto& row = map->entries[i];
     row.joint = joint;
     row.body = body;
-    __builtin_memcpy(row.transform, transform, sizeof(row.transform));
+    for (U32 k = 0; k < 3; ++k) row.transform[k] = transform[k];   // row by row [V 0x919fee]
     row.flags = flags;
     map->dirty = true;
 }
@@ -204,7 +204,9 @@ void sub_091a220(Joint939* entries, U32 n, Compare939 compare)
 {
     if (n >= 2) {
         size_t bytes = n * sizeof(Joint939);
-        sub_0922f30(entries, n, compare, (I32*)__builtin_alloca(bytes), bytes);
+        // Q14: 16 spare bytes, then rounded up to 16 [V 0x91a239..0x91a24c].
+        auto stack = (uintptr_t)__builtin_alloca(bytes + 16);
+        sub_0922f30(entries, n, compare, (I32*)((stack + 15) & ~(uintptr_t)15), bytes);
     }
 }
 
@@ -324,16 +326,37 @@ void sub_0923790()
     g_16d8a90 = 0;
 }
 
+// Uninitialised storage for a handle that 0xa6dec0 fills: the caller never clears it first.
+// INFERRED form (as in phys-fx.cpp).
+struct Unk_RawHandle
+{
+    RigidBody* m_pBody;
+    U32        m_id;
+};
+
+// Flag bits at +0x00 of a composite body, a 24-bit unit followed by a separate byte: bits 17 and
+// 18 are read as `byte[2] << 16` and then masked [V 0x922cc0, 0x91fdf5].  File-local view.
+struct Unk_CompositeFlags
+{
+    U32 b0 : 2;
+    U32 b2 : 1;    // [V 0x91e46a] low 16 bits read as one word
+    U32 b3 : 14;
+    U32 b17 : 1;   // [V] registered for the post-step pass (0x922cb0)
+    U32 b18 : 1;   // [V] registered for the frame-sync-end pass (0x91fde0)
+    U32 b19 : 5;
+    U8  byte3;
+};
+
 // @func 0x0091c670
 void sub_091c670(Composite939* self, RigidBody* platform)
 {
     auto& old = Field939<RigidBodyHandle>(self, 0x118);
     if (old.ToBody() == platform)
         return;
-    RigidBodyHandle h;
-    sub_0a6dec0(&h, platform);
-    old.m_pBody = h.m_pBody;
-    old.m_id = h.m_id;
+    Unk_RawHandle h;
+    sub_0a6dec0((RigidBodyHandle*)&h, platform);
+    // Q14: one 12-byte copy instead of two member stores; the id is stored first [V 0x91c6a6].
+    memcpy(&old, &h, 12);
     for (U32 i = 0; i < self->m_numBodies; ++i)
         sub_0909890(self->m_pBodies[i].AsBody(), platform);
     if (auto key = Field939<Unk_CompositeKeyframeController*>(self, 0x100))
@@ -349,7 +372,9 @@ U32 sub_091c710(const Composite939* self, I32 joint)
             I32 n = sub_0907d80(body);
             if (n <= 0)
                 continue;
-            auto list = (I32*)__builtin_alloca(n * sizeof(I32));
+            // Q14: 16 spare bytes, then rounded up to 16 [V 0x91c761..0x91c781].
+            auto stack = (uintptr_t)__builtin_alloca(n * sizeof(I32) + 16);
+            auto list = (I32*)((stack + 15) & ~(uintptr_t)15);
             sub_0907de0(body, list);
             for (I32 j = 0; j < n; ++j)
                 if (list[j] == joint)
@@ -388,7 +413,9 @@ void sub_091dc70(Composite939* self, U32 index)
 // @func 0x0091dcd0
 void sub_091dcd0(Unk_ProcessHandleRec* rec, U32 pid)
 {
-    for (auto& h : g_16cea80) {
+    // Q14: indexed loop instead of a range-for, for the loop form.
+    for (U32 i = 0; i < 256; ++i) {
+        auto& h = g_16cea80[i];
         if (h.m_pRec == rec && h.m_id == pid) {
             h.m_pRec = nullptr;
             h.m_id = 0;
@@ -559,14 +586,14 @@ U32 sub_091e380(Composite939* self)
 // @func 0x0091e460
 void sub_091e460(Composite939* self)
 {
-    if ((Field939<U16>(self, 0) & 4) || !Field939<void*>(self, 0x98))
+    if (Field939<Unk_CompositeFlags>(self, 0).b2 || !Field939<void*>(self, 0x98))
         return;
     auto anim = sub_07dcab0(Field939<NdGameObject*>(self, 8));
     auto skel = Field939<void*>(anim, 0x98);
     if (!skel)
         skel = Field939<void*>(anim, 0x18);
-    U16 n = Field939<U16>(Field939<void*>(skel, 0x28), 0x18);
-    for (U16 i = 0; i < n; ++i)
+    U32 n = Field939<U16>(Field939<void*>(skel, 0x28), 0x18);
+    for (U32 i = 0; i < n; ++i)
         Field939<__m128*>(self, 0x98)[i] = _mm_setzero_ps();
     for (U32 i = 0; i < Field939<U32>(self, 0x2c); ++i)
         sub_08d28e0((Unk_14e87b8*)Jointed939(self, i), Field939<uint64_t*>(self, 0x98));
@@ -607,27 +634,18 @@ void sub_091e540(Composite939* self, bool enable)
 // @func 0x0091fde0
 void RegisterForFrameSyncEnd(Composite939* self)
 {
-    if (Field939<U8>(self, 2) & 4)
+    if (Field939<Unk_CompositeFlags>(self, 0).b18)
         return;
-    for (U64 n = 1;; ++n) {
-        if (!__atomic_load_n(&g_16d8a80, __ATOMIC_RELAXED) &&
-            __sync_bool_compare_and_swap(&g_16d8a80, 0, ~0ull))
-            break;
-        if (n > 10000)
-            sub_0c823f0(1);
-        _mm_pause();
-    }
-    _mm_lfence();
+    Unk_SpinLockAcquire((int64_t*)&g_16d8a80);
     RECON_ASSERT(g_16d8aa8 < 2048, "s_numFrameSyncEndBodies < kMaxFrameSyncEndBodies",
                  COMPOSITE_FILE, "RegisterForFrameSyncEnd", 0xecc);
     auto& slot = g_16d0a80[g_16d8aa8++];
-    RigidBodyHandle h;
-    sub_0a6dec0(&h, (RigidBody*)self->m_pBodies);
+    Unk_RawHandle h;
+    sub_0a6dec0((RigidBodyHandle*)&h, (RigidBody*)self->m_pBodies);
     slot.m_id = h.m_id;
     slot.m_pBody = h.m_pBody;
-    Field939<U8>(self, 2) |= 4;
-    _mm_sfence();
-    __atomic_exchange_n(&g_16d8a80, 0, __ATOMIC_SEQ_CST);
+    Field939<Unk_CompositeFlags>(self, 0).b18 = 1;
+    Unk_SpinLockRelease((int64_t*)&g_16d8a80);
 }
 
 // @func 0x00921c70
@@ -666,8 +684,8 @@ U32 sub_0921e90(Composite939* self)
     U32 n = self->m_numBodies;
     for (U32 i = 0; i < n; ++i) {
         auto body = self->m_pBodies + i;
-        if (body)
-            total += sub_090f070(body);
+        // Q14: conditional value instead of an if: the original adds 0 for a null body.
+        total += body ? sub_090f070(body) : false;
     }
     return total;
 }
@@ -849,16 +867,16 @@ void sub_0922ca0() {}
 // @func 0x00922cb0
 void RegisterForPostHavokStep(Composite939* self)
 {
-    if (Field939<U8>(self, 2) & 2)
+    if (Field939<Unk_CompositeFlags>(self, 0).b17)
         return;
     RECON_ASSERT(g_16d8aa4 < 256, "s_numPostHavokStepBodies < kMaxPostHavokStepBodies",
                  COMPOSITE_FILE, "RegisterForPostHavokStep", 0xeae);
     auto& slot = g_16cfa80[g_16d8aa4++];
-    RigidBodyHandle h;
-    sub_0a6dec0(&h, (RigidBody*)self->m_pBodies);
+    Unk_RawHandle h;
+    sub_0a6dec0((RigidBodyHandle*)&h, (RigidBody*)self->m_pBodies);
     slot.m_id = h.m_id;
     slot.m_pBody = h.m_pBody;
-    Field939<U8>(self, 2) |= 2;
+    Field939<Unk_CompositeFlags>(self, 0).b17 = 1;
 }
 
 // @func 0x00922d60
@@ -995,9 +1013,12 @@ void sub_0920e90(Composite939* self)
 bool sub_0920ef0(Composite939* self)
 {
     U32 n = Field939<U32>(self, 0x2c);
-    for (U32 i = 0; i < n; ++i)
-        if (!sub_08d5aa0(i < Field939<U32>(self, 0x2c) ? Jointed939(self, i) : nullptr))
+    for (U64 i = 0; i < n; ++i) {
+        // Q14: Jointed939 written out, list tested for NULL before the index [V 0x920f1a].
+        auto list = Field939<void**>(self, 0x78);
+        if (!sub_08d5aa0(list && Field939<U32>(self, 0x2c) > i ? list[i] : nullptr))
             return false;
+    }
     return true;
 }
 
@@ -1275,11 +1296,12 @@ I32 sub_09228b0(Composite939* self, const Unk_Vec4* point)
         auto body = self->m_pBodies + i;
         if (body->field_ac_16 != 3 && !sub_0947730(body))
             continue;
-        Unk_Vec4 p = *point, hit[2];
-        if (sub_0929630(body->m_pHkBody, &p, hit, 1000)) {
-            auto v = _mm_sub_ps(point->m, hit[0].m);
-            auto sq = _mm_mul_ps(v, v);
-            float d = _mm_cvtss_f32(_mm_add_ps(UnkV_Splat2(sq), _mm_add_ps(sq, UnkV_Splat1(sq))));
+        // Q14: hit declared first, so the copy of the point sits below it on the stack [V 0x92292d].
+        Unk_Vec4 hit;   // sub_0929630 writes one vector [V 0x929630]
+        Unk_Vec4 p = *point;
+        if (sub_0929630(body->m_pHkBody, &p, &hit, 1000)) {
+            auto v = _mm_sub_ps(point->m, hit.m);
+            float d = _mm_cvtss_f32(UnkV_HSum3P(_mm_mul_ps(v, v)));
             if (d < best) {
                 best = d;
                 index = i;
@@ -1513,12 +1535,25 @@ void sub_091c240(Composite939* self)
         auto instance = Field939<Ref939**>(self, 0x88)[i];
         auto data = Field939<void*>(instance, 0x18);
         I32 kind = Slot939<I32(*)(void*)>(data, 0x60)(data);
-        if (kind == 7 || (kind == 2 && Field939<void*>(data, 0xd0))
-            || (kind == 6 && Field939<void*>(data, 0xc0))) {
-            Field939<void*>(self, 0x128) = ::operator new[](size_t(count) * 12);
-            Field939<Motion939*>(self, 0x130) = new Motion939[Field939<U32>(self, 0x14) + 1]();
-            return;
+        // Q14: the two motor pointers go through one variable, so they share one NULL test [V 0x91c2a7].
+        if (kind != 7) {
+            void* motor;
+            if (kind == 2)
+                motor = Field939<void*>(data, 0xd0);
+            else if (kind == 6)
+                motor = Field939<void*>(data, 0xc0);
+            else
+                continue;
+            if (!motor)
+                continue;
         }
+        Field939<void*>(self, 0x128) = ::operator new[](size_t(count) * 12);
+        // The pointer is stored before the block is cleared [V 0x91c2ee].
+        const size_t bytes = size_t(Field939<U32>(self, 0x14) + 1) * sizeof(Motion939);
+        void* motions = ::operator new[](bytes);
+        Field939<void*>(self, 0x130) = motions;
+        memset(motions, 0, bytes);
+        return;
     }
 }
 
@@ -1557,9 +1592,20 @@ void sub_091c3d0(Composite939* self, void* skel)
     U16 k = Field939<U16>(layout, 0x10);
     Field939<U32>(self, 0xb0) = Field939<U32>(layout, 4);
     auto& joints = Field939<U8*>(self, 0x98);
-    joints = ZeroArray939(n * 16);
-    Field939<U8*>(self, 0xa0) = ZeroArray939((m + 1) * 48) + 48;
-    Field939<U8*>(self, 0xa8) = k ? ZeroArray939(k * 4) : nullptr;
+    // Q14: ZeroArray939 written out: each pointer is stored before its block is cleared.
+    joints = (U8*)sub_0c810b0(n * 16, 16);
+    memset(joints, 0, n * 16);
+    auto& arrayA0 = Field939<U8*>(self, 0xa0);
+    arrayA0 = (U8*)sub_0c810b0((m + 1) * 48, 16);
+    memset(arrayA0, 0, (m + 1) * 48);
+    arrayA0 += 48;
+    auto& arrayA8 = Field939<U8*>(self, 0xa8);
+    if (k) {
+        arrayA8 = (U8*)sub_0c810b0(k * 4, 16);
+        memset(arrayA8, 0, k * 4);
+    } else {
+        arrayA8 = nullptr;
+    }
     Field939<U32>(self, 0xb0) = Field939<U32>(layout, 4);
     auto anim = sub_07dcab0(Field939<NdGameObject*>(self, 8));
     auto ownerSkel = Field939<void*>(anim, 0x98);
@@ -1693,13 +1739,18 @@ void sub_091ca50(Composite939* self, NdGameObject* owner, void* protos, Composit
     Field939<U32>(src, 0x3c) = 0;
 }
 
+// Flag word of a rigid body (+0x104); only bit 9 is named here.  File-local view.  [V 0x91ce90]
+struct BodyFlags939 {
+    U16 low : 9;
+    U16 bit9 : 1;   // [V 0x91ce98] set from sub_091ce70's argument [I role]
+    U16 high : 6;
+};
+
 // @func 0x0091ce70
 void sub_091ce70(Composite939* self, bool enable)
 {
-    for (U32 i = 0; i < self->m_numBodies; ++i) {
-        auto& flags = Field939<U16>(self->m_pBodies + i, 0x104);
-        flags = (flags & ~0x200) | (enable << 9);
-    }
+    for (U32 i = 0; i < self->m_numBodies; ++i)
+        Field939<BodyFlags939>(self->m_pBodies[i].AsBody(), 0x104).bit9 = enable;
 }
 
 #include "unk/bound-frame.h"

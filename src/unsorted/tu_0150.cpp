@@ -1,5 +1,6 @@
 // TU 150, 0x011d860..0x011e15d, 23 functions. No source path, grouped by adjacent AI behaviors.
 // Reconstructed by pending3. BehaviorInfectedCanvass [N], vt 0x1482e88 [V]. Field roles inferred.
+#include "unk/static-init.h"
 #include "unk/behavior-controller.h"
 #include "unk/ai-controller.h"
 using namespace Unk_BehaviorCtrl;
@@ -170,12 +171,11 @@ BehaviorInfectedCanvass::CanvassFar::~CanvassFar() {}
 // Compiler-generated deleting destructor
 
 Unk_TypeRecord g_1577be0;
-U32 g_1577bd8;
+static Unk_StaticWord g_1577bd8(0);
 
 // @func 0x0011e0a0 sym=_GLOBAL__sub_I_tu_0150.cpp
 static struct Unk_Init150 {
     Unk_Init150() {
-        g_1577bd8=0;
         const char* name="BehaviorInfectedCanvass";
         U32 type=StringToStringId(name,true);
         sub_0beb8e0(&g_1577be0,(void*)name,type,(Unk_TypeCreateFn)BehaviorInfectedCanvass::TypeFactory,

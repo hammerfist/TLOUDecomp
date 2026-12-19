@@ -381,7 +381,7 @@ Unk_0238870::Unk_0238870()
 void Unk_14969a8::SetRequest(const AiRequest& req)
 {
     StringId32 type = req.m_type;
-    if (type == 0xe402cdad || type == 0x2b19eb7f || type == 0x10bfa774) {
+    if (type == 0xe402cdad || type == 0x10bfa774 || type == 0x2b19eb7f) {
         AiRequest* pCur = Unk_AttackSlotRequest(this);
         if (pCur->m_type != 0) {
             Unk_SsAction* pAction = (Unk_SsAction*)m_action;

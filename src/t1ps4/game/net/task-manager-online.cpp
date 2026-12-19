@@ -723,7 +723,7 @@ void sub_0377590(Unk_ProcessStateObj* s)
         if (Unk_NetInfo4a8()!=2 && host)
             g_151dc30.sub_09a12d0(sub_03fb270());
         g_1598070 = 0;
-        int value = sub_03fb690();
+        int value = sub_03fb690(g_15d5d40);
         if (value) {
             if (!sub_03e3420(g_15d1a00,nullptr,value) ||
                 (sub_0411e40(&g_1520050) && !sub_03e3420(g_15d1a00,(void*)1,value))) {
@@ -769,10 +769,14 @@ void sub_0378700(Unk_ProcessStateObj* s)
         auto sender = Unk_NetHandleOf(GetContextProcess());
         auto target = Unk_NetHandleOf(sub_0a7a3d0(&g_1769bb0,0xc8092d22));
         Unk_BoxedValue p0, p1, p2, p3, result;
-        *(U32*)&p0.m_value = Unk_OnlineField<U32>(g_15d5d40,0x5a2c);
         p0.m_type = 3;
-        p1.m_type = p2.m_type = p3.m_type = 0;
-        p1.m_value = p2.m_value = p3.m_value = 0;
+        p1.m_type = 0;
+        p2.m_type = 0;
+        p3.m_type = 0;
+        p1.m_value = 0;
+        p2.m_value = 0;
+        p3.m_value = 0;
+        *(U32*)&p0.m_value = Unk_OnlineField<U32>(g_15d5d40,0x5a2c);
         sub_0a71ca0(&result,sender.m_pRec,sender.m_id,0x13011b9c,
                     target.m_pRec,target.m_id,&p0,&p1,&p2,&p3);
     }
@@ -824,14 +828,18 @@ void sub_0378a70(Unk_ProcessStateObj* s)
     Unk_OnlineShow(s);
 }
 
+// File-local view of the two flag bytes of the state object.
+struct Unk_OnlineFlagView { U64 field_00; U8 pad[0x14]; U8 field_1c, field_1d; };
+
 // @func 0x00378ad0
 void sub_0378ad0(Unk_ProcessStateObj* s)
 {
     if (!sub_0376e40(s->m_pOwner)) {
-        if (Unk_OnlineField<U8>(s,0x1c)) {
-            if (Unk_OnlineField<U8>(s,0x1d) && sub_03fd5c0(g_15d5d40))
+        auto* flags = (Unk_OnlineFlagView*)s;
+        if (flags->field_1c) {
+            if (flags->field_1d && sub_03fd5c0(g_15d5d40))
                 Unk_OnlineTransition(s->m_pOwner,0x238);
-            else if (!Unk_OnlineField<U8>(s,0x1d) && sub_03fd520(g_15d5d40)) {
+            else if (!flags->field_1d && sub_03fd520(g_15d5d40)) {
                 Unk_OnlineField<U8>(s,0x1d) = 1;
                 Unk_OnlineShow(s);
             }
@@ -1164,13 +1172,13 @@ void sub_0377fc0(Unk_ProcessStateObj* s)
     } else {
         if (sub_03f3780(g_15d5d40)) {
             bool allow = false;
-            if (!sub_038b600(true) && !sub_03fb690()) {
+            if (!sub_038b600(true) && !sub_03fb690(g_15d5d40)) {
                 U32 count = g_151dc30.sub_09a0910();
                 if (count<sub_03fb280(g_15d5d40) && sub_03fdea0(g_15d5d40)) {
                     bool belowLimit = true;
                     if (sub_0418450(g_15dee08)) {
                         count = g_151dc30.sub_09a0910();
-                        belowLimit = count<sub_03f3420();
+                        belowLimit = count<sub_03f3420(g_15d5d40);
                     }
                     allow = belowLimit && (Unk_NetInfo4a8()!=2 || !Unk_OnlineField<U8>(g_156a488,0x2e3d));
                 }
@@ -1311,12 +1319,8 @@ void sub_03793b0(Unk_ProcessStateObj* s)
         sub_0310640(g_158d680);
         sub_0310ad0(g_158d680,0x37656388);
         sub_0310ad0(g_158d680,0x966f9777);
-        // 0x37a321 passes the story mask in esi. The current zero-arg
-        // SaveManager method at 0x80b200 ignores that register.
         auto story = sub_0810ac0();
-        U32 mask = 1u << (story.m_value & 31);
-        (void)mask;
-        bool saved = g_saveMgr.sub_080b200();
+        bool saved = g_saveMgr.sub_080b200(1u << (story.m_value & 31));
         sub_0310ad0(g_158d680,g_156942a || saved ? 0x82d5c00b : 0x11fefb39);
         sub_0310ad0(g_158d680,0x53cbb5f2);
         sub_0310ad0(g_158d680,0xb99a3235);

@@ -56,7 +56,6 @@ struct Unk_DeathCtrl : MoveActionController {
 };
 static_assert(sizeof(Unk_DeathCtrl)==0x190,"death controller");
 extern Unk_StateRecord g_15eab78, g_15eab98;
-extern U32 g_15eab68, g_15eab6c;
 void* operator new(size_t);
 void* operator new(size_t,void*);
 bool sub_04d7f90(Character*);

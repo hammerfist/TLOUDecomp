@@ -353,20 +353,20 @@ bool Unk_SplineTracker::sub_07c4f50()
     if (m_spline.m_index != 0xffffffffu
         && sub_0782cd0(&g_1643670)[m_spline.m_index].m_spline.m_pData == m_spline.m_pData) {
         const Unk_CatmullRom* s = &sub_0782cd0(&g_1643670)[m_spline.m_index].m_spline;
-        StringId32 noTarget = 0;
+        struct { StringId32 m_id; } noTarget = {0};   // 8-aligned slot: a one-member object
         if (s->m_pData) {
             const Unk_ParamEntry* e = sub_07a3700(0xf515bd98, s->m_pData->m_numTags,
                                                   s->m_pData->m_tags);
             if (e) {
-                const StringId32 targetId = *sub_07a3830(e, &noTarget);
+                const StringId32 targetId = *sub_07a3830(e, &noTarget.m_id);
                 if (targetId) {
-                    StringId32 defMode = 0x91654a83;
+                    struct { StringId32 m_id; } defMode = {0x91654a83};
                     StringId32 mode = 0x91654a83;
                     if (s->m_pData) {
                         e = sub_07a3700(0x579f53b1, s->m_pData->m_numTags,
                                         s->m_pData->m_tags);
                         if (e)
-                            mode = *sub_07a3830(e, &defMode);
+                            mode = *sub_07a3830(e, &defMode.m_id);
                     }
                     const Unk_CatmullRom* pTarget = sub_07824a0(&g_1643670, targetId, 0);
                     if (pTarget) {
@@ -977,6 +977,12 @@ static Unk_ScriptValue sub_07c74a0(int argc, Unk_ScriptValue* argv, const void* 
     return Unk_SV(r);
 }
 
+static inline Unk_Vec4 Unk_FramePosWs(BoundFrame* pFrame)
+{
+    Locator loc = pFrame->GetLocatorWs();
+    return loc.m_pos;
+}
+
 // @func 0x007c7590 sym=_ZL11sub_07c7590iP15Unk_ScriptValuePKv
 // Name: '$script::spline-distance-locator' [string-evidence].  (spline, bound-frame) ->
 // distance of the closest point.
@@ -990,8 +996,7 @@ static Unk_ScriptValue sub_07c7590(int argc, Unk_ScriptValue* argv, const void* 
     r.m_u64 = 0;
     if (pSpline && pFrame) {
         I32 hint = -1;
-        Locator loc = pFrame->GetLocatorWs();
-        Unk_Vec4 pos = loc.m_pos;
+        Unk_Vec4 pos = Unk_FramePosWs(pFrame);
         d = sub_0788d20(pSpline, &pos, &hint);
         r.m_float = d;
     }
@@ -1249,7 +1254,7 @@ static Unk_ScriptValue sub_07c83e0(int argc, Unk_ScriptValue* argv, const void* 
     if (pObj && pInst && pGroup && pTrack && sub_0773eb0(pGroup)) {
         if (dist < 1.70141173e38f) {   // FLT_MAX / 2 (0x7effffff)
             const bool waiting = static_cast<NdGameObject*>(pObj)->vf_458(
-                (U64)sub_0773eb0(pGroup), (U64)(I64)pTrack->m_pTrackDef->field_04, dist);
+                (U64)sub_0773eb0(pGroup), pTrack->m_pTrackDef->field_04, dist);
             if (waiting) {
                 sub_0776450(&g_1642b90, 1, "wait-spline-distance '%s' %.4f meters", pObj->vf_30(), (double)dist);
                 g_1645b08 = 0;

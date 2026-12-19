@@ -342,7 +342,7 @@ int active(void* obj) { return UNK_VCALL(int,obj,0x1c8)(obj); }
 void* hand(void* obj,int i) { return UNK_VCALL(void*,obj,0x1d8,int)(obj,i); }
 void bindEdge(void* dest, const Unk_FeatureEdgeRef& ref)
 {
-    new (dest) Unk_FeatureEdgeRef(ref.m_handle.ToBody(),ref.m_pSrcEdge);
+    ((Unk_FeatureEdgeRef*)dest)->sub_06eba20(ref.m_handle.ToBody(),ref.m_pSrcEdge);
 }
 Unk_FeatureEdgeRef& initial(Climb* p) { return UNK_AT(Unk_FeatureEdgeRef,p,0x100); }
 BoundFrame& reference(Climb* p) { return UNK_AT(BoundFrame,p,0x120); }

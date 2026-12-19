@@ -180,7 +180,7 @@ static inline __attribute__((always_inline)) void Unk_CornerEnter(Unk_CornerCont
     if (!sub_09f99e0(pAc, animId))
         return;
     sub_0107320(Unk_NavCharProcess(pChar), animId, 0, 0, false);
-    pCtrl->m_action20.sub_09c80f0(pAc, name, &pDef->m_apRef, false, false, pDef->field_b0, 0.6f, 0.4f, 1, 2, 0);
+    pCtrl->m_action20.sub_09c80f0(pAc, name, pDef->field_b0, &pDef->m_apRef, false, false, 0.6f, 0.4f, 1, 2, 0);
     pCtrl->m_pAnimSet = pDef->m_pAnimSet;
     const Unk_AnimActionBlend* pBlend = pDef->m_pAnimSet->m_pBlend;
     BoundFrame frame = pCtrl->vf_a8(pAp);

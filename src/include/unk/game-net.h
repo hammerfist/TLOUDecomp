@@ -662,7 +662,7 @@ void   sub_04f57e0(void* p, StringId32 weaponId, U32 b); // 0x4f57e0 (on g_0015e
 void   sub_04b92d0(void* pEntry, NetCharacter* p, bool a, bool b);   // 0x4b92d0
 void   sub_0436630(Process* pPlayer, void* p);           // 0x436630
 void   sub_03d88a0(Unk_Event* pEvent, U32 userId, U32 c);   // 0x3d88a0 (TU 418 area) send [I]
-I32    sub_0380940(void* p, I32 amount, I32 slot, float time);   // 0x380940
+void   sub_0380940(void* p, I32 amount, I32 slot, float time);   // 0x380940
 I32    sub_03809b0(void* p, U8 a, I32 b, I32 c, I32 d, I32 e, float time);   // 0x3809b0
 struct Unk_NetWeaponInfo
 {
@@ -1081,7 +1081,7 @@ void sub_031c030(void* p, float f);
 // process-weapon-base.cpp (TU 684): LookupPointer(0xdd82985a in network games, else 0x1ff2f208),
 // then sub_0bbdbf0(map, id); NULL when the lookup fails [V 0x6c2540].  The hud reads 11 records of
 // 0x10 bytes from the result (count +0, pointer +8) [V 0x62d3a0].
-const void* sub_06c2540(U32 id);
+const struct Unk_WeaponUpgradeData* sub_06c2540(U32 id);
 // player-inventory.cpp (TU 464): record for id or NULL; writes its index to *pIndex when found
 // [V 0x45b559..0x45b561].
 const void* sub_045b4a0(U32 id, U32* pIndex);

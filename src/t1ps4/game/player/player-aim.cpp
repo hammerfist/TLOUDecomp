@@ -38,9 +38,14 @@ void* sub_0510da0()
     a->scale = 0;
     a->stamp = 0;
     a->field_754 = false;
-    const U32 ids[] = {0xe7ffe7a0,0xe33efa17,0xee7ddcce,0xeabcc179,
-                       0xf4fb917c,0xf03a8ccb,0xfd79aa12,0xf9b8b7a5};
-    for (int i=0; i<8; ++i) a->layers[i] = ids[i];
+    a->layers[0] = 0xe7ffe7a0;
+    a->layers[1] = 0xe33efa17;
+    a->layers[2] = 0xee7ddcce;
+    a->layers[3] = 0xeabcc179;
+    a->layers[4] = 0xf4fb917c;
+    a->layers[5] = 0xf03a8ccb;
+    a->layers[6] = 0xfd79aa12;
+    a->layers[7] = 0xf9b8b7a5;
     return a;
 }
 
@@ -110,8 +115,12 @@ void Unk_PlayerAim::vf_60(const Unk_Vec4& point, const Unk_Vec4& dir, bool, bool
 void Unk_PlayerAim::vf_68(const Unk_Vec4& dir, bool a, bool b, float a0, float a1, float a2, float a3)
 {
     auto value = vf_b8(0x1000000);
+    Unk_Vec4 point = value.point;
+    // The slot is loaded before the direction argument is copied (call through a register) [V 0x511ae9].
+    const auto aim = reinterpret_cast<void (*)(Unk_PlayerAim*, const Unk_Vec4&, const Unk_Vec4&, bool, bool,
+                                               float, float, float, float)>((*reinterpret_cast<void***>(this))[0x60 / 8]);
     Unk_Vec4 copy = dir;
-    vf_60(value.point, copy, a, b, a0, a1, a2, a3);
+    aim(this, point, copy, a, b, a0, a1, a2, a3);
 }
 
 // @func 0x00511b10
@@ -144,7 +153,7 @@ void Unk_PlayerAim::vf_78()
 }
 
 // @func 0x00511c50
-bool Unk_PlayerAim::vf_80() { return elapsed > (sub_04a0870(m_pOwner) ? 4.f : 10.f); }
+bool Unk_PlayerAim::vf_80() { return sub_04a0870(m_pOwner) ? elapsed > 4.f : elapsed > 10.f; }
 
 // @func 0x00511ca0
 Unk_Vec4 Unk_PlayerAim::vf_88()
@@ -168,7 +177,8 @@ void Unk_PlayerAim::vf_b0()
     field_754 = false;
     if (g_15dee08[0x32] && !sub_03eb200(g_15d5d40) && sub_0935fa0(job(4))) {
         sub_0927f80(job(4));
-        field_754 = sub_09367e0(job(4), 0) && sub_09367e0(job(4), 1);
+        if (sub_09367e0(job(4), 0) && sub_09367e0(job(4), 1))
+            field_754 = true;
     }
 }
 
@@ -227,11 +237,7 @@ void Unk_PlayerAim::SetLayerGoal(int i, U32 state, int priority, float weight)
     auto* created = sub_09f9540(anim, layers[i], 2, priority + 170);
     RECON_ASSERT(created, "pLayer", AIM_FILE, "SetLayerGoal", 586);
     sub_09f5120(created, weight, 0, 1);
-    Unk_AnimFadeParams fade;
-    fade.m_a0 = fade.m_a4 = fade.m_a8 = 0;
-    fade.m_c8 = 1;
-    fade.m_hasApRef = 0;
-    fade.m_c9_9 = 0;
+    Unk_AnimFadeParams fade(0, 0, 0, 1);
     sub_09cd0d0((Unk_AnimStateLayer*)created, state, &fade);
 }
 

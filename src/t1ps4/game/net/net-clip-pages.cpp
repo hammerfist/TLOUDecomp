@@ -80,7 +80,7 @@ void* sub_039cea0(U32 id,U32 variant)
     auto* list = (List*)sub_0bc4820(table,id);
     if (!list || list->count<=0)
         return nullptr;
-    return list->data+0x30*clampIndex(I32(variant),list->count);
+    return list->data+0x30LL*clampIndex(I32(variant),list->count);
 }
 
 // @func 0x0039cf20
@@ -293,7 +293,7 @@ I32 sub_039db30(I32 screen,I32 loadout,U32 slot)
     I32 level = sub_039d9a0(screen,loadout,slot);
     if (void* data=booster(id)) {
         I32 count = at<I32>(data,8);
-        return count ? at<I32>(at<void*>(data,16),4+0x28*clampIndex(level,count)) : 0;
+        return count ? at<I32>(at<U8*>(data,16)+0x28LL*clampIndex(level,count),4) : 0;
     }
     auto* table = sub_038a840(slot);
     if (!table)

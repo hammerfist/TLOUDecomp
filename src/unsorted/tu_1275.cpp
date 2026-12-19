@@ -46,9 +46,9 @@ static inline bool Unk_InsidePlanes(const Unk_VisRegionView* r, const Unk_Vec4f*
     // product is positive.
     __m128 p = _mm_blend_ps(_mm_loadu_ps((const float*)pPos), _mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f), 8);
     uint32_t i = 0;
-    for (; i < r->m_numPlanes; i++)
+    for (const Unk_Vec4f* pPlane = r->m_planes; i < r->m_numPlanes; i++, pPlane++)
     {
-        __m128 d = _mm_mul_ps(p, _mm_loadu_ps((const float*)&r->m_planes[i]));
+        __m128 d = _mm_mul_ps(p, _mm_loadu_ps((const float*)pPlane));
         d = _mm_add_ps(d, _mm_permute_ps(d, 0x39));
         d = _mm_add_ps(d, _mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(d), 1)));
         d = _mm_permute_ps(d, 0);

@@ -70,7 +70,7 @@ void Unk_AnimController_1493f28::vf_90()
 {
     field_38 = true;
     void* pAc = Unk_CtrlAnimControl(this);
-    m_action.sub_09c80f0(pAc, 0x12eed9, NULL, false, false, 0.0f, 0.3f, 0.3f, 1, 2, 0);
+    m_action.sub_09c80f0(pAc, 0x12eed9, 0.0f, NULL, false, false, 0.3f, 0.3f, 1, 2, 0);
 }
 
 // @func 0x00190b90 sym=_ZN26Unk_AnimController_1493f285vf_98Ev
@@ -81,7 +81,7 @@ void Unk_AnimController_1493f28::vf_98()
     if (sub_09ccfd0(sub_09fad80(pAc), 0xfa5eb96e))
         m_action.Request(pAc, 0xfa5eb96e, 1, NULL, -1.0f);
     else
-        m_action.sub_09c80f0(pAc, 0x5e6a1a20, NULL, false, false, 0.0f, 0.3f, 0.3f, 1, 2, 0);
+        m_action.sub_09c80f0(pAc, 0x5e6a1a20, 0.0f, NULL, false, false, 0.3f, 0.3f, 1, 2, 0);
 }
 
 // @func 0x00190c50 sym=_ZNK26Unk_AnimController_1493f285vf_a0Ev

@@ -260,8 +260,8 @@ void sub_00db170(Character* pNpc, Unk_SsGroupInstance* pGroup, U32 arg, bool wai
 
 // Command 2: frame and parameters.
 // @func 0x00db1c0
-void sub_00db1c0(Character* pNpc, const BoundFrame& frame, U32 v11ac, U32 v11b0, U32 v11b8, bool b2, float f11a4,
-                 float f11c0, U32 v11bc, Unk_SsGroupInstance* pGroup, U32 arg, bool wait)
+void sub_00db1c0(Character* pNpc, const BoundFrame& frame, U32 v11ac, U32 v11b0, U32 v11b8, bool b2, U32 v11bc,
+                 Unk_SsGroupInstance* pGroup, U32 arg, bool wait, float f11a4, float f11c0)
 {
     BeginScriptCommand(pNpc, 2, pGroup, arg, wait);
     Unk_NpcScriptCommand& cmd = *Unk_NpcScriptCmd(pNpc);
@@ -321,8 +321,8 @@ void sub_00db3f0(Character* pNpc, U32 v11f0, const Unk_Vec4& posWs, Unk_SsGroupI
 
 // Command 8: frame and parameters; +0x11bc/+0x11c0 cleared.
 // @func 0x00db480
-void sub_00db480(Character* pNpc, const BoundFrame& frame, U32 v11ac, U32 v11b0, U32 v11b8, bool b2, float f11a4,
-                 Unk_SsGroupInstance* pGroup, U32 arg, bool wait)
+void sub_00db480(Character* pNpc, const BoundFrame& frame, U32 v11ac, U32 v11b0, U32 v11b8, bool b2,
+                 Unk_SsGroupInstance* pGroup, U32 arg, bool wait, float f11a4)
 {
     BeginScriptCommand(pNpc, 8, pGroup, arg, wait);
     Unk_NpcScriptCommand& cmd = *Unk_NpcScriptCmd(pNpc);
